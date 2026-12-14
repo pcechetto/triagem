@@ -1,0 +1,125 @@
+package report
+
+import (
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+	_ "time/tzdata"
+
+	"github.com/pcechetto/triagem/internal/evidencia"
+)
+
+var atualizar = flag.Bool("update", false, "regrava os golden files em testdata/")
+
+func tp(t time.Time) *time.Time { return &t }
+
+func pacoteOOM() *evidencia.Pacote {
+	t0 := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
+	p := evidencia.NovoPacote("pod", "lab/oomkill-abc", t0.Add(10*time.Minute))
+	p.Contexto, p.VersaoCluster, p.VersaoCLI = "kind-triagem", "v1.35.0", "teste"
+	p.Pod = &evidencia.Pod{
+		Namespace: "lab", Nome: "oomkill-abc", UID: "pod-uid", Fase: "Running", Prontos: "0/1",
+		NomeNo: "worker-1", QoS: "Burstable", CriadoEm: t0,
+		Owners: []evidencia.Owner{
+			{Tipo: "ReplicaSet", Nome: "oomkill-rs", Detalhe: "réplicas prontas 0/1"},
+			{Tipo: "Deployment", Nome: "oomkill", Detalhe: "réplicas prontas 0/1, atualizadas 1"},
+		},
+		Condicoes: []evidencia.Condicao{{Tipo: "ContainersReady", Status: "False", Reason: "ContainersNotReady", Message: "containers with unready status: [app]", UltimaTransicao: tp(t0.Add(2 * time.Minute))}},
+		Containers: []evidencia.Container{{
+			Nome: "app", Imagem: "python:3.12-alpine", RestartCount: 3,
+			Estado: evidencia.Estado{Tipo: "waiting", Reason: "CrashLoopBackOff"},
+			UltimoTermino: &evidencia.Termino{Reason: "OOMKilled", ExitCode: 137,
+				IniciadoEm: tp(t0.Add(2 * time.Minute)), FinalizadoEm: tp(t0.Add(2*time.Minute + 3*time.Second))},
+			Requests: map[string]string{"cpu": "50m", "memory": "32Mi"},
+			Limits:   map[string]string{"memory": "64Mi"},
+		}},
+	}
+	p.No = &evidencia.No{
+		Nome:      "worker-1",
+		Condicoes: []evidencia.Condicao{{Tipo: "Ready", Status: "True", Reason: "KubeletReady"}},
+		Alocacao:  []evidencia.Alocacao{{Recurso: "memory", Alocavel: "4Gi", Requests: "2Gi", PctRequests: 50, Limits: "3Gi", PctLimits: 75}},
+		Pods:      []evidencia.PodDoNo{{Namespace: "lab", Nome: "oomkill-abc", Fase: "Running", Prontos: "0/1", Restarts: 3, ReasonRecente: "OOMKilled"}},
+	}
+	p.Eventos = []evidencia.Evento{{
+		Objeto: "Pod/oomkill-abc", Tipo: "Warning", Reason: "BackOff", Message: "Back-off restarting failed container app | pipe",
+		Contagem: 5, Primeiro: tp(t0.Add(3 * time.Minute)), Ultimo: tp(t0.Add(9 * time.Minute)),
+	}}
+	p.Logs = []evidencia.Log{{Container: "app", Previous: true, Arquivo: "bruto/logs/app.previous.log", Bytes: 40,
+		Trecho: []string{"2026-12-14T15:02:01Z alocando memória"}}}
+	p.Lacuna("log atual do container app indisponível: waiting")
+	p.Lacuna("métricas de Pod/oomkill-abc: metrics-server indisponível ou sem dados")
+	p.AdicionarArquivo("pod.yaml", []byte("kind: Pod\n"))
+	p.AdicionarArquivo("logs/app.previous.log", []byte("2026-12-14T15:02:01Z alocando memória\n"))
+	return p
+}
+
+func saoPaulo(t *testing.T) *time.Location {
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
+func TestMarkdownGolden(t *testing.T) {
+	obtido := Markdown(pacoteOOM(), saoPaulo(t))
+	golden := filepath.Join("testdata", "resumo_oom.golden.md")
+	if *atualizar {
+		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	esperado, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
+	}
+	if string(obtido) != string(esperado) {
+		t.Errorf("resumo.md difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", obtido)
+	}
+}
+
+func TestMarkdownFusoEEscape(t *testing.T) {
+	s := string(Markdown(pacoteOOM(), saoPaulo(t)))
+	// 15:02:03 UTC = 12:02:03 em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019).
+	for _, esperado := range []string{"UTC-03:00", "OOMKilled, exit 137, fim 2026-12-14 12:02:03", `app \| pipe`, "Deployment/oomkill"} {
+		if !strings.Contains(s, esperado) {
+			t.Errorf("resumo deveria conter %q", esperado)
+		}
+	}
+}
+
+func TestEscrever(t *testing.T) {
+	base := t.TempDir()
+	p := pacoteOOM()
+	dir, err := Escrever(base, p, saoPaulo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(dir) != "20261214T151000Z_pod_lab_oomkill-abc" {
+		t.Errorf("nome de diretório inesperado: %s", filepath.Base(dir))
+	}
+	for _, f := range []string{"resumo.md", "evidencias.json", "bruto/pod.yaml", "bruto/logs/app.previous.log"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Errorf("arquivo %s ausente: %v", f, err)
+		}
+	}
+	var js map[string]any
+	dados, _ := os.ReadFile(filepath.Join(dir, "evidencias.json"))
+	if err := json.Unmarshal(dados, &js); err != nil {
+		t.Fatal(err)
+	}
+	if js["schemaVersion"] != float64(1) || js["coletadoEm"] != "2026-12-14T15:10:00Z" {
+		t.Errorf("json inesperado: schemaVersion=%v coletadoEm=%v", js["schemaVersion"], js["coletadoEm"])
+	}
+	entradas, _ := os.ReadDir(base)
+	if len(entradas) != 1 {
+		t.Errorf("diretório temporário ficou para trás: %v", entradas)
+	}
+	if _, err := Escrever(base, p, saoPaulo(t)); err == nil {
+		t.Error("segunda escrita no mesmo diretório deveria falhar")
+	}
+}

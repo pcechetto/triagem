@@ -1,0 +1,36 @@
+# Cenário 3: readiness falhando (caso "1/2 prontos").
+# Readiness não reinicia o container: só marca ready=false, o que derruba
+# ContainersReady/Ready do pod e o tira dos endpoints do Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: readiness
+  namespace: triagem-lab
+  labels: {app: readiness, triagem-cenario: "3"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: readiness}
+  template:
+    metadata:
+      labels: {app: readiness}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          resources:
+            requests: {memory: 16Mi, cpu: 20m}
+            limits: {memory: 64Mi}
+        - name: sidecar
+          image: busybox:1.36
+          command: ["sh", "-c", "echo sidecar iniciado; sleep 3600"]
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          readinessProbe:
+            exec:
+              command: ["cat", "/tmp/pronto"]
+            periodSeconds: 5
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}

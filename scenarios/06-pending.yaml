@@ -1,0 +1,28 @@
+# Cenário 6: Pending por FailedScheduling.
+# O scheduler compara a soma de requests com o allocatable de cada nó (não o uso
+# real). 64Gi não cabe em nenhum nó do kind: evento FailedScheduling
+# "Insufficient memory" e pod sem spec.nodeName.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pending
+  namespace: triagem-lab
+  labels: {app: pending, triagem-cenario: "6"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: pending}
+  template:
+    metadata:
+      labels: {app: pending}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sleep", "3600"]
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          resources:
+            requests: {memory: 64Gi, cpu: 10m}
+            limits: {memory: 64Gi}

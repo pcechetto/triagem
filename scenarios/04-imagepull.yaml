@@ -1,0 +1,26 @@
+# Cenário 4: ImagePullBackOff.
+# Tag inexistente: o kubelet tenta o pull (ErrImagePull) e passa a esperar com
+# backoff exponencial (ImagePullBackOff). O container nunca inicia, então não há logs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imagepull
+  namespace: triagem-lab
+  labels: {app: imagepull, triagem-cenario: "4"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: imagepull}
+  template:
+    metadata:
+      labels: {app: imagepull}
+    spec:
+      containers:
+        - name: web
+          image: nginx:tag-inexistente-0000
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          resources:
+            requests: {memory: 16Mi, cpu: 20m}
+            limits: {memory: 64Mi}

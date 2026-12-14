@@ -1,0 +1,28 @@
+# Cenário 1: OOMKill.
+# O processo aloca 128 MiB (bytearray é preenchido com zeros, então as páginas
+# são realmente tocadas) com limit de 64Mi. O kernel mata o processo pelo cgroup
+# de memória: reason OOMKilled, exit code 137 (128 + SIGKILL 9).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oomkill
+  namespace: triagem-lab
+  labels: {app: oomkill, triagem-cenario: "1"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: oomkill}
+  template:
+    metadata:
+      labels: {app: oomkill}
+    spec:
+      containers:
+        - name: app
+          image: python:3.12-alpine
+          command: ["python", "-c", "b = bytearray(128 * 1024 * 1024); import time; time.sleep(3600)"]
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          resources:
+            requests: {memory: 32Mi, cpu: 50m}
+            limits: {memory: 64Mi}

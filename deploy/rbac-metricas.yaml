@@ -1,0 +1,24 @@
+# OPCIONAL e fora da lista padrão de permissões: leitura de metrics.k8s.io
+# (uso atual de CPU e memória vindo do metrics-server). Sem isto a CLI segue
+# funcionando e registra a lacuna no resumo. Aplicar só se você decidir ampliar o escopo.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: triagem-metricas
+rules:
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: triagem-metricas
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: triagem-metricas
+subjects:
+  - kind: ServiceAccount
+    name: triagem
+    namespace: triagem-system

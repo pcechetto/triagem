@@ -1,0 +1,27 @@
+# Cenário 5: CrashLoopBackOff por erro de aplicação.
+# O processo escreve o erro em stderr e sai com exit 1; com restartPolicy Always
+# o kubelet reinicia com backoff (10s, 20s, 40s ... até 5min).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop
+  namespace: triagem-lab
+  labels: {app: crashloop, triagem-cenario: "5"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: crashloop}
+  template:
+    metadata:
+      labels: {app: crashloop}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'iniciando aplicação'; echo 'erro: variavel DB_URL ausente' >&2; exit 1"]
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}

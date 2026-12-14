@@ -1,0 +1,14 @@
+# Cluster de laboratório do triagem: 1 control-plane + 2 workers.
+# Fixe a imagem na versão do Kubernetes cobrada no CKA (conferir o currículo
+# atual em https://github.com/cncf/curriculum antes de criar o cluster) e
+# alinhe o minor do client-go no go.mod com ela.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: triagem
+nodes:
+  - role: control-plane
+    # image: kindest/node:vX.Y.Z
+  - role: worker
+    # image: kindest/node:vX.Y.Z
+  - role: worker
+    # image: kindest/node:vX.Y.Z

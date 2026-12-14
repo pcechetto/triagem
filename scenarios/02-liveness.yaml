@@ -1,0 +1,33 @@
+# Cenário 2: liveness falhando.
+# httpGet em path inexistente devolve 404; após failureThreshold falhas o
+# kubelet mata e reinicia o container (eventos Unhealthy e Killing).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: liveness
+  namespace: triagem-lab
+  labels: {app: liveness, triagem-cenario: "2"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: liveness}
+  template:
+    metadata:
+      labels: {app: liveness}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          env:
+            - name: SENHA_FAKE
+              value: valor-que-nao-pode-vazar
+          ports:
+            - containerPort: 80
+          livenessProbe:
+            httpGet: {path: /nao-existe, port: 80}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 2
+          resources:
+            requests: {memory: 16Mi, cpu: 20m}
+            limits: {memory: 64Mi}
