@@ -1,0 +1,359 @@
+apiVersion: v1
+items:
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "689"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:00:39Z"
+  message: Successfully assigned triagem-lab/imagepull-754b865557-rkwvw to triagem-worker
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: imagepull-754b865557-rkwvw.18f1410a7a69a683
+    namespace: triagem-lab
+    resourceVersion: "700"
+    uid: 3eae90f1-4e5b-4de6-b0de-f48abac7f0b5
+  reason: Scheduled
+  reportingComponent: default-scheduler
+  reportingInstance: ""
+  source:
+    component: default-scheduler
+  type: Normal
+- count: 5
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:40Z"
+  involvedObject:
+    apiVersion: v1
+    fieldPath: spec.containers{web}
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "695"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:03:52Z"
+  message: Pulling image "nginx:tag-inexistente-0000"
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:40Z"
+    name: imagepull-754b865557-rkwvw.18f1410a957edf08
+    namespace: triagem-lab
+    resourceVersion: "1316"
+    uid: 9db99a65-ad48-4bb2-b12d-67143702f6ac
+  reason: Pulling
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 5
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:50Z"
+  involvedObject:
+    apiVersion: v1
+    fieldPath: spec.containers{web}
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "695"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:03:53Z"
+  message: 'Failed to pull image "nginx:tag-inexistente-0000": rpc error: code = NotFound
+    desc = failed to pull and unpack image "docker.io/library/nginx:tag-inexistente-0000":
+    failed to resolve reference "docker.io/library/nginx:tag-inexistente-0000": docker.io/library/nginx:tag-inexistente-0000:
+    not found'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:50Z"
+    name: imagepull-754b865557-rkwvw.18f1410cf66cf59d
+    namespace: triagem-lab
+    resourceVersion: "1318"
+    uid: bfacb49c-de8f-4cda-af06-ba3e6736dc02
+  reason: Failed
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Warning
+- count: 5
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:50Z"
+  involvedObject:
+    apiVersion: v1
+    fieldPath: spec.containers{web}
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "695"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:03:53Z"
+  message: 'Error: ErrImagePull'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:50Z"
+    name: imagepull-754b865557-rkwvw.18f1410cf66fc09a
+    namespace: triagem-lab
+    resourceVersion: "1319"
+    uid: ae92f317-cd58-4e8d-bbde-fb6f5b1f7ce4
+  reason: Failed
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Warning
+- count: 174
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:50Z"
+  involvedObject:
+    apiVersion: v1
+    fieldPath: spec.containers{web}
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "695"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:40:43Z"
+  message: Back-off pulling image "nginx:tag-inexistente-0000"
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:50Z"
+    name: imagepull-754b865557-rkwvw.18f1410d1160e562
+    namespace: triagem-lab
+    resourceVersion: "5174"
+    uid: c08af81a-5b77-4b0c-9f4c-6fa073395a01
+  reason: BackOff
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 175
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:50Z"
+  involvedObject:
+    apiVersion: v1
+    fieldPath: spec.containers{web}
+    kind: Pod
+    name: imagepull-754b865557-rkwvw
+    namespace: triagem-lab
+    resourceVersion: "695"
+    uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
+  lastTimestamp: "2026-12-14T23:40:58Z"
+  message: 'Error: ImagePullBackOff'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:50Z"
+    name: imagepull-754b865557-rkwvw.18f1410d1161ea1e
+    namespace: triagem-lab
+    resourceVersion: "5197"
+    uid: 51cb7764-87da-4cc8-9634-30f9fe3339e9
+  reason: Failed
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Warning
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: apps/v1
+    kind: ReplicaSet
+    name: imagepull-754b865557
+    namespace: triagem-lab
+    resourceVersion: "684"
+    uid: 462c7421-b346-4387-b180-fb16a098c6a5
+  lastTimestamp: "2026-12-14T23:00:39Z"
+  message: 'Created pod: imagepull-754b865557-rkwvw'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: imagepull-754b865557.18f1410a7a1f7e7b
+    namespace: triagem-lab
+    resourceVersion: "694"
+    uid: 367bfbf6-213c-42ae-8072-cfa7aa8f351b
+  reason: SuccessfulCreate
+  reportingComponent: replicaset-controller
+  reportingInstance: ""
+  source:
+    component: replicaset-controller
+  type: Normal
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:23Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: "2026-12-14T23:00:23Z"
+  message: Starting kubelet.
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:23Z"
+    name: triagem-worker.18f14106c4516326
+    namespace: default
+    resourceVersion: "482"
+    uid: c3ee2cd2-92bf-43d8-9ad8-2d51f8b09c0b
+  reason: Starting
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 3
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:23Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: "2026-12-14T23:00:23Z"
+  message: 'Node triagem-worker status is now: NodeHasSufficientMemory'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:23Z"
+    name: triagem-worker.18f14106c507c3ed
+    namespace: default
+    resourceVersion: "508"
+    uid: 8305a73b-7fb4-4082-b5f2-afd2823bcc2b
+  reason: NodeHasSufficientMemory
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 3
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:23Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: "2026-12-14T23:00:23Z"
+  message: 'Node triagem-worker status is now: NodeHasNoDiskPressure'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:23Z"
+    name: triagem-worker.18f14106c507d557
+    namespace: default
+    resourceVersion: "509"
+    uid: 78159937-5e23-4bd6-8852-55b6860edd29
+  reason: NodeHasNoDiskPressure
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 3
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:23Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: "2026-12-14T23:00:23Z"
+  message: 'Node triagem-worker status is now: NodeHasSufficientPID'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:23Z"
+    name: triagem-worker.18f14106c507de4a
+    namespace: default
+    resourceVersion: "520"
+    uid: 92f0355f-7403-47e7-a34f-a94cf8d24ae7
+  reason: NodeHasSufficientPID
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:23Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: "2026-12-14T23:00:23Z"
+  message: Updated Node Allocatable limit across pods
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:23Z"
+    name: triagem-worker.18f14106c8698b90
+    namespace: default
+    resourceVersion: "490"
+    uid: 6314ddd1-75e1-46fc-9cce-79250579ef0e
+  reason: NodeAllocatableEnforced
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+- action: StartKubeProxy
+  eventTime: "2026-12-14T23:00:25.331250Z"
+  firstTimestamp: null
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+  lastTimestamp: null
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:25Z"
+    name: triagem-worker.18f141072a819692
+    namespace: default
+    resourceVersion: "541"
+    uid: 11b4984f-a490-49fc-826a-e609c9481038
+  reason: Starting
+  reportingComponent: kube-proxy
+  reportingInstance: kube-proxy-triagem-worker
+  source: {}
+  type: Normal
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:27Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+    uid: 8d71b68e-436a-4e61-842d-176d4afd30de
+  lastTimestamp: "2026-12-14T23:00:27Z"
+  message: 'Node triagem-worker event: Registered Node triagem-worker in Controller'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:27Z"
+    name: triagem-worker.18f14107be1e5a7f
+    namespace: default
+    resourceVersion: "563"
+    uid: 39678cb6-de9d-4d80-a00e-3f4f396795bc
+  reason: RegisteredNode
+  reportingComponent: node-controller
+  reportingInstance: ""
+  source:
+    component: node-controller
+  type: Normal
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:35Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Node
+    name: triagem-worker
+    uid: 8d71b68e-436a-4e61-842d-176d4afd30de
+  lastTimestamp: "2026-12-14T23:00:35Z"
+  message: 'Node triagem-worker status is now: NodeReady'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:35Z"
+    name: triagem-worker.18f141097f998d1d
+    namespace: default
+    resourceVersion: "630"
+    uid: f4ac6bb0-5430-401a-a708-938f9f17dedd
+  reason: NodeReady
+  reportingComponent: kubelet
+  reportingInstance: triagem-worker
+  source:
+    component: kubelet
+    host: triagem-worker
+  type: Normal
+kind: EventList
+metadata: {}

@@ -1,0 +1,182 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-14T23:00:39Z"
+  generateName: oomkill-6bfff64ccd-
+  generation: 1
+  labels:
+    app: oomkill
+    pod-template-hash: 6bfff64ccd
+  name: oomkill-6bfff64ccd-h6rl2
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: oomkill-6bfff64ccd
+    uid: 3f26b118-e827-4afc-a262-3e9cbed608f6
+  resourceVersion: "4938"
+  uid: 4d5ed1eb-8621-47c5-b68f-f60da4d7d72e
+spec:
+  containers:
+  - command:
+    - python
+    - -c
+    - b = bytearray(128 * 1024 * 1024); import time; time.sleep(3600)
+    env:
+    - name: SENHA_FAKE
+      value: '[REDIGIDO]'
+    image: python:3.12-alpine
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-x4x8b
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-x4x8b
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 50m
+    memory: 32Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:36:57Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:36:57Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 50m
+      memory: 32Mi
+    containerID: containerd://dcba98504f4b58d07db25ad59d04ebb81cd98823a888eaeedc2a1ce2b9db78a7
+    image: docker.io/library/python:3.12-alpine
+    imageID: docker.io/library/python@sha256:bc21b0346f531d55bcf3759f1f03df668fa0f0ba6bb1f5fa50f395f9dd680ea7
+    lastState:
+      terminated:
+        containerID: containerd://dcba98504f4b58d07db25ad59d04ebb81cd98823a888eaeedc2a1ce2b9db78a7
+        exitCode: 137
+        finishedAt: "2026-12-14T23:36:57Z"
+        reason: OOMKilled
+        startedAt: "2026-12-14T23:36:57Z"
+    name: app
+    ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    restartCount: 12
+    started: false
+    state:
+      waiting:
+        message: back-off 5m0s restarting failed container=app pod=oomkill-6bfff64ccd-h6rl2_triagem-lab(4d5ed1eb-8621-47c5-b68f-f60da4d7d72e)
+        reason: CrashLoopBackOff
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 6
+        - 10
+        - 11
+        - 20
+        - 26
+        - 27
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-x4x8b
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.4
+  hostIPs:
+  - ip: 172.18.0.4
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.2.2
+  podIPs:
+  - ip: 10.244.2.2
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      cpu: 28m
+      memory: 32Mi
+  startTime: "2026-12-14T23:00:39Z"

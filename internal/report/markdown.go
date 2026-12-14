@@ -17,6 +17,9 @@ func Markdown(p *evidencia.Pacote, loc *time.Location) []byte {
 	if p.Pod != nil {
 		m.pod(p.Pod)
 	}
+	if p.Deployment != nil {
+		m.deployment(p.Deployment, p.SubpacotesDirs)
+	}
 	if p.No != nil {
 		m.no(p.No, p.Tipo == "pod")
 	}
@@ -54,6 +57,51 @@ func (m *md) cabecalho(p *evidencia.Pacote) {
 	}
 	if p.VersaoCLI != "" {
 		m.f("- Versão do triagem: %s\n", p.VersaoCLI)
+	}
+	if r := p.Resolucao; r != nil {
+		m.f("- Alvo recebido: `%s`, resolvido como %s\n", r.Entrada, r.Resolvido)
+		for _, passo := range r.Caminho {
+			m.f("  - %s\n", passo)
+		}
+	}
+	m.f("\n")
+}
+
+func (m *md) deployment(d *evidencia.Deployment, subdirs []string) {
+	m.f("## Deployment\n\n")
+	m.f("- Réplicas: desejadas %d, prontas %d, atualizadas %d, disponíveis %d, indisponíveis %d\n",
+		d.Desejadas, d.Prontas, d.Atualizadas, d.Disponiveis, d.Indisponiveis)
+	m.f("- Revisão atual: %s\n", vazio(d.Revisao, "-"))
+	if d.Estrategia != "" {
+		m.f("- Estratégia: %s\n", d.Estrategia)
+	}
+	m.f("- Criado em: %s\n\n", m.hora(&d.CriadoEm))
+	m.condicoes("Condições do deployment", d.Condicoes)
+
+	if len(d.ReplicaSets) > 0 {
+		m.f("### ReplicaSets (revisão mais recente primeiro)\n\n| ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |\n|---|---|---|---|---|---|\n")
+		for _, rs := range d.ReplicaSets {
+			m.f("| %s | %s | %t | %d/%d | %s | %s |\n", rs.Nome, vazio(rs.Revisao, "-"), rs.Atual,
+				rs.Prontas, rs.Desejadas, celula(strings.Join(rs.Imagens, ", ")), m.hora(&rs.CriadoEm))
+		}
+		m.f("\n")
+	}
+
+	m.f("### Pods coletados\n\n%s.\n\n", d.CriterioPods)
+	if len(d.PodsSelecionados) == 0 {
+		return
+	}
+	pacotes := map[string]bool{}
+	for _, dir := range subdirs {
+		pacotes[dir] = true
+	}
+	m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Pacote |\n|---|---|---|---|---|---|\n")
+	for _, pd := range d.PodsSelecionados {
+		link := "não coletado"
+		if dir := "pods/" + pd.Nome; pacotes[dir] {
+			link = "[" + dir + "/resumo.md](" + dir + "/resumo.md)"
+		}
+		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Nome, pd.Fase, pd.Prontos, pd.Restarts, vazio(pd.ReasonRecente, "-"), link)
 	}
 	m.f("\n")
 }
@@ -207,6 +255,14 @@ func (m *md) linhaDoTempo(p *evidencia.Pacote) {
 			if t := c.Estado.Termino; t != nil {
 				add(t.FinalizadoEm, o, "terminou: "+m.termino(t))
 			}
+		}
+	}
+	if d := p.Deployment; d != nil {
+		for _, rs := range d.ReplicaSets {
+			add(&rs.CriadoEm, "ReplicaSet/"+rs.Nome, fmt.Sprintf("ReplicaSet criado (revisão %s: %s)", vazio(rs.Revisao, "-"), strings.Join(rs.Imagens, ", ")))
+		}
+		for _, cnd := range d.Condicoes {
+			add(cnd.UltimaTransicao, "Deployment/"+d.Nome, fmt.Sprintf("condição %s=%s (%s)", cnd.Tipo, cnd.Status, vazio(cnd.Reason, "sem reason")))
 		}
 	}
 	for _, e := range p.Eventos {

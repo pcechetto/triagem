@@ -157,3 +157,52 @@ func verificarSemVazamento(t *testing.T, dir string) {
 		return nil
 	})
 }
+
+// TestColetar cobre as quatro formas em que o alvo chega da trigger do Zabbix.
+func TestColetar(t *testing.T) {
+	kc := os.Getenv("TRIAGEM_KUBECONFIG")
+	if kc == "" {
+		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
+	}
+	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+
+	pods, err := cs.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{LabelSelector: "app=crashloop"})
+	if err != nil || len(pods.Items) == 0 {
+		t.Fatalf("pod do cenário crashloop não encontrado: %v", err)
+	}
+	podCrash := pods.Items[0].Name
+
+	casos := []struct {
+		entrada, tipo, resolvido string
+	}{
+		{"crashloop", "deploy", "Deployment " + ns + "/crashloop"},
+		{ns + "/oomkill", "deploy", "Deployment " + ns + "/oomkill"},
+		{podCrash, "pod", "Pod " + ns + "/" + podCrash},
+		{"crashloop-aaaaaaaaaa-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derivado do pod crashloop-aaaaaaaaaa-zzzzz)"},
+	}
+	loc, _ := time.LoadLocation("America/Sao_Paulo")
+	for _, c := range casos {
+		t.Run(c.entrada, func(t *testing.T) {
+			p, err := collect.Novo(cs).Coletar(ctx, collect.Pedido{Entrada: c.entrada, MaxPods: 5})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Tipo != c.tipo || p.Resolucao.Resolvido != c.resolvido {
+				t.Fatalf("tipo %s, resolvido %q", p.Tipo, p.Resolucao.Resolvido)
+			}
+			if p.Tipo == "deploy" && len(p.Subpacotes) == 0 {
+				t.Error("deployment com pods problemáticos deveria ter subpacotes")
+			}
+			dir, err := report.Escrever(t.TempDir(), p, loc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			verificarSemVazamento(t, dir)
+		})
+	}
+}

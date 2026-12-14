@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Gera exemplos/ com pacotes reais do lab kind (dados sintéticos) para apresentação.
+#
+# Efeitos:
+#   - ALTERA A MÁQUINA LOCAL: recria exemplos/.
+#   - ALTERA O CLUSTER DE LABORATÓRIO: apaga o pod atual do cenário oomkill para
+#     reproduzir "pod já substituído" (o Deployment cria outro).
+# A coleta em si roda como a ServiceAccount somente leitura ($KC).
+# Pré-requisito: make e2e (cenários aplicados e com evidência presente).
+set -euo pipefail
+
+CTX="${CTX:-kind-triagem}"
+KC="${KC:-$HOME/.kube/triagem-sa.config}"
+NS=triagem-lab
+BIN=bin/triagem
+SAIDA=exemplos
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+pod_de() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.items[0].metadata.name}'; }
+
+# coletar <nome do exemplo> <alvo como viria da trigger>
+coletar() {
+  local nome="$1" alvo="$2" dir
+  dir="$("$BIN" --kubeconfig "$KC" --saida "$TMP" coletar "$alvo" 2>/dev/null | sed -n 's/^pacote gerado: //p')"
+  [[ -n "$dir" ]] || { echo "falha ao coletar $alvo" >&2; exit 1; }
+  mv "$dir" "$SAIDA/$nome"
+  printf '%-26s <- triagem coletar %s\n' "$nome" "$alvo"
+}
+
+rm -rf "$SAIDA" && mkdir -p "$SAIDA"
+
+coletar 01-oomkill               "$NS/$(pod_de oomkill)"
+coletar 02-liveness              "$NS/$(pod_de liveness)"
+coletar 03-readiness             "$NS/$(pod_de readiness)"
+coletar 04-imagepull             "$NS/$(pod_de imagepull)"
+coletar 05-crashloop             "$(pod_de crashloop)"      # só o nome do pod
+coletar 06-pending               "$NS/pending"              # ns + deployment
+coletar 07-deployment-crashloop  "crashloop"                # só o deployment
+
+antigo="$(pod_de oomkill)"
+kubectl --context "$CTX" -n "$NS" delete pod "$antigo" --wait=true >/dev/null
+coletar 08-pod-substituido       "$NS/$antigo"
+
+chmod -R u+rwX,go+rX "$SAIDA"   # pacotes nascem 0700/0600; exemplos são sintéticos e versionados
+
+if grep -rl "valor-que-nao-pode-vazar" "$SAIDA"; then
+  echo "ERRO: valor de env vazou nos exemplos acima" >&2
+  exit 1
+fi
+echo "exemplos gerados em $SAIDA/ sem vazamento do valor de teste"

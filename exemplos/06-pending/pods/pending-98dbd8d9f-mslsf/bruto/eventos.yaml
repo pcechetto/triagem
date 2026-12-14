@@ -1,0 +1,53 @@
+apiVersion: v1
+items:
+- count: 9
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: v1
+    kind: Pod
+    name: pending-98dbd8d9f-mslsf
+    namespace: triagem-lab
+    resourceVersion: "712"
+    uid: 3826fc89-f57e-4044-a907-5933cac0083e
+  lastTimestamp: "2026-12-14T23:40:43Z"
+  message: '0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient
+    memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: pending-98dbd8d9f-mslsf.18f1410a7b449ea9
+    namespace: triagem-lab
+    resourceVersion: "5173"
+    uid: 95c19857-774b-496b-a4a1-19c69465a25a
+  reason: FailedScheduling
+  reportingComponent: default-scheduler
+  reportingInstance: ""
+  source:
+    component: default-scheduler
+  type: Warning
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: apps/v1
+    kind: ReplicaSet
+    name: pending-98dbd8d9f
+    namespace: triagem-lab
+    resourceVersion: "708"
+    uid: 571187c3-3411-48d7-ae73-fc9cbb426ed5
+  lastTimestamp: "2026-12-14T23:00:39Z"
+  message: 'Created pod: pending-98dbd8d9f-mslsf'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: pending-98dbd8d9f.18f1410a7b4410e8
+    namespace: triagem-lab
+    resourceVersion: "715"
+    uid: 9ccebc4b-8a3f-403c-a58b-5415303003df
+  reason: SuccessfulCreate
+  reportingComponent: replicaset-controller
+  reportingInstance: ""
+  source:
+    component: replicaset-controller
+  type: Normal
+kind: EventList
+metadata: {}

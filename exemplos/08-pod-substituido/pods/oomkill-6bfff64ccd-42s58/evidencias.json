@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "tipo": "pod",
+  "alvo": "triagem-lab/oomkill-6bfff64ccd-42s58",
+  "coletadoEm": "2026-12-14T23:41:48Z",
+  "pod": {
+    "namespace": "triagem-lab",
+    "nome": "oomkill-6bfff64ccd-42s58",
+    "uid": "69e22a90-0758-48d3-9552-9dc6f64ec734",
+    "fase": "Pending",
+    "prontos": "0/1",
+    "no": "triagem-worker",
+    "qos": "Burstable",
+    "criadoEm": "2026-12-14T23:41:48Z",
+    "owners": [
+      {
+        "tipo": "ReplicaSet",
+        "nome": "oomkill-6bfff64ccd",
+        "detalhe": "réplicas prontas 0/1"
+      },
+      {
+        "tipo": "Deployment",
+        "nome": "oomkill",
+        "detalhe": "réplicas prontas 0/1, atualizadas 1"
+      }
+    ],
+    "condicoes": [
+      {
+        "tipo": "PodReadyToStartContainers",
+        "status": "True",
+        "ultimaTransicao": "2026-12-14T23:41:48Z"
+      },
+      {
+        "tipo": "Initialized",
+        "status": "True",
+        "ultimaTransicao": "2026-12-14T23:41:48Z"
+      },
+      {
+        "tipo": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "ultimaTransicao": "2026-12-14T23:41:48Z"
+      },
+      {
+        "tipo": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "ultimaTransicao": "2026-12-14T23:41:48Z"
+      },
+      {
+        "tipo": "PodScheduled",
+        "status": "True",
+        "ultimaTransicao": "2026-12-14T23:41:48Z"
+      }
+    ],
+    "containers": [
+      {
+        "nome": "app",
+        "imagem": "python:3.12-alpine",
+        "ready": false,
+        "restartCount": 0,
+        "estado": {
+          "tipo": "waiting",
+          "reason": "ContainerCreating"
+        },
+        "requests": {
+          "cpu": "50m",
+          "memory": "32Mi"
+        },
+        "limits": {
+          "memory": "64Mi"
+        }
+      }
+    ]
+  },
+  "no": {
+    "nome": "triagem-worker",
+    "condicoes": [
+      {
+        "tipo": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "ultimaTransicao": "2026-12-14T23:00:23Z"
+      },
+      {
+        "tipo": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "ultimaTransicao": "2026-12-14T23:00:23Z"
+      },
+      {
+        "tipo": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "ultimaTransicao": "2026-12-14T23:00:23Z"
+      },
+      {
+        "tipo": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "ultimaTransicao": "2026-12-14T23:00:35Z"
+      }
+    ],
+    "capacidade": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053288Ki",
+      "pods": "110"
+    },
+    "alocavel": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053288Ki",
+      "pods": "110"
+    },
+    "alocacao": [
+      {
+        "recurso": "cpu",
+        "alocavel": "4",
+        "requests": "200m",
+        "pctRequests": 5,
+        "limits": "0"
+      },
+      {
+        "recurso": "memory",
+        "alocavel": "6053288Ki",
+        "requests": "122Mi",
+        "pctRequests": 2.1,
+        "limits": "224Mi",
+        "pctLimits": 3.8
+      },
+      {
+        "recurso": "ephemeral-storage",
+        "alocavel": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "recurso": "pods",
+        "alocavel": "110",
+        "requests": "5",
+        "pctRequests": 4.5
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "kube-system",
+        "nome": "kindnet-xxpss",
+        "fase": "Running",
+        "prontos": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "kube-system",
+        "nome": "kube-proxy-6hjhr",
+        "fase": "Running",
+        "prontos": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "triagem-lab",
+        "nome": "imagepull-754b865557-rkwvw",
+        "fase": "Pending",
+        "prontos": "0/1",
+        "restarts": 0,
+        "reasonRecente": "ImagePullBackOff"
+      },
+      {
+        "namespace": "triagem-lab",
+        "nome": "oomkill-6bfff64ccd-42s58",
+        "fase": "Pending",
+        "prontos": "0/1",
+        "restarts": 0,
+        "reasonRecente": "ContainerCreating"
+      },
+      {
+        "namespace": "triagem-lab",
+        "nome": "readiness-5c86f76c84-qg7kv",
+        "fase": "Running",
+        "prontos": "1/2",
+        "restarts": 0
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "Starting",
+      "message": "Starting kubelet.",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:23Z",
+      "ultimo": "2026-12-14T23:00:23Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "NodeHasSufficientMemory",
+      "message": "Node triagem-worker status is now: NodeHasSufficientMemory",
+      "origem": "kubelet",
+      "contagem": 3,
+      "primeiro": "2026-12-14T23:00:23Z",
+      "ultimo": "2026-12-14T23:00:23Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "NodeHasNoDiskPressure",
+      "message": "Node triagem-worker status is now: NodeHasNoDiskPressure",
+      "origem": "kubelet",
+      "contagem": 3,
+      "primeiro": "2026-12-14T23:00:23Z",
+      "ultimo": "2026-12-14T23:00:23Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "NodeHasSufficientPID",
+      "message": "Node triagem-worker status is now: NodeHasSufficientPID",
+      "origem": "kubelet",
+      "contagem": 3,
+      "primeiro": "2026-12-14T23:00:23Z",
+      "ultimo": "2026-12-14T23:00:23Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "NodeAllocatableEnforced",
+      "message": "Updated Node Allocatable limit across pods",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:23Z",
+      "ultimo": "2026-12-14T23:00:23Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "origem": "kube-proxy",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:25.33125Z",
+      "ultimo": "2026-12-14T23:00:25.33125Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "RegisteredNode",
+      "message": "Node triagem-worker event: Registered Node triagem-worker in Controller",
+      "origem": "node-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:27Z",
+      "ultimo": "2026-12-14T23:00:27Z"
+    },
+    {
+      "objeto": "Node/triagem-worker",
+      "tipo": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:35Z",
+      "ultimo": "2026-12-14T23:00:35Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-h6rl2",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-42s58",
+      "tipo": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-42s58 to triagem-worker",
+      "origem": "default-scheduler",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:41:48Z",
+      "ultimo": "2026-12-14T23:41:48Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-42s58",
+      "tipo": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:41:48Z",
+      "ultimo": "2026-12-14T23:41:48Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-42s58",
+      "tipo": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:41:48Z",
+      "ultimo": "2026-12-14T23:41:48Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-42s58",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:41:48Z",
+      "ultimo": "2026-12-14T23:41:48Z"
+    }
+  ],
+  "lacunas": [
+    "container app nunca iniciou (ContainerCreating); sem logs",
+    "métricas de Pod/oomkill-6bfff64ccd-42s58: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)",
+    "métricas de Node/triagem-worker: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)"
+  ],
+  "arquivosBrutos": [
+    "bruto/pod.yaml",
+    "bruto/no.yaml",
+    "bruto/eventos.yaml"
+  ]
+}

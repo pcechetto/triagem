@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "tipo": "deploy",
+  "alvo": "triagem-lab/oomkill",
+  "coletadoEm": "2026-12-14T23:41:48Z",
+  "contexto": "triagem-sa@kind-triagem",
+  "versaoCluster": "v1.37.0",
+  "versaoCli": "e37c370-dirty",
+  "resolucao": {
+    "entrada": "triagem-lab/oomkill-6bfff64ccd-h6rl2",
+    "resolvido": "Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-h6rl2)",
+    "caminho": [
+      "Pod triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe",
+      "Deployment triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe",
+      "nome casa com \u003cdeployment\u003e-\u003chash\u003e-\u003csufixo\u003e; Deployment triagem-lab/oomkill derivado existe"
+    ]
+  },
+  "deployment": {
+    "namespace": "triagem-lab",
+    "nome": "oomkill",
+    "uid": "330c6d41-02eb-4a20-9c1b-078512bec350",
+    "revisao": "1",
+    "estrategia": "RollingUpdate",
+    "criadoEm": "2026-12-14T23:00:39Z",
+    "desejadas": 1,
+    "prontas": 0,
+    "atualizadas": 1,
+    "disponiveis": 0,
+    "indisponiveis": 1,
+    "condicoes": [
+      {
+        "tipo": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetAvailable",
+        "message": "ReplicaSet \"oomkill-6bfff64ccd\" has successfully progressed.",
+        "ultimaTransicao": "2026-12-14T23:00:39Z"
+      },
+      {
+        "tipo": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "ultimaTransicao": "2026-12-14T23:36:57Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "nome": "oomkill-6bfff64ccd",
+        "revisao": "1",
+        "atual": true,
+        "imagens": [
+          "app=python:3.12-alpine"
+        ],
+        "desejadas": 1,
+        "prontas": 0,
+        "criadoEm": "2026-12-14T23:00:39Z"
+      }
+    ],
+    "podsTotal": 1,
+    "criterioPods": "pods problemáticos (não prontos, com restarts ou Pending): 1 de 1",
+    "podsSelecionados": [
+      {
+        "namespace": "triagem-lab",
+        "nome": "oomkill-6bfff64ccd-42s58",
+        "fase": "Pending",
+        "prontos": "0/1",
+        "restarts": 0,
+        "reasonRecente": "ContainerCreating"
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "objeto": "Deployment/oomkill",
+      "tipo": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set oomkill-6bfff64ccd from 0 to 1",
+      "origem": "deployment-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-h6rl2",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-h6rl2 to triagem-worker",
+      "origem": "default-scheduler",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"python:3.12-alpine\"",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"python:3.12-alpine\" in 4.811s (4.811s including waiting). Image size: 18578230 bytes.",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:44Z",
+      "ultimo": "2026-12-14T23:00:44Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "origem": "kubelet",
+      "contagem": 9,
+      "primeiro": "2026-12-14T23:00:44Z",
+      "ultimo": "2026-12-14T23:16:38Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "origem": "kubelet",
+      "contagem": 9,
+      "primeiro": "2026-12-14T23:00:44Z",
+      "ultimo": "2026-12-14T23:16:38Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
+      "origem": "kubelet",
+      "contagem": 12,
+      "primeiro": "2026-12-14T23:00:45Z",
+      "ultimo": "2026-12-14T23:36:57Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-h6rl2",
+      "tipo": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod oomkill-6bfff64ccd-h6rl2_triagem-lab(4d5ed1eb-8621-47c5-b68f-f60da4d7d72e)",
+      "origem": "kubelet",
+      "contagem": 40,
+      "primeiro": "2026-12-14T23:00:46Z",
+      "ultimo": "2026-12-14T23:40:52Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-42s58",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:41:48Z",
+      "ultimo": "2026-12-14T23:41:48Z"
+    }
+  ],
+  "lacunas": [
+    "pod triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe mais no cluster; coletado o Deployment oomkill derivado do nome",
+    "logs do pod oomkill-6bfff64ccd-h6rl2 se perderam com a remoção do pod"
+  ],
+  "arquivosBrutos": [
+    "bruto/deployment.yaml",
+    "bruto/eventos.yaml"
+  ],
+  "subpacotes": [
+    "pods/oomkill-6bfff64ccd-42s58"
+  ]
+}

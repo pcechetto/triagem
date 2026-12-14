@@ -13,22 +13,74 @@ const SchemaVersion = 1
 
 // Pacote é o resultado de uma coleta. Todos os horários estão em UTC.
 type Pacote struct {
-	SchemaVersion  int       `json:"schemaVersion"`
-	Tipo           string    `json:"tipo"` // "pod" ou "node"
-	Alvo           string    `json:"alvo"`
-	ColetadoEm     time.Time `json:"coletadoEm"`
-	Contexto       string    `json:"contexto,omitempty"`
-	VersaoCluster  string    `json:"versaoCluster,omitempty"`
-	VersaoCLI      string    `json:"versaoCli,omitempty"`
-	Pod            *Pod      `json:"pod,omitempty"`
-	No             *No       `json:"no,omitempty"`
-	Eventos        []Evento  `json:"eventos"`
-	Logs           []Log     `json:"logs,omitempty"`
-	Lacunas        []string  `json:"lacunas"`
-	ArquivosBrutos []string  `json:"arquivosBrutos"`
+	SchemaVersion  int         `json:"schemaVersion"`
+	Tipo           string      `json:"tipo"` // "pod", "deploy" ou "node"
+	Alvo           string      `json:"alvo"`
+	ColetadoEm     time.Time   `json:"coletadoEm"`
+	Contexto       string      `json:"contexto,omitempty"`
+	VersaoCluster  string      `json:"versaoCluster,omitempty"`
+	VersaoCLI      string      `json:"versaoCli,omitempty"`
+	Resolucao      *Resolucao  `json:"resolucao,omitempty"`
+	Pod            *Pod        `json:"pod,omitempty"`
+	Deployment     *Deployment `json:"deployment,omitempty"`
+	No             *No         `json:"no,omitempty"`
+	Eventos        []Evento    `json:"eventos"`
+	Logs           []Log       `json:"logs,omitempty"`
+	Lacunas        []string    `json:"lacunas"`
+	ArquivosBrutos []string    `json:"arquivosBrutos"`
+	SubpacotesDirs []string    `json:"subpacotes,omitempty"`
 
 	// Arquivos brutos a gravar em bruto/, na ordem em que foram coletados.
 	Arquivos []Arquivo `json:"-"`
+	// Pacotes filhos (ex.: um por pod de um deployment), gravados em Dir.
+	Subpacotes []Subpacote `json:"-"`
+}
+
+type Subpacote struct {
+	Dir    string // relativo ao pacote pai, ex.: pods/<pod>
+	Pacote *Pacote
+}
+
+// Resolucao registra como a entrada (ex.: texto da trigger) virou o alvo coletado.
+type Resolucao struct {
+	Entrada   string   `json:"entrada"`
+	Resolvido string   `json:"resolvido"`
+	Caminho   []string `json:"caminho"`
+}
+
+// AdicionarSubpacote anexa um pacote filho a ser gravado em dir.
+func (p *Pacote) AdicionarSubpacote(dir string, sp *Pacote) {
+	p.Subpacotes = append(p.Subpacotes, Subpacote{Dir: dir, Pacote: sp})
+	p.SubpacotesDirs = append(p.SubpacotesDirs, dir)
+}
+
+type Deployment struct {
+	Namespace        string             `json:"namespace"`
+	Nome             string             `json:"nome"`
+	UID              string             `json:"uid"`
+	Revisao          string             `json:"revisao,omitempty"`
+	Estrategia       string             `json:"estrategia,omitempty"`
+	CriadoEm         time.Time          `json:"criadoEm"`
+	Desejadas        int32              `json:"desejadas"`
+	Prontas          int32              `json:"prontas"`
+	Atualizadas      int32              `json:"atualizadas"`
+	Disponiveis      int32              `json:"disponiveis"`
+	Indisponiveis    int32              `json:"indisponiveis"`
+	Condicoes        []Condicao         `json:"condicoes"`
+	ReplicaSets      []ReplicaSetResumo `json:"replicaSets"` // revisão mais recente primeiro
+	PodsTotal        int                `json:"podsTotal"`
+	CriterioPods     string             `json:"criterioPods"`
+	PodsSelecionados []PodDoNo          `json:"podsSelecionados"`
+}
+
+type ReplicaSetResumo struct {
+	Nome      string    `json:"nome"`
+	Revisao   string    `json:"revisao,omitempty"`
+	Atual     bool      `json:"atual"`
+	Imagens   []string  `json:"imagens"`
+	Desejadas int32     `json:"desejadas"`
+	Prontas   int32     `json:"prontas"`
+	CriadoEm  time.Time `json:"criadoEm"`
 }
 
 // Arquivo é um artefato bruto; Nome é relativo ao diretório bruto/.

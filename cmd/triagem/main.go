@@ -28,6 +28,31 @@ type opcoes struct {
 	fuso       string
 	tail       int64
 	timeout    time.Duration
+	maxPods    int
+}
+
+func cmdColetar(o *opcoes) *cobra.Command {
+	var namespace, tipo string
+	cmd := &cobra.Command{
+		Use:   "coletar <alvo>",
+		Short: "Coleta a partir do que veio na trigger: ns/pod, pod, ns/deployment ou deployment",
+		Long: `Resolve o alvo na ordem: pod existente, deployment existente e, se o nome tiver
+o formato <deployment>-<hash>-<sufixo> de um pod que já foi substituído, o deployment
+derivado do nome. Sem namespace, procura o nome em todos os namespaces.`,
+		Example: `  triagem coletar mp-sc/api-7c9f8d6b5-x2k4q
+  triagem coletar api-7c9f8d6b5-x2k4q
+  triagem coletar mp-sc/api
+  triagem coletar api --context prod-mp-sc`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
+				return c.Coletar(ctx, collect.Pedido{Entrada: args[0], Namespace: namespace, Tipo: tipo, MaxPods: o.maxPods})
+			})
+		},
+	}
+	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", "namespace do alvo (padrão: procurar em todos)")
+	cmd.Flags().StringVar(&tipo, "tipo", collect.TipoAuto, "auto, pod ou deploy")
+	return cmd
 }
 
 func main() {
@@ -51,7 +76,8 @@ func novoRaiz() *cobra.Command {
 	f.StringVar(&o.saida, "saida", "./triagem-out", "diretório base dos pacotes")
 	f.StringVar(&o.fuso, "fuso", "America/Sao_Paulo", "fuso dos horários no resumo.md")
 	f.Int64Var(&o.tail, "tail", 500, "linhas de log por container (atual e previous)")
-	f.DurationVar(&o.timeout, "timeout", 30*time.Second, "tempo máximo da coleta")
+	f.DurationVar(&o.timeout, "timeout", 60*time.Second, "tempo máximo da coleta")
+	f.IntVar(&o.maxPods, "max-pods", 5, "pods problemáticos coletados quando o alvo é um deployment")
 
 	raiz.AddCommand(
 		&cobra.Command{
@@ -76,6 +102,21 @@ func novoRaiz() *cobra.Command {
 			RunE: func(cmd *cobra.Command, args []string) error {
 				return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
 					return c.ColetarNo(ctx, args[0])
+				})
+			},
+		},
+		cmdColetar(o),
+		&cobra.Command{
+			Use:   "deploy <namespace>/<deployment>",
+			Short: "Coleta evidências de um deployment e dos seus pods problemáticos",
+			Args:  cobra.ExactArgs(1),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				ns, nome, ok := strings.Cut(args[0], "/")
+				if !ok || ns == "" || nome == "" {
+					return fmt.Errorf("use <namespace>/<deployment>, recebido %q", args[0])
+				}
+				return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
+					return c.ColetarDeployment(ctx, ns, nome, o.maxPods)
 				})
 			},
 		},

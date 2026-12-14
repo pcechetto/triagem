@@ -39,6 +39,16 @@ func (c *Coletor) eventosPorUID(ctx context.Context, ns string, uid types.UID) (
 		func(ev corev1.Event) bool { return ev.InvolvedObject.UID == uid })
 }
 
+// eventosPorNome busca eventos de um objeto que pode já não existir (ex.: pod
+// substituído): o UID se perdeu, mas os eventos continuam até expirar o TTL.
+func (c *Coletor) eventosPorNome(ctx context.Context, ns, kind, nome string) ([]corev1.Event, error) {
+	return c.listarEventos(ctx, ns,
+		fields.SelectorFromSet(fields.Set{"involvedObject.kind": kind, "involvedObject.name": nome}),
+		func(ev corev1.Event) bool {
+			return ev.InvolvedObject.Kind == kind && ev.InvolvedObject.Name == nome
+		})
+}
+
 // eventosDoNo procura em todos os namespaces: o kubelet costuma gravar eventos
 // de Node no namespace default, mas isso não é garantido.
 func (c *Coletor) eventosDoNo(ctx context.Context, nome string) ([]corev1.Event, error) {

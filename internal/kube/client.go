@@ -30,6 +30,9 @@ func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("carregando configuração do cluster: %w", err)
 	}
+	// O padrão do client-go (5 req/s, rajada 10) atrasa a coleta de um deployment
+	// com vários pods. 20/40 continua modesto para o kube-apiserver.
+	cfg.QPS, cfg.Burst = 20, 40
 	if o.UserAgent != "" {
 		cfg.UserAgent = o.UserAgent
 	}

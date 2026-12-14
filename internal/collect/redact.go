@@ -1,6 +1,7 @@
 package collect
 
 import (
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/yaml"
 )
@@ -18,16 +19,20 @@ func RedigirPod(pod *corev1.Pod) *corev1.Pod {
 	c.APIVersion, c.Kind = "v1", "Pod"
 	c.ManagedFields = nil
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
-	for i := range c.Spec.InitContainers {
-		redigirEnv(c.Spec.InitContainers[i].Env)
-	}
-	for i := range c.Spec.Containers {
-		redigirEnv(c.Spec.Containers[i].Env)
-	}
-	for i := range c.Spec.EphemeralContainers {
-		redigirEnv(c.Spec.EphemeralContainers[i].Env)
-	}
+	redigirSpec(&c.Spec)
 	return c
+}
+
+func redigirSpec(s *corev1.PodSpec) {
+	for i := range s.InitContainers {
+		redigirEnv(s.InitContainers[i].Env)
+	}
+	for i := range s.Containers {
+		redigirEnv(s.Containers[i].Env)
+	}
+	for i := range s.EphemeralContainers {
+		redigirEnv(s.EphemeralContainers[i].Env)
+	}
 }
 
 func redigirEnv(env []corev1.EnvVar) {
@@ -47,5 +52,15 @@ func NoYAML(no *corev1.Node) ([]byte, error) {
 	c.APIVersion, c.Kind = "v1", "Node"
 	c.ManagedFields = nil
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
+	return yaml.Marshal(c)
+}
+
+// DeploymentYAML aplica a mesma redação ao template de pod do Deployment.
+func DeploymentYAML(d *appsv1.Deployment) ([]byte, error) {
+	c := d.DeepCopy()
+	c.APIVersion, c.Kind = "apps/v1", "Deployment"
+	c.ManagedFields = nil
+	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
+	redigirSpec(&c.Spec.Template.Spec)
 	return yaml.Marshal(c)
 }

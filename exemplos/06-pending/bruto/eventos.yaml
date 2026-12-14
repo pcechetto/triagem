@@ -1,0 +1,52 @@
+apiVersion: v1
+items:
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pending
+    namespace: triagem-lab
+    resourceVersion: "704"
+    uid: 27ef5bd2-d7a2-4eea-b01c-32ad8fb5a538
+  lastTimestamp: "2026-12-14T23:00:39Z"
+  message: Scaled up replica set pending-98dbd8d9f from 0 to 1
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: pending.18f1410a7b25dd36
+    namespace: triagem-lab
+    resourceVersion: "722"
+    uid: 099bfbf6-cfaf-4682-94af-426a66432bd2
+  reason: ScalingReplicaSet
+  reportingComponent: deployment-controller
+  reportingInstance: ""
+  source:
+    component: deployment-controller
+  type: Normal
+- count: 1
+  eventTime: null
+  firstTimestamp: "2026-12-14T23:00:39Z"
+  involvedObject:
+    apiVersion: apps/v1
+    kind: ReplicaSet
+    name: pending-98dbd8d9f
+    namespace: triagem-lab
+    resourceVersion: "708"
+    uid: 571187c3-3411-48d7-ae73-fc9cbb426ed5
+  lastTimestamp: "2026-12-14T23:00:39Z"
+  message: 'Created pod: pending-98dbd8d9f-mslsf'
+  metadata:
+    creationTimestamp: "2026-12-14T23:00:39Z"
+    name: pending-98dbd8d9f.18f1410a7b4410e8
+    namespace: triagem-lab
+    resourceVersion: "715"
+    uid: 9ccebc4b-8a3f-403c-a58b-5415303003df
+  reason: SuccessfulCreate
+  reportingComponent: replicaset-controller
+  reportingInstance: ""
+  source:
+    component: replicaset-controller
+  type: Normal
+kind: EventList
+metadata: {}

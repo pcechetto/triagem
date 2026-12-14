@@ -123,3 +123,71 @@ func TestEscrever(t *testing.T) {
 		t.Error("segunda escrita no mesmo diretório deveria falhar")
 	}
 }
+
+func pacoteDeploy() *evidencia.Pacote {
+	t0 := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
+	p := evidencia.NovoPacote("deploy", "lab/crashloop", t0.Add(10*time.Minute))
+	p.Contexto, p.VersaoCLI = "kind-triagem", "teste"
+	p.Resolucao = &evidencia.Resolucao{
+		Entrada:   "crashloop-79d86df4bc-zzzzz",
+		Resolvido: "Deployment lab/crashloop (derivado do pod crashloop-79d86df4bc-zzzzz)",
+		Caminho:   []string{"namespace lab encontrado buscando \"crashloop-79d86df4bc-zzzzz\" em todos os namespaces", "Pod lab/crashloop-79d86df4bc-zzzzz não existe"},
+	}
+	p.Deployment = &evidencia.Deployment{
+		Namespace: "lab", Nome: "crashloop", Revisao: "2", Estrategia: "RollingUpdate", CriadoEm: t0,
+		Desejadas: 1, Atualizadas: 1, Indisponiveis: 1,
+		Condicoes: []evidencia.Condicao{{Tipo: "Available", Status: "False", Reason: "MinimumReplicasUnavailable", UltimaTransicao: tp(t0.Add(time.Minute))}},
+		ReplicaSets: []evidencia.ReplicaSetResumo{
+			{Nome: "crashloop-79d86df4bc", Revisao: "2", Atual: true, Imagens: []string{"app=busybox:1.36"}, Desejadas: 1, CriadoEm: t0.Add(5 * time.Minute)},
+			{Nome: "crashloop-5c7d9f8b6a", Revisao: "1", Imagens: []string{"app=busybox:1.35"}, CriadoEm: t0},
+		},
+		PodsTotal:        1,
+		CriterioPods:     "pods problemáticos (não prontos, com restarts ou Pending): 1 de 1",
+		PodsSelecionados: []evidencia.PodDoNo{{Namespace: "lab", Nome: "crashloop-79d86df4bc-q8w2e", Fase: "Running", Prontos: "0/1", Restarts: 6, ReasonRecente: "Error"}},
+	}
+	p.Lacuna("pod lab/crashloop-79d86df4bc-zzzzz não existe mais no cluster; coletado o Deployment crashloop derivado do nome")
+	sub := evidencia.NovoPacote("pod", "lab/crashloop-79d86df4bc-q8w2e", t0.Add(10*time.Minute))
+	sub.AdicionarArquivo("pod.yaml", []byte("kind: Pod\n"))
+	p.AdicionarSubpacote("pods/crashloop-79d86df4bc-q8w2e", sub)
+	return p
+}
+
+func TestMarkdownDeployGolden(t *testing.T) {
+	obtido := Markdown(pacoteDeploy(), saoPaulo(t))
+	golden := filepath.Join("testdata", "resumo_deploy.golden.md")
+	if *atualizar {
+		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	esperado, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
+	}
+	if string(obtido) != string(esperado) {
+		t.Errorf("resumo.md de deployment difere do golden\n--- obtido ---\n%s", obtido)
+	}
+}
+
+func TestEscreverSubpacotes(t *testing.T) {
+	dir, err := Escrever(t.TempDir(), pacoteDeploy(), saoPaulo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"resumo.md", "evidencias.json", "pods/crashloop-79d86df4bc-q8w2e/resumo.md",
+		"pods/crashloop-79d86df4bc-q8w2e/evidencias.json", "pods/crashloop-79d86df4bc-q8w2e/bruto/pod.yaml"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Errorf("arquivo %s ausente: %v", f, err)
+		}
+	}
+
+	p := pacoteDeploy()
+	p.Subpacotes[0].Dir = "../fuga"
+	base := t.TempDir()
+	if _, err := Escrever(base, p, saoPaulo(t)); err == nil {
+		t.Error("subpacote fora do diretório do pacote deveria falhar")
+	}
+	if entradas, _ := os.ReadDir(base); len(entradas) != 0 {
+		t.Errorf("escrita com erro deixou resíduo: %v", entradas)
+	}
+}

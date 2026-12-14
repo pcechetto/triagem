@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "tipo": "deploy",
+  "alvo": "triagem-lab/crashloop",
+  "coletadoEm": "2026-12-14T23:41:48Z",
+  "contexto": "triagem-sa@kind-triagem",
+  "versaoCluster": "v1.37.0",
+  "versaoCli": "e37c370-dirty",
+  "resolucao": {
+    "entrada": "crashloop",
+    "resolvido": "Deployment triagem-lab/crashloop",
+    "caminho": [
+      "namespace triagem-lab encontrado buscando \"crashloop\" em todos os namespaces",
+      "Pod triagem-lab/crashloop não existe",
+      "Deployment triagem-lab/crashloop existe"
+    ]
+  },
+  "deployment": {
+    "namespace": "triagem-lab",
+    "nome": "crashloop",
+    "uid": "d4466de7-cdbf-4651-a545-400c36cecdcd",
+    "revisao": "1",
+    "estrategia": "RollingUpdate",
+    "criadoEm": "2026-12-14T23:00:39Z",
+    "desejadas": 1,
+    "prontas": 0,
+    "atualizadas": 1,
+    "disponiveis": 0,
+    "indisponiveis": 1,
+    "condicoes": [
+      {
+        "tipo": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetAvailable",
+        "message": "ReplicaSet \"crashloop-79d86df4bc\" has successfully progressed.",
+        "ultimaTransicao": "2026-12-14T23:00:39Z"
+      },
+      {
+        "tipo": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "ultimaTransicao": "2026-12-14T23:37:03Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "nome": "crashloop-79d86df4bc",
+        "revisao": "1",
+        "atual": true,
+        "imagens": [
+          "app=busybox:1.36"
+        ],
+        "desejadas": 1,
+        "prontas": 0,
+        "criadoEm": "2026-12-14T23:00:39Z"
+      }
+    ],
+    "podsTotal": 1,
+    "criterioPods": "pods problemáticos (não prontos, com restarts ou Pending): 1 de 1",
+    "podsSelecionados": [
+      {
+        "namespace": "triagem-lab",
+        "nome": "crashloop-79d86df4bc-8fk9z",
+        "fase": "Running",
+        "prontos": "0/1",
+        "restarts": 12,
+        "reasonRecente": "Error"
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "objeto": "Deployment/crashloop",
+      "tipo": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set crashloop-79d86df4bc from 0 to 1",
+      "origem": "deployment-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    },
+    {
+      "objeto": "ReplicaSet/crashloop-79d86df4bc",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: crashloop-79d86df4bc-8fk9z",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-14T23:00:39Z",
+      "ultimo": "2026-12-14T23:00:39Z"
+    }
+  ],
+  "lacunas": [],
+  "arquivosBrutos": [
+    "bruto/deployment.yaml",
+    "bruto/eventos.yaml"
+  ],
+  "subpacotes": [
+    "pods/crashloop-79d86df4bc-8fk9z"
+  ]
+}

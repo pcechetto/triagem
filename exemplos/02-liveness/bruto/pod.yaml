@@ -1,0 +1,190 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-14T23:00:39Z"
+  generateName: liveness-7f5857cbdf-
+  generation: 1
+  labels:
+    app: liveness
+    pod-template-hash: 7f5857cbdf
+  name: liveness-7f5857cbdf-6qttw
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: liveness-7f5857cbdf
+    uid: 977c40b9-7144-42df-8c8c-441de3a17009
+  resourceVersion: "5115"
+  uid: 5331fbe6-ef51-427d-9166-c7e2be71c3b3
+spec:
+  containers:
+  - env:
+    - name: SENHA_FAKE
+      value: '[REDIGIDO]'
+    image: nginx:1.27-alpine
+    imagePullPolicy: IfNotPresent
+    livenessProbe:
+      failureThreshold: 2
+      httpGet:
+        path: /nao-existe
+        port: 80
+        scheme: HTTP
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      successThreshold: 1
+      timeoutSeconds: 1
+    name: web
+    ports:
+    - containerPort: 80
+      protocol: TCP
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 20m
+        memory: 16Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-54ln7
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker2
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-54ln7
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 20m
+    memory: 16Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:40:10Z"
+    message: 'containers with unready status: [web]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:40:10Z"
+    message: 'containers with unready status: [web]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-14T23:00:39Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 20m
+      memory: 16Mi
+    containerID: containerd://013e68c8de460094c0d069c6c43f50113f4df54667af0f36ba1025be0bb74f5f
+    image: docker.io/library/nginx:1.27-alpine
+    imageID: docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    lastState:
+      terminated:
+        containerID: containerd://013e68c8de460094c0d069c6c43f50113f4df54667af0f36ba1025be0bb74f5f
+        exitCode: 0
+        finishedAt: "2026-12-14T23:40:09Z"
+        reason: Completed
+        startedAt: "2026-12-14T23:39:59Z"
+    name: web
+    ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 20m
+        memory: 16Mi
+    restartCount: 19
+    started: false
+    state:
+      waiting:
+        message: back-off 5m0s restarting failed container=web pod=liveness-7f5857cbdf-6qttw_triagem-lab(5331fbe6-ef51-427d-9166-c7e2be71c3b3)
+        reason: CrashLoopBackOff
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 6
+        - 10
+        - 11
+        - 20
+        - 26
+        - 27
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-54ln7
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.3
+  hostIPs:
+  - ip: 172.18.0.3
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.1.2
+  podIPs:
+  - ip: 10.244.1.2
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      memory: 16Mi
+  startTime: "2026-12-14T23:00:39Z"
