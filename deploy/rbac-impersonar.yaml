@@ -1,0 +1,42 @@
+# triagem: quem pode usar a identidade de leitura. OPCIONAL: só para --impersonate.
+#
+# O analista usa o próprio kubeconfig (Rancher ou EKS). Com --impersonate a CLI envia os
+# cabeçalhos Impersonate-User: triagem e Impersonate-Group: triagem:leitura,
+# e o kube-apiserver autoriza cada chamada como essa identidade. Assim, mesmo
+# um admin só lê o que rbac-leitura.yaml permite. O audit log registra o
+# usuário real e a identidade impersonada.
+#
+# resourceNames limita a impersonation a esse usuário e grupo: quem recebe
+# este papel não consegue se passar por mais ninguém.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: triagem-impersonar
+rules:
+  - apiGroups: [""]
+    resources: ["users"]
+    verbs: ["impersonate"]
+    resourceNames: ["triagem"]
+  - apiGroups: [""]
+    resources: ["groups"]
+    verbs: ["impersonate"]
+    resourceNames: ["triagem:leitura"]
+---
+# ÚNICO PONTO A AJUSTAR: o grupo dos analistas que podem usar a triagem.
+#
+# EKS: crie uma access entry para o IAM role da equipe com
+#   kubernetesGroups: ["triagem:analistas"]   (então este arquivo funciona como está)
+# Rancher (grupo do AD/LDAP): troque o name pelo principal do grupo, por exemplo
+#   activedirectory_group://CN=SRE,OU=Grupos,DC=empresa,DC=local
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: triagem-impersonar
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: triagem-impersonar
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: "triagem:analistas"

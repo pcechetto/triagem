@@ -16,7 +16,7 @@ metadata:
     kind: ReplicaSet
     name: crashloop-77bb5f6585
     uid: 6c363aeb-2fb4-4747-ad67-ab29d50026ab
-  resourceVersion: "7827"
+  resourceVersion: "10526"
   uid: 661ea0ff-05f4-475f-9aab-ef5a247b993c
 spec:
   containers:
@@ -103,14 +103,14 @@ status:
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:04:24Z"
+    lastTransitionTime: "2026-12-15T00:27:30Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:04:24Z"
+    lastTransitionTime: "2026-12-15T00:27:30Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
@@ -125,16 +125,16 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://b863abbfcf9196e64c8a4a0ea091be0e950411186908afc8f0a9e52dcd059113
+    containerID: containerd://e329da0bd93265366d0c81c83f5d642411ab47d2fe8a09120e02b1b1755888ef
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://68c5e572e51c369c6261248d7ae711a82fa240e4484088b7f3544e21230d9bfb
+        containerID: containerd://e329da0bd93265366d0c81c83f5d642411ab47d2fe8a09120e02b1b1755888ef
         exitCode: 1
-        finishedAt: "2026-12-15T00:02:59Z"
+        finishedAt: "2026-12-15T00:27:30Z"
         reason: Error
-        startedAt: "2026-12-15T00:02:59Z"
+        startedAt: "2026-12-15T00:27:30Z"
     name: app
     ready: false
     resources:
@@ -143,15 +143,12 @@ status:
       requests:
         cpu: 10m
         memory: 8Mi
-    restartCount: 5
+    restartCount: 10
     started: false
     state:
-      terminated:
-        containerID: containerd://b863abbfcf9196e64c8a4a0ea091be0e950411186908afc8f0a9e52dcd059113
-        exitCode: 1
-        finishedAt: "2026-12-15T00:04:24Z"
-        reason: Error
-        startedAt: "2026-12-15T00:04:24Z"
+      waiting:
+        message: back-off 5m0s restarting failed container=app pod=crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)
+        reason: CrashLoopBackOff
     user:
       linux:
         gid: 0

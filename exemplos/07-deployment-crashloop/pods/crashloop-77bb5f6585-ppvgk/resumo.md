@@ -2,16 +2,16 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:36
+- Coletado em: 2026-12-14 21:30:52
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 
 ## Fatos principais
 
-- 2026-12-14 21:02:59: container app: último término Error, exit 1; 5 restart(s)
-- 2026-12-14 21:04:24: container app terminado: Error, exit 1
-- 2026-12-14 21:04:24: condição Ready=False (ContainersNotReady)
-- 2026-12-14 21:04:24: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-14 21:04:24: Pod/crashloop-77bb5f6585-ppvgk: BackOff 6x; última mensagem: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)
+- 2026-12-14 21:27:30: container app: último término Error, exit 1; 10 restart(s)
+- container app em waiting: CrashLoopBackOff
+- 2026-12-14 21:27:30: condição Ready=False (ContainersNotReady)
+- 2026-12-14 21:27:30: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-14 21:29:51: Pod/crashloop-77bb5f6585-ppvgk: BackOff 30x; última mensagem: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)
 
 ## Pod
 
@@ -26,7 +26,7 @@
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | terminated: Error, exit 1, fim 2026-12-14 21:04:24 | false | 5 | Error, exit 1, fim 2026-12-14 21:02:59 | cpu=10m, memory=8Mi | memory=32Mi |
+| app | waiting (CrashLoopBackOff) | false | 10 | Error, exit 1, fim 2026-12-14 21:27:30 | cpu=10m, memory=8Mi | memory=32Mi |
 
 ### Configuração dos containers
 
@@ -40,8 +40,8 @@
 |---|---|---|---|---|
 | PodReadyToStartContainers | True |  | 2026-12-14 21:01:21 |  |
 | Initialized | True |  | 2026-12-14 21:01:20 |  |
-| Ready | False | ContainersNotReady | 2026-12-14 21:04:24 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-14 21:04:24 | containers with unready status: [app] |
+| Ready | False | ContainersNotReady | 2026-12-14 21:27:30 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-14 21:27:30 | containers with unready status: [app] |
 | PodScheduled | True |  | 2026-12-14 21:01:20 |  |
 
 ## Nó do pod: triagem-worker
@@ -72,8 +72,8 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/oomkill-6bfff64ccd-4hlc6 | Running | 0/1 | 2 | OOMKilled | 32 Mi |
+| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 10 | Error | 8 Mi |
+| triagem-lab/oomkill-6bfff64ccd-64j7m | Running | 0/1 | 9 | OOMKilled | 32 Mi |
 | triagem-lab/readiness-5c86f76c84-qg7kv | Running | 1/2 | 1 | Completed | 24 Mi |
 | kube-system/kindnet-xxpss | Running | 1/1 | 0 | - | 50 Mi |
 | triagem-lab/imagepull-754b865557-rkwvw | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
@@ -85,13 +85,12 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 | 2026-12-14 21:01:20 | Pod/crashloop-77bb5f6585-ppvgk | pod criado |
 | 2026-12-14 21:01:20 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Scheduled: Successfully assigned triagem-lab/crashloop-77bb5f6585-ppvgk to triagem-worker |
 | 2026-12-14 21:01:20 | ReplicaSet/crashloop-77bb5f6585 | [Normal] SuccessfulCreate: Created pod: crashloop-77bb5f6585-ppvgk |
-| 2026-12-14 21:02:59 | container/app | execução anterior iniciou |
-| 2026-12-14 21:02:59 | container/app | execução anterior terminou: Error, exit 1, fim 2026-12-14 21:02:59 |
-| 2026-12-14 21:04:24 | container/app | terminou: Error, exit 1, fim 2026-12-14 21:04:24 |
-| 2026-12-14 21:04:24 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (6x, primeiro em 2026-12-14 21:01:21) |
-| 2026-12-14 21:04:24 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Created: Container created (6x, primeiro em 2026-12-14 21:01:21) |
-| 2026-12-14 21:04:24 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Started: Container started (6x, primeiro em 2026-12-14 21:01:21) |
-| 2026-12-14 21:04:24 | Pod/crashloop-77bb5f6585-ppvgk | [Warning] BackOff: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c) (6x, primeiro em 2026-12-14 21:01:23) |
+| 2026-12-14 21:17:26 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Started: Container started (9x, primeiro em 2026-12-14 21:01:21) |
+| 2026-12-14 21:22:29 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Created: Container created (10x, primeiro em 2026-12-14 21:01:21) |
+| 2026-12-14 21:27:30 | container/app | execução anterior iniciou |
+| 2026-12-14 21:27:30 | container/app | execução anterior terminou: Error, exit 1, fim 2026-12-14 21:27:30 |
+| 2026-12-14 21:27:30 | Pod/crashloop-77bb5f6585-ppvgk | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (11x, primeiro em 2026-12-14 21:01:21) |
+| 2026-12-14 21:29:51 | Pod/crashloop-77bb5f6585-ppvgk | [Warning] BackOff: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c) (30x, primeiro em 2026-12-14 21:01:23) |
 
 ## Logs
 
@@ -99,21 +98,17 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ### app, execução atual
 
-4 linhas no total; abaixo as últimas 4 distintas (repetidas condensadas). Completo em `bruto/logs/app.log` (263 bytes).
-
-````
-2026-12-15T00:04:24.652992195Z iniciando aplicação
-2026-12-15T00:04:24.653003611Z conectando em postgres://app:[MASCARADO]@db:5432/app
-2026-12-15T00:04:24.653004986Z Authorization: Bearer [MASCARADO]
-2026-12-15T00:04:24.653019778Z erro: variavel DB_URL ausente
-````
+Mesmo conteúdo da execução anterior, ignorando horários. Completo em `bruto/logs/app.log` (263 bytes).
 
 ### app, execução anterior (previous)
 
-1 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `bruto/logs/app.previous.log` (115 bytes).
+4 linhas no total; abaixo as últimas 4 distintas (repetidas condensadas). Completo em `bruto/logs/app.previous.log` (263 bytes).
 
 ````
-unable to retrieve container logs for containerd://68c5e572e51c369c6261248d7ae711a82fa240e4484088b7f3544e21230d9bfb
+2026-12-15T00:27:30.678919768Z iniciando aplicação
+2026-12-15T00:27:30.678930351Z conectando em postgres://app:[MASCARADO]@db:5432/app
+2026-12-15T00:27:30.678932268Z Authorization: Bearer [MASCARADO]
+2026-12-15T00:27:30.678975727Z erro: variavel DB_URL ausente
 ````
 
 ## Lacunas da coleta

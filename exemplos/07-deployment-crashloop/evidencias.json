@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "deploy",
   "alvo": "triagem-lab/crashloop",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
     "entrada": "crashloop",
     "resolvido": "Deployment triagem-lab/crashloop",
@@ -20,7 +20,7 @@
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
     "maxPods": 5,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -37,7 +37,7 @@
     {
       "categoria": "deployment",
       "texto": "condição Available=False (MinimumReplicasUnavailable)",
-      "quando": "2026-12-15T00:04:24Z"
+      "quando": "2026-12-15T00:27:31Z"
     },
     {
       "categoria": "deployment",
@@ -46,13 +46,12 @@
     },
     {
       "categoria": "container",
-      "texto": "pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 5 restart(s)",
-      "quando": "2026-12-15T00:02:59Z"
+      "texto": "pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 10 restart(s)",
+      "quando": "2026-12-15T00:27:30Z"
     },
     {
       "categoria": "container",
-      "texto": "pod crashloop-77bb5f6585-ppvgk: container app terminado: Error, exit 1",
-      "quando": "2026-12-15T00:04:24Z"
+      "texto": "pod crashloop-77bb5f6585-ppvgk: container app em waiting: CrashLoopBackOff"
     }
   ],
   "deployment": {
@@ -80,7 +79,7 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "ultimaTransicao": "2026-12-15T00:04:24Z"
+        "ultimaTransicao": "2026-12-15T00:27:31Z"
       }
     ],
     "replicaSets": [
@@ -115,7 +114,7 @@
         "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 5,
+        "restarts": 10,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       }

@@ -2,16 +2,16 @@
   "schemaVersion": 2,
   "tipo": "deploy",
   "alvo": "triagem-lab/oomkill",
-  "coletadoEm": "2026-12-15T00:05:38Z",
+  "coletadoEm": "2026-12-15T00:30:53Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
-    "entrada": "triagem-lab/oomkill-6bfff64ccd-4hlc6",
-    "resolvido": "Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-4hlc6)",
+    "entrada": "triagem-lab/oomkill-6bfff64ccd-64j7m",
+    "resolvido": "Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-64j7m)",
     "caminho": [
-      "Pod triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe",
-      "Deployment triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe",
+      "Pod triagem-lab/oomkill-6bfff64ccd-64j7m não existe",
+      "Deployment triagem-lab/oomkill-6bfff64ccd-64j7m não existe",
       "nome casa com \u003cdeployment\u003e-\u003chash\u003e-\u003csufixo\u003e; Deployment triagem-lab/oomkill derivado existe"
     ]
   },
@@ -20,7 +20,7 @@
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
     "maxPods": 5,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -37,7 +37,7 @@
     {
       "categoria": "deployment",
       "texto": "condição Available=False (MinimumReplicasUnavailable)",
-      "quando": "2026-12-15T00:05:37Z"
+      "quando": "2026-12-15T00:30:53Z"
     },
     {
       "categoria": "deployment",
@@ -46,13 +46,13 @@
     },
     {
       "categoria": "evento",
-      "texto": "Pod/oomkill-6bfff64ccd-4hlc6: BackOff 2x; última mensagem: Back-off restarting failed container app in pod oomkill-6bfff64ccd-4hlc6_triagem-lab(fc671623-d4fd-4932-ad93-7adb15caf3d9)",
-      "quando": "2026-12-15T00:05:14Z"
+      "texto": "Pod/oomkill-6bfff64ccd-64j7m: BackOff 24x; última mensagem: Back-off restarting failed container app in pod oomkill-6bfff64ccd-64j7m_triagem-lab(5ac011d4-8e3b-4010-9ed2-a7caa5e3a535)",
+      "quando": "2026-12-15T00:29:43Z"
     },
     {
       "categoria": "container",
-      "texto": "pod oomkill-6bfff64ccd-64j7m: container app terminado: OOMKilled, exit 137",
-      "quando": "2026-12-15T00:05:37Z"
+      "texto": "pod oomkill-6bfff64ccd-px6jd: container app terminado: OOMKilled, exit 137",
+      "quando": "2026-12-15T00:30:53Z"
     }
   ],
   "deployment": {
@@ -80,7 +80,7 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "ultimaTransicao": "2026-12-15T00:05:37Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       }
     ],
     "replicaSets": [
@@ -101,7 +101,7 @@
     "podsSelecionados": [
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-64j7m",
+        "nome": "oomkill-6bfff64ccd-px6jd",
         "fase": "Running",
         "prontos": "0/1",
         "restarts": 0,
@@ -141,56 +141,6 @@
       "ultimo": "2026-12-15T00:05:03Z"
     },
     {
-      "objeto": "Pod/oomkill-6bfff64ccd-4hlc6",
-      "tipo": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-4hlc6 to triagem-worker",
-      "origem": "default-scheduler",
-      "contagem": 1,
-      "primeiro": "2026-12-15T00:05:03Z",
-      "ultimo": "2026-12-15T00:05:03Z"
-    },
-    {
-      "objeto": "Pod/oomkill-6bfff64ccd-4hlc6",
-      "tipo": "Normal",
-      "reason": "Pulled",
-      "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-15T00:05:03Z",
-      "ultimo": "2026-12-15T00:05:14Z"
-    },
-    {
-      "objeto": "Pod/oomkill-6bfff64ccd-4hlc6",
-      "tipo": "Normal",
-      "reason": "Created",
-      "message": "Container created",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-15T00:05:03Z",
-      "ultimo": "2026-12-15T00:05:14Z"
-    },
-    {
-      "objeto": "Pod/oomkill-6bfff64ccd-4hlc6",
-      "tipo": "Normal",
-      "reason": "Started",
-      "message": "Container started",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-15T00:05:03Z",
-      "ultimo": "2026-12-15T00:05:14Z"
-    },
-    {
-      "objeto": "Pod/oomkill-6bfff64ccd-4hlc6",
-      "tipo": "Warning",
-      "reason": "BackOff",
-      "message": "Back-off restarting failed container app in pod oomkill-6bfff64ccd-4hlc6_triagem-lab(fc671623-d4fd-4932-ad93-7adb15caf3d9)",
-      "origem": "kubelet",
-      "contagem": 2,
-      "primeiro": "2026-12-15T00:05:04Z",
-      "ultimo": "2026-12-15T00:05:14Z"
-    },
-    {
       "objeto": "ReplicaSet/oomkill-6bfff64ccd",
       "tipo": "Normal",
       "reason": "SuccessfulCreate",
@@ -199,16 +149,76 @@
       "contagem": 1,
       "primeiro": "2026-12-15T00:05:36Z",
       "ultimo": "2026-12-15T00:05:36Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "tipo": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-64j7m to triagem-worker",
+      "origem": "default-scheduler",
+      "contagem": 1,
+      "primeiro": "2026-12-15T00:05:36Z",
+      "ultimo": "2026-12-15T00:05:36Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "tipo": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "origem": "kubelet",
+      "contagem": 9,
+      "primeiro": "2026-12-15T00:05:37Z",
+      "ultimo": "2026-12-15T00:21:53Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "tipo": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
+      "origem": "kubelet",
+      "contagem": 10,
+      "primeiro": "2026-12-15T00:05:37Z",
+      "ultimo": "2026-12-15T00:26:54Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "tipo": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "origem": "kubelet",
+      "contagem": 10,
+      "primeiro": "2026-12-15T00:05:37Z",
+      "ultimo": "2026-12-15T00:26:54Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "tipo": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod oomkill-6bfff64ccd-64j7m_triagem-lab(5ac011d4-8e3b-4010-9ed2-a7caa5e3a535)",
+      "origem": "kubelet",
+      "contagem": 24,
+      "primeiro": "2026-12-15T00:05:38Z",
+      "ultimo": "2026-12-15T00:29:43Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-px6jd",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
     }
   ],
   "lacunas": [
-    "pod triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe mais no cluster; coletado o Deployment oomkill derivado do nome",
-    "logs do pod oomkill-6bfff64ccd-4hlc6 se perderam com a remoção do pod"
+    "pod triagem-lab/oomkill-6bfff64ccd-64j7m não existe mais no cluster; coletado o Deployment oomkill derivado do nome",
+    "logs do pod oomkill-6bfff64ccd-64j7m se perderam com a remoção do pod"
   ],
   "arquivosBrutos": [
     "bruto/deployment.yaml"
   ],
   "subpacotes": [
-    "pods/oomkill-6bfff64ccd-64j7m"
+    "pods/oomkill-6bfff64ccd-px6jd"
   ]
 }

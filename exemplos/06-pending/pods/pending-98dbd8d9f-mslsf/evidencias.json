@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/pending-98dbd8d9f-mslsf",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "parametros": {
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -28,8 +28,8 @@
     },
     {
       "categoria": "evento",
-      "texto": "Pod/pending-98dbd8d9f-mslsf: FailedScheduling 16x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
-      "quando": "2026-12-15T00:05:03Z"
+      "texto": "Pod/pending-98dbd8d9f-mslsf: FailedScheduling 22x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+      "quando": "2026-12-15T00:30:43Z"
     }
   ],
   "pod": {
@@ -100,9 +100,9 @@
       "reason": "FailedScheduling",
       "message": "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
       "origem": "default-scheduler",
-      "contagem": 16,
+      "contagem": 22,
       "primeiro": "2026-12-14T23:00:39Z",
-      "ultimo": "2026-12-15T00:05:03Z"
+      "ultimo": "2026-12-15T00:30:43Z"
     }
   ],
   "lacunas": [

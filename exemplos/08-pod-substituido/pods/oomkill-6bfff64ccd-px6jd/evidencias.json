@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "tipo": "pod",
-  "alvo": "triagem-lab/oomkill-6bfff64ccd-64j7m",
-  "coletadoEm": "2026-12-15T00:05:38Z",
+  "alvo": "triagem-lab/oomkill-6bfff64ccd-px6jd",
+  "coletadoEm": "2026-12-15T00:30:53Z",
   "parametros": {
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -20,28 +20,28 @@
     {
       "categoria": "container",
       "texto": "container app terminado: OOMKilled, exit 137",
-      "quando": "2026-12-15T00:05:37Z"
+      "quando": "2026-12-15T00:30:53Z"
     },
     {
       "categoria": "pod",
       "texto": "condição Ready=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:05:37Z"
+      "quando": "2026-12-15T00:30:53Z"
     },
     {
       "categoria": "pod",
       "texto": "condição ContainersReady=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:05:37Z"
+      "quando": "2026-12-15T00:30:53Z"
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "nome": "oomkill-6bfff64ccd-64j7m",
-    "uid": "5ac011d4-8e3b-4010-9ed2-a7caa5e3a535",
+    "nome": "oomkill-6bfff64ccd-px6jd",
+    "uid": "d2b138c6-2c66-4748-80b2-40d2ebed4b36",
     "fase": "Running",
     "prontos": "0/1",
     "no": "triagem-worker",
     "qos": "Burstable",
-    "criadoEm": "2026-12-15T00:05:36Z",
+    "criadoEm": "2026-12-15T00:30:53Z",
     "owners": [
       {
         "tipo": "ReplicaSet",
@@ -64,31 +64,31 @@
       {
         "tipo": "PodReadyToStartContainers",
         "status": "True",
-        "ultimaTransicao": "2026-12-15T00:05:37Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       },
       {
         "tipo": "Initialized",
         "status": "True",
-        "ultimaTransicao": "2026-12-15T00:05:36Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       },
       {
         "tipo": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "ultimaTransicao": "2026-12-15T00:05:37Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       },
       {
         "tipo": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "ultimaTransicao": "2026-12-15T00:05:37Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       },
       {
         "tipo": "PodScheduled",
         "status": "True",
-        "ultimaTransicao": "2026-12-15T00:05:36Z"
+        "ultimaTransicao": "2026-12-15T00:30:53Z"
       }
     ],
     "containers": [
@@ -104,8 +104,8 @@
           "termino": {
             "reason": "OOMKilled",
             "exitCode": 137,
-            "iniciadoEm": "2026-12-15T00:05:37Z",
-            "finalizadoEm": "2026-12-15T00:05:37Z"
+            "iniciadoEm": "2026-12-15T00:30:53Z",
+            "finalizadoEm": "2026-12-15T00:30:53Z"
           }
         },
         "requests": {
@@ -220,13 +220,13 @@
         "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 5,
+        "restarts": 10,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-64j7m",
+        "nome": "oomkill-6bfff64ccd-px6jd",
         "fase": "Running",
         "prontos": "1/1",
         "restarts": 1,
@@ -295,16 +295,6 @@
       "ultimo": "2026-12-15T00:05:03Z"
     },
     {
-      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
-      "tipo": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-64j7m to triagem-worker",
-      "origem": "default-scheduler",
-      "contagem": 1,
-      "primeiro": "2026-12-15T00:05:36Z",
-      "ultimo": "2026-12-15T00:05:36Z"
-    },
-    {
       "objeto": "ReplicaSet/oomkill-6bfff64ccd",
       "tipo": "Normal",
       "reason": "SuccessfulCreate",
@@ -315,34 +305,54 @@
       "ultimo": "2026-12-15T00:05:36Z"
     },
     {
-      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "objeto": "Pod/oomkill-6bfff64ccd-px6jd",
+      "tipo": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-px6jd to triagem-worker",
+      "origem": "default-scheduler",
+      "contagem": 1,
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
+    },
+    {
+      "objeto": "Pod/oomkill-6bfff64ccd-px6jd",
       "tipo": "Normal",
       "reason": "Pulled",
       "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
       "origem": "kubelet",
       "contagem": 2,
-      "primeiro": "2026-12-15T00:05:37Z",
-      "ultimo": "2026-12-15T00:05:37Z"
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
     },
     {
-      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "objeto": "Pod/oomkill-6bfff64ccd-px6jd",
       "tipo": "Normal",
       "reason": "Created",
       "message": "Container created",
       "origem": "kubelet",
       "contagem": 2,
-      "primeiro": "2026-12-15T00:05:37Z",
-      "ultimo": "2026-12-15T00:05:37Z"
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
     },
     {
-      "objeto": "Pod/oomkill-6bfff64ccd-64j7m",
+      "objeto": "Pod/oomkill-6bfff64ccd-px6jd",
       "tipo": "Normal",
       "reason": "Started",
       "message": "Container started",
       "origem": "kubelet",
       "contagem": 1,
-      "primeiro": "2026-12-15T00:05:37Z",
-      "ultimo": "2026-12-15T00:05:37Z"
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
+    },
+    {
+      "objeto": "ReplicaSet/oomkill-6bfff64ccd",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-px6jd",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-15T00:30:53Z",
+      "ultimo": "2026-12-15T00:30:53Z"
     }
   ],
   "lacunas": [

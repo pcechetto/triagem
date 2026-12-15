@@ -1,0 +1,40 @@
+# triagem: identidade de leitura. OPCIONAL para uso interativo; obrigatório na fase 3.
+#
+# Por padrão a CLI usa a credencial do analista, com trava de somente leitura no
+# cliente. Com --impersonate ela impersona o usuário "triagem" no grupo
+# "triagem:leitura" (ver rbac-impersonar.yaml), e este arquivo passa a limitar no
+# cluster o que a coleta pode fazer: get, list e watch, nada mais.
+#
+# ClusterRole porque nodes é de escopo de cluster e a coleta cruza namespaces.
+# pods/log é subrecurso e precisa de regra própria; pods/exec, pods/attach e
+# pods/portforward ficam de fora. Sem secrets e sem configmaps.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: triagem-leitura
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "events", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "deployments"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: triagem-leitura
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: triagem-leitura
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: "triagem:leitura"

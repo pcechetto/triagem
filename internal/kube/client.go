@@ -3,22 +3,46 @@ package kube
 
 import (
 	"fmt"
+	"net/http"
 
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+)
+
+// Identidade impersonada com --impersonate (ver deploy/rbac-leitura.yaml e
+// deploy/rbac-impersonar.yaml). O kube-apiserver autoriza como ela, não como
+// o dono do kubeconfig: a leitura passa a ser garantida também pelo RBAC.
+const (
+	UsuarioLeitura = "triagem"
+	GrupoLeitura   = "triagem:leitura"
 )
 
 type Opcoes struct {
 	Kubeconfig string // vazio: regras padrão (KUBECONFIG, ~/.kube/config)
 	Contexto   string // vazio: current-context
 	UserAgent  string
+	Impersonar bool // impersona triagem/triagem:leitura em vez de usar a credencial pessoal
 }
 
-// NovoCliente usa as regras padrão do kubeconfig. Se não houver kubeconfig,
-// o DeferredLoadingClientConfig cai para a configuração in-cluster (token da
-// ServiceAccount montado no pod), que é o caminho da fase 3.
-// Devolve também o nome do contexto efetivo, registrado no pacote.
+// NovoCliente usa as regras padrão do kubeconfig, inclusive exec plugins (EKS:
+// aws eks get-token) e tokens do Rancher. Sem kubeconfig, cai para a
+// configuração in-cluster (fase 3). Devolve também o nome do contexto efetivo.
 func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
+	cfg, contexto, err := Config(o)
+	if err != nil {
+		return nil, "", err
+	}
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return nil, "", fmt.Errorf("criando cliente: %w", err)
+	}
+	return cs, contexto, nil
+}
+
+// Config monta o rest.Config; exposto para o doctor, que precisa de um cliente
+// com e outro sem impersonation.
+func Config(o Opcoes) (*rest.Config, string, error) {
 	regras := clientcmd.NewDefaultClientConfigLoadingRules()
 	if o.Kubeconfig != "" {
 		regras.ExplicitPath = o.Kubeconfig
@@ -36,6 +60,10 @@ func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
 	if o.UserAgent != "" {
 		cfg.UserAgent = o.UserAgent
 	}
+	aplicarTrava(cfg)
+	if o.Impersonar {
+		cfg.Impersonate = rest.ImpersonationConfig{UserName: UsuarioLeitura, Groups: []string{GrupoLeitura}}
+	}
 
 	contexto := o.Contexto
 	if contexto == "" {
@@ -46,10 +74,11 @@ func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
 	if contexto == "" {
 		contexto = "in-cluster"
 	}
+	return cfg, contexto, nil
+}
 
-	cs, err := kubernetes.NewForConfig(cfg)
-	if err != nil {
-		return nil, "", fmt.Errorf("criando cliente: %w", err)
-	}
-	return cs, contexto, nil
+// aplicarTrava põe a trava de somente leitura (somenteleitura.go) em todo
+// pedido do cliente, com ou sem impersonation.
+func aplicarTrava(cfg *rest.Config) {
+	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return travaLeitura{prox: rt} })
 }

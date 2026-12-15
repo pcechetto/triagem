@@ -1,8 +1,11 @@
 //go:build e2e
 
-// Teste ponta a ponta contra o cluster kind. Roda a coleta autenticado como a
-// ServiceAccount restrita (TRIAGEM_KUBECONFIG, gerado por hack/kubeconfig-sa.sh)
-// e confere a evidência que caracteriza cada cenário de scenarios/.
+// Teste ponta a ponta contra o cluster kind. Autentica como a ServiceAccount do
+// laboratório (TRIAGEM_KUBECONFIG, gerado por hack/kubeconfig-sa.sh), que não tem
+// leitura própria, só impersonation: a coleta impersona triagem/triagem:leitura
+// (--impersonate), o que prova o RBAC mínimo da coleta e da fase 3. A trava do
+// cliente vale nos dois modos. O teste confere a evidência que caracteriza cada
+// cenário de scenarios/.
 // Pré-requisito: make rbac cenarios kubeconfig-sa (o alvo make e2e já faz isso).
 package e2e
 
@@ -98,7 +101,7 @@ func TestCenarios(t *testing.T) {
 	if kc == "" {
 		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
 	}
-	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e"})
+	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonar: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,13 +169,30 @@ func verificarSemVazamento(t *testing.T, dir string) {
 	})
 }
 
+// TestSemImpersonacaoNaoLe prova que a leitura vem da identidade impersonada:
+// a mesma credencial, sem impersonation, não lê nada.
+func TestSemImpersonacaoNaoLe(t *testing.T) {
+	kc := os.Getenv("TRIAGEM_KUBECONFIG")
+	if kc == "" {
+		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
+	}
+	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = collect.Novo(cs).Coletar(context.Background(), collect.Pedido{Entrada: ns + "/crashloop", MaxPods: 1})
+	if err == nil || !strings.Contains(err.Error(), "forbidden") {
+		t.Fatalf("sem impersonation a SA não deveria ler; erro: %v", err)
+	}
+}
+
 // TestColetar cobre as quatro formas em que o alvo chega da trigger do Zabbix.
 func TestColetar(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
 		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
 	}
-	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e"})
+	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonar: true})
 	if err != nil {
 		t.Fatal(err)
 	}

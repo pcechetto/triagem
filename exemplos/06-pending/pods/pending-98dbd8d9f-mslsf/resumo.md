@@ -2,14 +2,14 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:36
+- Coletado em: 2026-12-14 21:30:52
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 
 ## Fatos principais
 
 - pod sem nó atribuído (fase Pending)
 - 2026-12-14 20:00:39: condição PodScheduled=False (Unschedulable)
-- 2026-12-14 21:05:03: Pod/pending-98dbd8d9f-mslsf: FailedScheduling 16x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+- 2026-12-14 21:30:43: Pod/pending-98dbd8d9f-mslsf: FailedScheduling 22x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
 
 ## Pod
 
@@ -44,7 +44,7 @@
 | Horário | Origem | Fato |
 |---|---|---|
 | 2026-12-14 20:00:39 | Pod/pending-98dbd8d9f-mslsf | pod criado |
-| 2026-12-14 21:05:03 | Pod/pending-98dbd8d9f-mslsf | [Warning] FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. (16x, primeiro em 2026-12-14 20:00:39) |
+| 2026-12-14 21:30:43 | Pod/pending-98dbd8d9f-mslsf | [Warning] FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. (22x, primeiro em 2026-12-14 20:00:39) |
 
 ## Lacunas da coleta
 

@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:36
+- Coletado em: 2026-12-14 21:30:52
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: 274c9e7-dirty
+- Versão do triagem: 025092c-dirty
 - Alvo recebido: `triagem-lab/readiness-5c86f76c84-qg7kv`, resolvido como Pod triagem-lab/readiness-5c86f76c84-qg7kv
   - Pod triagem-lab/readiness-5c86f76c84-qg7kv existe
 
@@ -14,7 +14,7 @@
 
 - 2026-12-14 20:00:39: condição Ready=False (ContainersNotReady)
 - 2026-12-14 20:00:39: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-14 21:00:55: Pod/readiness-5c86f76c84-qg7kv: Unhealthy 741x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory 
+- 2026-12-14 21:25:56: Pod/readiness-5c86f76c84-qg7kv: Unhealthy 1050x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory 
 
 ## Pod
 
@@ -78,8 +78,8 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/oomkill-6bfff64ccd-4hlc6 | Running | 0/1 | 2 | OOMKilled | 32 Mi |
+| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 10 | Error | 8 Mi |
+| triagem-lab/oomkill-6bfff64ccd-64j7m | Running | 0/1 | 9 | OOMKilled | 32 Mi |
 | triagem-lab/readiness-5c86f76c84-qg7kv | Running | 1/2 | 1 | Completed | 24 Mi |
 | kube-system/kindnet-xxpss | Running | 1/1 | 0 | - | 50 Mi |
 | triagem-lab/imagepull-754b865557-rkwvw | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
@@ -95,8 +95,8 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 | 2026-12-14 21:00:55 | container/sidecar | execução atual iniciou |
 | 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Created: Container created (2x, primeiro em 2026-12-14 20:00:54) |
 | 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Started: Container started (2x, primeiro em 2026-12-14 20:00:54) |
-| 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory  (741x, primeiro em 2026-12-14 20:00:54) |
 | 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod |
+| 2026-12-14 21:25:56 | Pod/readiness-5c86f76c84-qg7kv | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory  (1050x, primeiro em 2026-12-14 20:00:54) |
 
 ## Logs
 

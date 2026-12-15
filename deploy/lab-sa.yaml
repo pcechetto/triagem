@@ -1,0 +1,29 @@
+# SOMENTE LABORATÓRIO (e base da fase 3). Não aplicar em produção.
+#
+# A ServiceAccount faz o papel de um analista: não tem leitura própria, só pode
+# impersonar a identidade triagem/triagem:leitura. O e2e prova assim o mesmo
+# caminho de autorização usado em produção.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: triagem-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: triagem
+  namespace: triagem-system
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: triagem-impersonar-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: triagem-impersonar
+subjects:
+  - kind: ServiceAccount
+    name: triagem
+    namespace: triagem-system

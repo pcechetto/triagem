@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:36
+- Coletado em: 2026-12-14 21:30:52
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: 274c9e7-dirty
+- Versão do triagem: 025092c-dirty
 - Alvo recebido: `triagem-lab/pending`, resolvido como Deployment triagem-lab/pending
   - Pod triagem-lab/pending não existe
   - Deployment triagem-lab/pending existe

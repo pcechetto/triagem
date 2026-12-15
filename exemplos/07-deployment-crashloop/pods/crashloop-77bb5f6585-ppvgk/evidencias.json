@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/crashloop-77bb5f6585-ppvgk",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "parametros": {
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -19,28 +19,27 @@
   "fatosPrincipais": [
     {
       "categoria": "container",
-      "texto": "container app: último término Error, exit 1; 5 restart(s)",
-      "quando": "2026-12-15T00:02:59Z"
+      "texto": "container app: último término Error, exit 1; 10 restart(s)",
+      "quando": "2026-12-15T00:27:30Z"
     },
     {
       "categoria": "container",
-      "texto": "container app terminado: Error, exit 1",
-      "quando": "2026-12-15T00:04:24Z"
+      "texto": "container app em waiting: CrashLoopBackOff"
     },
     {
       "categoria": "pod",
       "texto": "condição Ready=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:04:24Z"
+      "quando": "2026-12-15T00:27:30Z"
     },
     {
       "categoria": "pod",
       "texto": "condição ContainersReady=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:04:24Z"
+      "quando": "2026-12-15T00:27:30Z"
     },
     {
       "categoria": "evento",
-      "texto": "Pod/crashloop-77bb5f6585-ppvgk: BackOff 6x; última mensagem: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)",
-      "quando": "2026-12-15T00:04:24Z"
+      "texto": "Pod/crashloop-77bb5f6585-ppvgk: BackOff 30x; última mensagem: Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)",
+      "quando": "2026-12-15T00:29:51Z"
     }
   ],
   "pod": {
@@ -86,14 +85,14 @@
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "ultimaTransicao": "2026-12-15T00:04:24Z"
+        "ultimaTransicao": "2026-12-15T00:27:30Z"
       },
       {
         "tipo": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "ultimaTransicao": "2026-12-15T00:04:24Z"
+        "ultimaTransicao": "2026-12-15T00:27:30Z"
       },
       {
         "tipo": "PodScheduled",
@@ -107,22 +106,17 @@
         "imagem": "busybox:1.36",
         "imagemId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
         "ready": false,
-        "restartCount": 5,
+        "restartCount": 10,
         "estado": {
-          "tipo": "terminated",
-          "reason": "Error",
-          "termino": {
-            "reason": "Error",
-            "exitCode": 1,
-            "iniciadoEm": "2026-12-15T00:04:24Z",
-            "finalizadoEm": "2026-12-15T00:04:24Z"
-          }
+          "tipo": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 5m0s restarting failed container=app pod=crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)"
         },
         "ultimoTermino": {
           "reason": "Error",
           "exitCode": 1,
-          "iniciadoEm": "2026-12-15T00:02:59Z",
-          "finalizadoEm": "2026-12-15T00:02:59Z"
+          "iniciadoEm": "2026-12-15T00:27:30Z",
+          "finalizadoEm": "2026-12-15T00:27:30Z"
         },
         "requests": {
           "cpu": "10m",
@@ -235,16 +229,16 @@
         "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 5,
+        "restarts": 10,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-4hlc6",
+        "nome": "oomkill-6bfff64ccd-64j7m",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 2,
+        "restarts": 9,
         "reasonRecente": "OOMKilled",
         "requestMemoria": "32Mi"
       },
@@ -302,12 +296,12 @@
     {
       "objeto": "Pod/crashloop-77bb5f6585-ppvgk",
       "tipo": "Normal",
-      "reason": "Pulled",
-      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "reason": "Started",
+      "message": "Container started",
       "origem": "kubelet",
-      "contagem": 6,
+      "contagem": 9,
       "primeiro": "2026-12-15T00:01:21Z",
-      "ultimo": "2026-12-15T00:04:24Z"
+      "ultimo": "2026-12-15T00:17:26Z"
     },
     {
       "objeto": "Pod/crashloop-77bb5f6585-ppvgk",
@@ -315,19 +309,19 @@
       "reason": "Created",
       "message": "Container created",
       "origem": "kubelet",
-      "contagem": 6,
+      "contagem": 10,
       "primeiro": "2026-12-15T00:01:21Z",
-      "ultimo": "2026-12-15T00:04:24Z"
+      "ultimo": "2026-12-15T00:22:29Z"
     },
     {
       "objeto": "Pod/crashloop-77bb5f6585-ppvgk",
       "tipo": "Normal",
-      "reason": "Started",
-      "message": "Container started",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
       "origem": "kubelet",
-      "contagem": 6,
+      "contagem": 11,
       "primeiro": "2026-12-15T00:01:21Z",
-      "ultimo": "2026-12-15T00:04:24Z"
+      "ultimo": "2026-12-15T00:27:30Z"
     },
     {
       "objeto": "Pod/crashloop-77bb5f6585-ppvgk",
@@ -335,9 +329,9 @@
       "reason": "BackOff",
       "message": "Back-off restarting failed container app in pod crashloop-77bb5f6585-ppvgk_triagem-lab(661ea0ff-05f4-475f-9aab-ef5a247b993c)",
       "origem": "kubelet",
-      "contagem": 6,
+      "contagem": 30,
       "primeiro": "2026-12-15T00:01:23Z",
-      "ultimo": "2026-12-15T00:04:24Z"
+      "ultimo": "2026-12-15T00:29:51Z"
     }
   ],
   "logs": [
@@ -347,21 +341,20 @@
       "arquivo": "bruto/logs/app.log",
       "bytes": 263,
       "linhas": 4,
-      "trecho": [
-        "2026-12-15T00:04:24.652992195Z iniciando aplicação",
-        "2026-12-15T00:04:24.653003611Z conectando em postgres://app:[MASCARADO]@db:5432/app",
-        "2026-12-15T00:04:24.653004986Z Authorization: Bearer [MASCARADO]",
-        "2026-12-15T00:04:24.653019778Z erro: variavel DB_URL ausente"
-      ]
+      "trecho": [],
+      "igualAoAnterior": true
     },
     {
       "container": "app",
       "previous": true,
       "arquivo": "bruto/logs/app.previous.log",
-      "bytes": 115,
-      "linhas": 1,
+      "bytes": 263,
+      "linhas": 4,
       "trecho": [
-        "unable to retrieve container logs for containerd://68c5e572e51c369c6261248d7ae711a82fa240e4484088b7f3544e21230d9bfb"
+        "2026-12-15T00:27:30.678919768Z iniciando aplicação",
+        "2026-12-15T00:27:30.678930351Z conectando em postgres://app:[MASCARADO]@db:5432/app",
+        "2026-12-15T00:27:30.678932268Z Authorization: Bearer [MASCARADO]",
+        "2026-12-15T00:27:30.678975727Z erro: variavel DB_URL ausente"
       ]
     }
   ],

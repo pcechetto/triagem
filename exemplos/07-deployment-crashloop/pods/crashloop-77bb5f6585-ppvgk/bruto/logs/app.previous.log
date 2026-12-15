@@ -1,1 +1,4 @@
-unable to retrieve container logs for containerd://68c5e572e51c369c6261248d7ae711a82fa240e4484088b7f3544e21230d9bfb
+2026-12-15T00:27:30.678919768Z iniciando aplicação
+2026-12-15T00:27:30.678930351Z conectando em postgres://app:[MASCARADO]@db:5432/app
+2026-12-15T00:27:30.678932268Z Authorization: Bearer [MASCARADO]
+2026-12-15T00:27:30.678975727Z erro: variavel DB_URL ausente

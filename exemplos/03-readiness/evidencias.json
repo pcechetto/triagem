@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/readiness-5c86f76c84-qg7kv",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
     "entrada": "triagem-lab/readiness-5c86f76c84-qg7kv",
     "resolvido": "Pod triagem-lab/readiness-5c86f76c84-qg7kv",
@@ -17,7 +17,7 @@
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -39,8 +39,8 @@
     },
     {
       "categoria": "evento",
-      "texto": "Pod/readiness-5c86f76c84-qg7kv: Unhealthy 741x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory ",
-      "quando": "2026-12-15T00:00:55Z"
+      "texto": "Pod/readiness-5c86f76c84-qg7kv: Unhealthy 1050x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory ",
+      "quando": "2026-12-15T00:25:56Z"
     }
   ],
   "pod": {
@@ -259,16 +259,16 @@
         "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 5,
+        "restarts": 10,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-4hlc6",
+        "nome": "oomkill-6bfff64ccd-64j7m",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 2,
+        "restarts": 9,
         "reasonRecente": "OOMKilled",
         "requestMemoria": "32Mi"
       },
@@ -325,16 +325,6 @@
     },
     {
       "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Warning",
-      "reason": "Unhealthy",
-      "message": "Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory\n",
-      "origem": "kubelet",
-      "contagem": 741,
-      "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-15T00:00:55Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
       "tipo": "Normal",
       "reason": "Pulled",
       "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
@@ -342,6 +332,16 @@
       "contagem": 1,
       "primeiro": "2026-12-15T00:00:55Z",
       "ultimo": "2026-12-15T00:00:55Z"
+    },
+    {
+      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
+      "tipo": "Warning",
+      "reason": "Unhealthy",
+      "message": "Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory\n",
+      "origem": "kubelet",
+      "contagem": 1050,
+      "primeiro": "2026-12-14T23:00:54Z",
+      "ultimo": "2026-12-15T00:25:56Z"
     }
   ],
   "logs": [

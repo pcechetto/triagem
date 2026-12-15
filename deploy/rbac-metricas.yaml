@@ -19,6 +19,6 @@ roleRef:
   kind: ClusterRole
   name: triagem-metricas
 subjects:
-  - kind: ServiceAccount
-    name: triagem
-    namespace: triagem-system
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: "triagem:leitura"

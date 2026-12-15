@@ -20,12 +20,13 @@ trap 'rm -rf "$TMP"' EXIT
 pod_de() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.items[0].metadata.name}'; }
 
 # coletar <nome do exemplo> <alvo como viria da trigger>
+# A SA do lab só tem impersonation, por isso --impersonate.
 coletar() {
   local nome="$1" alvo="$2" dir
-  dir="$("$BIN" --kubeconfig "$KC" --saida "$TMP" coletar "$alvo" 2>/dev/null | sed -n 's/^pacote gerado: //p')"
+  dir="$("$BIN" --kubeconfig "$KC" --impersonate --output-dir "$TMP" collect "$alvo" 2>/dev/null | sed -n 's/^pacote gerado: //p')"
   [[ -n "$dir" ]] || { echo "falha ao coletar $alvo" >&2; exit 1; }
   mv "$dir" "$SAIDA/$nome"
-  printf '%-26s <- triagem coletar %s\n' "$nome" "$alvo"
+  printf '%-26s <- triagem collect %s\n' "$nome" "$alvo"
 }
 
 rm -rf "$SAIDA" && mkdir -p "$SAIDA"

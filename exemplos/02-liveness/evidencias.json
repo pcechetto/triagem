@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/liveness-7f5857cbdf-6qttw",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
     "entrada": "triagem-lab/liveness-7f5857cbdf-6qttw",
     "resolvido": "Pod triagem-lab/liveness-7f5857cbdf-6qttw",
@@ -17,7 +17,7 @@
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -34,17 +34,17 @@
     {
       "categoria": "pod",
       "texto": "condição Ready=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:02:10Z"
+      "quando": "2026-12-15T00:29:39Z"
     },
     {
       "categoria": "pod",
       "texto": "condição ContainersReady=False (ContainersNotReady)",
-      "quando": "2026-12-15T00:02:10Z"
+      "quando": "2026-12-15T00:29:39Z"
     },
     {
       "categoria": "evento",
-      "texto": "Pod/liveness-7f5857cbdf-6qttw: BackOff 60x; última mensagem: Back-off restarting failed container web in pod liveness-7f5857cbdf-6qttw_triagem-lab(5331fbe6-ef51-427d-9166-c7e2be71c3b3)",
-      "quando": "2026-12-14T23:55:53Z"
+      "texto": "Pod/liveness-7f5857cbdf-6qttw: BackOff 92x; última mensagem: Back-off restarting failed container web in pod liveness-7f5857cbdf-6qttw_triagem-lab(5331fbe6-ef51-427d-9166-c7e2be71c3b3)",
+      "quando": "2026-12-15T00:26:32Z"
     },
     {
       "categoria": "evento",
@@ -95,14 +95,14 @@
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "ultimaTransicao": "2026-12-15T00:02:10Z"
+        "ultimaTransicao": "2026-12-15T00:29:39Z"
       },
       {
         "tipo": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "ultimaTransicao": "2026-12-15T00:02:10Z"
+        "ultimaTransicao": "2026-12-15T00:29:39Z"
       },
       {
         "tipo": "PodScheduled",
@@ -116,7 +116,7 @@
         "imagem": "nginx:1.27-alpine",
         "imagemId": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
         "ready": false,
-        "restartCount": 27,
+        "restartCount": 37,
         "estado": {
           "tipo": "waiting",
           "reason": "CrashLoopBackOff",
@@ -125,8 +125,8 @@
         "ultimoTermino": {
           "reason": "Completed",
           "exitCode": 0,
-          "iniciadoEm": "2026-12-15T00:01:59Z",
-          "finalizadoEm": "2026-12-15T00:02:09Z"
+          "iniciadoEm": "2026-12-15T00:29:29Z",
+          "finalizadoEm": "2026-12-15T00:29:39Z"
         },
         "requests": {
           "cpu": "20m",
@@ -250,7 +250,7 @@
         "nome": "liveness-7f5857cbdf-6qttw",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 27,
+        "restarts": 37,
         "reasonRecente": "Completed",
         "requestMemoria": "16Mi"
       },
@@ -286,12 +286,22 @@
     {
       "objeto": "Pod/liveness-7f5857cbdf-6qttw",
       "tipo": "Warning",
+      "reason": "Unhealthy",
+      "message": "Liveness probe failed: HTTP probe failed with statuscode: 404",
+      "origem": "kubelet",
+      "contagem": 53,
+      "primeiro": "2026-12-14T23:00:49Z",
+      "ultimo": "2026-12-15T00:01:54Z"
+    },
+    {
+      "objeto": "Pod/liveness-7f5857cbdf-6qttw",
+      "tipo": "Warning",
       "reason": "BackOff",
       "message": "Back-off restarting failed container web in pod liveness-7f5857cbdf-6qttw_triagem-lab(5331fbe6-ef51-427d-9166-c7e2be71c3b3)",
       "origem": "kubelet",
-      "contagem": 60,
+      "contagem": 92,
       "primeiro": "2026-12-14T23:01:24Z",
-      "ultimo": "2026-12-14T23:55:53Z"
+      "ultimo": "2026-12-15T00:26:32Z"
     },
     {
       "objeto": "Pod/liveness-7f5857cbdf-6qttw",
@@ -299,19 +309,9 @@
       "reason": "Pulled",
       "message": "Container image \"nginx:1.27-alpine\" already present on machine and can be accessed by the pod",
       "origem": "kubelet",
-      "contagem": 26,
+      "contagem": 36,
       "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-15T00:01:51Z"
-    },
-    {
-      "objeto": "Pod/liveness-7f5857cbdf-6qttw",
-      "tipo": "Warning",
-      "reason": "Unhealthy",
-      "message": "Liveness probe failed: HTTP probe failed with statuscode: 404",
-      "origem": "kubelet",
-      "contagem": 53,
-      "primeiro": "2026-12-14T23:00:49Z",
-      "ultimo": "2026-12-15T00:01:54Z"
+      "ultimo": "2026-12-15T00:29:20Z"
     }
   ],
   "logs": [
@@ -319,8 +319,8 @@
       "container": "web",
       "previous": false,
       "arquivo": "bruto/logs/web.log",
-      "bytes": 4954,
-      "linhas": 48,
+      "bytes": 4760,
+      "linhas": 46,
       "trecho": [],
       "igualAoAnterior": true
     },
@@ -328,39 +328,39 @@
       "container": "web",
       "previous": true,
       "arquivo": "bruto/logs/web.previous.log",
-      "bytes": 4954,
-      "linhas": 48,
+      "bytes": 4760,
+      "linhas": 46,
       "trecho": [
-        "2026-12-15T00:01:59.962119996Z 2026/12/15 00:01:59 [notice] 1#1: start worker process 37",
-        "2026-12-15T00:01:59.962152079Z 2026/12/15 00:01:59 [notice] 1#1: start worker process 38",
-        "2026-12-15T00:01:59.962200078Z 2026/12/15 00:01:59 [notice] 1#1: start worker process 39",
-        "2026-12-15T00:01:59.962519278Z 2026/12/15 00:01:59 [notice] 1#1: start worker process 40",
-        "2026-12-15T00:02:04.848733315Z 2026/12/15 00:02:04 [error] 37#37: *1 open() \"/usr/share/nginx/html/nao-existe\" failed (2: No such file or directory), client: 10.244.1.1, server: localhost, request: \"GET /nao-existe HTTP/1.1\", host: \"10.244.1.2:80\"",
-        "2026-12-15T00:02:09.849073478Z 2026/12/15 00:02:09 [error] 38#38: *2 open() \"/usr/share/nginx/html/nao-existe\" failed (2: No such file or directory), client: 10.244.1.1, server: localhost, request: \"GET /nao-existe HTTP/1.1\", host: \"10.244.1.2:80\"",
-        "2026-12-15T00:02:09.849123477Z 10.244.1.1 - - [15/Dec/2026:00:02:09 +0000] \"GET /nao-existe HTTP/1.1\" 404 153 \"-\" \"kube-probe/1.37\" \"-\"  [repetida 2 vezes]",
-        "2026-12-15T00:02:09.861741099Z 2026/12/15 00:02:09 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down",
-        "2026-12-15T00:02:09.861788264Z 2026/12/15 00:02:09 [notice] 38#38: gracefully shutting down",
-        "2026-12-15T00:02:09.861791681Z 2026/12/15 00:02:09 [notice] 37#37: gracefully shutting down",
-        "2026-12-15T00:02:09.861796597Z 2026/12/15 00:02:09 [notice] 38#38: exiting",
-        "2026-12-15T00:02:09.861799597Z 2026/12/15 00:02:09 [notice] 37#37: exiting",
-        "2026-12-15T00:02:09.863322562Z 2026/12/15 00:02:09 [notice] 39#39: gracefully shutting down",
-        "2026-12-15T00:02:09.863356894Z 2026/12/15 00:02:09 [notice] 39#39: exiting",
-        "2026-12-15T00:02:09.863360144Z 2026/12/15 00:02:09 [notice] 37#37: exit",
-        "2026-12-15T00:02:09.863362436Z 2026/12/15 00:02:09 [notice] 38#38: exit",
-        "2026-12-15T00:02:09.863364769Z 2026/12/15 00:02:09 [notice] 39#39: exit",
-        "2026-12-15T00:02:09.863367102Z 2026/12/15 00:02:09 [notice] 40#40: gracefully shutting down",
-        "2026-12-15T00:02:09.863369894Z 2026/12/15 00:02:09 [notice] 40#40: exiting",
-        "2026-12-15T00:02:09.863372102Z 2026/12/15 00:02:09 [notice] 40#40: exit",
-        "2026-12-15T00:02:09.875287740Z 2026/12/15 00:02:09 [notice] 1#1: signal 17 (SIGCHLD) received from 37",
-        "2026-12-15T00:02:09.875328739Z 2026/12/15 00:02:09 [notice] 1#1: worker process 37 exited with code 0",
-        "2026-12-15T00:02:09.879408144Z 2026/12/15 00:02:09 [notice] 1#1: signal 17 (SIGCHLD) received from 39",
-        "2026-12-15T00:02:09.879448934Z 2026/12/15 00:02:09 [notice] 1#1: worker process 39 exited with code 0",
-        "2026-12-15T00:02:09.883337843Z 2026/12/15 00:02:09 [notice] 1#1: signal 17 (SIGCHLD) received from 40",
-        "2026-12-15T00:02:09.883355885Z 2026/12/15 00:02:09 [notice] 1#1: worker process 40 exited with code 0",
-        "2026-12-15T00:02:09.883373593Z 2026/12/15 00:02:09 [notice] 1#1: signal 29 (SIGIO) received  [repetida 3 vezes]",
-        "2026-12-15T00:02:09.884257239Z 2026/12/15 00:02:09 [notice] 1#1: signal 17 (SIGCHLD) received from 38",
-        "2026-12-15T00:02:09.884380486Z 2026/12/15 00:02:09 [notice] 1#1: worker process 38 exited with code 0",
-        "2026-12-15T00:02:09.884446068Z 2026/12/15 00:02:09 [notice] 1#1: exit"
+        "2026-12-15T00:29:29.966159666Z 2026/12/15 00:29:29 [notice] 1#1: start worker processes",
+        "2026-12-15T00:29:29.966160124Z 2026/12/15 00:29:29 [notice] 1#1: start worker process 37",
+        "2026-12-15T00:29:29.966160541Z 2026/12/15 00:29:29 [notice] 1#1: start worker process 38",
+        "2026-12-15T00:29:29.966160957Z 2026/12/15 00:29:29 [notice] 1#1: start worker process 39",
+        "2026-12-15T00:29:29.966161374Z 2026/12/15 00:29:29 [notice] 1#1: start worker process 40",
+        "2026-12-15T00:29:34.849560551Z 2026/12/15 00:29:34 [error] 37#37: *1 open() \"/usr/share/nginx/html/nao-existe\" failed (2: No such file or directory), client: 10.244.1.1, server: localhost, request: \"GET /nao-existe HTTP/1.1\", host: \"10.244.1.2:80\"",
+        "2026-12-15T00:29:39.849775300Z 2026/12/15 00:29:39 [error] 38#38: *2 open() \"/usr/share/nginx/html/nao-existe\" failed (2: No such file or directory), client: 10.244.1.1, server: localhost, request: \"GET /nao-existe HTTP/1.1\", host: \"10.244.1.2:80\"",
+        "2026-12-15T00:29:39.849850675Z 10.244.1.1 - - [15/Dec/2026:00:29:39 +0000] \"GET /nao-existe HTTP/1.1\" 404 153 \"-\" \"kube-probe/1.37\" \"-\"  [repetida 2 vezes]",
+        "2026-12-15T00:29:39.858243913Z 2026/12/15 00:29:39 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down",
+        "2026-12-15T00:29:39.858329622Z 2026/12/15 00:29:39 [notice] 37#37: gracefully shutting down",
+        "2026-12-15T00:29:39.858333413Z 2026/12/15 00:29:39 [notice] 39#39: gracefully shutting down",
+        "2026-12-15T00:29:39.858336497Z 2026/12/15 00:29:39 [notice] 37#37: exiting",
+        "2026-12-15T00:29:39.858337872Z 2026/12/15 00:29:39 [notice] 39#39: exiting",
+        "2026-12-15T00:29:39.858422664Z 2026/12/15 00:29:39 [notice] 37#37: exit",
+        "2026-12-15T00:29:39.858425706Z 2026/12/15 00:29:39 [notice] 39#39: exit",
+        "2026-12-15T00:29:39.859549632Z 2026/12/15 00:29:39 [notice] 38#38: gracefully shutting down",
+        "2026-12-15T00:29:39.859558715Z 2026/12/15 00:29:39 [notice] 40#40: gracefully shutting down",
+        "2026-12-15T00:29:39.859560465Z 2026/12/15 00:29:39 [notice] 38#38: exiting",
+        "2026-12-15T00:29:39.859599591Z 2026/12/15 00:29:39 [notice] 40#40: exiting",
+        "2026-12-15T00:29:39.860332847Z 2026/12/15 00:29:39 [notice] 38#38: exit",
+        "2026-12-15T00:29:39.860341889Z 2026/12/15 00:29:39 [notice] 40#40: exit",
+        "2026-12-15T00:29:39.874400465Z 2026/12/15 00:29:39 [notice] 1#1: signal 17 (SIGCHLD) received from 37",
+        "2026-12-15T00:29:39.874421132Z 2026/12/15 00:29:39 [notice] 1#1: worker process 37 exited with code 0",
+        "2026-12-15T00:29:39.874515091Z 2026/12/15 00:29:39 [notice] 1#1: worker process 39 exited with code 0",
+        "2026-12-15T00:29:39.875953395Z 2026/12/15 00:29:39 [notice] 1#1: signal 17 (SIGCHLD) received from 40",
+        "2026-12-15T00:29:39.875965603Z 2026/12/15 00:29:39 [notice] 1#1: worker process 40 exited with code 0",
+        "2026-12-15T00:29:39.875976978Z 2026/12/15 00:29:39 [notice] 1#1: signal 29 (SIGIO) received  [repetida 2 vezes]",
+        "2026-12-15T00:29:39.876071896Z 2026/12/15 00:29:39 [notice] 1#1: signal 17 (SIGCHLD) received from 38",
+        "2026-12-15T00:29:39.876080646Z 2026/12/15 00:29:39 [notice] 1#1: worker process 38 exited with code 0",
+        "2026-12-15T00:29:39.876219522Z 2026/12/15 00:29:39 [notice] 1#1: exit"
       ]
     }
   ],

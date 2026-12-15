@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/imagepull-754b865557-rkwvw",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
     "entrada": "triagem-lab/imagepull-754b865557-rkwvw",
     "resolvido": "Pod triagem-lab/imagepull-754b865557-rkwvw",
@@ -17,7 +17,7 @@
     "tailLinhas": 500,
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",
@@ -43,8 +43,8 @@
     },
     {
       "categoria": "evento",
-      "texto": "Pod/imagepull-754b865557-rkwvw: Failed 264x; última mensagem: Error: ImagePullBackOff",
-      "quando": "2026-12-15T00:00:50Z"
+      "texto": "Pod/imagepull-754b865557-rkwvw: Failed 375x; última mensagem: Error: ImagePullBackOff",
+      "quando": "2026-12-15T00:25:59Z"
     }
   ],
   "pod": {
@@ -228,16 +228,16 @@
         "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 5,
+        "restarts": 10,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-4hlc6",
+        "nome": "oomkill-6bfff64ccd-64j7m",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 2,
+        "restarts": 9,
         "reasonRecente": "OOMKilled",
         "requestMemoria": "32Mi"
       },
@@ -274,23 +274,23 @@
   "eventos": [
     {
       "objeto": "Pod/imagepull-754b865557-rkwvw",
-      "tipo": "Normal",
-      "reason": "BackOff",
-      "message": "Back-off pulling image \"nginx:tag-inexistente-0000\"",
-      "origem": "kubelet",
-      "contagem": 264,
-      "primeiro": "2026-12-14T23:00:50Z",
-      "ultimo": "2026-12-15T00:00:50Z"
-    },
-    {
-      "objeto": "Pod/imagepull-754b865557-rkwvw",
       "tipo": "Warning",
       "reason": "Failed",
       "message": "Error: ImagePullBackOff",
       "origem": "kubelet",
-      "contagem": 264,
+      "contagem": 375,
       "primeiro": "2026-12-14T23:00:50Z",
-      "ultimo": "2026-12-15T00:00:50Z"
+      "ultimo": "2026-12-15T00:25:59Z"
+    },
+    {
+      "objeto": "Pod/imagepull-754b865557-rkwvw",
+      "tipo": "Normal",
+      "reason": "BackOff",
+      "message": "Back-off pulling image \"nginx:tag-inexistente-0000\"",
+      "origem": "kubelet",
+      "contagem": 396,
+      "primeiro": "2026-12-14T23:00:50Z",
+      "ultimo": "2026-12-15T00:30:45Z"
     }
   ],
   "lacunas": [

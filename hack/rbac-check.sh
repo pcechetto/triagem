@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Valida o RBAC da ServiceAccount do triagem com "kubectl auth can-i".
+# Valida o RBAC do triagem com "kubectl auth can-i".
 # Efeito: SOMENTE LEITURA (SubjectAccessReview não persiste nada).
 # Requer que o usuário do contexto possa usar impersonation (o admin do kind pode).
+#
+# Duas identidades:
+#  - a identidade de leitura que a CLI impersona (triagem / triagem:leitura);
+#  - a SA do laboratório, que faz o papel do analista: sem leitura própria,
+#    só pode impersonar a identidade de leitura e mais ninguém.
 set -uo pipefail
 
 CTX="${CTX:-kind-triagem}"
@@ -10,37 +15,51 @@ NS="${NS:-triagem-lab}"
 falhas=0
 
 checar() {
-  local esperado="$1"; shift
+  local esperado="$1" quem="$2"; shift 2
   local obtido
-  obtido="$(kubectl --context "$CTX" auth can-i "$@" --as="$SA" 2>/dev/null || true)"
-  if [[ "$obtido" == "$esperado" ]]; then
-    printf 'ok    %-3s  %s\n' "$esperado" "$*"
+  if [[ "$quem" == leitura ]]; then
+    obtido="$(kubectl --context "$CTX" auth can-i "$@" --as=triagem --as-group=triagem:leitura 2>/dev/null || true)"
   else
-    printf 'FALHA esperado=%s obtido=%s  %s\n' "$esperado" "$obtido" "$*"
+    obtido="$(kubectl --context "$CTX" auth can-i "$@" --as="$SA" 2>/dev/null || true)"
+  fi
+  if [[ "$obtido" == "$esperado" ]]; then
+    printf 'ok    %-7s %-3s  %s\n' "$quem" "$esperado" "$*"
+  else
+    printf 'FALHA %-7s esperado=%s obtido=%s  %s\n' "$quem" "$esperado" "$obtido" "$*"
     falhas=$((falhas + 1))
   fi
 }
 
-# Precisa ter
-checar yes get pods -n "$NS"
-checar yes list pods --all-namespaces
-checar yes get pods/log -n "$NS"
-checar yes list events -n "$NS"
-checar yes list events.events.k8s.io --all-namespaces
-checar yes list nodes
-checar yes get replicasets.apps -n "$NS"
-checar yes get deployments.apps -n "$NS"
+# Identidade de leitura: precisa ter
+checar yes leitura get pods -n "$NS"
+checar yes leitura list pods --all-namespaces
+checar yes leitura get pods/log -n "$NS"
+checar yes leitura list events -n "$NS"
+checar yes leitura list events.events.k8s.io --all-namespaces
+checar yes leitura list nodes
+checar yes leitura get replicasets.apps -n "$NS"
+checar yes leitura get deployments.apps -n "$NS"
 
-# Não pode ter
-checar no get secrets -n "$NS"
-checar no list secrets --all-namespaces
-checar no get configmaps -n "$NS"
-checar no create pods/exec -n "$NS"
-checar no create pods/portforward -n "$NS"
-checar no delete pods -n "$NS"
-checar no patch nodes
-checar no create pods -n "$NS"
-checar no update deployments.apps -n "$NS"
+# Identidade de leitura: não pode ter
+checar no leitura get secrets -n "$NS"
+checar no leitura list secrets --all-namespaces
+checar no leitura get configmaps -n "$NS"
+checar no leitura create pods/exec -n "$NS"
+checar no leitura create pods/portforward -n "$NS"
+checar no leitura delete pods -n "$NS"
+checar no leitura patch nodes
+checar no leitura create pods -n "$NS"
+checar no leitura update deployments.apps -n "$NS"
+checar no leitura impersonate users/admin
+
+# SA do laboratório (papel de analista): só impersonation restrita
+checar yes sa impersonate users/triagem
+checar yes sa impersonate groups/triagem:leitura
+checar no sa impersonate users/admin
+checar no sa impersonate groups/system:masters
+checar no sa impersonate serviceaccounts/default
+checar no sa list pods --all-namespaces
+checar no sa get secrets -n "$NS"
 
 echo
 if [[ $falhas -gt 0 ]]; then

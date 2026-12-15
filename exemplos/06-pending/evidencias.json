@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "deploy",
   "alvo": "triagem-lab/pending",
-  "coletadoEm": "2026-12-15T00:05:36Z",
+  "coletadoEm": "2026-12-15T00:30:52Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "274c9e7-dirty",
+  "versaoCli": "025092c-dirty",
   "resolucao": {
     "entrada": "triagem-lab/pending",
     "resolvido": "Deployment triagem-lab/pending",
@@ -19,7 +19,7 @@
     "limiteBytesLog": 5242880,
     "linhasTrecho": 30,
     "maxPods": 5,
-    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+    "acesso": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notas": [
     "Horários do JSON em UTC.",

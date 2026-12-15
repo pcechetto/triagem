@@ -231,7 +231,7 @@ function arvore(caso) {
 const doc = document.getElementById('doc'), cab = document.getElementById('cab');
 let atual = casos[0];
 
-function comando(caso) { return 'triagem --context lab coletar ' + caso.entrada; }
+function comando(caso) { return 'triagem --context lab collect ' + caso.entrada; }
 
 function mostrar(caso, sub) {
   atual = caso;

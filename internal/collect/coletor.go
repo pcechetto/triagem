@@ -25,10 +25,11 @@ type Coletor struct {
 	MetricasPod FonteMetricasPod
 	MetricasNo  FonteMetricasNo
 
-	TailLinhas   int64 // linhas pedidas ao kubelet por log
-	LimiteBytes  int64 // teto de bytes por log
-	LinhasTrecho int   // linhas distintas de log copiadas para o resumo e o JSON
-	MaxPodsNo    int   // pods de outros namespaces listados no nó do pod, por request de memória
+	TailLinhas   int64  // linhas pedidas ao kubelet por log
+	LimiteBytes  int64  // teto de bytes por log
+	LinhasTrecho int    // linhas distintas de log copiadas para o resumo e o JSON
+	MaxPodsNo    int    // pods de outros namespaces listados no nó do pod, por request de memória
+	Acesso       string // como a coleta autenticou; registrado em parametros.acesso
 	Agora        func() time.Time
 }
 
@@ -57,6 +58,12 @@ var notasPacote = []string{
 }
 
 // execucao acumula o que é coletado em uma chamada de ColetarPod, ColetarDeployment ou ColetarNo.
+// Textos de parametros.acesso.
+const (
+	AcessoPessoal     = "credencial do kubeconfig, com trava de somente leitura no cliente: só GET; sem secrets, configmaps, exec, attach, portforward e proxy"
+	AcessoImpersonado = "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+)
+
 type execucao struct {
 	p *evidencia.Pacote
 }
@@ -67,7 +74,10 @@ func (c *Coletor) novaExecucao(tipo, alvo string) *execucao {
 		TailLinhas:   c.TailLinhas,
 		LimiteBytes:  c.LimiteBytes,
 		LinhasTrecho: c.LinhasTrecho,
-		Acesso:       "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps",
+		Acesso:       c.Acesso,
+	}
+	if p.Parametros.Acesso == "" {
+		p.Parametros.Acesso = AcessoPessoal
 	}
 	p.Notas = notasPacote
 	return &execucao{p: p}

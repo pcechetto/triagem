@@ -10,7 +10,7 @@ metadata:
     triagem-cenario: "1"
   name: oomkill
   namespace: triagem-lab
-  resourceVersion: "8047"
+  resourceVersion: "10766"
   uid: 330c6d41-02eb-4a20-9c1b-078512bec350
 spec:
   progressDeadlineSeconds: 600
@@ -61,8 +61,8 @@ status:
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-15T00:05:37Z"
-    lastUpdateTime: "2026-12-15T00:05:37Z"
+  - lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastUpdateTime: "2026-12-15T00:30:53Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"

@@ -1,15 +1,15 @@
-# Evidências: pod triagem-lab/oomkill-6bfff64ccd-64j7m
+# Evidências: pod triagem-lab/oomkill-6bfff64ccd-px6jd
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:38
+- Coletado em: 2026-12-14 21:30:53
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 
 ## Fatos principais
 
-- 2026-12-14 21:05:37: container app terminado: OOMKilled, exit 137
-- 2026-12-14 21:05:37: condição Ready=False (ContainersNotReady)
-- 2026-12-14 21:05:37: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-14 21:30:53: container app terminado: OOMKilled, exit 137
+- 2026-12-14 21:30:53: condição Ready=False (ContainersNotReady)
+- 2026-12-14 21:30:53: condição ContainersReady=False (ContainersNotReady)
 
 ## Pod
 
@@ -17,14 +17,14 @@
 - Containers prontos: 0/1
 - Nó: triagem-worker
 - QoS: Burstable
-- Criado em: 2026-12-14 21:05:36
+- Criado em: 2026-12-14 21:30:53
 - Owner: Deployment/oomkill (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/oomkill-6bfff64ccd (revisão 1, criado em 2026-12-14 20:00:39, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | terminated: OOMKilled, exit 137, fim 2026-12-14 21:05:37 | false | 0 | - | cpu=50m, memory=32Mi | memory=64Mi |
+| app | terminated: OOMKilled, exit 137, fim 2026-12-14 21:30:53 | false | 0 | - | cpu=50m, memory=32Mi | memory=64Mi |
 
 ### Configuração dos containers
 
@@ -37,11 +37,11 @@
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-14 21:05:37 |  |
-| Initialized | True |  | 2026-12-14 21:05:36 |  |
-| Ready | False | ContainersNotReady | 2026-12-14 21:05:37 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-14 21:05:37 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-14 21:05:36 |  |
+| PodReadyToStartContainers | True |  | 2026-12-14 21:30:53 |  |
+| Initialized | True |  | 2026-12-14 21:30:53 |  |
+| Ready | False | ContainersNotReady | 2026-12-14 21:30:53 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-14 21:30:53 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-14 21:30:53 |  |
 
 ## Nó do pod: triagem-worker
 
@@ -71,8 +71,8 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/oomkill-6bfff64ccd-64j7m | Running | 1/1 | 1 | OOMKilled | 32 Mi |
+| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 10 | Error | 8 Mi |
+| triagem-lab/oomkill-6bfff64ccd-px6jd | Running | 1/1 | 1 | OOMKilled | 32 Mi |
 | triagem-lab/readiness-5c86f76c84-qg7kv | Running | 1/2 | 1 | Completed | 24 Mi |
 | kube-system/kindnet-xxpss | Running | 1/1 | 0 | - | 50 Mi |
 | triagem-lab/imagepull-754b865557-rkwvw | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
@@ -84,13 +84,14 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 
 | 2026-12-14 20:41:48 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-42s58 |
 | 2026-12-14 21:04:17 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-bmqp6 |
 | 2026-12-14 21:05:03 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-4hlc6 |
-| 2026-12-14 21:05:36 | Pod/oomkill-6bfff64ccd-64j7m | pod criado |
-| 2026-12-14 21:05:36 | Pod/oomkill-6bfff64ccd-64j7m | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-64j7m to triagem-worker |
 | 2026-12-14 21:05:36 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-64j7m |
-| 2026-12-14 21:05:37 | container/app | terminou: OOMKilled, exit 137, fim 2026-12-14 21:05:37 |
-| 2026-12-14 21:05:37 | Pod/oomkill-6bfff64ccd-64j7m | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (2x, primeiro em 2026-12-14 21:05:37) |
-| 2026-12-14 21:05:37 | Pod/oomkill-6bfff64ccd-64j7m | [Normal] Created: Container created (2x, primeiro em 2026-12-14 21:05:37) |
-| 2026-12-14 21:05:37 | Pod/oomkill-6bfff64ccd-64j7m | [Normal] Started: Container started |
+| 2026-12-14 21:30:53 | Pod/oomkill-6bfff64ccd-px6jd | pod criado |
+| 2026-12-14 21:30:53 | container/app | terminou: OOMKilled, exit 137, fim 2026-12-14 21:30:53 |
+| 2026-12-14 21:30:53 | Pod/oomkill-6bfff64ccd-px6jd | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-px6jd to triagem-worker |
+| 2026-12-14 21:30:53 | Pod/oomkill-6bfff64ccd-px6jd | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (2x, primeiro em 2026-12-14 21:30:53) |
+| 2026-12-14 21:30:53 | Pod/oomkill-6bfff64ccd-px6jd | [Normal] Created: Container created (2x, primeiro em 2026-12-14 21:30:53) |
+| 2026-12-14 21:30:53 | Pod/oomkill-6bfff64ccd-px6jd | [Normal] Started: Container started |
+| 2026-12-14 21:30:53 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-px6jd |
 
 ## Lacunas da coleta
 

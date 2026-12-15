@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:05:36
+- Coletado em: 2026-12-14 21:30:52
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: 274c9e7-dirty
+- Versão do triagem: 025092c-dirty
 - Alvo recebido: `crashloop`, resolvido como Deployment triagem-lab/crashloop
   - namespace triagem-lab encontrado buscando "crashloop" em todos os namespaces
   - Pod triagem-lab/crashloop não existe
@@ -15,10 +15,10 @@
 ## Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-14 21:04:24: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-14 21:27:31: condição Available=False (MinimumReplicasUnavailable)
 - 2026-12-14 21:01:20: revisão atual 2 criada (app=busybox:1.36)
-- 2026-12-14 21:02:59: pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 5 restart(s)
-- 2026-12-14 21:04:24: pod crashloop-77bb5f6585-ppvgk: container app terminado: Error, exit 1
+- 2026-12-14 21:27:30: pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 10 restart(s)
+- pod crashloop-77bb5f6585-ppvgk: container app em waiting: CrashLoopBackOff
 
 ## Deployment
 
@@ -32,7 +32,7 @@
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
 | Progressing | True | NewReplicaSetAvailable | 2026-12-14 20:00:39 | ReplicaSet "crashloop-77bb5f6585" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-14 21:04:24 | Deployment does not have minimum availability. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-14 21:27:31 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
@@ -47,7 +47,7 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| crashloop-77bb5f6585-ppvgk | Running | 0/1 | 5 | Error | [pods/crashloop-77bb5f6585-ppvgk/resumo.md](pods/crashloop-77bb5f6585-ppvgk/resumo.md) |
+| crashloop-77bb5f6585-ppvgk | Running | 0/1 | 10 | Error | [pods/crashloop-77bb5f6585-ppvgk/resumo.md](pods/crashloop-77bb5f6585-ppvgk/resumo.md) |
 
 ## Linha do tempo
 
@@ -60,7 +60,7 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 | 2026-12-14 21:01:20 | ReplicaSet/crashloop-77bb5f6585 | [Normal] SuccessfulCreate: Created pod: crashloop-77bb5f6585-ppvgk |
 | 2026-12-14 21:01:21 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled down replica set crashloop-79d86df4bc from 1 to 0 |
 | 2026-12-14 21:01:21 | ReplicaSet/crashloop-79d86df4bc | [Normal] SuccessfulDelete: Deleted pod: crashloop-79d86df4bc-8fk9z |
-| 2026-12-14 21:04:24 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-14 21:27:31 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 
