@@ -129,8 +129,8 @@ tar -xzf triagem_<versao>_linux_amd64.tar.gz && sh triagem_<versao>_linux_amd64/
 **Versão fixa em vez da mais recente.** O comando de uma linha instala a `latest`. Para instalar exatamente uma versão já avaliada:
 
 ```sh
-curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.2/install.sh \
-  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.2.2 sh   # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.3/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.2.3 sh   # [M]
 ```
 
 **Remover:** `sh install.sh --uninstall` ou `install.cmd -Uninstall`. A linha do PATH no rc do shell fica, para não quebrar outras ferramentas; apague-a à mão se quiser.
