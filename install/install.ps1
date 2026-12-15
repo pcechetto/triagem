@@ -55,8 +55,11 @@ try {
     New-Item -ItemType Directory -Force $destino | Out-Null
     Copy-Item $origem (Join-Path $destino 'triagem.exe') -Force
     Copy-Item $origem (Join-Path $destino 'kubectl-triagem.exe') -Force
+    # Binario nao assinado: sem isso o SmartScreen bloqueia a primeira execucao.
+    # O SHA256 (modo URL) ja foi conferido; vale so para os .exe desta pasta.
     if (Get-Command Unblock-File -ErrorAction SilentlyContinue) {
         Get-ChildItem $destino -Filter *.exe | Unblock-File
+        Write-Host "Windows: removi a marca de 'baixado da internet' so dos .exe em $destino (binario nao assinado)"
     }
 
     $versao = & (Join-Path $destino 'triagem.exe') version

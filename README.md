@@ -80,6 +80,8 @@ Referência dos campos e de como interpretar ausências: [`docs/evidencias.md`](
 - **Somente leitura no cliente** (`internal/kube/somenteleitura.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
 - **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parametros.acesso` do pacote registra o modo usado.
 - **Redação:** valores de `env` e a anotação `last-applied-configuration` saem do `pod.yaml`. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e anotações: Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. É mascaramento por padrão: formatos desconhecidos podem passar.
+- **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
+- **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar está em [docs/instalacao.md](docs/instalacao.md#segurança-da-instalação).
 - **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:leitura`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-leitura.yaml` e `deploy/rbac-impersonar.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metricas.yaml` libera métricas e também é opcional.
 
 ## Desenvolvimento

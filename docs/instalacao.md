@@ -41,6 +41,8 @@ O instalador:
 
 Kubeconfig do EKS chama o comando `aws`: instale a AWS CLI dentro do WSL.
 
+Rode a triagem a partir do home do Linux (`cd ~`), não de `/mnt/c/...`. Num drive do Windows, as permissões 0700/0600 do pacote não valem e a pasta pode estar sincronizada com o OneDrive; a CLI avisa quando isso acontece.
+
 ## 2. macOS
 
 **Com o pacote baixado:** dê dois cliques no `.tar.gz` em `Downloads` para extrair. Depois, no Terminal:
@@ -101,13 +103,37 @@ Para remover: `sh install.sh --uninstall` (WSL e macOS) ou `install.cmd -Uninsta
 
 Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
 
-### Conferir a proveniência (opcional)
+### Segurança da instalação
 
-Os pacotes são compilados pelo GitHub Actions a partir da tag, não numa máquina pessoal, e cada um recebe um atestado assinado:
+Para quem precisa avaliar antes de instalar numa máquina corporativa.
+
+**O que os instaladores alteram** (só no usuário atual, sem `sudo` nem administrador):
+
+| | WSL, Linux e macOS (`install.sh`) | Windows (`install.ps1`) |
+|---|---|---|
+| Binário | `~/.local/bin/triagem` e o atalho `kubectl-triagem` | `%LOCALAPPDATA%\Programs\triagem\` |
+| PATH | uma linha marcada `# triagem: PATH` no rc do shell, se faltar | PATH do usuário |
+| Avisos do sistema | macOS: remove a quarentena só do binário instalado | remove a marca "baixado da internet" só dos `.exe` da pasta |
+
+Os dois instaladores avisam quando removem a quarentena ou a marca. O binário não é assinado; sem isso, o Gatekeeper ou o SmartScreen bloqueiam a primeira execução. O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass` só nesse processo, sem mudar a política do sistema.
+
+**O que não alteram:** nada no cluster, nenhum serviço, tarefa agendada ou configuração do sistema. O binário não tem telemetria e só fala com o kube-apiserver do kubeconfig. O exec plugin do kubeconfig (por exemplo, `aws eks get-token`) roda como no kubectl.
+
+**Verificar antes de instalar.** O SHA256 que o instalador confere vem da mesma release, então protege o download, não a autoria. Para conferir a autoria, baixe o pacote e verifique o atestado. Ele prova que o pacote foi compilado pelo GitHub Actions deste repositório, a partir da tag, e não numa máquina pessoal:
 
 ```sh
 gh attestation verify triagem_<versao>_linux_amd64.tar.gz -R pcechetto/triagem   # [L]
+tar -xzf triagem_<versao>_linux_amd64.tar.gz && sh triagem_<versao>_linux_amd64/install.sh   # [M]
 ```
+
+**Versão fixa em vez da mais recente.** O comando de uma linha instala a `latest`. Para instalar exatamente uma versão já avaliada:
+
+```sh
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.0/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.2.0 sh   # [M]
+```
+
+**Remover:** `sh install.sh --uninstall` ou `install.cmd -Uninstall`. A linha do PATH no rc do shell fica, para não quebrar outras ferramentas; apague-a à mão se quiser.
 
 ## 5. Mantenedor: gerar e publicar uma versão
 

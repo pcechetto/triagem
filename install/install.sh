@@ -79,8 +79,11 @@ chmod 0755 "$DESTINO/triagem.novo"
 mv -f "$DESTINO/triagem.novo" "$DESTINO/triagem"
 ln -sf triagem "$DESTINO/kubectl-triagem"
 if [ "$so" = darwin ]; then
-  # binário não assinado: sem isso o Gatekeeper bloqueia a primeira execução
-  xattr -d com.apple.quarantine "$DESTINO/triagem" 2>/dev/null || true
+  # binário não assinado: sem isso o Gatekeeper bloqueia a primeira execução.
+  # O SHA256 (modo URL) já foi conferido; a remoção vale só para este arquivo.
+  if xattr -d com.apple.quarantine "$DESTINO/triagem" 2>/dev/null; then
+    msg "macOS: removi a quarentena só de $DESTINO/triagem (binário não assinado; sem isso o Gatekeeper bloqueia)"
+  fi
 fi
 
 versao="$("$DESTINO/triagem" version 2>&1)" || erro "o binário instalado não executa neste sistema ($so/$arq): $versao"
@@ -103,9 +106,19 @@ if [ "$so" = linux ] && grep -qi microsoft /proc/version 2>/dev/null; then
   if [ -z "${KUBECONFIG:-}" ] && [ ! -f "$HOME/.kube/config" ]; then
     msg ""
     msg "WSL: não há kubeconfig em ~/.kube/config. O WSL não enxerga o do Windows sozinho."
-    for c in /mnt/c/Users/*/.kube/config; do
-      [ -f "$c" ] && msg "  encontrado no Windows: $c  (copie com: mkdir -p ~/.kube && cp '$c' ~/.kube/config)"
-    done
+    # Só o perfil do usuário atual do Windows, não os de todos os usuários.
+    perfil="$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || perfil=""
+    c=""
+    if [ -n "$perfil" ] && command -v wslpath >/dev/null 2>&1; then
+      c="$(wslpath -u "$perfil" 2>/dev/null)/.kube/config"
+    fi
+    if [ -n "$c" ] && [ -f "$c" ]; then
+      msg "  encontrado no Windows: $c"
+      msg "  copie (a cópia é uma credencial; fica só com o seu usuário):"
+      msg "    mkdir -p ~/.kube && cp '$c' ~/.kube/config && chmod 600 ~/.kube/config"
+    else
+      msg "  se o kubeconfig estiver no Windows, copie para ~/.kube/config e rode: chmod 600 ~/.kube/config"
+    fi
     msg "  Kubeconfig do EKS chama o comando aws: instale a AWS CLI dentro do WSL."
   fi
 fi

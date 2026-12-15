@@ -249,6 +249,11 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 		p.Lacuna("versão do cluster não obtida: %v", err)
 	}
 
+	if v, err := os.ReadFile("/proc/version"); err == nil {
+		if aviso := report.AvisoDestino(o.saida, string(v)); aviso != "" {
+			fmt.Fprintln(cmd.ErrOrStderr(), aviso)
+		}
+	}
 	dir, err := report.Escrever(o.saida, p, loc)
 	if err != nil {
 		return fmt.Errorf("gravando pacote: %w", err)
