@@ -91,6 +91,13 @@ func TestColetarDeployment(t *testing.T) {
 	if len(p.Subpacotes) != 2 || p.Subpacotes[0].Dir != "pods/api-7c9f8d6b5-aaaaa" || p.Subpacotes[1].Dir != "pods/api-7c9f8d6b5-ccccc" {
 		t.Errorf("subpacotes esperados aaaaa (waiting) e ccccc (não pronto): %v", p.SubpacotesDirs)
 	}
+	subiu := false
+	for _, f := range p.FatosPrincipais {
+		subiu = subiu || strings.HasPrefix(f.Texto, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff")
+	}
+	if !subiu {
+		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.FatosPrincipais)
+	}
 	if !strings.Contains(d.CriterioPods, "2 de 3") {
 		t.Errorf("critério inesperado: %s", d.CriterioPods)
 	}

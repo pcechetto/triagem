@@ -25,7 +25,7 @@ func pacoteOOM() *evidencia.Pacote {
 		Namespace: "lab", Nome: "oomkill-abc", UID: "pod-uid", Fase: "Running", Prontos: "0/1",
 		NomeNo: "worker-1", QoS: "Burstable", CriadoEm: t0,
 		Owners: []evidencia.Owner{
-			{Tipo: "ReplicaSet", Nome: "oomkill-rs", Detalhe: "réplicas prontas 0/1"},
+			{Tipo: "ReplicaSet", Nome: "oomkill-rs", Detalhe: "réplicas prontas 0/1", Revisao: "3", CriadoEm: tp(t0)},
 			{Tipo: "Deployment", Nome: "oomkill", Detalhe: "réplicas prontas 0/1, atualizadas 1"},
 		},
 		Condicoes: []evidencia.Condicao{{Tipo: "ContainersReady", Status: "False", Reason: "ContainersNotReady", Message: "containers with unready status: [app]", UltimaTransicao: tp(t0.Add(2 * time.Minute))}},
@@ -36,20 +36,33 @@ func pacoteOOM() *evidencia.Pacote {
 				IniciadoEm: tp(t0.Add(2 * time.Minute)), FinalizadoEm: tp(t0.Add(2*time.Minute + 3*time.Second))},
 			Requests: map[string]string{"cpu": "50m", "memory": "32Mi"},
 			Limits:   map[string]string{"memory": "64Mi"},
+			ImagemID: "docker.io/library/python@sha256:0123456789abcdef0123456789abcdef",
+			Probes:   []evidencia.Probe{{Tipo: "liveness", Acao: "httpGet http :8080/actuator/health", InitialDelay: 30, Periodo: 10, Timeout: 1, SuccessThreshold: 1, FailureThreshold: 3}},
+			Env:      []evidencia.EnvRef{{Nome: "SENHA_FAKE", Fonte: "literal, valor redigido"}, {Nome: "DB_URL", Fonte: "secret db/url"}},
+			ObsLogs:  "log atual vazio",
 		}},
 	}
 	p.No = &evidencia.No{
-		Nome:      "worker-1",
-		Condicoes: []evidencia.Condicao{{Tipo: "Ready", Status: "True", Reason: "KubeletReady"}},
-		Alocacao:  []evidencia.Alocacao{{Recurso: "memory", Alocavel: "4Gi", Requests: "2Gi", PctRequests: 50, Limits: "3Gi", PctLimits: 75}},
-		Pods:      []evidencia.PodDoNo{{Namespace: "lab", Nome: "oomkill-abc", Fase: "Running", Prontos: "0/1", Restarts: 3, ReasonRecente: "OOMKilled"}},
+		Nome:         "worker-1",
+		Info:         &evidencia.NodeInfo{Kernel: "6.8.0", OS: "Debian GNU/Linux 13", Kubelet: "v1.37.0", Runtime: "containerd://2.3.4", Arquitetura: "arm64"},
+		Condicoes:    []evidencia.Condicao{{Tipo: "Ready", Status: "True", Reason: "KubeletReady"}},
+		Alocacao:     []evidencia.Alocacao{{Recurso: "memory", Alocavel: "6053288Ki", Requests: "2Gi", PctRequests: 34.6, Limits: "3Gi", PctLimits: 52}},
+		Pods:         []evidencia.PodDoNo{{Namespace: "lab", Nome: "oomkill-abc", Fase: "Running", Prontos: "0/1", Restarts: 3, ReasonRecente: "OOMKilled", ReqMemoria: "32Mi"}},
+		CriterioPods: "pods do namespace lab, pods com restarts ou não prontos e os 5 maiores em request de memória",
+		PodsOmitidos: 41,
 	}
 	p.Eventos = []evidencia.Evento{{
 		Objeto: "Pod/oomkill-abc", Tipo: "Warning", Reason: "BackOff", Message: "Back-off restarting failed container app | pipe",
 		Contagem: 5, Primeiro: tp(t0.Add(3 * time.Minute)), Ultimo: tp(t0.Add(9 * time.Minute)),
 	}}
-	p.Logs = []evidencia.Log{{Container: "app", Previous: true, Arquivo: "bruto/logs/app.previous.log", Bytes: 40,
-		Trecho: []string{"2026-12-14T15:02:01Z alocando memória"}}}
+	p.Logs = []evidencia.Log{{Container: "app", Previous: true, Arquivo: "bruto/logs/app.previous.log", Bytes: 40, Linhas: 52,
+		Erros:  []string{"L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASCARADO]"},
+		Trecho: []string{"2026-12-14T15:01:30Z GET /healthz 200  [repetida 48 vezes]", "2026-12-14T15:02:01Z alocando memória"}}}
+	p.FatosPrincipais = []evidencia.Fato{
+		{Categoria: "container", Texto: "container app: último término OOMKilled, exit 137; 3 restart(s)", Quando: tp(t0.Add(2*time.Minute + 3*time.Second))},
+		{Categoria: "container", Texto: "container app em waiting: CrashLoopBackOff"},
+	}
+	p.Notas = []string{"Horários do JSON em UTC."}
 	p.Lacuna("log atual do container app indisponível: waiting")
 	p.Lacuna("métricas de Pod/oomkill-abc: metrics-server indisponível ou sem dados")
 	p.AdicionarArquivo("pod.yaml", []byte("kind: Pod\n"))
@@ -112,7 +125,7 @@ func TestEscrever(t *testing.T) {
 	if err := json.Unmarshal(dados, &js); err != nil {
 		t.Fatal(err)
 	}
-	if js["schemaVersion"] != float64(1) || js["coletadoEm"] != "2026-12-14T15:10:00Z" {
+	if js["schemaVersion"] != float64(2) || js["coletadoEm"] != "2026-12-14T15:10:00Z" {
 		t.Errorf("json inesperado: schemaVersion=%v coletadoEm=%v", js["schemaVersion"], js["coletadoEm"])
 	}
 	entradas, _ := os.ReadDir(base)

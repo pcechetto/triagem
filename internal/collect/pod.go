@@ -3,6 +3,7 @@ package collect
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -22,7 +23,7 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 		return nil, fmt.Errorf("lendo pod %s/%s: %w", ns, nome, err)
 	}
 
-	ex := &execucao{p: evidencia.NovoPacote("pod", ns+"/"+nome, c.Agora())}
+	ex := c.novaExecucao("pod", ns+"/"+nome)
 	p := ex.p
 	p.Pod = resumirPod(pod)
 
@@ -47,10 +48,11 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 		lacunaMetricas(p, "Pod/"+nome, err)
 	}
 
-	if pod.Spec.NodeName == "" {
-		p.Lacuna("pod não agendado em nenhum nó (spec.nodeName vazio); sem dados de nó")
-	} else if err := c.coletarNo(ctx, pod.Spec.NodeName, ex); err != nil {
-		p.Lacuna("nó %s não lido: %v", pod.Spec.NodeName, err)
+	// Pod sem nó (Pending) não é lacuna: o fato já aparece em fatosPrincipais.
+	if pod.Spec.NodeName != "" {
+		if err := c.coletarNo(ctx, pod.Spec.NodeName, ns, ex); err != nil {
+			p.Lacuna("nó %s não lido: %v", pod.Spec.NodeName, err)
+		}
 	}
 
 	ex.finalizar()
@@ -81,9 +83,14 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	if rs.Spec.Replicas != nil {
 		desejadas = *rs.Spec.Replicas
 	}
+	// Revisão, imagem e criação do ReplicaSet: mostram se o pod é de um rollout recente.
+	resumo := resumirRS(rs, "")
 	p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{
 		Tipo: "ReplicaSet", Nome: rs.Name,
-		Detalhe: fmt.Sprintf("réplicas prontas %d/%d", rs.Status.ReadyReplicas, desejadas),
+		Detalhe:  fmt.Sprintf("réplicas prontas %d/%d", rs.Status.ReadyReplicas, desejadas),
+		Revisao:  resumo.Revisao,
+		Imagens:  resumo.Imagens,
+		CriadoEm: utc(rs.CreationTimestamp.Time),
 	})
 	// Eventos do ReplicaSet mostram, por exemplo, FailedCreate por quota.
 	if evs, err := c.eventosPorUID(ctx, pod.Namespace, rs.UID); err == nil {
@@ -113,6 +120,7 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{
 		Tipo: "Deployment", Nome: d.Name,
 		Detalhe: fmt.Sprintf("réplicas prontas %d/%d, atualizadas %d", d.Status.ReadyReplicas, desejadas, d.Status.UpdatedReplicas),
+		Revisao: d.Annotations[anotacaoRevisao],
 	})
 }
 
@@ -165,11 +173,14 @@ func resumirContainer(ct corev1.Container, st *corev1.ContainerStatus, init bool
 		Imagem:   ct.Image,
 		Requests: recursos(ct.Resources.Requests),
 		Limits:   recursos(ct.Resources.Limits),
+		Probes:   probes(ct),
+		Env:      envRefs(ct),
 	}
 	if st == nil {
 		c.Estado = evidencia.Estado{Tipo: "sem-status"}
 		return c
 	}
+	c.ImagemID = st.ImageID
 	c.Ready = st.Ready
 	c.RestartCount = st.RestartCount
 	c.Estado = estadoDe(st.State)
@@ -212,4 +223,74 @@ func recursos(l corev1.ResourceList) map[string]string {
 		m[string(k)] = v.String()
 	}
 	return m
+}
+
+func probes(ct corev1.Container) []evidencia.Probe {
+	var out []evidencia.Probe
+	for _, p := range []struct {
+		tipo string
+		pr   *corev1.Probe
+	}{{"startup", ct.StartupProbe}, {"liveness", ct.LivenessProbe}, {"readiness", ct.ReadinessProbe}} {
+		if p.pr == nil {
+			continue
+		}
+		out = append(out, evidencia.Probe{
+			Tipo: p.tipo, Acao: acaoProbe(p.pr.ProbeHandler),
+			InitialDelay: p.pr.InitialDelaySeconds, Periodo: p.pr.PeriodSeconds, Timeout: p.pr.TimeoutSeconds,
+			SuccessThreshold: p.pr.SuccessThreshold, FailureThreshold: p.pr.FailureThreshold,
+		})
+	}
+	return out
+}
+
+func acaoProbe(h corev1.ProbeHandler) string {
+	switch {
+	case h.HTTPGet != nil:
+		esquema := strings.ToLower(string(h.HTTPGet.Scheme))
+		if esquema == "" {
+			esquema = "http"
+		}
+		return fmt.Sprintf("httpGet %s :%s%s", esquema, h.HTTPGet.Port.String(), h.HTTPGet.Path)
+	case h.TCPSocket != nil:
+		return "tcpSocket :" + h.TCPSocket.Port.String()
+	case h.GRPC != nil:
+		return fmt.Sprintf("grpc :%d", h.GRPC.Port)
+	case h.Exec != nil:
+		return "exec " + string(MascararCredenciais([]byte(strings.Join(h.Exec.Command, " "))))
+	}
+	return "desconhecida"
+}
+
+// envRefs lista nomes e fontes das variáveis; o valor nunca sai do cluster.
+func envRefs(ct corev1.Container) []evidencia.EnvRef {
+	var out []evidencia.EnvRef
+	for _, ef := range ct.EnvFrom {
+		nome := ef.Prefix + "*"
+		switch {
+		case ef.SecretRef != nil:
+			out = append(out, evidencia.EnvRef{Nome: nome, Fonte: "envFrom secret " + ef.SecretRef.Name})
+		case ef.ConfigMapRef != nil:
+			out = append(out, evidencia.EnvRef{Nome: nome, Fonte: "envFrom configMap " + ef.ConfigMapRef.Name})
+		}
+	}
+	for _, e := range ct.Env {
+		fonte := "literal, valor redigido"
+		if e.Value == "" {
+			fonte = "literal vazio"
+		}
+		if v := e.ValueFrom; v != nil {
+			switch {
+			case v.SecretKeyRef != nil:
+				fonte = "secret " + v.SecretKeyRef.Name + "/" + v.SecretKeyRef.Key
+			case v.ConfigMapKeyRef != nil:
+				fonte = "configMap " + v.ConfigMapKeyRef.Name + "/" + v.ConfigMapKeyRef.Key
+			case v.FieldRef != nil:
+				fonte = "fieldRef " + v.FieldRef.FieldPath
+			case v.ResourceFieldRef != nil:
+				fonte = "resourceFieldRef " + v.ResourceFieldRef.Resource
+			}
+		}
+		out = append(out, evidencia.EnvRef{Nome: e.Name, Fonte: fonte})
+	}
+	return out
 }

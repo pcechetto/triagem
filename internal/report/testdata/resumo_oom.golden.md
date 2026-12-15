@@ -8,6 +8,11 @@
 - Versão do cluster: v1.35.0
 - Versão do triagem: teste
 
+## Fatos principais
+
+- 2026-12-14 12:02:03: container app: último término OOMKilled, exit 137; 3 restart(s)
+- container app em waiting: CrashLoopBackOff
+
 ## Pod
 
 - Fase: Running
@@ -15,13 +20,20 @@
 - Nó: worker-1
 - QoS: Burstable
 - Criado em: 2026-12-14 12:00:00
-- Owner: Deployment/oomkill (réplicas prontas 0/1, atualizadas 1) → ReplicaSet/oomkill-rs (réplicas prontas 0/1) → Pod
+- Owner: Deployment/oomkill (réplicas prontas 0/1, atualizadas 1) → ReplicaSet/oomkill-rs (revisão 3, criado em 2026-12-14 12:00:00, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
 | app | waiting (CrashLoopBackOff) | false | 3 | OOMKilled, exit 137, fim 2026-12-14 12:02:03 | cpu=50m, memory=32Mi | memory=64Mi |
+
+### Configuração dos containers
+
+- **app**: imagem `python:3.12-alpine` (digest `sha256:0123456789ab`)
+  - liveness: httpGet http :8080/actuator/health (início 30s, período 10s, timeout 1s, falhas 3)
+  - env: `SENHA_FAKE` (literal, valor redigido), `DB_URL` (secret db/url)
+  - logs: log atual vazio
 
 ### Condições do pod
 
@@ -30,6 +42,8 @@
 | ContainersReady | False | ContainersNotReady | 2026-12-14 12:02:00 | containers with unready status: [app] |
 
 ## Nó do pod: worker-1
+
+- Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0, Debian GNU/Linux 13 (arm64)
 
 ### Condições do nó
 
@@ -41,17 +55,17 @@
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| memory | 4Gi | 2Gi | 50.0% | 3Gi | 75.0% |
+| memory | 5.8 Gi | 2.0 Gi | 34.6% | 3.0 Gi | 52.0% |
 
 ### Pods do nó (por restarts)
 
-| Pod | Fase | Prontos | Restarts | Reason recente |
-|---|---|---|---|---|
-| lab/oomkill-abc | Running | 0/1 | 3 | OOMKilled |
+Listados: pods do namespace lab, pods com restarts ou não prontos e os 5 maiores em request de memória. Omitidos: 41.
+
+| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
+|---|---|---|---|---|---|
+| lab/oomkill-abc | Running | 0/1 | 3 | OOMKilled | 32 Mi |
 
 ## Linha do tempo
-
-Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento antigo não prova que ele não ocorreu.
 
 | Horário | Origem | Fato |
 |---|---|---|
@@ -66,9 +80,16 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ### app, execução anterior (previous)
 
-Últimas 1 linhas. Completo em `bruto/logs/app.previous.log` (40 bytes).
+52 linhas no total; abaixo as últimas 2 distintas (repetidas condensadas). Completo em `bruto/logs/app.previous.log` (40 bytes).
+
+Linhas de erro antes desse trecho:
 
 ````
+L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASCARADO]
+````
+
+````
+2026-12-14T15:01:30Z GET /healthz 200  [repetida 48 vezes]
 2026-12-14T15:02:01Z alocando memória
 ````
 
@@ -76,3 +97,7 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 - log atual do container app indisponível: waiting
 - métricas de Pod/oomkill-abc: metrics-server indisponível ou sem dados
+
+## Notas
+
+- Horários do JSON em UTC.

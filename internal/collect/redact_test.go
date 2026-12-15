@@ -20,7 +20,7 @@ func TestPodYAMLRedige(t *testing.T) {
 		},
 		Spec: corev1.PodSpec{
 			InitContainers: []corev1.Container{{Name: "init", Env: []corev1.EnvVar{{Name: "INIT_TOKEN", Value: "vazou-init"}}}},
-			Containers: []corev1.Container{{Name: "app", Env: []corev1.EnvVar{
+			Containers: []corev1.Container{{Name: "app", Args: []string{"--db=postgres://app:vazou-args@db/x", "--api-key=vazou-chave"}, Env: []corev1.EnvVar{
 				{Name: "DB_SENHA", Value: "vazou-app"},
 				{Name: "DE_SECRET", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{Name: "db"}, Key: "senha"}}},

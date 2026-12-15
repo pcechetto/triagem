@@ -18,7 +18,16 @@ spec:
       containers:
         - name: app
           image: busybox:1.36
-          command: ["sh", "-c", "echo 'iniciando aplicação'; echo 'erro: variavel DB_URL ausente' >&2; exit 1"]
+          command:
+            - sh
+            - -c
+            - |
+              echo 'iniciando aplicação'
+              # Credenciais falsas: provam o mascaramento de logs no e2e.
+              echo 'conectando em postgres://app:senha-falsa-123@db:5432/app'
+              echo 'Authorization: Bearer tokenfalso1234567890'
+              echo 'erro: variavel DB_URL ausente' >&2
+              exit 1
           env:
             - name: SENHA_FAKE
               value: valor-que-nao-pode-vazar

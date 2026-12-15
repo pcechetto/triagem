@@ -27,6 +27,8 @@ Para deployment, o pacote traz rollout (réplicas, condições, ReplicaSets com 
 
 Exemplos reais gerados no lab, com dados sintéticos: [`exemplos/`](exemplos/) (`make exemplos`).
 
+O que cada arquivo e campo do pacote significa, e como uma IA deve interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md).
+
 Saída: `./triagem-out/<UTC>_pod_<ns>_<pod>/{resumo.md,evidencias.json,bruto/}`, com permissões 0700/0600 (logs podem conter dados sensíveis).
 
 ## Laboratório local
@@ -49,4 +51,4 @@ make build && bin/triagem --kubeconfig ~/.kube/triagem-sa.config pod triagem-lab
 
 - RBAC (`deploy/rbac.yaml`): apenas get, list e watch em pods, pods/log, events (core e events.k8s.io), nodes, replicasets e deployments. Sem secrets, configmaps ou pods/exec. Métricas só com `deploy/rbac-metricas.yaml`, que é opcional.
 - `pod.yaml` salvo com `env[].value` redigido e sem a anotação `last-applied-configuration`.
-- O conteúdo dos logs **não** é redigido: se a aplicação imprime credenciais, elas aparecem no pacote.
+- Credenciais reconhecidas (Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas) são mascaradas em logs, `command`, `args` e anotações. É mascaramento por padrão: formatos desconhecidos podem passar.

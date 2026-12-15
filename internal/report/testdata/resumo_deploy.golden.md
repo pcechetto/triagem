@@ -10,6 +10,10 @@
   - namespace lab encontrado buscando "crashloop-79d86df4bc-zzzzz" em todos os namespaces
   - Pod lab/crashloop-79d86df4bc-zzzzz não existe
 
+## Fatos principais
+
+Nenhum término anormal, condição ruim ou evento Warning registrado.
+
 ## Deployment
 
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
@@ -39,8 +43,6 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 | crashloop-79d86df4bc-q8w2e | Running | 0/1 | 6 | Error | [pods/crashloop-79d86df4bc-q8w2e/resumo.md](pods/crashloop-79d86df4bc-q8w2e/resumo.md) |
 
 ## Linha do tempo
-
-Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento antigo não prova que ele não ocorreu.
 
 | Horário | Origem | Fato |
 |---|---|---|

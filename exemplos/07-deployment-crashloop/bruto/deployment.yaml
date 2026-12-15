@@ -2,15 +2,15 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    deployment.kubernetes.io/revision: "1"
+    deployment.kubernetes.io/revision: "2"
   creationTimestamp: "2026-12-14T23:00:39Z"
-  generation: 1
+  generation: 2
   labels:
     app: crashloop
     triagem-cenario: "5"
   name: crashloop
   namespace: triagem-lab
-  resourceVersion: "4807"
+  resourceVersion: "7829"
   uid: d4466de7-cdbf-4651-a545-400c36cecdcd
 spec:
   progressDeadlineSeconds: 600
@@ -33,8 +33,13 @@ spec:
       - command:
         - sh
         - -c
-        - 'echo ''iniciando aplicação''; echo ''erro: variavel DB_URL ausente'' >&2;
-          exit 1'
+        - |
+          echo 'iniciando aplicação'
+          # Credenciais falsas: provam o mascaramento de logs no e2e.
+          echo 'conectando em postgres://app:[MASCARADO]@db:5432/app'
+          echo 'Authorization: Bearer [MASCARADO]'
+          echo 'erro: variavel DB_URL ausente' >&2
+          exit 1
         env:
         - name: SENHA_FAKE
           value: '[REDIGIDO]'
@@ -57,18 +62,18 @@ spec:
 status:
   conditions:
   - lastTransitionTime: "2026-12-14T23:00:39Z"
-    lastUpdateTime: "2026-12-14T23:00:48Z"
-    message: ReplicaSet "crashloop-79d86df4bc" has successfully progressed.
+    lastUpdateTime: "2026-12-15T00:01:21Z"
+    message: ReplicaSet "crashloop-77bb5f6585" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-14T23:37:03Z"
-    lastUpdateTime: "2026-12-14T23:37:03Z"
+  - lastTransitionTime: "2026-12-15T00:04:24Z"
+    lastUpdateTime: "2026-12-15T00:04:24Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"
     type: Available
-  observedGeneration: 1
+  observedGeneration: 2
   replicas: 1
   terminatingReplicas: 0
   unavailableReplicas: 1

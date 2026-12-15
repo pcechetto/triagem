@@ -2,15 +2,23 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 20:41:48
+- Coletado em: 2026-12-14 21:05:38
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: e37c370-dirty
-- Alvo recebido: `triagem-lab/oomkill-6bfff64ccd-h6rl2`, resolvido como Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-h6rl2)
-  - Pod triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe
-  - Deployment triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe
+- Versão do triagem: 274c9e7-dirty
+- Alvo recebido: `triagem-lab/oomkill-6bfff64ccd-4hlc6`, resolvido como Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-4hlc6)
+  - Pod triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe
+  - Deployment triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe
   - nome casa com <deployment>-<hash>-<sufixo>; Deployment triagem-lab/oomkill derivado existe
+
+## Fatos principais
+
+- deployment com 0 de 1 réplicas prontas
+- 2026-12-14 21:05:37: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-14 20:00:39: revisão atual 1 criada (app=python:3.12-alpine)
+- 2026-12-14 21:05:14: Pod/oomkill-6bfff64ccd-4hlc6: BackOff 2x; última mensagem: Back-off restarting failed container app in pod oomkill-6bfff64ccd-4hlc6_triagem-lab(fc671623-d4fd-4932-ad93-7adb15caf3d9)
+- 2026-12-14 21:05:37: pod oomkill-6bfff64ccd-64j7m: container app terminado: OOMKilled, exit 137
 
 ## Deployment
 
@@ -24,7 +32,7 @@
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
 | Progressing | True | NewReplicaSetAvailable | 2026-12-14 20:00:39 | ReplicaSet "oomkill-6bfff64ccd" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-14 20:36:57 | Deployment does not have minimum availability. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-14 21:05:37 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
@@ -38,29 +46,34 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| oomkill-6bfff64ccd-42s58 | Pending | 0/1 | 0 | ContainerCreating | [pods/oomkill-6bfff64ccd-42s58/resumo.md](pods/oomkill-6bfff64ccd-42s58/resumo.md) |
+| oomkill-6bfff64ccd-64j7m | Running | 0/1 | 0 | - | [pods/oomkill-6bfff64ccd-64j7m/resumo.md](pods/oomkill-6bfff64ccd-64j7m/resumo.md) |
 
 ## Linha do tempo
-
-Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento antigo não prova que ele não ocorreu.
 
 | Horário | Origem | Fato |
 |---|---|---|
 | 2026-12-14 20:00:39 | ReplicaSet/oomkill-6bfff64ccd | ReplicaSet criado (revisão 1: app=python:3.12-alpine) |
 | 2026-12-14 20:00:39 | Deployment/oomkill | condição Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-14 20:00:39 | Deployment/oomkill | [Normal] ScalingReplicaSet: Scaled up replica set oomkill-6bfff64ccd from 0 to 1 |
-| 2026-12-14 20:00:39 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-h6rl2 |
-| 2026-12-14 20:00:39 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-h6rl2 to triagem-worker |
-| 2026-12-14 20:00:39 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Pulling: Pulling image "python:3.12-alpine" |
-| 2026-12-14 20:00:44 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Pulled: Successfully pulled image "python:3.12-alpine" in 4.811s (4.811s including waiting). Image size: 18578230 bytes. |
-| 2026-12-14 20:16:38 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Created: Container created (9x, primeiro em 2026-12-14 20:00:44) |
-| 2026-12-14 20:16:38 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Started: Container started (9x, primeiro em 2026-12-14 20:00:44) |
-| 2026-12-14 20:36:57 | Deployment/oomkill | condição Available=False (MinimumReplicasUnavailable) |
-| 2026-12-14 20:36:57 | Pod/oomkill-6bfff64ccd-h6rl2 | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (12x, primeiro em 2026-12-14 20:00:45) |
-| 2026-12-14 20:40:52 | Pod/oomkill-6bfff64ccd-h6rl2 | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-6bfff64ccd-h6rl2_triagem-lab(4d5ed1eb-8621-47c5-b68f-f60da4d7d72e) (40x, primeiro em 2026-12-14 20:00:46) |
 | 2026-12-14 20:41:48 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-42s58 |
+| 2026-12-14 21:04:17 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-bmqp6 |
+| 2026-12-14 21:05:03 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-4hlc6 |
+| 2026-12-14 21:05:03 | Pod/oomkill-6bfff64ccd-4hlc6 | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-4hlc6 to triagem-worker |
+| 2026-12-14 21:05:14 | Pod/oomkill-6bfff64ccd-4hlc6 | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (3x, primeiro em 2026-12-14 21:05:03) |
+| 2026-12-14 21:05:14 | Pod/oomkill-6bfff64ccd-4hlc6 | [Normal] Created: Container created (3x, primeiro em 2026-12-14 21:05:03) |
+| 2026-12-14 21:05:14 | Pod/oomkill-6bfff64ccd-4hlc6 | [Normal] Started: Container started (3x, primeiro em 2026-12-14 21:05:03) |
+| 2026-12-14 21:05:14 | Pod/oomkill-6bfff64ccd-4hlc6 | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-6bfff64ccd-4hlc6_triagem-lab(fc671623-d4fd-4932-ad93-7adb15caf3d9) (2x, primeiro em 2026-12-14 21:05:04) |
+| 2026-12-14 21:05:36 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-64j7m |
+| 2026-12-14 21:05:37 | Deployment/oomkill | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 
-- pod triagem-lab/oomkill-6bfff64ccd-h6rl2 não existe mais no cluster; coletado o Deployment oomkill derivado do nome
-- logs do pod oomkill-6bfff64ccd-h6rl2 se perderam com a remoção do pod
+- pod triagem-lab/oomkill-6bfff64ccd-4hlc6 não existe mais no cluster; coletado o Deployment oomkill derivado do nome
+- logs do pod oomkill-6bfff64ccd-4hlc6 se perderam com a remoção do pod
+
+## Notas
+
+- Horários do JSON em UTC.
+- Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.
+- O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.
+- Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.
+- Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta.

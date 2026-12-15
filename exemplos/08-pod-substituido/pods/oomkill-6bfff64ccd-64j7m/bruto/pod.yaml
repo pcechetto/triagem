@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-14T23:41:48Z"
+  creationTimestamp: "2026-12-15T00:05:36Z"
   generateName: oomkill-6bfff64ccd-
   generation: 1
   labels:
     app: oomkill
     pod-template-hash: 6bfff64ccd
-  name: oomkill-6bfff64ccd-42s58
+  name: oomkill-6bfff64ccd-64j7m
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -16,8 +16,8 @@ metadata:
     kind: ReplicaSet
     name: oomkill-6bfff64ccd
     uid: 3f26b118-e827-4afc-a262-3e9cbed608f6
-  resourceVersion: "5300"
-  uid: 69e22a90-0758-48d3-9552-9dc6f64ec734
+  resourceVersion: "8045"
+  uid: 5ac011d4-8e3b-4010-9ed2-a7caa5e3a535
 spec:
   containers:
   - command:
@@ -40,7 +40,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-rskkq
+      name: kube-api-access-pfhnr
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,7 +63,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-rskkq
+  - name: kube-api-access-pfhnr
     projected:
       defaultMode: 420
       sources:
@@ -87,60 +87,93 @@ status:
     memory: 32Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:41:48Z"
+    lastTransitionTime: "2026-12-15T00:05:37Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:41:48Z"
+    lastTransitionTime: "2026-12-15T00:05:36Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:41:48Z"
+    lastTransitionTime: "2026-12-15T00:05:37Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:41:48Z"
+    lastTransitionTime: "2026-12-15T00:05:37Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:41:48Z"
+    lastTransitionTime: "2026-12-15T00:05:36Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
   containerStatuses:
-  - image: python:3.12-alpine
-    imageID: ""
+  - allocatedResources:
+      cpu: 50m
+      memory: 32Mi
+    containerID: containerd://db6f6d30153e3eed2e70cdb059bd744e5de4b2767af0cd705b5877428a867378
+    image: docker.io/library/python:3.12-alpine
+    imageID: docker.io/library/python@sha256:bc21b0346f531d55bcf3759f1f03df668fa0f0ba6bb1f5fa50f395f9dd680ea7
     lastState: {}
     name: app
     ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
     restartCount: 0
     started: false
     state:
-      waiting:
-        reason: ContainerCreating
+      terminated:
+        containerID: containerd://db6f6d30153e3eed2e70cdb059bd744e5de4b2767af0cd705b5877428a867378
+        exitCode: 137
+        finishedAt: "2026-12-15T00:05:37Z"
+        reason: OOMKilled
+        startedAt: "2026-12-15T00:05:37Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 6
+        - 10
+        - 11
+        - 20
+        - 26
+        - 27
+        uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-rskkq
+      name: kube-api-access-pfhnr
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.4
   hostIPs:
   - ip: 172.18.0.4
   observedGeneration: 1
-  phase: Pending
+  phase: Running
+  podIP: 10.244.2.9
+  podIPs:
+  - ip: 10.244.2.9
   qosClass: Burstable
   resources:
     limits:
       memory: 64Mi
     requests:
-      cpu: 50m
+      cpu: 28m
       memory: 32Mi
-  startTime: "2026-12-14T23:41:48Z"
+  startTime: "2026-12-15T00:05:36Z"

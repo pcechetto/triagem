@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"k8s.io/apimachinery/pkg/api/resource"
+
 	"github.com/pcechetto/triagem/internal/evidencia"
 )
 
@@ -14,6 +16,7 @@ import (
 func Markdown(p *evidencia.Pacote, loc *time.Location) []byte {
 	m := &md{loc: loc}
 	m.cabecalho(p)
+	m.fatos(p.FatosPrincipais)
 	if p.Pod != nil {
 		m.pod(p.Pod)
 	}
@@ -26,6 +29,7 @@ func Markdown(p *evidencia.Pacote, loc *time.Location) []byte {
 	m.linhaDoTempo(p)
 	m.logs(p.Logs)
 	m.lacunas(p.Lacunas)
+	m.notas(p.Notas)
 	return []byte(m.b.String())
 }
 
@@ -123,8 +127,18 @@ func (m *md) pod(pod *evidencia.Pod) {
 		for i := len(pod.Owners) - 1; i >= 0; i-- {
 			o := pod.Owners[i]
 			s := o.Tipo + "/" + o.Nome
+			var det []string
+			if o.Revisao != "" {
+				det = append(det, "revisão "+o.Revisao)
+			}
+			if o.CriadoEm != nil {
+				det = append(det, "criado em "+m.hora(o.CriadoEm))
+			}
 			if o.Detalhe != "" {
-				s += " (" + o.Detalhe + ")"
+				det = append(det, o.Detalhe)
+			}
+			if len(det) > 0 {
+				s += " (" + strings.Join(det, ", ") + ")"
 			}
 			cadeia = append(cadeia, s)
 		}
@@ -146,6 +160,7 @@ func (m *md) pod(pod *evidencia.Pod) {
 			celula(m.termino(c.UltimoTermino)), mapa(c.Requests), mapa(c.Limits))
 	}
 	m.f("\n")
+	m.configContainers(pod.Containers)
 	m.condicoes("Condições do pod", pod.Condicoes)
 	if pod.Metricas != nil {
 		m.f("### Uso atual (metrics-server, %s)\n\n", m.hora(&pod.Metricas.Timestamp))
@@ -154,6 +169,59 @@ func (m *md) pod(pod *evidencia.Pod) {
 		}
 		m.f("\n")
 	}
+}
+
+func (m *md) fatos(fs []evidencia.Fato) {
+	m.f("## Fatos principais\n\n")
+	if len(fs) == 0 {
+		m.f("Nenhum término anormal, condição ruim ou evento Warning registrado.\n\n")
+		return
+	}
+	for _, f := range fs {
+		if f.Quando != nil {
+			m.f("- %s: %s\n", m.hora(f.Quando), f.Texto)
+		} else {
+			m.f("- %s\n", f.Texto)
+		}
+	}
+	m.f("\n")
+}
+
+func (m *md) configContainers(cs []evidencia.Container) {
+	m.f("### Configuração dos containers\n\n")
+	for _, c := range cs {
+		m.f("- **%s**: imagem `%s`", c.Nome, c.Imagem)
+		if c.ImagemID != "" {
+			m.f(" (digest `%s`)", digestCurto(c.ImagemID))
+		}
+		m.f("\n")
+		for _, pr := range c.Probes {
+			m.f("  - %s: %s (início %ds, período %ds, timeout %ds, falhas %d)\n",
+				pr.Tipo, pr.Acao, pr.InitialDelay, pr.Periodo, pr.Timeout, pr.FailureThreshold)
+		}
+		if len(c.Probes) == 0 && !c.Init {
+			m.f("  - sem probes\n")
+		}
+		if len(c.Env) > 0 {
+			var es []string
+			for _, e := range c.Env {
+				es = append(es, "`"+e.Nome+"` ("+e.Fonte+")")
+			}
+			m.f("  - env: %s\n", strings.Join(es, ", "))
+		}
+		if c.ObsLogs != "" {
+			m.f("  - logs: %s\n", c.ObsLogs)
+		}
+	}
+	m.f("\n")
+}
+
+// digestCurto mostra só o início do sha256; o completo fica no JSON.
+func digestCurto(id string) string {
+	if i := strings.Index(id, "sha256:"); i >= 0 && len(id) >= i+7+12 {
+		return id[i : i+7+12]
+	}
+	return id
 }
 
 func (m *md) estado(e evidencia.Estado) string {
@@ -205,6 +273,9 @@ func (m *md) no(no *evidencia.No, doPod bool) {
 	if no.Unschedulable || len(no.Taints) > 0 {
 		m.f("\n")
 	}
+	if i := no.Info; i != nil {
+		m.f("- Kubelet %s, runtime %s, kernel %s, %s (%s)\n\n", i.Kubelet, i.Runtime, i.Kernel, i.OS, i.Arquitetura)
+	}
 	m.condicoes("Condições do nó", no.Condicoes)
 	if len(no.Alocacao) > 0 {
 		m.f("### Alocação (soma dos pods não terminados contra allocatable)\n\n")
@@ -212,9 +283,9 @@ func (m *md) no(no *evidencia.No, doPod bool) {
 		for _, a := range no.Alocacao {
 			lim, pctLim := "-", "-"
 			if a.Limits != "" {
-				lim, pctLim = a.Limits, fmt.Sprintf("%.1f%%", a.PctLimits)
+				lim, pctLim = legivel(a.Recurso, a.Limits), fmt.Sprintf("%.1f%%", a.PctLimits)
 			}
-			m.f("| %s | %s | %s | %.1f%% | %s | %s |\n", a.Recurso, a.Alocavel, a.Requests, a.PctRequests, lim, pctLim)
+			m.f("| %s | %s | %s | %.1f%% | %s | %s |\n", a.Recurso, legivel(a.Recurso, a.Alocavel), legivel(a.Recurso, a.Requests), a.PctRequests, lim, pctLim)
 		}
 		m.f("\n")
 	}
@@ -222,9 +293,14 @@ func (m *md) no(no *evidencia.No, doPod bool) {
 		m.f("- Uso atual (metrics-server, %s): %s\n\n", m.hora(&no.Metricas.Timestamp), mapa(no.Metricas.Uso))
 	}
 	if len(no.Pods) > 0 {
-		m.f("### Pods do nó (por restarts)\n\n| Pod | Fase | Prontos | Restarts | Reason recente |\n|---|---|---|---|---|\n")
+		m.f("### Pods do nó (por restarts)\n\n")
+		if no.CriterioPods != "" {
+			m.f("Listados: %s. Omitidos: %d.\n\n", no.CriterioPods, no.PodsOmitidos)
+		}
+		m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |\n|---|---|---|---|---|---|\n")
 		for _, pd := range no.Pods {
-			m.f("| %s/%s | %s | %s | %d | %s |\n", pd.Namespace, pd.Nome, pd.Fase, pd.Prontos, pd.Restarts, vazio(pd.ReasonRecente, "-"))
+			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Nome, pd.Fase, pd.Prontos, pd.Restarts,
+				vazio(pd.ReasonRecente, "-"), legivel("memory", vazio(pd.ReqMemoria, "0")))
 		}
 		m.f("\n")
 	}
@@ -276,7 +352,6 @@ func (m *md) linhaDoTempo(p *evidencia.Pacote) {
 	sort.SliceStable(fatos, func(i, j int) bool { return fatos[i].t.Before(fatos[j].t) })
 
 	m.f("## Linha do tempo\n\n")
-	m.f("Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento antigo não prova que ele não ocorreu.\n\n")
 	if len(fatos) == 0 {
 		m.f("Nenhum fato com horário coletado.\n\n")
 		return
@@ -298,11 +373,24 @@ func (m *md) logs(logs []evidencia.Log) {
 		if l.Previous {
 			tipo = "execução anterior (previous)"
 		}
-		m.f("### %s, %s\n\nÚltimas %d linhas. Completo em `%s` (%d bytes).\n\n````\n", l.Container, tipo, len(l.Trecho), l.Arquivo, l.Bytes)
-		for _, linha := range l.Trecho {
-			m.f("%s\n", strings.ReplaceAll(linha, "````", "` ` ` `"))
+		if l.IgualAoAnterior {
+			m.f("### %s, %s\n\nMesmo conteúdo da execução anterior, ignorando horários. Completo em `%s` (%d bytes).\n\n", l.Container, tipo, l.Arquivo, l.Bytes)
+			continue
 		}
-		m.f("````\n\n")
+		m.f("### %s, %s\n\n%d linhas no total; abaixo as últimas %d distintas (repetidas condensadas). Completo em `%s` (%d bytes).\n\n",
+			l.Container, tipo, l.Linhas, len(l.Trecho), l.Arquivo, l.Bytes)
+		bloco := func(linhas []string) {
+			m.f("````\n")
+			for _, linha := range linhas {
+				m.f("%s\n", strings.ReplaceAll(linha, "````", "` ` ` `"))
+			}
+			m.f("````\n\n")
+		}
+		if len(l.Erros) > 0 {
+			m.f("Linhas de erro antes desse trecho:\n\n")
+			bloco(l.Erros)
+		}
+		bloco(l.Trecho)
 	}
 }
 
@@ -315,6 +403,37 @@ func (m *md) lacunas(ls []string) {
 	for _, l := range ls {
 		m.f("- %s\n", l)
 	}
+}
+
+func (m *md) notas(ns []string) {
+	if len(ns) == 0 {
+		return
+	}
+	m.f("\n## Notas\n\n")
+	for _, n := range ns {
+		m.f("- %s\n", n)
+	}
+}
+
+// legivel converte memória e disco para Gi/Mi; CPU e pods ficam como estão.
+func legivel(recurso, valor string) string {
+	if recurso != "memory" && recurso != "ephemeral-storage" {
+		return valor
+	}
+	q, err := resource.ParseQuantity(valor)
+	if err != nil {
+		return valor
+	}
+	b := q.AsApproximateFloat64()
+	switch {
+	case b >= 1<<30:
+		return fmt.Sprintf("%.1f Gi", b/(1<<30))
+	case b >= 1<<20:
+		return fmt.Sprintf("%.0f Mi", b/(1<<20))
+	case b == 0:
+		return "0"
+	}
+	return valor
 }
 
 func celula(s string) string {

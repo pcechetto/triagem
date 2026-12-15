@@ -2,13 +2,19 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 20:41:48
+- Coletado em: 2026-12-14 21:05:36
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: e37c370-dirty
+- Versão do triagem: 274c9e7-dirty
 - Alvo recebido: `triagem-lab/readiness-5c86f76c84-qg7kv`, resolvido como Pod triagem-lab/readiness-5c86f76c84-qg7kv
   - Pod triagem-lab/readiness-5c86f76c84-qg7kv existe
+
+## Fatos principais
+
+- 2026-12-14 20:00:39: condição Ready=False (ContainersNotReady)
+- 2026-12-14 20:00:39: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-14 21:00:55: Pod/readiness-5c86f76c84-qg7kv: Unhealthy 741x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory 
 
 ## Pod
 
@@ -17,14 +23,22 @@
 - Nó: triagem-worker
 - QoS: Burstable
 - Criado em: 2026-12-14 20:00:39
-- Owner: Deployment/readiness (réplicas prontas 0/1, atualizadas 1) → ReplicaSet/readiness-5c86f76c84 (réplicas prontas 0/1) → Pod
+- Owner: Deployment/readiness (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/readiness-5c86f76c84 (revisão 1, criado em 2026-12-14 20:00:39, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
 | web | running desde 2026-12-14 20:00:49 | true | 0 | - | cpu=20m, memory=16Mi | memory=64Mi |
-| sidecar | running desde 2026-12-14 20:00:54 | false | 0 | - | cpu=10m, memory=8Mi | memory=32Mi |
+| sidecar | running desde 2026-12-14 21:00:55 | false | 1 | Completed, exit 0, fim 2026-12-14 21:00:54 | cpu=10m, memory=8Mi | memory=32Mi |
+
+### Configuração dos containers
+
+- **web**: imagem `nginx:1.27-alpine` (digest `sha256:65645c7bb6a0`)
+  - sem probes
+- **sidecar**: imagem `busybox:1.36` (digest `sha256:73aaf090f3d8`)
+  - readiness: exec cat /tmp/pronto (início 0s, período 5s, timeout 1s, falhas 3)
+  - env: `SENHA_FAKE` (literal, valor redigido)
 
 ### Condições do pod
 
@@ -37,6 +51,8 @@
 | PodScheduled | True |  | 2026-12-14 20:00:39 |  |
 
 ## Nó do pod: triagem-worker
+
+- Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
 ### Condições do nó
 
@@ -51,49 +67,36 @@
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 200m | 5.0% | 0 | 0.0% |
-| memory | 6053288Ki | 122Mi | 2.1% | 224Mi | 3.8% |
-| ephemeral-storage | 41954803712 | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 5 | 4.5% | - | - |
+| cpu | 4 | 210m | 5.3% | 0 | 0.0% |
+| memory | 5.8 Gi | 130 Mi | 2.2% | 256 Mi | 4.3% |
+| ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
+| pods | 110 | 6 | 5.5% | - | - |
 
 ### Pods do nó (por restarts)
 
-| Pod | Fase | Prontos | Restarts | Reason recente |
-|---|---|---|---|---|
-| triagem-lab/oomkill-6bfff64ccd-h6rl2 | Running | 0/1 | 12 | OOMKilled |
-| kube-system/kindnet-xxpss | Running | 1/1 | 0 | - |
-| kube-system/kube-proxy-6hjhr | Running | 1/1 | 0 | - |
-| triagem-lab/imagepull-754b865557-rkwvw | Pending | 0/1 | 0 | ImagePullBackOff |
-| triagem-lab/readiness-5c86f76c84-qg7kv | Running | 1/2 | 0 | - |
+Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 5 maiores em request de memória. Omitidos: 1.
+
+| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
+|---|---|---|---|---|---|
+| triagem-lab/crashloop-77bb5f6585-ppvgk | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/oomkill-6bfff64ccd-4hlc6 | Running | 0/1 | 2 | OOMKilled | 32 Mi |
+| triagem-lab/readiness-5c86f76c84-qg7kv | Running | 1/2 | 1 | Completed | 24 Mi |
+| kube-system/kindnet-xxpss | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-754b865557-rkwvw | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
 
 ## Linha do tempo
 
-Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento antigo não prova que ele não ocorreu.
-
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-14 20:00:23 | Node/triagem-worker | [Normal] Starting: Starting kubelet. |
-| 2026-12-14 20:00:23 | Node/triagem-worker | [Normal] NodeHasSufficientMemory: Node triagem-worker status is now: NodeHasSufficientMemory (3x, primeiro em 2026-12-14 20:00:23) |
-| 2026-12-14 20:00:23 | Node/triagem-worker | [Normal] NodeHasNoDiskPressure: Node triagem-worker status is now: NodeHasNoDiskPressure (3x, primeiro em 2026-12-14 20:00:23) |
-| 2026-12-14 20:00:23 | Node/triagem-worker | [Normal] NodeHasSufficientPID: Node triagem-worker status is now: NodeHasSufficientPID (3x, primeiro em 2026-12-14 20:00:23) |
-| 2026-12-14 20:00:23 | Node/triagem-worker | [Normal] NodeAllocatableEnforced: Updated Node Allocatable limit across pods |
-| 2026-12-14 20:00:25 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-14 20:00:27 | Node/triagem-worker | [Normal] RegisteredNode: Node triagem-worker event: Registered Node triagem-worker in Controller |
-| 2026-12-14 20:00:35 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
 | 2026-12-14 20:00:39 | Pod/readiness-5c86f76c84-qg7kv | pod criado |
-| 2026-12-14 20:00:39 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Scheduled: Successfully assigned triagem-lab/readiness-5c86f76c84-qg7kv to triagem-worker |
-| 2026-12-14 20:00:39 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulling: Pulling image "nginx:1.27-alpine" |
-| 2026-12-14 20:00:39 | ReplicaSet/readiness-5c86f76c84 | [Normal] SuccessfulCreate: Created pod: readiness-5c86f76c84-qg7kv |
 | 2026-12-14 20:00:49 | container/web | execução atual iniciou |
-| 2026-12-14 20:00:49 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulled: Successfully pulled image "nginx:1.27-alpine" in 4.507s (9.276s including waiting). Image size: 21832241 bytes. |
-| 2026-12-14 20:00:49 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Created: Container created |
-| 2026-12-14 20:00:49 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Started: Container started |
-| 2026-12-14 20:00:49 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-14 20:00:54 | container/sidecar | execução atual iniciou |
-| 2026-12-14 20:00:54 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 3.981s (4.926s including waiting). Image size: 1906887 bytes. |
-| 2026-12-14 20:00:54 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Created: Container created |
-| 2026-12-14 20:00:54 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Started: Container started |
-| 2026-12-14 20:40:58 | Pod/readiness-5c86f76c84-qg7kv | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory  (496x, primeiro em 2026-12-14 20:00:54) |
+| 2026-12-14 20:00:54 | container/sidecar | execução anterior iniciou |
+| 2026-12-14 21:00:54 | container/sidecar | execução anterior terminou: Completed, exit 0, fim 2026-12-14 21:00:54 |
+| 2026-12-14 21:00:55 | container/sidecar | execução atual iniciou |
+| 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Created: Container created (2x, primeiro em 2026-12-14 20:00:54) |
+| 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Started: Container started (2x, primeiro em 2026-12-14 20:00:54) |
+| 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory  (741x, primeiro em 2026-12-14 20:00:54) |
+| 2026-12-14 21:00:55 | Pod/readiness-5c86f76c84-qg7kv | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod |
 
 ## Logs
 
@@ -101,7 +104,7 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ### web, execução atual
 
-Últimas 19 linhas. Completo em `bruto/logs/web.log` (1960 bytes).
+19 linhas no total; abaixo as últimas 19 distintas (repetidas condensadas). Completo em `bruto/logs/web.log` (1960 bytes).
 
 ````
 2026-12-14T23:00:49.281150746Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
@@ -127,7 +130,11 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ### sidecar, execução atual
 
-Últimas 1 linhas. Completo em `bruto/logs/sidecar.log` (48 bytes).
+Mesmo conteúdo da execução anterior, ignorando horários. Completo em `bruto/logs/sidecar.log` (48 bytes).
+
+### sidecar, execução anterior (previous)
+
+1 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `bruto/logs/sidecar.previous.log` (48 bytes).
 
 ````
 2026-12-14T23:00:54.244812622Z sidecar iniciado
@@ -135,5 +142,12 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ## Lacunas da coleta
 
-- métricas de Pod/readiness-5c86f76c84-qg7kv: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)
-- métricas de Node/triagem-worker: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)
+- uso real de CPU e memória indisponível (sem permissão em metrics.k8s.io); só há requests e limits configurados
+
+## Notas
+
+- Horários do JSON em UTC.
+- Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.
+- O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.
+- Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.
+- Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta.

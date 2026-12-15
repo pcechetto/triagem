@@ -168,7 +168,7 @@ func TestColetarPodOOM(t *testing.T) {
 		}
 	}
 
-	if !temLacuna(p, "log atual do container app") || !temLacuna(p, "metrics-server indisponível") {
+	if !temLacuna(p, "log atual do container app") || !temLacuna(p, "uso real de CPU e memória indisponível") {
 		t.Errorf("lacunas esperadas ausentes: %v", p.Lacunas)
 	}
 	if p.No == nil || p.No.Nome != "worker-1" {
@@ -176,10 +176,29 @@ func TestColetarPodOOM(t *testing.T) {
 	}
 
 	nomes := strings.Join(p.ArquivosBrutos, ",")
-	for _, esperado := range []string{"bruto/pod.yaml", "bruto/logs/app.previous.log", "bruto/no.yaml", "bruto/eventos.yaml"} {
+	for _, esperado := range []string{"bruto/pod.yaml", "bruto/logs/app.previous.log"} {
 		if !strings.Contains(nomes, esperado) {
 			t.Errorf("arquivo bruto %s ausente em %s", esperado, nomes)
 		}
+	}
+	// no.yaml e eventos.yaml duplicavam o JSON e saíram do pacote de pod.
+	for _, ausente := range []string{"no.yaml", "eventos.yaml"} {
+		if strings.Contains(nomes, ausente) {
+			t.Errorf("%s não deveria estar no pacote de pod: %s", ausente, nomes)
+		}
+	}
+	if len(p.Lacunas) != 2 {
+		t.Errorf("métricas de pod e nó devem virar uma lacuna só: %v", p.Lacunas)
+	}
+	achou := false
+	for _, f := range p.FatosPrincipais {
+		achou = achou || strings.Contains(f.Texto, "último término OOMKilled, exit 137; 3 restart(s)")
+	}
+	if !achou {
+		t.Errorf("fato principal do OOMKilled ausente: %+v", p.FatosPrincipais)
+	}
+	if p.SchemaVersion != 2 || p.Parametros == nil || p.Parametros.TailLinhas != 500 || len(p.Notas) == 0 {
+		t.Errorf("parâmetros e notas ausentes: %+v %v", p.Parametros, p.Notas)
 	}
 	for _, a := range p.Arquivos {
 		if strings.Contains(string(a.Conteudo), "segredo") {
@@ -204,8 +223,15 @@ func TestColetarPodPending(t *testing.T) {
 	if len(*pedidos) != 0 {
 		t.Error("não deveria pedir logs de container que nunca iniciou")
 	}
-	if p.No != nil || !temLacuna(p, "não agendado") || !temLacuna(p, "nunca iniciou") {
-		t.Errorf("lacunas de pod pendente ausentes: %v", p.Lacunas)
+	// Pod sem nó e container que nunca iniciou são fatos, não lacunas.
+	if p.No != nil || temLacuna(p, "não agendado") || temLacuna(p, "nunca iniciou") {
+		t.Errorf("fatos registrados como lacuna: %v", p.Lacunas)
+	}
+	if !strings.Contains(p.Pod.Containers[0].ObsLogs, "nunca iniciou") {
+		t.Errorf("observação de logs ausente: %+v", p.Pod.Containers[0])
+	}
+	if len(p.FatosPrincipais) == 0 || !strings.Contains(p.FatosPrincipais[0].Texto, "pod sem nó") {
+		t.Errorf("fato de pod sem nó ausente: %+v", p.FatosPrincipais)
 	}
 	if len(p.Eventos) != 1 || p.Eventos[0].Reason != "FailedScheduling" {
 		t.Errorf("evento FailedScheduling ausente: %+v", p.Eventos)

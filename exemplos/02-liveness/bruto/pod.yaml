@@ -16,7 +16,7 @@ metadata:
     kind: ReplicaSet
     name: liveness-7f5857cbdf
     uid: 977c40b9-7144-42df-8c8c-441de3a17009
-  resourceVersion: "5115"
+  resourceVersion: "7535"
   uid: 5331fbe6-ef51-427d-9166-c7e2be71c3b3
 spec:
   containers:
@@ -106,14 +106,14 @@ status:
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:40:10Z"
+    lastTransitionTime: "2026-12-15T00:02:10Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:40:10Z"
+    lastTransitionTime: "2026-12-15T00:02:10Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
@@ -128,16 +128,16 @@ status:
   - allocatedResources:
       cpu: 20m
       memory: 16Mi
-    containerID: containerd://013e68c8de460094c0d069c6c43f50113f4df54667af0f36ba1025be0bb74f5f
+    containerID: containerd://b4f46f119411bd02b7ad135d03b3b56b1f29f6e2c816c93e96fafbb9e839cc23
     image: docker.io/library/nginx:1.27-alpine
     imageID: docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     lastState:
       terminated:
-        containerID: containerd://013e68c8de460094c0d069c6c43f50113f4df54667af0f36ba1025be0bb74f5f
+        containerID: containerd://b4f46f119411bd02b7ad135d03b3b56b1f29f6e2c816c93e96fafbb9e839cc23
         exitCode: 0
-        finishedAt: "2026-12-14T23:40:09Z"
+        finishedAt: "2026-12-15T00:02:09Z"
         reason: Completed
-        startedAt: "2026-12-14T23:39:59Z"
+        startedAt: "2026-12-15T00:01:59Z"
     name: web
     ready: false
     resources:
@@ -146,7 +146,7 @@ status:
       requests:
         cpu: 20m
         memory: 16Mi
-    restartCount: 19
+    restartCount: 27
     started: false
     state:
       waiting:

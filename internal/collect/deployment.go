@@ -33,7 +33,8 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		return nil, fmt.Errorf("lendo deployment %s/%s: %w", ns, nome, err)
 	}
 
-	ex := &execucao{p: evidencia.NovoPacote("deploy", ns+"/"+nome, c.Agora())}
+	ex := c.novaExecucao("deploy", ns+"/"+nome)
+	ex.p.Parametros.MaxPods = maxPods
 	p := ex.p
 	r := &evidencia.Deployment{
 		Namespace:     d.Namespace,
@@ -140,6 +141,16 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	}
 
 	ex.finalizar()
+	// Sobe para o topo os fatos de container e de log dos pods coletados: quem lê
+	// só o resumo do deployment (pessoa ou IA) não pode perder o OOMKilled do pod.
+	for _, sp := range p.Subpacotes {
+		for _, f := range sp.Pacote.FatosPrincipais {
+			if f.Categoria == "container" || f.Categoria == "log" {
+				f.Texto = "pod " + sp.Pacote.Pod.Nome + ": " + f.Texto
+				p.FatosPrincipais = append(p.FatosPrincipais, f)
+			}
+		}
+	}
 	return p, nil
 }
 

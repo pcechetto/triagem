@@ -19,19 +19,40 @@ func RedigirPod(pod *corev1.Pod) *corev1.Pod {
 	c.APIVersion, c.Kind = "v1", "Pod"
 	c.ManagedFields = nil
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
+	redigirAnotacoes(c.Annotations)
 	redigirSpec(&c.Spec)
 	return c
 }
 
+// redigirAnotacoes esconde valores de anotações cujo nome sugere credencial.
+func redigirAnotacoes(a map[string]string) {
+	for k := range a {
+		if chaveAnotacaoSensivel.MatchString(k) {
+			a[k] = ValorRedigido
+		}
+	}
+}
+
+// redigirSpec redige env e mascara credenciais em command e args (ex.: --password=...).
 func redigirSpec(s *corev1.PodSpec) {
 	for i := range s.InitContainers {
-		redigirEnv(s.InitContainers[i].Env)
+		redigirContainer(&s.InitContainers[i].Env, s.InitContainers[i].Command, s.InitContainers[i].Args)
 	}
 	for i := range s.Containers {
-		redigirEnv(s.Containers[i].Env)
+		redigirContainer(&s.Containers[i].Env, s.Containers[i].Command, s.Containers[i].Args)
 	}
 	for i := range s.EphemeralContainers {
-		redigirEnv(s.EphemeralContainers[i].Env)
+		c := &s.EphemeralContainers[i]
+		redigirContainer(&c.Env, c.Command, c.Args)
+	}
+}
+
+func redigirContainer(env *[]corev1.EnvVar, listas ...[]string) {
+	redigirEnv(*env)
+	for _, l := range listas {
+		for i := range l {
+			l[i] = string(MascararCredenciais([]byte(l[i])))
+		}
 	}
 }
 
@@ -51,6 +72,7 @@ func NoYAML(no *corev1.Node) ([]byte, error) {
 	c := no.DeepCopy()
 	c.APIVersion, c.Kind = "v1", "Node"
 	c.ManagedFields = nil
+	c.Status.Images = nil // cache de imagens do nó: volume grande, sem relação com o incidente
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	return yaml.Marshal(c)
 }
@@ -61,6 +83,8 @@ func DeploymentYAML(d *appsv1.Deployment) ([]byte, error) {
 	c.APIVersion, c.Kind = "apps/v1", "Deployment"
 	c.ManagedFields = nil
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
+	redigirAnotacoes(c.Annotations)
+	redigirAnotacoes(c.Spec.Template.Annotations)
 	redigirSpec(&c.Spec.Template.Spec)
 	return yaml.Marshal(c)
 }

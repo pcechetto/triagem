@@ -41,7 +41,13 @@ var cenarios = []cenario{
 		return false
 	}},
 	{"liveness", func(p *evidencia.Pacote) bool {
-		return temEvento(p, "Unhealthy", "Liveness probe failed")
+		probeOK := false
+		for _, c := range p.Pod.Containers {
+			for _, pr := range c.Probes {
+				probeOK = probeOK || (pr.Tipo == "liveness" && strings.HasSuffix(pr.Acao, "/nao-existe"))
+			}
+		}
+		return probeOK && temEvento(p, "Unhealthy", "Liveness probe failed")
 	}},
 	{"readiness", func(p *evidencia.Pacote) bool {
 		for _, c := range p.Pod.Condicoes {
@@ -151,8 +157,10 @@ func verificarSemVazamento(t *testing.T, dir string) {
 			return err
 		}
 		dados, _ := os.ReadFile(caminho)
-		if strings.Contains(string(dados), "valor-que-nao-pode-vazar") {
-			t.Errorf("valor de env vazou em %s", caminho)
+		for _, proibido := range []string{"valor-que-nao-pode-vazar", "senha-falsa-123", "tokenfalso1234567890"} {
+			if strings.Contains(string(dados), proibido) {
+				t.Errorf("credencial %q vazou em %s", proibido, caminho)
+			}
 		}
 		return nil
 	})

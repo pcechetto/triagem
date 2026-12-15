@@ -7,7 +7,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
-	"sigs.k8s.io/yaml"
 
 	"github.com/pcechetto/triagem/internal/evidencia"
 )
@@ -28,8 +27,8 @@ type Coletor struct {
 
 	TailLinhas   int64 // linhas pedidas ao kubelet por log
 	LimiteBytes  int64 // teto de bytes por log
-	LinhasTrecho int   // linhas de log copiadas para o resumo
-	MaxPodsNo    int   // pods listados na seção do nó (0 = todos)
+	LinhasTrecho int   // linhas distintas de log copiadas para o resumo e o JSON
+	MaxPodsNo    int   // pods de outros namespaces listados no nó do pod, por request de memória
 	Agora        func() time.Time
 }
 
@@ -43,37 +42,62 @@ func Novo(cs kubernetes.Interface) *Coletor {
 		TailLinhas:   500,
 		LimiteBytes:  5 << 20,
 		LinhasTrecho: 30,
-		MaxPodsNo:    0,
+		MaxPodsNo:    5,
 		Agora:        time.Now,
 	}
 }
 
-// execucao acumula o que é coletado em uma chamada de ColetarPod ou ColetarNo.
+// Notas fixas para quem lê o pacote, em especial uma IA: o que a ausência de dado significa.
+var notasPacote = []string{
+	"Horários do JSON em UTC.",
+	"Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.",
+	"O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.",
+	"Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.",
+	"Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta.",
+}
+
+// execucao acumula o que é coletado em uma chamada de ColetarPod, ColetarDeployment ou ColetarNo.
 type execucao struct {
-	p             *evidencia.Pacote
-	eventosBrutos []corev1.Event
+	p *evidencia.Pacote
+}
+
+func (c *Coletor) novaExecucao(tipo, alvo string) *execucao {
+	p := evidencia.NovoPacote(tipo, alvo, c.Agora())
+	p.Parametros = &evidencia.Parametros{
+		TailLinhas:   c.TailLinhas,
+		LimiteBytes:  c.LimiteBytes,
+		LinhasTrecho: c.LinhasTrecho,
+		Acesso:       "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps",
+	}
+	p.Notas = notasPacote
+	return &execucao{p: p}
 }
 
 func (e *execucao) adicionarEventos(evs []corev1.Event) {
 	for _, ev := range evs {
-		e.eventosBrutos = append(e.eventosBrutos, ev)
 		e.p.Eventos = append(e.p.Eventos, eventoDe(ev))
 	}
 }
 
-// finalizar ordena os eventos e grava eventos.yaml.
+// obsLogs anota no container um fato sobre os logs (vazio, nunca iniciou).
+func (e *execucao) obsLogs(container, obs string) {
+	if e.p.Pod == nil {
+		return
+	}
+	for i := range e.p.Pod.Containers {
+		if e.p.Pod.Containers[i].Nome == container {
+			if e.p.Pod.Containers[i].ObsLogs != "" {
+				obs = e.p.Pod.Containers[i].ObsLogs + "; " + obs
+			}
+			e.p.Pod.Containers[i].ObsLogs = obs
+		}
+	}
+}
+
+// finalizar ordena os eventos e seleciona os fatos principais.
 func (e *execucao) finalizar() {
 	ordenarEventos(e.p.Eventos)
-	lista := corev1.EventList{Items: e.eventosBrutos}
-	lista.APIVersion, lista.Kind = "v1", "EventList"
-	for i := range lista.Items {
-		lista.Items[i].ManagedFields = nil
-	}
-	if dados, err := yaml.Marshal(lista); err == nil {
-		e.p.AdicionarArquivo("eventos.yaml", dados)
-	} else {
-		e.p.Lacuna("eventos.yaml não gerado: %v", err)
-	}
+	e.p.FatosPrincipais = fatosPrincipais(e.p)
 }
 
 func ptr[T any](v T) *T { return &v }

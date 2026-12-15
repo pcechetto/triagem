@@ -16,7 +16,7 @@ metadata:
     kind: ReplicaSet
     name: imagepull-754b865557
     uid: 462c7421-b346-4387-b180-fb16a098c6a5
-  resourceVersion: "4871"
+  resourceVersion: "7678"
   uid: c35f4215-626f-4f46-9b11-e5f28105f7d9
 spec:
   containers:

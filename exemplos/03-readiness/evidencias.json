@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tipo": "pod",
   "alvo": "triagem-lab/readiness-5c86f76c84-qg7kv",
-  "coletadoEm": "2026-12-14T23:41:48Z",
+  "coletadoEm": "2026-12-15T00:05:36Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "e37c370-dirty",
+  "versaoCli": "274c9e7-dirty",
   "resolucao": {
     "entrada": "triagem-lab/readiness-5c86f76c84-qg7kv",
     "resolvido": "Pod triagem-lab/readiness-5c86f76c84-qg7kv",
@@ -13,6 +13,36 @@
       "Pod triagem-lab/readiness-5c86f76c84-qg7kv existe"
     ]
   },
+  "parametros": {
+    "tailLinhas": 500,
+    "limiteBytesLog": 5242880,
+    "linhasTrecho": 30,
+    "acesso": "get, list e watch em pods, pods/log, events, nodes, replicasets e deployments; sem secrets e configmaps"
+  },
+  "notas": [
+    "Horários do JSON em UTC.",
+    "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.",
+    "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.",
+    "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.",
+    "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."
+  ],
+  "fatosPrincipais": [
+    {
+      "categoria": "pod",
+      "texto": "condição Ready=False (ContainersNotReady)",
+      "quando": "2026-12-14T23:00:39Z"
+    },
+    {
+      "categoria": "pod",
+      "texto": "condição ContainersReady=False (ContainersNotReady)",
+      "quando": "2026-12-14T23:00:39Z"
+    },
+    {
+      "categoria": "evento",
+      "texto": "Pod/readiness-5c86f76c84-qg7kv: Unhealthy 741x; última mensagem: Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory ",
+      "quando": "2026-12-15T00:00:55Z"
+    }
+  ],
   "pod": {
     "namespace": "triagem-lab",
     "nome": "readiness-5c86f76c84-qg7kv",
@@ -26,12 +56,19 @@
       {
         "tipo": "ReplicaSet",
         "nome": "readiness-5c86f76c84",
-        "detalhe": "réplicas prontas 0/1"
+        "detalhe": "réplicas prontas 0/1",
+        "revisao": "1",
+        "imagens": [
+          "web=nginx:1.27-alpine",
+          "sidecar=busybox:1.36"
+        ],
+        "criadoEm": "2026-12-14T23:00:39Z"
       },
       {
         "tipo": "Deployment",
         "nome": "readiness",
-        "detalhe": "réplicas prontas 0/1, atualizadas 1"
+        "detalhe": "réplicas prontas 0/1, atualizadas 1",
+        "revisao": "1"
       }
     ],
     "condicoes": [
@@ -69,6 +106,7 @@
       {
         "nome": "web",
         "imagem": "nginx:1.27-alpine",
+        "imagemId": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
         "ready": true,
         "restartCount": 0,
         "estado": {
@@ -86,11 +124,18 @@
       {
         "nome": "sidecar",
         "imagem": "busybox:1.36",
+        "imagemId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
         "ready": false,
-        "restartCount": 0,
+        "restartCount": 1,
         "estado": {
           "tipo": "running",
-          "iniciadoEm": "2026-12-14T23:00:54Z"
+          "iniciadoEm": "2026-12-15T00:00:55Z"
+        },
+        "ultimoTermino": {
+          "reason": "Completed",
+          "exitCode": 0,
+          "iniciadoEm": "2026-12-14T23:00:54Z",
+          "finalizadoEm": "2026-12-15T00:00:54Z"
         },
         "requests": {
           "cpu": "10m",
@@ -98,7 +143,24 @@
         },
         "limits": {
           "memory": "32Mi"
-        }
+        },
+        "probes": [
+          {
+            "tipo": "readiness",
+            "acao": "exec cat /tmp/pronto",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 5,
+            "timeoutSeconds": 1,
+            "successThreshold": 1,
+            "failureThreshold": 3
+          }
+        ],
+        "env": [
+          {
+            "nome": "SENHA_FAKE",
+            "fonte": "literal, valor redigido"
+          }
+        ]
       }
     ]
   },
@@ -154,21 +216,28 @@
       "memory": "6053288Ki",
       "pods": "110"
     },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "arquitetura": "arm64"
+    },
     "alocacao": [
       {
         "recurso": "cpu",
         "alocavel": "4",
-        "requests": "200m",
-        "pctRequests": 5,
+        "requests": "210m",
+        "pctRequests": 5.3,
         "limits": "0"
       },
       {
         "recurso": "memory",
         "alocavel": "6053288Ki",
-        "requests": "122Mi",
-        "pctRequests": 2.1,
-        "limits": "224Mi",
-        "pctLimits": 3.8
+        "requests": "130Mi",
+        "pctRequests": 2.2,
+        "limits": "256Mi",
+        "pctLimits": 4.3
       },
       {
         "recurso": "ephemeral-storage",
@@ -180,32 +249,45 @@
       {
         "recurso": "pods",
         "alocavel": "110",
-        "requests": "5",
-        "pctRequests": 4.5
+        "requests": "6",
+        "pctRequests": 5.5
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "nome": "oomkill-6bfff64ccd-h6rl2",
+        "nome": "crashloop-77bb5f6585-ppvgk",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 12,
-        "reasonRecente": "OOMKilled"
+        "restarts": 5,
+        "reasonRecente": "Error",
+        "requestMemoria": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "nome": "oomkill-6bfff64ccd-4hlc6",
+        "fase": "Running",
+        "prontos": "0/1",
+        "restarts": 2,
+        "reasonRecente": "OOMKilled",
+        "requestMemoria": "32Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "nome": "readiness-5c86f76c84-qg7kv",
+        "fase": "Running",
+        "prontos": "1/2",
+        "restarts": 1,
+        "reasonRecente": "Completed",
+        "requestMemoria": "24Mi"
       },
       {
         "namespace": "kube-system",
         "nome": "kindnet-xxpss",
         "fase": "Running",
         "prontos": "1/1",
-        "restarts": 0
-      },
-      {
-        "namespace": "kube-system",
-        "nome": "kube-proxy-6hjhr",
-        "fase": "Running",
-        "prontos": "1/1",
-        "restarts": 0
+        "restarts": 0,
+        "requestMemoria": "50Mi"
       },
       {
         "namespace": "triagem-lab",
@@ -213,147 +295,23 @@
         "fase": "Pending",
         "prontos": "0/1",
         "restarts": 0,
-        "reasonRecente": "ImagePullBackOff"
-      },
-      {
-        "namespace": "triagem-lab",
-        "nome": "readiness-5c86f76c84-qg7kv",
-        "fase": "Running",
-        "prontos": "1/2",
-        "restarts": 0
+        "reasonRecente": "ImagePullBackOff",
+        "requestMemoria": "16Mi"
       }
-    ]
+    ],
+    "criterioPods": "pods do namespace triagem-lab, pods com restarts ou não prontos e os 5 maiores em request de memória",
+    "podsOmitidos": 1
   },
   "eventos": [
     {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "Starting",
-      "message": "Starting kubelet.",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:23Z",
-      "ultimo": "2026-12-14T23:00:23Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "NodeHasSufficientMemory",
-      "message": "Node triagem-worker status is now: NodeHasSufficientMemory",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-14T23:00:23Z",
-      "ultimo": "2026-12-14T23:00:23Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "NodeHasNoDiskPressure",
-      "message": "Node triagem-worker status is now: NodeHasNoDiskPressure",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-14T23:00:23Z",
-      "ultimo": "2026-12-14T23:00:23Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "NodeHasSufficientPID",
-      "message": "Node triagem-worker status is now: NodeHasSufficientPID",
-      "origem": "kubelet",
-      "contagem": 3,
-      "primeiro": "2026-12-14T23:00:23Z",
-      "ultimo": "2026-12-14T23:00:23Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "NodeAllocatableEnforced",
-      "message": "Updated Node Allocatable limit across pods",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:23Z",
-      "ultimo": "2026-12-14T23:00:23Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "Starting",
-      "message": "",
-      "origem": "kube-proxy",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:25.33125Z",
-      "ultimo": "2026-12-14T23:00:25.33125Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "RegisteredNode",
-      "message": "Node triagem-worker event: Registered Node triagem-worker in Controller",
-      "origem": "node-controller",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:27Z",
-      "ultimo": "2026-12-14T23:00:27Z"
-    },
-    {
-      "objeto": "Node/triagem-worker",
-      "tipo": "Normal",
-      "reason": "NodeReady",
-      "message": "Node triagem-worker status is now: NodeReady",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:35Z",
-      "ultimo": "2026-12-14T23:00:35Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/readiness-5c86f76c84-qg7kv to triagem-worker",
-      "origem": "default-scheduler",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:39Z",
-      "ultimo": "2026-12-14T23:00:39Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Pulling",
-      "message": "Pulling image \"nginx:1.27-alpine\"",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:39Z",
-      "ultimo": "2026-12-14T23:00:39Z"
-    },
-    {
-      "objeto": "ReplicaSet/readiness-5c86f76c84",
-      "tipo": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: readiness-5c86f76c84-qg7kv",
-      "origem": "replicaset-controller",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:39Z",
-      "ultimo": "2026-12-14T23:00:39Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Pulled",
-      "message": "Successfully pulled image \"nginx:1.27-alpine\" in 4.507s (9.276s including waiting). Image size: 21832241 bytes.",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:49Z",
-      "ultimo": "2026-12-14T23:00:49Z"
-    },
-    {
       "objeto": "Pod/readiness-5c86f76c84-qg7kv",
       "tipo": "Normal",
       "reason": "Created",
       "message": "Container created",
       "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:49Z",
-      "ultimo": "2026-12-14T23:00:49Z"
+      "contagem": 2,
+      "primeiro": "2026-12-14T23:00:54Z",
+      "ultimo": "2026-12-15T00:00:55Z"
     },
     {
       "objeto": "Pod/readiness-5c86f76c84-qg7kv",
@@ -361,49 +319,9 @@
       "reason": "Started",
       "message": "Container started",
       "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:49Z",
-      "ultimo": "2026-12-14T23:00:49Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Pulling",
-      "message": "Pulling image \"busybox:1.36\"",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:49Z",
-      "ultimo": "2026-12-14T23:00:49Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 3.981s (4.926s including waiting). Image size: 1906887 bytes.",
-      "origem": "kubelet",
-      "contagem": 1,
+      "contagem": 2,
       "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-14T23:00:54Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Created",
-      "message": "Container created",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-14T23:00:54Z"
-    },
-    {
-      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
-      "tipo": "Normal",
-      "reason": "Started",
-      "message": "Container started",
-      "origem": "kubelet",
-      "contagem": 1,
-      "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-14T23:00:54Z"
+      "ultimo": "2026-12-15T00:00:55Z"
     },
     {
       "objeto": "Pod/readiness-5c86f76c84-qg7kv",
@@ -411,9 +329,19 @@
       "reason": "Unhealthy",
       "message": "Readiness probe failed: cat: can't open '/tmp/pronto': No such file or directory\n",
       "origem": "kubelet",
-      "contagem": 496,
+      "contagem": 741,
       "primeiro": "2026-12-14T23:00:54Z",
-      "ultimo": "2026-12-14T23:40:58Z"
+      "ultimo": "2026-12-15T00:00:55Z"
+    },
+    {
+      "objeto": "Pod/readiness-5c86f76c84-qg7kv",
+      "tipo": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "origem": "kubelet",
+      "contagem": 1,
+      "primeiro": "2026-12-15T00:00:55Z",
+      "ultimo": "2026-12-15T00:00:55Z"
     }
   ],
   "logs": [
@@ -422,6 +350,7 @@
       "previous": false,
       "arquivo": "bruto/logs/web.log",
       "bytes": 1960,
+      "linhas": 19,
       "trecho": [
         "2026-12-14T23:00:49.281150746Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration",
         "2026-12-14T23:00:49.281161079Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/",
@@ -449,20 +378,28 @@
       "previous": false,
       "arquivo": "bruto/logs/sidecar.log",
       "bytes": 48,
+      "linhas": 1,
+      "trecho": [],
+      "igualAoAnterior": true
+    },
+    {
+      "container": "sidecar",
+      "previous": true,
+      "arquivo": "bruto/logs/sidecar.previous.log",
+      "bytes": 48,
+      "linhas": 1,
       "trecho": [
         "2026-12-14T23:00:54.244812622Z sidecar iniciado"
       ]
     }
   ],
   "lacunas": [
-    "métricas de Pod/readiness-5c86f76c84-qg7kv: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)",
-    "métricas de Node/triagem-worker: sem permissão em metrics.k8s.io (deploy/rbac-metricas.yaml não aplicado)"
+    "uso real de CPU e memória indisponível (sem permissão em metrics.k8s.io); só há requests e limits configurados"
   ],
   "arquivosBrutos": [
     "bruto/pod.yaml",
     "bruto/logs/web.log",
     "bruto/logs/sidecar.log",
-    "bruto/no.yaml",
-    "bruto/eventos.yaml"
+    "bruto/logs/sidecar.previous.log"
   ]
 }

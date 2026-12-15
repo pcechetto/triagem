@@ -44,8 +44,8 @@ coletar 08-pod-substituido       "$NS/$antigo"
 
 chmod -R u+rwX,go+rX "$SAIDA"   # pacotes nascem 0700/0600; exemplos são sintéticos e versionados
 
-if grep -rl "valor-que-nao-pode-vazar" "$SAIDA"; then
-  echo "ERRO: valor de env vazou nos exemplos acima" >&2
+if grep -rlE "valor-que-nao-pode-vazar|senha-falsa-123|tokenfalso1234567890" "$SAIDA"; then
+  echo "ERRO: valor de env ou credencial vazou nos exemplos acima" >&2
   exit 1
 fi
 echo "exemplos gerados em $SAIDA/ sem vazamento do valor de teste"
