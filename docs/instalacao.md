@@ -13,7 +13,7 @@ Escolha o pacote do seu sistema:
 | macOS Intel | `triagem_<versao>_darwin_amd64.tar.gz` |
 | Windows | `triagem_<versao>_windows_amd64.zip` |
 
-Se a equipe publicar a pasta `dist/` num endereço interno (veja a seção 5), cada sistema também pode instalar com um comando só, sem baixar o pacote à mão. Nesse modo, o instalador confere o SHA256 antes de instalar.
+Os pacotes ficam na [última release](https://github.com/pcechetto/triagem/releases/latest). Cada sistema também pode instalar com um comando só, sem baixar o pacote à mão: o instalador baixa o pacote certo e confere o SHA256 antes de instalar.
 
 ## 1. WSL
 
@@ -27,10 +27,10 @@ tar -xzf triagem_<versao>_linux_amd64.tar.gz           # [M]
 sh triagem_<versao>_linux_amd64/install.sh             # [M] instala em ~/.local/bin e ajusta o PATH
 ```
 
-**Pela URL da equipe:**
+**Com um comando:**
 
 ```sh
-curl -fsSL <url>/install.sh | sh                       # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh   # [M]
 ```
 
 O instalador:
@@ -49,10 +49,10 @@ Kubeconfig do EKS chama o comando `aws`: instale a AWS CLI dentro do WSL.
 sh ~/Downloads/triagem_<versao>_darwin_arm64/install.sh     # [M]
 ```
 
-**Pela URL da equipe:**
+**Com um comando:**
 
 ```sh
-curl -fsSL <url>/install.sh | sh                            # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh   # [M]
 ```
 
 O instalador faz o mesmo que no WSL (`~/.local/bin`, `kubectl-triagem`, PATH no `~/.zshrc`). Ele também remove a quarentena do Gatekeeper, porque o binário não é assinado e o macOS bloquearia a primeira execução.
@@ -61,10 +61,10 @@ O instalador faz o mesmo que no WSL (`~/.local/bin`, `kubectl-triagem`, PATH no 
 
 **Com o pacote baixado:** clique com o botão direito no `.zip`, escolha **Extrair tudo** e dê dois cliques em `install.cmd`, dentro da pasta extraída.
 
-**Pela URL da equipe** (PowerShell):
+**Com um comando** (PowerShell):
 
 ```powershell
-irm <url>/install.ps1 | iex                            # [M]
+irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex   # [M]
 ```
 
 O instalador:
@@ -72,7 +72,7 @@ O instalador:
 - remove a marca de "baixado da internet" (SmartScreen);
 - acrescenta a pasta ao PATH do usuário.
 
-Abra um terminal novo depois de instalar.
+Abra um terminal novo depois de instalar. O instalador do Windows ainda não foi validado numa máquina Windows; se falhar, extraia o `.zip` e rode `triagem.exe` direto da pasta.
 
 O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass`, o que vale só para essa execução e não muda a política da máquina. Se uma GPO da empresa impuser `AllSigned`, o script será recusado. Nesse caso, instale à mão: copie `triagem.exe` para uma pasta sua e acrescente essa pasta ao PATH do usuário.
 
@@ -101,18 +101,25 @@ Para remover: `sh install.sh --uninstall` (WSL e macOS) ou `install.cmd -Uninsta
 
 Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
 
+### Conferir a proveniência (opcional)
+
+Os pacotes são compilados pelo GitHub Actions a partir da tag, não numa máquina pessoal, e cada um recebe um atestado assinado:
+
+```sh
+gh attestation verify triagem_<versao>_linux_amd64.tar.gz -R pcechetto/triagem   # [L]
+```
+
 ## 5. Mantenedor: gerar e publicar uma versão
 
 ```sh
-git tag v0.x.y
-make release URL_DISTRIBUICAO=https://<endereço-interno>/triagem    # [M] gera dist/
+git tag v0.x.y && git push origin v0.x.y      # dispara .github/workflows/release.yml
 ```
 
-`dist/` contém os 5 pacotes, `install.sh`, `install.ps1` e `SHA256SUMS`. Basta publicar a pasta inteira no endereço informado; qualquer CI só precisa rodar esse comando. A URL fica gravada nos instaladores, e por isso os comandos de uma linha funcionam sem nenhuma variável. Sem `URL_DISTRIBUICAO`, os pacotes funcionam do mesmo jeito; só o modo por URL exige `TRIAGEM_URL=<url>` (ou `$env:TRIAGEM_URL`).
+O workflow roda os testes, `make release` com a URL da release gravada nos instaladores, gera os atestados e publica `dist/` e a página de exemplos na release. Localmente, `make release` [M] gera o mesmo `dist/`. Para publicar em outro endereço (um servidor interno, por exemplo), use `make release URL_DISTRIBUICAO=<endereço>` e publique a pasta inteira. Sem URL gravada, o modo de um comando exige `TRIAGEM_URL=<endereço>` (ou `$env:TRIAGEM_URL`).
 
 Os binários são estáticos (`CGO_ENABLED=0`) e rodam em qualquer distribuição Linux.
 
-Dependem de decisão da empresa: o endereço de distribuição (o repositório privado no GitHub exige login para baixar, então não serve para o comando de uma linha) e a assinatura de código (Authenticode no Windows, notarização da Apple), que elimina os avisos do SmartScreen e do Gatekeeper.
+Ainda não há assinatura de código (Authenticode no Windows, notarização da Apple); ela eliminaria os avisos do SmartScreen e do Gatekeeper, que o instalador hoje contorna.
 
 ## 6. Opcional: garantia também pelo RBAC (`--impersonate`)
 

@@ -29,9 +29,9 @@ func (t travaLeitura) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // VerificarLeitura devolve erro se o pedido não for uma leitura permitida.
 func VerificarLeitura(metodo, caminho string) error {
-	recurso, sub := recursoDoCaminho(caminho)
+	grupo, recurso, sub := recursoDoCaminho(caminho)
 	switch {
-	case metodo == http.MethodPost && recurso == "selfsubjectaccessreviews" && strings.HasPrefix(caminho, "/apis/authorization.k8s.io/"):
+	case metodo == http.MethodPost && grupo == "authorization.k8s.io" && recurso == "selfsubjectaccessreviews":
 		return nil
 	case metodo != http.MethodGet && metodo != http.MethodHead:
 		return fmt.Errorf("triagem é somente leitura: %s %s bloqueado no cliente", metodo, caminho)
@@ -43,18 +43,27 @@ func VerificarLeitura(metodo, caminho string) error {
 	return nil
 }
 
-// recursoDoCaminho extrai recurso e subrecurso de /api/v1/... ou
-// /apis/<grupo>/<versão>/..., com ou sem namespaces/<ns>/. Caminhos de
-// discovery (/api, /apis, /version) devolvem vazio.
-func recursoDoCaminho(caminho string) (recurso, sub string) {
+// recursoDoCaminho extrai grupo, recurso e subrecurso de .../api/v1/... ou
+// .../apis/<grupo>/<versão>/..., com ou sem namespaces/<ns>/. Aceita prefixo
+// antes de /api: o kubeconfig do Rancher aponta para
+// https://<rancher>/k8s/clusters/<id>, e o client-go acrescenta o caminho da
+// API depois desse prefixo. Caminhos de discovery (/api, /apis, /version)
+// devolvem vazio.
+func recursoDoCaminho(caminho string) (grupo, recurso, sub string) {
 	s := strings.Split(strings.Trim(caminho, "/"), "/")
-	switch {
-	case len(s) >= 2 && s[0] == "api":
-		s = s[2:]
-	case len(s) >= 3 && s[0] == "apis":
-		s = s[3:]
-	default:
-		return "", ""
+	ok := false
+	for i := range s {
+		if s[i] == "api" && len(s) > i+1 && versaoAPI(s[i+1]) {
+			s, ok = s[i+2:], true
+			break
+		}
+		if s[i] == "apis" && len(s) > i+2 && versaoAPI(s[i+2]) {
+			grupo, s, ok = s[i+1], s[i+3:], true
+			break
+		}
+	}
+	if !ok {
+		return "", "", ""
 	}
 	if len(s) >= 3 && s[0] == "namespaces" {
 		s = s[2:]
@@ -65,5 +74,10 @@ func recursoDoCaminho(caminho string) (recurso, sub string) {
 	if len(s) > 2 {
 		sub = s[2]
 	}
-	return recurso, sub
+	return grupo, recurso, sub
+}
+
+// versaoAPI reconhece v1, v1beta1, v2alpha1 etc.
+func versaoAPI(s string) bool {
+	return len(s) >= 2 && s[0] == 'v' && s[1] >= '0' && s[1] <= '9'
 }

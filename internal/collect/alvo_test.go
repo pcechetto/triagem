@@ -10,11 +10,11 @@ import (
 
 func TestDeploymentDoPod(t *testing.T) {
 	casos := map[string]string{
-		"api-7c9f8d6b5-x2k4q":           "api",
-		"mp-sc-portal-6b8f9c7d4f-abcde": "mp-sc-portal",
-		"api":                           "",
-		"redis-0":                       "", // StatefulSet não casa
-		"api-7c9f8d6b5":                 "",
+		"api-7c9f8d6b5-x2k4q":          "api",
+		"loja-portal-6b8f9c7d4f-abcde": "loja-portal",
+		"api":                          "",
+		"redis-0":                      "", // StatefulSet não casa
+		"api-7c9f8d6b5":                "",
 	}
 	for entrada, esperado := range casos {
 		obtido, ok := DeploymentDoPod(entrada)

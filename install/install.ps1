@@ -1,13 +1,13 @@
-﻿# Instalador da triagem para Windows. Sem administrador.
+# Instalador da triagem para Windows. Sem administrador.
 #
 # Dois jeitos de usar:
-#   1. pacote baixado: extraia o .zip e dê dois cliques em install.cmd
+#   1. pacote baixado: extraia o .zip e de dois cliques em install.cmd
 #   2. direto da URL:  $env:TRIAGEM_URL='<url>'; irm <url>/install.ps1 | iex
 #      (baixa o pacote e confere o SHA256 antes de instalar)
 #
-# Efeito: ALTERA A MÁQUINA LOCAL. Copia triagem.exe e kubectl-triagem.exe para
+# Efeito: ALTERA A MAQUINA LOCAL. Copia triagem.exe e kubectl-triagem.exe para
 # %LOCALAPPDATA%\Programs\triagem, remove a marca de "baixado da internet"
-# (SmartScreen) e acrescenta a pasta ao PATH do usuário.
+# (SmartScreen) e acrescenta a pasta ao PATH do usuario.
 # Remover: install.cmd -Uninstall   (ou install.ps1 -Uninstall)
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'

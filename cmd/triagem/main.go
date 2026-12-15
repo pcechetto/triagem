@@ -96,10 +96,10 @@ func cmdCollect(o *opcoes) *cobra.Command {
 		Long: `Resolve o alvo na ordem: pod existente, deployment existente e, se o nome tiver
 o formato <deployment>-<hash>-<sufixo> de um pod que já foi substituído, o deployment
 derivado do nome. Sem namespace, procura o nome em todos os namespaces.`,
-		Example: `  triagem collect mp-sc/api-7c9f8d6b5-x2k4q
+		Example: `  triagem collect loja/api-7c9f8d6b5-x2k4q
   triagem collect api-7c9f8d6b5-x2k4q
-  triagem collect mp-sc/api
-  triagem collect api --context prod-mp-sc`,
+  triagem collect loja/api
+  triagem collect api --context prod-loja`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
@@ -116,7 +116,7 @@ func cmdPod(o *opcoes) *cobra.Command {
 	return &cobra.Command{
 		Use:     "pod <namespace>/<pod>",
 		Short:   "Coleta evidências de um pod",
-		Example: "  triagem pod mp-sc/api-7c9f8d6b5-x2k4q",
+		Example: "  triagem pod loja/api-7c9f8d6b5-x2k4q",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ns, nome, err := nsNome(args[0], "pod")
@@ -135,7 +135,7 @@ func cmdDeploy(o *opcoes) *cobra.Command {
 		Use:     "deploy <namespace>/<deployment>",
 		Aliases: []string{"deployment"},
 		Short:   "Coleta evidências de um deployment e dos seus pods problemáticos",
-		Example: "  triagem deploy mp-sc/api --max-pods 3",
+		Example: "  triagem deploy loja/api --max-pods 3",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ns, nome, err := nsNome(args[0], "deployment")

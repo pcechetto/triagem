@@ -1,0 +1,45 @@
+# Release disparada por tag v*. Os binários são compilados aqui, não numa
+# máquina pessoal, e cada pacote recebe um atestado de proveniência
+# (verificável com: gh attestation verify <pacote> -R pcechetto/triagem).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # criar a release
+      id-token: write      # assinar o atestado (Sigstore)
+      attestations: write  # gravar o atestado
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: pacotes
+        env:
+          VERSAO: ${{ github.ref_name }}
+        run: make release VERSAO="$VERSAO" URL_DISTRIBUICAO="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/triagem_*
+            dist/install.sh
+            dist/install.ps1
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ github.ref_name }}
+        run: |
+          gh release create "$VERSAO" dist/* exemplos/apresentacao.html \
+            --repo "$GITHUB_REPOSITORY" --title "triagem $VERSAO" --verify-tag \
+            --notes "Instalação: veja docs/instalacao.md. Conferir proveniência: gh attestation verify <pacote> -R $GITHUB_REPOSITORY"

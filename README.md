@@ -4,13 +4,21 @@ CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que
 
 ## Instalação
 
-Binário único para WSL, macOS e Windows: sem Go, sem administrador e sem mudança nos clusters. Cada pacote traz um instalador.
+Binário único para WSL, macOS e Windows: sem Go, sem administrador e sem mudança nos clusters.
 
-| Sistema | Com o pacote baixado | Pela URL da equipe |
-|---|---|---|
-| WSL / Linux | `tar -xzf triagem_<v>_linux_amd64.tar.gz && sh triagem_<v>_linux_amd64/install.sh` | `curl -fsSL <url>/install.sh \| sh` |
-| macOS | extrair o `.tar.gz` e rodar `sh ~/Downloads/triagem_<v>_darwin_arm64/install.sh` | `curl -fsSL <url>/install.sh \| sh` |
-| Windows | extrair o `.zip` e dar dois cliques em `install.cmd` | `irm <url>/install.ps1 \| iex` |
+WSL, Linux ou macOS:
+
+```sh
+curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
+```
+
+O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele.
 
 Depois, num terminal novo:
 
@@ -26,9 +34,9 @@ Copie o nome que a trigger do Zabbix trouxe e escolha o cluster pelo host do ale
 
 | A trigger trouxe | Comando |
 |---|---|
-| namespace e pod | `triagem --context <cluster> collect mp-sc/api-7c9f8d6b5-x2k4q` |
+| namespace e pod | `triagem --context <cluster> collect loja/api-7c9f8d6b5-x2k4q` |
 | só o pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
-| namespace e deployment | `triagem --context <cluster> collect mp-sc/api` |
+| namespace e deployment | `triagem --context <cluster> collect loja/api` |
 | só o deployment | `triagem --context <cluster> collect api` |
 
 Resolução do alvo:
@@ -88,5 +96,7 @@ make limpar-cluster                                        # [C] apaga o cluster
 Para atualizar os golden files depois de mudar o formato do resumo: `go test ./internal/report -update` [M], e revise o diff.
 
 `deploy/lab-sa.yaml` é só do laboratório: a SA não tem leitura própria, e o e2e prova que, sem impersonation, ela não lê nada.
+
+Licença: [Apache-2.0](LICENSE).
 
 Roteiro: fase 1 (coleta, atual); fase 2 (regras de diagnóstico citando a evidência); fase 3 (disparo pelo alerta, Helm, EKS); fase 4 (rascunho de card por LLM, só com dados sintéticos até aprovação).
