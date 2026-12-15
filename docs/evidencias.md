@@ -8,7 +8,7 @@ Referência para quem lê o pacote: o time de desenvolvimento e uma IA de apoio 
 |---|---|---|
 | `resumo.md` | pessoas, card do incidente | Fatos principais primeiro, depois pod ou deployment, nó, linha do tempo, logs, lacunas e notas. Horários no fuso local (padrão America/Sao_Paulo) |
 | `evidencias.json` | IA, automação | Os mesmos dados, estruturados, horários em UTC. É a entrada recomendada para uma IA |
-| `bruto/pod.yaml` | quem precisa do spec completo | Objeto Pod com `env[].value`, `command`, `args` e anotações sensíveis redigidos |
+| `bruto/pod.yaml` | quem precisa do spec completo | Objeto Pod com `env[].value`, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`) e anotações sensíveis redigidos ou mascarados |
 | `bruto/deployment.yaml` | idem | Deployment com o template redigido do mesmo jeito |
 | `bruto/no.yaml` | só no pacote de nó | Objeto Node sem `status.images` |
 | `bruto/logs/<container>.log` e `.previous.log` | quem precisa do log completo | Até `tailLinhas` linhas, credenciais mascaradas. Log vazio não gera arquivo |

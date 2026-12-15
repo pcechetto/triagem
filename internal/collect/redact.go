@@ -1,6 +1,8 @@
 package collect
 
 import (
+	"regexp"
+
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/yaml"
@@ -33,26 +35,68 @@ func redigirAnotacoes(a map[string]string) {
 	}
 }
 
-// redigirSpec redige env e mascara credenciais em command e args (ex.: --password=...).
+// redigirSpec redige env e mascara credenciais em command, args, probes e
+// lifecycle hooks (exec e headers de httpGet), de todos os containers.
 func redigirSpec(s *corev1.PodSpec) {
 	for i := range s.InitContainers {
-		redigirContainer(&s.InitContainers[i].Env, s.InitContainers[i].Command, s.InitContainers[i].Args)
+		c := &s.InitContainers[i]
+		redigirContainer(c.Env, c.Command, c.Args, c.LivenessProbe, c.ReadinessProbe, c.StartupProbe, c.Lifecycle)
 	}
 	for i := range s.Containers {
-		redigirContainer(&s.Containers[i].Env, s.Containers[i].Command, s.Containers[i].Args)
+		c := &s.Containers[i]
+		redigirContainer(c.Env, c.Command, c.Args, c.LivenessProbe, c.ReadinessProbe, c.StartupProbe, c.Lifecycle)
 	}
 	for i := range s.EphemeralContainers {
 		c := &s.EphemeralContainers[i]
-		redigirContainer(&c.Env, c.Command, c.Args)
+		redigirContainer(c.Env, c.Command, c.Args, c.LivenessProbe, c.ReadinessProbe, c.StartupProbe, c.Lifecycle)
 	}
 }
 
-func redigirContainer(env *[]corev1.EnvVar, listas ...[]string) {
-	redigirEnv(*env)
-	for _, l := range listas {
-		for i := range l {
-			l[i] = string(MascararCredenciais([]byte(l[i])))
+// Container e EphemeralContainer são tipos diferentes com os mesmos campos: a
+// função recebe os campos, que já são da cópia feita por DeepCopy.
+func redigirContainer(env []corev1.EnvVar, command, args []string, liveness, readiness, startup *corev1.Probe, lc *corev1.Lifecycle) {
+	redigirEnv(env)
+	mascararLista(command)
+	mascararLista(args)
+	for _, p := range []*corev1.Probe{liveness, readiness, startup} {
+		if p != nil {
+			redigirHandler(p.Exec, p.HTTPGet)
 		}
+	}
+	if lc != nil {
+		for _, h := range []*corev1.LifecycleHandler{lc.PostStart, lc.PreStop} {
+			if h != nil {
+				redigirHandler(h.Exec, h.HTTPGet)
+			}
+		}
+	}
+}
+
+// headerSensivel: headers de httpGet cujo valor é credencial pelo próprio nome.
+var headerSensivel = regexp.MustCompile(`(?i)^(proxy-)?authorization$|^(set-)?cookie$`)
+
+// redigirHandler trata o que ProbeHandler e LifecycleHandler têm em comum: o
+// comando de exec é mascarado como command e args; o valor de um header de
+// httpGet é redigido se o nome indicar credencial, senão mascarado.
+func redigirHandler(exec *corev1.ExecAction, get *corev1.HTTPGetAction) {
+	if exec != nil {
+		mascararLista(exec.Command)
+	}
+	if get != nil {
+		for i := range get.HTTPHeaders {
+			h := &get.HTTPHeaders[i]
+			if headerSensivel.MatchString(h.Name) || chaveAnotacaoSensivel.MatchString(h.Name) {
+				h.Value = ValorRedigido
+			} else {
+				h.Value = string(MascararCredenciais([]byte(h.Value)))
+			}
+		}
+	}
+}
+
+func mascararLista(l []string) {
+	for i := range l {
+		l[i] = string(MascararCredenciais([]byte(l[i])))
 	}
 }
 

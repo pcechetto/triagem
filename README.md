@@ -18,7 +18,9 @@ Windows (PowerShell):
 irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
 ```
 
-O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele.
+O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele. O instalador do Windows ainda não foi validado numa máquina Windows; no WSL e no macOS, sim.
+
+Para atualizar, rode o mesmo comando. Para instalar uma versão fixa em vez da mais recente, ou verificar o atestado antes, veja [Segurança da instalação](docs/instalacao.md#segurança-da-instalação).
 
 Depois, num terminal novo:
 
@@ -62,15 +64,15 @@ triagem doctor
 triagem version
 ```
 
-Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`. Também funciona como plugin: `kubectl triagem collect ...`.
+Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`. Também funciona como plugin: `kubectl triagem collect ...`.
 
 ## O pacote
 
-`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/`, com permissões 0700/0600:
+`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600:
 
-- `resumo.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso local.
+- `resumo.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
 - `evidencias.json`: os mesmos dados estruturados, em UTC, para automação ou IA.
-- `bruto/`: `pod.yaml` e `deployment.yaml` redigidos e os logs completos (atual e `previous`).
+- `bruto/`: `pod.yaml`, `deployment.yaml` ou `no.yaml`, redigidos, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
 - `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`.
 
 Referência dos campos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Exemplos reais gerados no laboratório, com dados sintéticos: [`exemplos/`](exemplos/).
@@ -79,7 +81,7 @@ Referência dos campos e de como interpretar ausências: [`docs/evidencias.md`](
 
 - **Somente leitura no cliente** (`internal/kube/somenteleitura.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
 - **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parametros.acesso` do pacote registra o modo usado.
-- **Redação:** valores de `env` e a anotação `last-applied-configuration` saem do `pod.yaml`. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e anotações: Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. É mascaramento por padrão: formatos desconhecidos podem passar.
+- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDIGIDO]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
 - **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
 - **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar está em [docs/instalacao.md](docs/instalacao.md#segurança-da-instalação).
 - **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:leitura`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-leitura.yaml` e `deploy/rbac-impersonar.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metricas.yaml` libera métricas e também é opcional.
