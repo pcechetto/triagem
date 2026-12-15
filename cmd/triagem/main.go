@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 	_ "time/tzdata" // fuso disponível mesmo em imagem distroless (fase 3)
@@ -88,65 +87,84 @@ portforward e proxy.`,
 	return raiz
 }
 
+const ajudaNamespace = `Namespace, em ordem: o do alvo (<ns>/<nome>), o de -n, o do contexto (definido
+pelo kubens ou por kubectl config set-context --current --namespace) e, se o alvo
+não estiver no namespace do contexto ou o contexto não tiver namespace, a busca
+em todos os namespaces. Sem --context, usa o current-context.`
+
 func cmdCollect(o *opcoes) *cobra.Command {
 	var namespace, tipo string
 	cmd := &cobra.Command{
-		Use:   "collect <alvo>",
+		Use:   "collect [<namespace>/]<alvo>",
 		Short: "Coleta a partir do que veio na trigger: ns/pod, pod, ns/deployment ou deployment",
 		Long: `Resolve o alvo na ordem: pod existente, deployment existente e, se o nome tiver
 o formato <deployment>-<hash>-<sufixo> de um pod que já foi substituído, o deployment
-derivado do nome. Sem namespace, procura o nome em todos os namespaces.`,
-		Example: `  triagem collect loja/api-7c9f8d6b5-x2k4q
-  triagem collect api-7c9f8d6b5-x2k4q
-  triagem collect loja/api
-  triagem collect api --context prod-loja`,
+derivado do nome.
+
+` + ajudaNamespace,
+		Example: `  triagem collect api-7c9f8d6b5-x2k4q
+  triagem collect api
+  triagem collect loja/api-7c9f8d6b5-x2k4q
+  triagem collect api -n loja --context prod-loja`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
-				return c.Coletar(ctx, collect.Pedido{Entrada: args[0], Namespace: namespace, Tipo: tipo, MaxPods: o.maxPods})
-			})
+			return coletarAlvo(cmd, o, args[0], namespace, tipo)
 		},
 	}
-	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", "namespace do alvo (padrão: procurar em todos)")
+	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
 	cmd.Flags().StringVar(&tipo, "type", collect.TipoAuto, "auto, pod ou deploy")
 	return cmd
 }
 
+const ajudaFlagNamespace = "namespace do alvo (padrão: o do contexto; se não achar, todos)"
+
 func cmdPod(o *opcoes) *cobra.Command {
-	return &cobra.Command{
-		Use:     "pod <namespace>/<pod>",
-		Short:   "Coleta evidências de um pod",
-		Example: "  triagem pod loja/api-7c9f8d6b5-x2k4q",
-		Args:    cobra.ExactArgs(1),
+	var namespace string
+	cmd := &cobra.Command{
+		Use:   "pod [<namespace>/]<pod>",
+		Short: "Coleta evidências de um pod",
+		Long: `Coleta evidências de um pod. Se o pod já foi substituído e o nome tiver o formato
+<deployment>-<hash>-<sufixo>, coleta o deployment derivado do nome.
+
+` + ajudaNamespace,
+		Example: `  triagem pod api-7c9f8d6b5-x2k4q
+  triagem pod api-7c9f8d6b5-x2k4q -n loja
+  triagem pod loja/api-7c9f8d6b5-x2k4q`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ns, nome, err := nsNome(args[0], "pod")
-			if err != nil {
-				return err
-			}
-			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
-				return c.ColetarPod(ctx, ns, nome)
-			})
+			return coletarAlvo(cmd, o, args[0], namespace, collect.TipoPod)
 		},
 	}
+	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
+	return cmd
 }
 
 func cmdDeploy(o *opcoes) *cobra.Command {
-	return &cobra.Command{
-		Use:     "deploy <namespace>/<deployment>",
+	var namespace string
+	cmd := &cobra.Command{
+		Use:     "deploy [<namespace>/]<deployment>",
 		Aliases: []string{"deployment"},
 		Short:   "Coleta evidências de um deployment e dos seus pods problemáticos",
-		Example: "  triagem deploy loja/api --max-pods 3",
-		Args:    cobra.ExactArgs(1),
+		Long:    "Coleta evidências de um deployment e dos seus pods problemáticos (até --max-pods).\n\n" + ajudaNamespace,
+		Example: `  triagem deploy api
+  triagem deploy api -n loja --max-pods 3
+  triagem deploy loja/api`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ns, nome, err := nsNome(args[0], "deployment")
-			if err != nil {
-				return err
-			}
-			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
-				return c.ColetarDeployment(ctx, ns, nome, o.maxPods)
-			})
+			return coletarAlvo(cmd, o, args[0], namespace, collect.TipoDeploy)
 		},
 	}
+	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
+	return cmd
+}
+
+// coletarAlvo é o caminho comum de collect, pod e deploy: resolve o namespace
+// (alvo, -n, contexto, todos) e registra a resolução no pacote.
+func coletarAlvo(cmd *cobra.Command, o *opcoes, alvo, namespace, tipo string) error {
+	nsContexto := kube.NamespaceDoContexto(o.kubeOpcoes(false))
+	return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
+		return c.Coletar(ctx, collect.Pedido{Entrada: alvo, Namespace: namespace, NamespaceContexto: nsContexto, Tipo: tipo, MaxPods: o.maxPods})
+	})
 }
 
 func cmdNode(o *opcoes) *cobra.Command {
@@ -199,14 +217,6 @@ nada é gravado no cluster.`,
 			return nil
 		},
 	}
-}
-
-func nsNome(arg, tipo string) (string, string, error) {
-	ns, nome, ok := strings.Cut(arg, "/")
-	if !ok || ns == "" || nome == "" {
-		return "", "", fmt.Errorf("use <namespace>/<%s>, recebido %q (para só o nome, use triagem collect)", tipo, arg)
-	}
-	return ns, nome, nil
 }
 
 func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *collect.Coletor) (*evidencia.Pacote, error)) error {

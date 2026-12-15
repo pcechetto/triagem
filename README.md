@@ -44,13 +44,19 @@ Resolução do alvo:
 2. senão, deployment existente;
 3. senão, se o nome tiver o formato `<deployment>-<hash>-<sufixo>` de um pod já substituído, o deployment derivado. Os eventos do pod antigo ainda são buscados pelo nome; os logs dele se perderam.
 
-Sem namespace, o nome é procurado em todos. Se existir em mais de um, a CLI lista os candidatos e pede `--namespace`.
+Namespace, em ordem:
+1. o do alvo (`loja/api`);
+2. o de `-n/--namespace`;
+3. o do contexto, definido pelo kubens ou por `kubectl config set-context --current --namespace <ns>`. Se o alvo não estiver lá, segue para o passo 4 e o resumo registra isso;
+4. busca em todos os namespaces. Se o nome existir em mais de um, a CLI lista os candidatos e pede `-n`.
+
+Sem `--context`, vale o current-context. Já dentro do contexto e do namespace certos, basta `triagem pod <pod>` ou `triagem deploy <deployment>`.
 
 Outros comandos:
 
 ```
-triagem pod <namespace>/<pod>
-triagem deploy <namespace>/<deployment> [--max-pods 5]
+triagem pod [<namespace>/]<pod> [-n <namespace>]
+triagem deploy [<namespace>/]<deployment> [-n <namespace>] [--max-pods 5]
 triagem node <nó>
 triagem doctor
 triagem version

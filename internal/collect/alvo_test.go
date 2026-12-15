@@ -98,3 +98,66 @@ func TestColetarErros(t *testing.T) {
 		t.Fatalf("--namespace deveria resolver a ambiguidade: %v", err)
 	}
 }
+
+func TestColetarNamespaceDoContexto(t *testing.T) {
+	ambos := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0]) // deployment api também em hml
+	casos := []struct {
+		nome       string
+		ped        Pedido
+		nsEsperado string
+		passo      string // trecho esperado no caminho da resolução
+		semPasso   string // trecho que não pode aparecer
+	}{
+		{"contexto-resolve", Pedido{Entrada: "api", NamespaceContexto: "hml"}, "hml", "namespace hml do contexto", "buscando em todos"},
+		{"contexto-desfaz-ambiguidade", Pedido{Entrada: "api", NamespaceContexto: "prod"}, "prod", "namespace prod do contexto", "buscando em todos"},
+		{"alvo-prevalece", Pedido{Entrada: "prod/api", NamespaceContexto: "hml"}, "prod", "Deployment prod/api existe", "do contexto"},
+		{"flag-prevalece", Pedido{Entrada: "api", Namespace: "prod", NamespaceContexto: "hml"}, "prod", "Deployment prod/api existe", "do contexto"},
+	}
+	for _, cs := range casos {
+		t.Run(cs.nome, func(t *testing.T) {
+			c, _ := coletorTeste(ambos...)
+			p, err := c.Coletar(context.Background(), cs.ped)
+			if err != nil {
+				t.Fatal(err)
+			}
+			caminho := strings.Join(p.Resolucao.Caminho, "; ")
+			if p.Deployment.Namespace != cs.nsEsperado || !strings.Contains(caminho, cs.passo) || strings.Contains(caminho, cs.semPasso) {
+				t.Fatalf("namespace %s, caminho %q", p.Deployment.Namespace, caminho)
+			}
+		})
+	}
+
+	// Alvo fora do namespace do contexto: busca em todos e registra.
+	c, _ := coletorTeste(fixtureDeploy("prod")...)
+	p, err := c.Coletar(context.Background(), Pedido{Entrada: "api-7c9f8d6b5-aaaaa", Tipo: TipoPod, NamespaceContexto: "default"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	caminho := strings.Join(p.Resolucao.Caminho, "; ")
+	if p.Resolucao.Resolvido != "Pod prod/api-7c9f8d6b5-aaaaa" ||
+		!strings.Contains(caminho, "não encontrado no namespace default do contexto") ||
+		!strings.Contains(caminho, "namespace prod encontrado buscando") {
+		t.Fatalf("resolução %q, caminho %q", p.Resolucao.Resolvido, caminho)
+	}
+
+	// Pod substituído pedido como pod: cai no deployment derivado, também via contexto.
+	c, _ = coletorTeste(fixtureDeploy("prod")...)
+	p, err = c.Coletar(context.Background(), Pedido{Entrada: "api-7c9f8d6b5-zzzzz", Tipo: TipoPod, NamespaceContexto: "prod"})
+	if err != nil || p.Resolucao.Resolvido != "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)" {
+		t.Fatalf("esperava deployment derivado: %v %+v", err, p)
+	}
+
+	// Namespace explícito não tem fallback, mesmo com contexto.
+	c, _ = coletorTeste(fixtureDeploy("prod")...)
+	if _, err := c.Coletar(context.Background(), Pedido{Entrada: "api", Namespace: "hml", NamespaceContexto: "prod"}); err == nil ||
+		!strings.Contains(err.Error(), "não encontrado no namespace hml") {
+		t.Fatalf("esperava erro sem fallback, obtido %v", err)
+	}
+
+	// Não achou em lugar nenhum: o erro cita o namespace do contexto.
+	c, _ = coletorTeste(fixtureDeploy("prod")...)
+	if _, err := c.Coletar(context.Background(), Pedido{Entrada: "nada", NamespaceContexto: "loja"}); err == nil ||
+		!strings.Contains(err.Error(), "o contexto aponta para o namespace loja") {
+		t.Fatalf("esperava dica do contexto, obtido %v", err)
+	}
+}

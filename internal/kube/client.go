@@ -77,6 +77,29 @@ func Config(o Opcoes) (*rest.Config, string, error) {
 	return cfg, contexto, nil
 }
 
+// NamespaceDoContexto devolve o namespace gravado no contexto efetivo (o que o
+// kubens ou o "kubectl config set-context --current --namespace" definem), ou ""
+// se o contexto não define nenhum. Não usa ClientConfig.Namespace(), que devolve
+// "default" nesse caso e confundiria "não definido" com "default".
+func NamespaceDoContexto(o Opcoes) string {
+	regras := clientcmd.NewDefaultClientConfigLoadingRules()
+	if o.Kubeconfig != "" {
+		regras.ExplicitPath = o.Kubeconfig
+	}
+	raw, err := regras.Load()
+	if err != nil {
+		return ""
+	}
+	nome := o.Contexto
+	if nome == "" {
+		nome = raw.CurrentContext
+	}
+	if ctx, ok := raw.Contexts[nome]; ok {
+		return ctx.Namespace
+	}
+	return ""
+}
+
 // aplicarTrava põe a trava de somente leitura (somenteleitura.go) em todo
 // pedido do cliente, com ou sem impersonation.
 func aplicarTrava(cfg *rest.Config) {
