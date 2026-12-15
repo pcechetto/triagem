@@ -2,66 +2,119 @@
 
 Legenda: [L] somente leitura, [M] altera a máquina local, [C] altera o cluster.
 
-A triagem é um binário único, sem dependências, e não exige nenhuma mudança nos clusters. Ela usa o kubeconfig que você já tem (Rancher ou EKS), com as suas permissões, e o audit log do cluster registra você como quem coletou.
+A triagem é um binário único. Não precisa de Go, de privilégio de administrador nem de mudança nos clusters: ela usa o kubeconfig que você já tem (Rancher ou EKS). Cada pacote traz um instalador que copia o binário, ajusta o PATH e confere que ele roda.
 
-O "somente leitura" é garantido por uma trava no próprio cliente: todo pedido ao kube-apiserver passa por ela antes de sair da máquina. Só GET é permitido, e secrets, configmaps, exec, attach, portforward e proxy ficam bloqueados mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview que o `doctor` usa, a mesma API do `kubectl auth can-i`, que não grava nada.
+Escolha o pacote do seu sistema:
 
-## 1. Instalar o binário
+| Sistema | Pacote |
+|---|---|
+| WSL ou Linux (x86) | `triagem_<versao>_linux_amd64.tar.gz` |
+| macOS Apple Silicon (M1 a M4) | `triagem_<versao>_darwin_arm64.tar.gz` |
+| macOS Intel | `triagem_<versao>_darwin_amd64.tar.gz` |
+| Windows | `triagem_<versao>_windows_amd64.zip` |
 
-Baixe o arquivo da sua plataforma e o `SHA256SUMS` do local de distribuição definido pela equipe.
+Se a equipe publicar a pasta `dist/` num endereço interno (veja a seção 5), cada sistema também pode instalar com um comando só, sem baixar o pacote à mão. Nesse modo, o instalador confere o SHA256 antes de instalar.
 
-### Windows (PowerShell)
+## 1. WSL
+
+O WSL é um Linux à parte: use o kubeconfig e a AWS CLI de dentro dele, não os do Windows.
+
+**Com o pacote baixado** no navegador do Windows, ele fica em `Downloads`:
+
+```sh
+cd /mnt/c/Users/<seu-usuário-windows>/Downloads
+tar -xzf triagem_<versao>_linux_amd64.tar.gz           # [M]
+sh triagem_<versao>_linux_amd64/install.sh             # [M] instala em ~/.local/bin e ajusta o PATH
+```
+
+**Pela URL da equipe:**
+
+```sh
+curl -fsSL <url>/install.sh | sh                       # [M]
+```
+
+O instalador:
+- copia o binário para `~/.local/bin`, sem `sudo`;
+- cria o atalho `kubectl-triagem`, que permite usar `kubectl triagem ...`;
+- acrescenta `~/.local/bin` ao PATH no `~/.bashrc` (ou `~/.zshrc`), se ainda não estiver lá;
+- se não houver `~/.kube/config` no WSL, mostra onde está o kubeconfig do Windows e o comando para copiá-lo.
+
+Kubeconfig do EKS chama o comando `aws`: instale a AWS CLI dentro do WSL.
+
+## 2. macOS
+
+**Com o pacote baixado:** dê dois cliques no `.tar.gz` em `Downloads` para extrair. Depois, no Terminal:
+
+```sh
+sh ~/Downloads/triagem_<versao>_darwin_arm64/install.sh     # [M]
+```
+
+**Pela URL da equipe:**
+
+```sh
+curl -fsSL <url>/install.sh | sh                            # [M]
+```
+
+O instalador faz o mesmo que no WSL (`~/.local/bin`, `kubectl-triagem`, PATH no `~/.zshrc`). Ele também remove a quarentena do Gatekeeper, porque o binário não é assinado e o macOS bloquearia a primeira execução.
+
+## 3. Windows (PowerShell, fora do WSL)
+
+**Com o pacote baixado:** clique com o botão direito no `.zip`, escolha **Extrair tudo** e dê dois cliques em `install.cmd`, dentro da pasta extraída.
+
+**Pela URL da equipe** (PowerShell):
 
 ```powershell
-Get-FileHash .\triagem_<versao>_windows_amd64.zip -Algorithm SHA256              # [L] compare com SHA256SUMS
-$dest = "$env:LOCALAPPDATA\Programs\triagem"
-Expand-Archive .\triagem_<versao>_windows_amd64.zip -DestinationPath $dest -Force   # [M]
-[Environment]::SetEnvironmentVariable("Path", "$([Environment]::GetEnvironmentVariable('Path','User'));$dest", "User")   # [M] PATH do usuário, sem admin
+irm <url>/install.ps1 | iex                            # [M]
 ```
 
-Abra um novo terminal. O binário não é assinado: o SmartScreen pode avisar na primeira execução.
+O instalador:
+- copia `triagem.exe` e `kubectl-triagem.exe` para `%LOCALAPPDATA%\Programs\triagem`, sem administrador;
+- remove a marca de "baixado da internet" (SmartScreen);
+- acrescenta a pasta ao PATH do usuário.
 
-### macOS
+Abra um terminal novo depois de instalar.
 
-```sh
-shasum -a 256 -c SHA256SUMS --ignore-missing                     # [L]
-mkdir -p ~/bin && tar -xzf triagem_<versao>_darwin_arm64.tar.gz -C ~/bin triagem   # [M]
-xattr -d com.apple.quarantine ~/bin/triagem                      # [M] binário não assinado; o Gatekeeper bloquearia
-```
+O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass`, o que vale só para essa execução e não muda a política da máquina. Se uma GPO da empresa impuser `AllSigned`, o script será recusado. Nesse caso, instale à mão: copie `triagem.exe` para uma pasta sua e acrescente essa pasta ao PATH do usuário.
 
-Use `darwin_amd64` em Mac Intel. Garanta `~/bin` no PATH.
-
-### Linux e WSL
-
-```sh
-sha256sum -c SHA256SUMS --ignore-missing                         # [L]
-mkdir -p ~/.local/bin && tar -xzf triagem_<versao>_linux_amd64.tar.gz -C ~/.local/bin triagem   # [M]
-```
-
-No WSL, use o kubeconfig e a AWS CLI de dentro do WSL, não os do Windows.
-
-### Opcional: como plugin do kubectl
-
-Copiar o binário com o nome `kubectl-triagem` (no Windows, `kubectl-triagem.exe`) em qualquer pasta do PATH permite usar `kubectl triagem collect ...`. Nada mais muda.
-
-## 2. Antes do primeiro incidente
+## 4. Conferir o acesso (todos os sistemas)
 
 ```sh
 triagem doctor --context <cluster>    # [L] confere API, credencial e as permissões que a coleta usa
+triagem --context <cluster> collect <alvo-da-trigger>   # [M] grava o pacote em ./triagem-out
 ```
 
-O `doctor` mostra o que falta e o efeito disso no pacote. Exemplo: sem `pods/log`, o pacote sai sem logs. Só falta de `list pods` impede a coleta. Permissões a mais (secrets, delete) aparecem como bloqueadas pela trava.
+O `doctor` usa SelfSubjectAccessReview, a mesma API do `kubectl auth can-i`, e não grava nada. Ele mostra o que falta e o efeito disso no pacote. Exemplo: sem `pods/log`, o pacote sai sem logs. Só a falta de `list pods` impede a coleta.
 
 Problemas comuns:
 
 | Sintoma | Causa provável |
 |---|---|
-| `executable aws not found` | kubeconfig do EKS usa a AWS CLI, que não está no PATH |
+| `triagem: command not found` logo após instalar | Terminal aberto antes da instalação: abra um novo |
+| `executable aws not found` | kubeconfig do EKS usa a AWS CLI, que não está no PATH (no WSL, instale dentro do WSL) |
 | Token expirado ou `Unauthorized` | EKS: `aws sso login`. Rancher: baixe de novo o kubeconfig |
 | `no such host`, `i/o timeout` | VPN desligada ou proxy. O client-go respeita `HTTPS_PROXY` e `NO_PROXY`; o endereço da API do cluster costuma precisar estar em `NO_PROXY` |
 | `x509: certificate signed by unknown authority` | Proxy corporativo inspecionando TLS ou kubeconfig de outro cluster |
 
-## 3. Opcional: garantia também pelo RBAC (`--impersonate`)
+Para remover: `sh install.sh --uninstall` (WSL e macOS) ou `install.cmd -Uninstall` (Windows).
+
+### Somente leitura
+
+Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
+
+## 5. Mantenedor: gerar e publicar uma versão
+
+```sh
+git tag v0.x.y
+make release URL_DISTRIBUICAO=https://<endereço-interno>/triagem    # [M] gera dist/
+```
+
+`dist/` contém os 5 pacotes, `install.sh`, `install.ps1` e `SHA256SUMS`. Basta publicar a pasta inteira no endereço informado; qualquer CI só precisa rodar esse comando. A URL fica gravada nos instaladores, e por isso os comandos de uma linha funcionam sem nenhuma variável. Sem `URL_DISTRIBUICAO`, os pacotes funcionam do mesmo jeito; só o modo por URL exige `TRIAGEM_URL=<url>` (ou `$env:TRIAGEM_URL`).
+
+Os binários são estáticos (`CGO_ENABLED=0`) e rodam em qualquer distribuição Linux.
+
+Dependem de decisão da empresa: o endereço de distribuição (o repositório privado no GitHub exige login para baixar, então não serve para o comando de uma linha) e a assinatura de código (Authenticode no Windows, notarização da Apple), que elimina os avisos do SmartScreen e do Gatekeeper.
+
+## 6. Opcional: garantia também pelo RBAC (`--impersonate`)
 
 Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pode impersonar a identidade `triagem` (grupo `triagem:leitura`). Aí o kube-apiserver autoriza cada chamada como essa identidade, não como o analista: mesmo um admin só lê o que o ClusterRole permite. O audit log registra o usuário real e a identidade impersonada. A trava do cliente continua valendo.
 
@@ -87,14 +140,3 @@ triagem --impersonate --context <cluster> collect <alvo>                    # [M
 ```
 
 `deploy/rbac-leitura.yaml` também é a base da fase 3 (execução automática a partir do alerta), em que não há uma pessoa por trás e a garantia precisa ser do cluster. `deploy/rbac-metricas.yaml` [C] libera `metrics.k8s.io` (uso real de CPU e memória) e é opcional.
-
-## 4. Mantenedor: gerar uma versão
-
-```sh
-git tag v0.x.y
-make release      # [M] dist/: 5 pacotes (Windows, macOS arm64 e amd64, Linux amd64 e arm64) + SHA256SUMS
-```
-
-Os binários são estáticos (`CGO_ENABLED=0`), então funcionam em qualquer distribuição Linux. Qualquer CI só precisa rodar `make release` e publicar `dist/`.
-
-Dependem de decisão da empresa: onde o repositório e os binários ficam, e a assinatura de código (Authenticode no Windows, notarização da Apple), que elimina os avisos do SmartScreen e do Gatekeeper.

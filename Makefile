@@ -13,7 +13,7 @@ build: ## [M] compila bin/triagem
 	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.versao=$(VERSAO)" -o bin/triagem ./cmd/triagem
 
 release: ## [M] binários para Windows, macOS e Linux em dist/, com SHA256SUMS
-	VERSAO=$(VERSAO) PLATAFORMAS="$(PLATAFORMAS)" ./hack/release.sh
+	VERSAO=$(VERSAO) PLATAFORMAS="$(PLATAFORMAS)" URL_DISTRIBUICAO="$(URL_DISTRIBUICAO)" ./hack/release.sh
 
 test: ## [L] testes unitários (client-go fake) e golden files
 	go test ./...
