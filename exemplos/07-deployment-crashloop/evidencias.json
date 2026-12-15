@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "deploy",
   "alvo": "triagem-lab/crashloop",
-  "coletadoEm": "2026-12-15T00:30:52Z",
+  "coletadoEm": "2026-12-15T13:11:49Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "025092c-dirty",
+  "versaoCli": "v0.2.3",
   "resolucao": {
     "entrada": "crashloop",
     "resolvido": "Deployment triagem-lab/crashloop",
@@ -37,30 +37,31 @@
     {
       "categoria": "deployment",
       "texto": "condição Available=False (MinimumReplicasUnavailable)",
-      "quando": "2026-12-15T00:27:31Z"
+      "quando": "2026-12-15T13:11:45Z"
     },
     {
       "categoria": "deployment",
-      "texto": "revisão atual 2 criada (app=busybox:1.36)",
-      "quando": "2026-12-15T00:01:20Z"
+      "texto": "revisão atual 1 criada (app=busybox:1.36)",
+      "quando": "2026-12-15T13:11:22Z"
     },
     {
       "categoria": "container",
-      "texto": "pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 10 restart(s)",
-      "quando": "2026-12-15T00:27:30Z"
+      "texto": "pod crashloop-77bb5f6585-sbchn: container app: último término Error, exit 1; 2 restart(s)",
+      "quando": "2026-12-15T13:11:32Z"
     },
     {
       "categoria": "container",
-      "texto": "pod crashloop-77bb5f6585-ppvgk: container app em waiting: CrashLoopBackOff"
+      "texto": "pod crashloop-77bb5f6585-sbchn: container app terminado: Error, exit 1",
+      "quando": "2026-12-15T13:11:45Z"
     }
   ],
   "deployment": {
     "namespace": "triagem-lab",
     "nome": "crashloop",
-    "uid": "d4466de7-cdbf-4651-a545-400c36cecdcd",
-    "revisao": "2",
+    "uid": "0684a4e3-4fc8-425c-813f-28c3c255bdb8",
+    "revisao": "1",
     "estrategia": "RollingUpdate",
-    "criadoEm": "2026-12-14T23:00:39Z",
+    "criadoEm": "2026-12-15T13:11:22Z",
     "desejadas": 1,
     "prontas": 0,
     "atualizadas": 1,
@@ -72,38 +73,27 @@
         "status": "True",
         "reason": "NewReplicaSetAvailable",
         "message": "ReplicaSet \"crashloop-77bb5f6585\" has successfully progressed.",
-        "ultimaTransicao": "2026-12-14T23:00:39Z"
+        "ultimaTransicao": "2026-12-15T13:11:22Z"
       },
       {
         "tipo": "Available",
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "ultimaTransicao": "2026-12-15T00:27:31Z"
+        "ultimaTransicao": "2026-12-15T13:11:45Z"
       }
     ],
     "replicaSets": [
       {
         "nome": "crashloop-77bb5f6585",
-        "revisao": "2",
+        "revisao": "1",
         "atual": true,
         "imagens": [
           "app=busybox:1.36"
         ],
         "desejadas": 1,
         "prontas": 0,
-        "criadoEm": "2026-12-15T00:01:20Z"
-      },
-      {
-        "nome": "crashloop-79d86df4bc",
-        "revisao": "1",
-        "atual": false,
-        "imagens": [
-          "app=busybox:1.36"
-        ],
-        "desejadas": 0,
-        "prontas": 0,
-        "criadoEm": "2026-12-14T23:00:39Z"
+        "criadoEm": "2026-12-15T13:11:22Z"
       }
     ],
     "podsTotal": 1,
@@ -111,10 +101,10 @@
     "podsSelecionados": [
       {
         "namespace": "triagem-lab",
-        "nome": "crashloop-77bb5f6585-ppvgk",
+        "nome": "crashloop-77bb5f6585-sbchn",
         "fase": "Running",
         "prontos": "0/1",
-        "restarts": 10,
+        "restarts": 2,
         "reasonRecente": "Error",
         "requestMemoria": "8Mi"
       }
@@ -128,38 +118,18 @@
       "message": "Scaled up replica set crashloop-77bb5f6585 from 0 to 1",
       "origem": "deployment-controller",
       "contagem": 1,
-      "primeiro": "2026-12-15T00:01:20Z",
-      "ultimo": "2026-12-15T00:01:20Z"
+      "primeiro": "2026-12-15T13:11:22Z",
+      "ultimo": "2026-12-15T13:11:22Z"
     },
     {
       "objeto": "ReplicaSet/crashloop-77bb5f6585",
       "tipo": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: crashloop-77bb5f6585-ppvgk",
+      "message": "Created pod: crashloop-77bb5f6585-sbchn",
       "origem": "replicaset-controller",
       "contagem": 1,
-      "primeiro": "2026-12-15T00:01:20Z",
-      "ultimo": "2026-12-15T00:01:20Z"
-    },
-    {
-      "objeto": "Deployment/crashloop",
-      "tipo": "Normal",
-      "reason": "ScalingReplicaSet",
-      "message": "Scaled down replica set crashloop-79d86df4bc from 1 to 0",
-      "origem": "deployment-controller",
-      "contagem": 1,
-      "primeiro": "2026-12-15T00:01:21Z",
-      "ultimo": "2026-12-15T00:01:21Z"
-    },
-    {
-      "objeto": "ReplicaSet/crashloop-79d86df4bc",
-      "tipo": "Normal",
-      "reason": "SuccessfulDelete",
-      "message": "Deleted pod: crashloop-79d86df4bc-8fk9z",
-      "origem": "replicaset-controller",
-      "contagem": 1,
-      "primeiro": "2026-12-15T00:01:21Z",
-      "ultimo": "2026-12-15T00:01:21Z"
+      "primeiro": "2026-12-15T13:11:22Z",
+      "ultimo": "2026-12-15T13:11:22Z"
     }
   ],
   "lacunas": [],
@@ -167,6 +137,6 @@
     "bruto/deployment.yaml"
   ],
   "subpacotes": [
-    "pods/crashloop-77bb5f6585-ppvgk"
+    "pods/crashloop-77bb5f6585-sbchn"
   ]
 }

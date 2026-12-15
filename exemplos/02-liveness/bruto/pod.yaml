@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-14T23:00:39Z"
+  creationTimestamp: "2026-12-15T13:11:22Z"
   generateName: liveness-7f5857cbdf-
   generation: 1
   labels:
     app: liveness
     pod-template-hash: 7f5857cbdf
-  name: liveness-7f5857cbdf-6qttw
+  name: liveness-7f5857cbdf-5jvfr
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: liveness-7f5857cbdf
-    uid: 977c40b9-7144-42df-8c8c-441de3a17009
-  resourceVersion: "10612"
-  uid: 5331fbe6-ef51-427d-9166-c7e2be71c3b3
+    uid: 89b9d4d1-d303-44bd-b169-d1722da7b467
+  resourceVersion: "845"
+  uid: be3adc8f-1e33-4b28-a3f2-09ae6cac6609
 spec:
   containers:
   - env:
@@ -49,11 +49,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-54ln7
+      name: kube-api-access-8mnm4
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker2
+  nodeName: triagem-worker
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -72,7 +72,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-54ln7
+  - name: kube-api-access-8mnm4
     projected:
       defaultMode: 420
       sources:
@@ -96,31 +96,27 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:00:39Z"
+    lastTransitionTime: "2026-12-15T13:11:22Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:00:39Z"
+    lastTransitionTime: "2026-12-15T13:11:22Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:29:39Z"
-    message: 'containers with unready status: [web]'
+    lastTransitionTime: "2026-12-15T13:11:27Z"
     observedGeneration: 1
-    reason: ContainersNotReady
-    status: "False"
+    status: "True"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:29:39Z"
-    message: 'containers with unready status: [web]'
+    lastTransitionTime: "2026-12-15T13:11:27Z"
     observedGeneration: 1
-    reason: ContainersNotReady
-    status: "False"
+    status: "True"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:00:39Z"
+    lastTransitionTime: "2026-12-15T13:11:22Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -128,30 +124,29 @@ status:
   - allocatedResources:
       cpu: 20m
       memory: 16Mi
-    containerID: containerd://af40013376eb712ff44bc2b379f31bfbf016852c3d3d3039f830df519ffcf5dd
+    containerID: containerd://07d7e1b32db2f631a007bb402150a7eabca9485193072545fcb77f03475d3df5
     image: docker.io/library/nginx:1.27-alpine
     imageID: docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     lastState:
       terminated:
-        containerID: containerd://af40013376eb712ff44bc2b379f31bfbf016852c3d3d3039f830df519ffcf5dd
+        containerID: containerd://0aa81e67472c9d891e3685fada764d16a0ced9384d6a82e8047213fd223f3e6e
         exitCode: 0
-        finishedAt: "2026-12-15T00:29:39Z"
+        finishedAt: "2026-12-15T13:11:47Z"
         reason: Completed
-        startedAt: "2026-12-15T00:29:29Z"
+        startedAt: "2026-12-15T13:11:37Z"
     name: web
-    ready: false
+    ready: true
     resources:
       limits:
         memory: 64Mi
       requests:
         cpu: 20m
         memory: 16Mi
-    restartCount: 37
-    started: false
+    restartCount: 2
+    started: true
     state:
-      waiting:
-        message: back-off 5m0s restarting failed container=web pod=liveness-7f5857cbdf-6qttw_triagem-lab(5331fbe6-ef51-427d-9166-c7e2be71c3b3)
-        reason: CrashLoopBackOff
+      running:
+        startedAt: "2026-12-15T13:11:47Z"
     user:
       linux:
         gid: 0
@@ -170,12 +165,12 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-54ln7
+      name: kube-api-access-8mnm4
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.3
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.3
+  - ip: 172.18.0.2
   observedGeneration: 1
   phase: Running
   podIP: 10.244.1.2
@@ -187,4 +182,4 @@ status:
       memory: 64Mi
     requests:
       memory: 16Mi
-  startTime: "2026-12-14T23:00:39Z"
+  startTime: "2026-12-15T13:11:22Z"

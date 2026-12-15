@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-14T23:00:39Z"
+  creationTimestamp: "2026-12-15T13:11:22Z"
   generation: 1
   labels:
     app: pending
     triagem-cenario: "6"
   name: pending
   namespace: triagem-lab
-  resourceVersion: "2050"
-  uid: 27ef5bd2-d7a2-4eea-b01c-32ad8fb5a538
+  resourceVersion: "685"
+  uid: f3b49f4a-af98-494d-a517-d9c68cf2fd36
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -54,17 +54,17 @@ spec:
       terminationGracePeriodSeconds: 30
 status:
   conditions:
-  - lastTransitionTime: "2026-12-14T23:00:39Z"
-    lastUpdateTime: "2026-12-14T23:00:39Z"
+  - lastTransitionTime: "2026-12-15T13:11:22Z"
+    lastUpdateTime: "2026-12-15T13:11:22Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"
     type: Available
-  - lastTransitionTime: "2026-12-14T23:10:40Z"
-    lastUpdateTime: "2026-12-14T23:10:40Z"
-    message: ReplicaSet "pending-98dbd8d9f" has timed out progressing.
-    reason: ProgressDeadlineExceeded
-    status: "False"
+  - lastTransitionTime: "2026-12-15T13:11:22Z"
+    lastUpdateTime: "2026-12-15T13:11:22Z"
+    message: ReplicaSet "pending-98dbd8d9f" is progressing.
+    reason: ReplicaSetUpdated
+    status: "True"
     type: Progressing
   observedGeneration: 1
   replicas: 1

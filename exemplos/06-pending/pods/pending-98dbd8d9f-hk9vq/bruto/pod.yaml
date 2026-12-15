@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-14T23:00:39Z"
+  creationTimestamp: "2026-12-15T13:11:22Z"
   generateName: pending-98dbd8d9f-
   generation: 1
   labels:
     app: pending
     pod-template-hash: 98dbd8d9f
-  name: pending-98dbd8d9f-mslsf
+  name: pending-98dbd8d9f-hk9vq
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: pending-98dbd8d9f
-    uid: 571187c3-3411-48d7-ae73-fc9cbb426ed5
-  resourceVersion: "718"
-  uid: 3826fc89-f57e-4044-a907-5933cac0083e
+    uid: 78f8e862-abcc-4f4f-975f-53462fd338b7
+  resourceVersion: "678"
+  uid: b2d493d1-7a72-41aa-b1e0-94e0648f2ec5
 spec:
   containers:
   - command:
@@ -39,7 +39,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-n8d7v
+      name: kube-api-access-jdh2f
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -61,7 +61,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-n8d7v
+  - name: kube-api-access-jdh2f
     projected:
       defaultMode: 420
       sources:
@@ -82,7 +82,7 @@ spec:
 status:
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-14T23:00:39Z"
+    lastTransitionTime: "2026-12-15T13:11:22Z"
     message: '0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient
       memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for
       scheduling.'

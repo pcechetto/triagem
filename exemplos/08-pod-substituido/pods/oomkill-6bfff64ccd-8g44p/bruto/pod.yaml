@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-15T00:30:53Z"
+  creationTimestamp: "2026-12-15T13:11:49Z"
   generateName: oomkill-6bfff64ccd-
   generation: 1
   labels:
     app: oomkill
     pod-template-hash: 6bfff64ccd
-  name: oomkill-6bfff64ccd-px6jd
+  name: oomkill-6bfff64ccd-8g44p
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: oomkill-6bfff64ccd
-    uid: 3f26b118-e827-4afc-a262-3e9cbed608f6
-  resourceVersion: "10763"
-  uid: d2b138c6-2c66-4748-80b2-40d2ebed4b36
+    uid: 7891c1b2-edb3-4973-8cd7-9c3ab5ad5681
+  resourceVersion: "866"
+  uid: e400e89c-4b05-434c-a6e8-f32450677741
 spec:
   containers:
   - command:
@@ -40,7 +40,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-m7jfn
+      name: kube-api-access-6d428
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,7 +63,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-m7jfn
+  - name: kube-api-access-6d428
     projected:
       defaultMode: 420
       sources:
@@ -87,93 +87,60 @@ status:
     memory: 32Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastTransitionTime: "2026-12-15T13:11:49Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastTransitionTime: "2026-12-15T13:11:49Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastTransitionTime: "2026-12-15T13:11:49Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastTransitionTime: "2026-12-15T13:11:49Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-15T00:30:53Z"
+    lastTransitionTime: "2026-12-15T13:11:49Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
   containerStatuses:
-  - allocatedResources:
-      cpu: 50m
-      memory: 32Mi
-    containerID: containerd://206fdebb4372793bd724e4fbe947a089c012be53f8eafefa98667d08482135ba
-    image: docker.io/library/python:3.12-alpine
-    imageID: docker.io/library/python@sha256:bc21b0346f531d55bcf3759f1f03df668fa0f0ba6bb1f5fa50f395f9dd680ea7
+  - image: python:3.12-alpine
+    imageID: ""
     lastState: {}
     name: app
     ready: false
-    resources:
-      limits:
-        memory: 64Mi
-      requests:
-        cpu: 50m
-        memory: 32Mi
     restartCount: 0
     started: false
     state:
-      terminated:
-        containerID: containerd://206fdebb4372793bd724e4fbe947a089c012be53f8eafefa98667d08482135ba
-        exitCode: 137
-        finishedAt: "2026-12-15T00:30:53Z"
-        reason: OOMKilled
-        startedAt: "2026-12-15T00:30:53Z"
-    user:
-      linux:
-        gid: 0
-        supplementalGroups:
-        - 0
-        - 1
-        - 2
-        - 3
-        - 4
-        - 6
-        - 10
-        - 11
-        - 20
-        - 26
-        - 27
-        uid: 0
+      waiting:
+        reason: ContainerCreating
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-m7jfn
+      name: kube-api-access-6d428
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.4
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.4
+  - ip: 172.18.0.2
   observedGeneration: 1
-  phase: Running
-  podIP: 10.244.2.10
-  podIPs:
-  - ip: 10.244.2.10
+  phase: Pending
   qosClass: Burstable
   resources:
     limits:
       memory: 64Mi
     requests:
-      cpu: 28m
+      cpu: 50m
       memory: 32Mi
-  startTime: "2026-12-15T00:30:53Z"
+  startTime: "2026-12-15T13:11:49Z"

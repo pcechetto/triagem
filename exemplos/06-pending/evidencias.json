@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "tipo": "deploy",
   "alvo": "triagem-lab/pending",
-  "coletadoEm": "2026-12-15T00:30:52Z",
+  "coletadoEm": "2026-12-15T13:11:49Z",
   "contexto": "triagem-sa@kind-triagem",
   "versaoCluster": "v1.37.0",
-  "versaoCli": "025092c-dirty",
+  "versaoCli": "v0.2.3",
   "resolucao": {
     "entrada": "triagem-lab/pending",
     "resolvido": "Deployment triagem-lab/pending",
@@ -36,26 +36,21 @@
     {
       "categoria": "deployment",
       "texto": "condição Available=False (MinimumReplicasUnavailable)",
-      "quando": "2026-12-14T23:00:39Z"
-    },
-    {
-      "categoria": "deployment",
-      "texto": "condição Progressing=False (ProgressDeadlineExceeded)",
-      "quando": "2026-12-14T23:10:40Z"
+      "quando": "2026-12-15T13:11:22Z"
     },
     {
       "categoria": "deployment",
       "texto": "revisão atual 1 criada (app=busybox:1.36)",
-      "quando": "2026-12-14T23:00:39Z"
+      "quando": "2026-12-15T13:11:22Z"
     }
   ],
   "deployment": {
     "namespace": "triagem-lab",
     "nome": "pending",
-    "uid": "27ef5bd2-d7a2-4eea-b01c-32ad8fb5a538",
+    "uid": "f3b49f4a-af98-494d-a517-d9c68cf2fd36",
     "revisao": "1",
     "estrategia": "RollingUpdate",
-    "criadoEm": "2026-12-14T23:00:39Z",
+    "criadoEm": "2026-12-15T13:11:22Z",
     "desejadas": 1,
     "prontas": 0,
     "atualizadas": 1,
@@ -67,14 +62,14 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "ultimaTransicao": "2026-12-14T23:00:39Z"
+        "ultimaTransicao": "2026-12-15T13:11:22Z"
       },
       {
         "tipo": "Progressing",
-        "status": "False",
-        "reason": "ProgressDeadlineExceeded",
-        "message": "ReplicaSet \"pending-98dbd8d9f\" has timed out progressing.",
-        "ultimaTransicao": "2026-12-14T23:10:40Z"
+        "status": "True",
+        "reason": "ReplicaSetUpdated",
+        "message": "ReplicaSet \"pending-98dbd8d9f\" is progressing.",
+        "ultimaTransicao": "2026-12-15T13:11:22Z"
       }
     ],
     "replicaSets": [
@@ -87,7 +82,7 @@
         ],
         "desejadas": 1,
         "prontas": 0,
-        "criadoEm": "2026-12-14T23:00:39Z"
+        "criadoEm": "2026-12-15T13:11:22Z"
       }
     ],
     "podsTotal": 1,
@@ -95,7 +90,7 @@
     "podsSelecionados": [
       {
         "namespace": "triagem-lab",
-        "nome": "pending-98dbd8d9f-mslsf",
+        "nome": "pending-98dbd8d9f-hk9vq",
         "fase": "Pending",
         "prontos": "0/1",
         "restarts": 0,
@@ -103,12 +98,33 @@
       }
     ]
   },
-  "eventos": [],
+  "eventos": [
+    {
+      "objeto": "Deployment/pending",
+      "tipo": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set pending-98dbd8d9f from 0 to 1",
+      "origem": "deployment-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-15T13:11:22Z",
+      "ultimo": "2026-12-15T13:11:22Z"
+    },
+    {
+      "objeto": "ReplicaSet/pending-98dbd8d9f",
+      "tipo": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: pending-98dbd8d9f-hk9vq",
+      "origem": "replicaset-controller",
+      "contagem": 1,
+      "primeiro": "2026-12-15T13:11:22Z",
+      "ultimo": "2026-12-15T13:11:22Z"
+    }
+  ],
   "lacunas": [],
   "arquivosBrutos": [
     "bruto/deployment.yaml"
   ],
   "subpacotes": [
-    "pods/pending-98dbd8d9f-mslsf"
+    "pods/pending-98dbd8d9f-hk9vq"
   ]
 }

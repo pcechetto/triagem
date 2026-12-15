@@ -1,15 +1,15 @@
-# Evidências: pod triagem-lab/pending-98dbd8d9f-mslsf
+# Evidências: pod triagem-lab/pending-98dbd8d9f-hk9vq
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:30:52
+- Coletado em: 2026-12-15 10:11:49
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 
 ## Fatos principais
 
 - pod sem nó atribuído (fase Pending)
-- 2026-12-14 20:00:39: condição PodScheduled=False (Unschedulable)
-- 2026-12-14 21:30:43: Pod/pending-98dbd8d9f-mslsf: FailedScheduling 22x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+- 2026-12-15 10:11:22: condição PodScheduled=False (Unschedulable)
+- 2026-12-15 10:11:22: Pod/pending-98dbd8d9f-hk9vq: FailedScheduling 1x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
 
 ## Pod
 
@@ -17,8 +17,8 @@
 - Containers prontos: 0/1
 - Nó: não agendado
 - QoS: Burstable
-- Criado em: 2026-12-14 20:00:39
-- Owner: Deployment/pending (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/pending-98dbd8d9f (revisão 1, criado em 2026-12-14 20:00:39, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-15 10:11:22
+- Owner: Deployment/pending (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/pending-98dbd8d9f (revisão 1, criado em 2026-12-15 10:11:22, réplicas prontas 0/1) → Pod
 
 ### Containers
 
@@ -37,14 +37,15 @@
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodScheduled | False | Unschedulable | 2026-12-14 20:00:39 | 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. |
+| PodScheduled | False | Unschedulable | 2026-12-15 10:11:22 | 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-14 20:00:39 | Pod/pending-98dbd8d9f-mslsf | pod criado |
-| 2026-12-14 21:30:43 | Pod/pending-98dbd8d9f-mslsf | [Warning] FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. (22x, primeiro em 2026-12-14 20:00:39) |
+| 2026-12-15 10:11:22 | Pod/pending-98dbd8d9f-hk9vq | pod criado |
+| 2026-12-15 10:11:22 | Pod/pending-98dbd8d9f-hk9vq | [Warning] FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. |
+| 2026-12-15 10:11:22 | ReplicaSet/pending-98dbd8d9f | [Normal] SuccessfulCreate: Created pod: pending-98dbd8d9f-hk9vq |
 
 ## Lacunas da coleta
 

@@ -1,0 +1,4 @@
+2026-12-15T13:11:45.475281902Z erro: variavel DB_URL ausente
+2026-12-15T13:11:45.475291317Z iniciando aplicação
+2026-12-15T13:11:45.475295775Z conectando em postgres://app:[MASCARADO]@db:5432/app
+2026-12-15T13:11:45.475297025Z Authorization: Bearer [MASCARADO]

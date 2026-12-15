@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-14T23:00:39Z"
+  creationTimestamp: "2026-12-15T13:11:22Z"
   generation: 1
   labels:
     app: oomkill
     triagem-cenario: "1"
   name: oomkill
   namespace: triagem-lab
-  resourceVersion: "10766"
-  uid: 330c6d41-02eb-4a20-9c1b-078512bec350
+  resourceVersion: "863"
+  uid: c158517c-c31a-42e7-8476-69cd304827de
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -55,14 +55,14 @@ spec:
       terminationGracePeriodSeconds: 30
 status:
   conditions:
-  - lastTransitionTime: "2026-12-14T23:00:39Z"
-    lastUpdateTime: "2026-12-14T23:00:44Z"
+  - lastTransitionTime: "2026-12-15T13:11:22Z"
+    lastUpdateTime: "2026-12-15T13:11:27Z"
     message: ReplicaSet "oomkill-6bfff64ccd" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-15T00:30:53Z"
-    lastUpdateTime: "2026-12-15T00:30:53Z"
+  - lastTransitionTime: "2026-12-15T13:11:43Z"
+    lastUpdateTime: "2026-12-15T13:11:43Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"

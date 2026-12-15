@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-14 21:30:52
+- Coletado em: 2026-12-15 10:11:49
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: 025092c-dirty
+- Versão do triagem: v0.2.3
 - Alvo recebido: `crashloop`, resolvido como Deployment triagem-lab/crashloop
   - namespace triagem-lab encontrado buscando "crashloop" em todos os namespaces
   - Pod triagem-lab/crashloop não existe
@@ -15,31 +15,30 @@
 ## Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-14 21:27:31: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-14 21:01:20: revisão atual 2 criada (app=busybox:1.36)
-- 2026-12-14 21:27:30: pod crashloop-77bb5f6585-ppvgk: container app: último término Error, exit 1; 10 restart(s)
-- pod crashloop-77bb5f6585-ppvgk: container app em waiting: CrashLoopBackOff
+- 2026-12-15 10:11:45: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-15 10:11:22: revisão atual 1 criada (app=busybox:1.36)
+- 2026-12-15 10:11:32: pod crashloop-77bb5f6585-sbchn: container app: último término Error, exit 1; 2 restart(s)
+- 2026-12-15 10:11:45: pod crashloop-77bb5f6585-sbchn: container app terminado: Error, exit 1
 
 ## Deployment
 
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
-- Revisão atual: 2
+- Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-14 20:00:39
+- Criado em: 2026-12-15 10:11:22
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-14 20:00:39 | ReplicaSet "crashloop-77bb5f6585" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-14 21:27:31 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-15 10:11:22 | ReplicaSet "crashloop-77bb5f6585" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-15 10:11:45 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| crashloop-77bb5f6585 | 2 | true | 0/1 | app=busybox:1.36 | 2026-12-14 21:01:20 |
-| crashloop-79d86df4bc | 1 | false | 0/0 | app=busybox:1.36 | 2026-12-14 20:00:39 |
+| crashloop-77bb5f6585 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-15 10:11:22 |
 
 ### Pods coletados
 
@@ -47,20 +46,17 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| crashloop-77bb5f6585-ppvgk | Running | 0/1 | 10 | Error | [pods/crashloop-77bb5f6585-ppvgk/resumo.md](pods/crashloop-77bb5f6585-ppvgk/resumo.md) |
+| crashloop-77bb5f6585-sbchn | Running | 0/1 | 2 | Error | [pods/crashloop-77bb5f6585-sbchn/resumo.md](pods/crashloop-77bb5f6585-sbchn/resumo.md) |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-14 20:00:39 | ReplicaSet/crashloop-79d86df4bc | ReplicaSet criado (revisão 1: app=busybox:1.36) |
-| 2026-12-14 20:00:39 | Deployment/crashloop | condição Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-14 21:01:20 | ReplicaSet/crashloop-77bb5f6585 | ReplicaSet criado (revisão 2: app=busybox:1.36) |
-| 2026-12-14 21:01:20 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-77bb5f6585 from 0 to 1 |
-| 2026-12-14 21:01:20 | ReplicaSet/crashloop-77bb5f6585 | [Normal] SuccessfulCreate: Created pod: crashloop-77bb5f6585-ppvgk |
-| 2026-12-14 21:01:21 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled down replica set crashloop-79d86df4bc from 1 to 0 |
-| 2026-12-14 21:01:21 | ReplicaSet/crashloop-79d86df4bc | [Normal] SuccessfulDelete: Deleted pod: crashloop-79d86df4bc-8fk9z |
-| 2026-12-14 21:27:31 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-15 10:11:22 | ReplicaSet/crashloop-77bb5f6585 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
+| 2026-12-15 10:11:22 | Deployment/crashloop | condição Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-15 10:11:22 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-77bb5f6585 from 0 to 1 |
+| 2026-12-15 10:11:22 | ReplicaSet/crashloop-77bb5f6585 | [Normal] SuccessfulCreate: Created pod: crashloop-77bb5f6585-sbchn |
+| 2026-12-15 10:11:45 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 
