@@ -68,7 +68,7 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 
 ## O pacote
 
-`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600:
+`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600. Duas coletas do mesmo alvo no mesmo segundo viram `<nome>-2`, `<nome>-3`:
 
 - `resumo.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
 - `evidencias.json`: os mesmos dados estruturados, em UTC, para automação ou IA.

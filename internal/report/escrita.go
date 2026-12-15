@@ -22,37 +22,77 @@ func NomeDiretorio(p *evidencia.Pacote) string {
 	return p.ColetadoEm.UTC().Format("20060102T150405Z") + "_" + p.Tipo + "_" + alvo
 }
 
-// Escrever grava o pacote em base/<NomeDiretorio>.
+// maxColisoes limita a procura por um nome livre quando várias coletas do mesmo
+// alvo caem no mesmo segundo (o nome tem precisão de segundo).
+const maxColisoes = 100
+
+// Escrever grava o pacote em base/<NomeDiretorio>. Se esse diretório já
+// existir (outra coleta do mesmo alvo no mesmo segundo), usa <nome>-2, <nome>-3
+// e assim por diante, em vez de perder a coleta. Devolve o diretório usado.
 func Escrever(base string, p *evidencia.Pacote, loc *time.Location) (string, error) {
 	if err := os.MkdirAll(base, 0o755); err != nil {
 		return "", err
 	}
-	final := filepath.Join(base, NomeDiretorio(p))
-	return final, EscreverEm(final, p, loc)
+	nome := NomeDiretorio(p)
+	tmp, err := prepararTemporario(base, p, loc)
+	if err != nil {
+		return "", err
+	}
+	for i := 1; i <= maxColisoes; i++ {
+		final := filepath.Join(base, nome)
+		if i > 1 {
+			final = fmt.Sprintf("%s-%d", final, i)
+		}
+		if _, err := os.Lstat(final); err == nil {
+			continue
+		}
+		// O rename é atômico: se outra coleta criar o mesmo nome entre o Lstat e
+		// aqui, o rename falha (destino não vazio) e tentamos o próximo.
+		err := os.Rename(tmp, final)
+		if err == nil {
+			return final, nil
+		}
+		if _, errStat := os.Lstat(final); errStat == nil {
+			continue
+		}
+		os.RemoveAll(tmp)
+		return "", err
+	}
+	os.RemoveAll(tmp)
+	return "", fmt.Errorf("já existem %d pacotes %s* em %s; use outro --output-dir", maxColisoes, nome, base)
 }
 
-// EscreverEm grava o pacote exatamente em final (que não pode existir). Escreve
-// primeiro num diretório temporário ao lado e renomeia no fim, para nunca deixar
-// um pacote pela metade. Permissões 0700/0600: logs podem conter dados sensíveis.
-func EscreverEm(final string, p *evidencia.Pacote, loc *time.Location) (err error) {
+// EscreverEm grava o pacote exatamente em final (que não pode existir).
+func EscreverEm(final string, p *evidencia.Pacote, loc *time.Location) error {
 	if _, err := os.Stat(final); err == nil {
 		return fmt.Errorf("diretório já existe: %s", final)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	tmp, err := os.MkdirTemp(filepath.Dir(final), ".parcial-")
+	tmp, err := prepararTemporario(filepath.Dir(final), p, loc)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			os.RemoveAll(tmp)
-		}
-	}()
-	if err := gravar(tmp, p, loc); err != nil {
+	if err := os.Rename(tmp, final); err != nil {
+		os.RemoveAll(tmp)
 		return err
 	}
-	return os.Rename(tmp, final)
+	return nil
+}
+
+// prepararTemporario grava o pacote num diretório temporário dentro de dir, para
+// depois ser renomeado: nunca fica um pacote pela metade com o nome final.
+// Permissões 0700/0600: logs podem conter dados sensíveis.
+func prepararTemporario(dir string, p *evidencia.Pacote, loc *time.Location) (string, error) {
+	tmp, err := os.MkdirTemp(dir, ".parcial-")
+	if err != nil {
+		return "", err
+	}
+	if err := gravar(tmp, p, loc); err != nil {
+		os.RemoveAll(tmp)
+		return "", err
+	}
+	return tmp, nil
 }
 
 func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {

@@ -132,8 +132,10 @@ func TestEscrever(t *testing.T) {
 	if len(entradas) != 1 {
 		t.Errorf("diretório temporário ficou para trás: %v", entradas)
 	}
-	if _, err := Escrever(base, p, saoPaulo(t)); err == nil {
-		t.Error("segunda escrita no mesmo diretório deveria falhar")
+	// EscreverEm grava num caminho exato e não sobrescreve (Escrever escolhe um
+	// nome livre; ver TestEscreverColisao).
+	if err := EscreverEm(dir, p, saoPaulo(t)); err == nil {
+		t.Error("EscreverEm num diretório existente deveria falhar")
 	}
 }
 
@@ -202,5 +204,33 @@ func TestEscreverSubpacotes(t *testing.T) {
 	}
 	if entradas, _ := os.ReadDir(base); len(entradas) != 0 {
 		t.Errorf("escrita com erro deixou resíduo: %v", entradas)
+	}
+}
+
+// Duas coletas do mesmo alvo no mesmo segundo geram o mesmo nome: a segunda não
+// pode falhar depois de coletar, nem sobrescrever a primeira.
+func TestEscreverColisao(t *testing.T) {
+	base := t.TempDir()
+	loc := saoPaulo(t)
+	var dirs []string
+	for i := 0; i < 3; i++ {
+		dir, err := Escrever(base, pacoteOOM(), loc)
+		if err != nil {
+			t.Fatalf("coleta %d: %v", i+1, err)
+		}
+		dirs = append(dirs, filepath.Base(dir))
+	}
+	esperado := []string{"20261214T151000Z_pod_lab_oomkill-abc", "20261214T151000Z_pod_lab_oomkill-abc-2", "20261214T151000Z_pod_lab_oomkill-abc-3"}
+	for i := range esperado {
+		if dirs[i] != esperado[i] {
+			t.Errorf("coleta %d em %s, esperado %s", i+1, dirs[i], esperado[i])
+		}
+		if _, err := os.Stat(filepath.Join(base, esperado[i], "resumo.md")); err != nil {
+			t.Errorf("pacote %s incompleto: %v", esperado[i], err)
+		}
+	}
+	sobras, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
+	if len(sobras) > 0 {
+		t.Errorf("diretórios temporários sobraram: %v", sobras)
 	}
 }
