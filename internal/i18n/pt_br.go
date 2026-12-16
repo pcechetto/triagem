@@ -1,6 +1,6 @@
-// Catálogo pt-BR: a chave é a frase em inglês usada no código. O teste
-// TestCatalogos falha se faltar tradução, se os verbos de formatação
-// divergirem ou se sobrar entrada sem uso.
+// pt-BR catalog: the key is the English phrase used in the code. The test
+// TestCatalogs fails if a translation is missing, if the format verbs differ or
+// if an entry is unused.
 
 package i18n
 

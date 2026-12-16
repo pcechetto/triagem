@@ -1,5 +1,6 @@
-// Package doctor verifica, sem alterar nada, se a estação está pronta para
-// coletar: alcance da API, autenticação, impersonation e permissões efetivas.
+// Package doctor checks, without changing anything, whether the workstation is
+// ready to collect: API reachability, authentication, impersonation and effective
+// permissions.
 package doctor
 
 import (
@@ -29,23 +30,23 @@ type Item struct {
 	Hint   string
 }
 
-// Input: Proprio usa só o kubeconfig do analista; Efetivo é o cliente que a
-// coleta usa (o mesmo, salvo com --impersonate).
+// Input: Own uses only the analyst's kubeconfig; Effective is the client the
+// collection uses (the same one, except with --impersonate).
 type Input struct {
 	Context     string
 	Own         kubernetes.Interface
 	Effective   kubernetes.Interface
 	Impersonate bool
-	Msg         i18n.Printer // idioma do relatório; o valor zero é inglês
+	Msg         i18n.Printer // report language; the zero value is English
 }
 
 type permission struct {
 	verb, group, resource, sub string
 	want                       bool
-	missingEffect              string // efeito na coleta quando falta; vazio: a coleta não funciona
+	missingEffect              string // effect on the collection when missing; empty: the collection does not work
 }
 
-// Permissões que a coleta usa, e as que a identidade de leitura NÃO pode ter.
+// Permissions the collection uses, and those the read identity must NOT have.
 var permissions = []permission{
 	{"list", "", "pods", "", true, ""},
 	{"get", "", "pods", "log", true, i18n.N("the package will have no logs")},
@@ -59,8 +60,8 @@ var permissions = []permission{
 	{"delete", "", "pods", "", false, ""},
 }
 
-// Run executa as verificações. As revisões de acesso (SelfSubjectAccessReview)
-// usam o verbo create numa API que não persiste nada, como o kubectl auth can-i.
+// Run performs the checks. The access reviews (SelfSubjectAccessReview) use
+// the create verb on an API that persists nothing, like kubectl auth can-i.
 func Run(ctx context.Context, e Input) []Item {
 	var items []Item
 	msg := e.Msg
@@ -93,8 +94,8 @@ func Run(ctx context.Context, e Input) []Item {
 			}
 		}
 		if !impOK {
-			// Sem impersonation toda chamada da coleta é negada; checar cada
-			// permissão só repetiria a mesma falha.
+			// Without impersonation every collection call is denied; checking each
+			// permission would only repeat the same failure.
 			add(Fail, "", msg.T("read identity permissions not checked: without impersonation the collection does not work"))
 			return items
 		}
@@ -161,10 +162,10 @@ func allowed(ctx context.Context, cs kubernetes.Interface, attr authv1.ResourceA
 	return r.Status.Allowed, nil
 }
 
-// Print escreve os itens e devolve true se não houve falha.
-// statusLabel é o rótulo de cada Status na saída, traduzido em Print.
+// statusLabel is the output label of each Status, translated in Print.
 var statusLabel = map[Status]string{OK: i18n.N("ok"), Fail: i18n.N("fail"), Warn: i18n.N("warn")}
 
+// Print writes the items and returns true if there was no failure.
 func Print(w io.Writer, items []Item, msg i18n.Printer) bool {
 	without := true
 	for _, it := range items {

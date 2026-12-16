@@ -1,4 +1,4 @@
-// Package collect lê o estado do cluster (somente get e list) e monta o pacote de evidências.
+// Package collect reads the cluster state (get and list only) and builds the evidence package.
 package collect
 
 import (
@@ -12,8 +12,8 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Fontes injetáveis: logs e metrics.k8s.io não passam pelos reactors do
-// clientset fake, então os testes substituem estas funções.
+// Injectable sources: logs and metrics.k8s.io do not go through the fake
+// clientset reactors, so tests replace these functions.
 type (
 	LogSource         func(ctx context.Context, ns, pod string, opts *corev1.PodLogOptions) ([]byte, error)
 	PodMetricsSource  func(ctx context.Context, ns, pod string) (*evidence.PodMetrics, error)
@@ -26,16 +26,16 @@ type Collector struct {
 	PodMetrics  PodMetricsSource
 	NodeMetrics NodeMetricsSource
 
-	TailLines    int64  // linhas pedidas ao kubelet por log
-	LogByteLimit int64  // teto de bytes por log
-	ExcerptLines int    // linhas distintas de log copiadas para o resumo e o JSON
-	MaxNodePods  int    // pods de outros namespaces listados no nó do pod, por request de memória
-	Access       string // como a coleta autenticou (AccessPersonal ou AccessImpersonated); vai traduzido para parameters.access
+	TailLines    int64  // lines requested from the kubelet per log
+	LogByteLimit int64  // byte cap per log
+	ExcerptLines int    // distinct log lines copied to the summary and the JSON
+	MaxNodePods  int    // pods from other namespaces listed on the pod's node, by memory request
+	Access       string // how the collection authenticated (AccessPersonal or AccessImpersonated); translated into parameters.access
 	Now          func() time.Time
-	Msg          i18n.Printer // idioma do texto do pacote; o valor zero é inglês
+	Msg          i18n.Printer // language of the package text; the zero value is English
 }
 
-// New cria um coletor com as fontes reais da API.
+// New creates a collector with the real API sources.
 func New(cs kubernetes.Interface) *Collector {
 	return &Collector{
 		CS:           cs,
@@ -50,8 +50,8 @@ func New(cs kubernetes.Interface) *Collector {
 	}
 }
 
-// Notas fixas para quem lê o pacote, em especial uma IA: o que a ausência de dado significa.
-// Os textos são traduzidos em newRun.
+// Fixed notes for whoever reads the package, especially an AI: what missing data means.
+// The texts are translated in newRun.
 var packageNotes = []evidence.Item{
 	{Code: evidence.NoteTimestampsUTC, Text: i18n.N("Timestamps in the JSON are in UTC.")},
 	{Code: evidence.NoteEventsExpire, Text: i18n.N("Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen.")},
@@ -60,13 +60,13 @@ var packageNotes = []evidence.Item{
 	{Code: evidence.NoteReadOnlyNoDiagnosis, Text: i18n.N("Read-only collection with no diagnosis: the package records observed facts and collection gaps.")},
 }
 
-// Textos de parameters.access, em inglês; newRun traduz.
+// Texts for parameters.access, in English; newRun translates them.
 var (
 	AccessPersonal     = i18n.N("kubeconfig credential, with a client-side read-only guard: GET only; no secrets, configmaps, exec, attach, portforward or proxy")
 	AccessImpersonated = i18n.N("impersonating triagem (group triagem:leitura, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard")
 )
 
-// collectRun acumula o que é coletado em uma chamada de CollectPod, CollectDeployment ou CollectNode.
+// collectRun accumulates what is collected in one call to CollectPod, CollectDeployment or CollectNode.
 type collectRun struct {
 	p   *evidence.Package
 	msg i18n.Printer
@@ -97,7 +97,7 @@ func (e *collectRun) addEvents(evs []corev1.Event) {
 	}
 }
 
-// addLogNote anota no container um fato sobre os logs (vazio, nunca iniciou).
+// addLogNote records on the container a fact about its logs (empty, never started).
 func (e *collectRun) addLogNote(container, note string) {
 	if e.p.Pod == nil {
 		return
@@ -112,7 +112,7 @@ func (e *collectRun) addLogNote(container, note string) {
 	}
 }
 
-// finish ordena os eventos e seleciona os fatos principais.
+// finish sorts the events and selects the key facts.
 func (e *collectRun) finish() {
 	sortEvents(e.p.Events)
 	e.p.KeyFacts = keyFacts(e.p, e.msg)

@@ -13,14 +13,14 @@ import (
 	"testing"
 )
 
-// mensagens devolve as frases passadas como literal a T, Tf e N em todo o código
-// do módulo (fora de testes), com a posição de cada uma.
-func mensagens(t *testing.T) map[string]string {
+// messages returns the phrases passed as literals to T, Tf and N across the
+// module's code (excluding tests), with the position of each.
+func messages(t *testing.T) map[string]string {
 	t.Helper()
-	raiz := filepath.Join("..", "..")
-	achadas := map[string]string{}
+	root := filepath.Join("..", "..")
+	found := map[string]string{}
 	fset := token.NewFileSet()
-	err := filepath.WalkDir(raiz, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -45,14 +45,14 @@ func mensagens(t *testing.T) map[string]string {
 			}
 			lit, ok := call.Args[0].(*ast.BasicLit)
 			if !ok || lit.Kind != token.STRING {
-				// T com variável: a frase precisa ter sido marcada com N na origem.
+				// T with a variable: the phrase must have been marked with N at its origin.
 				return true
 			}
 			s, err := strconv.Unquote(lit.Value)
 			if err != nil {
 				t.Fatalf("%s: %v", fset.Position(lit.Pos()), err)
 			}
-			achadas[s] = fset.Position(lit.Pos()).String()
+			found[s] = fset.Position(lit.Pos()).String()
 			return true
 		})
 		return nil
@@ -60,26 +60,26 @@ func mensagens(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return achadas
+	return found
 }
 
-var verbo = regexp.MustCompile(`%(\[\d+\])?[-+# 0]*\d*(\.\d+)?[a-zA-Z%]`)
+var verbRe = regexp.MustCompile(`%(\[\d+\])?[-+# 0]*\d*(\.\d+)?[a-zA-Z%]`)
 
-// verbos devolve os verbos de formato, sem índice explícito e em ordem, para
-// comparar original e tradução (a tradução pode reordenar com %[n]).
-func verbos(s string) []string {
+// verbs returns the format verbs, without explicit indexes and in order, to
+// compare original and translation (the translation may reorder with %[n]).
+func verbs(s string) []string {
 	var v []string
-	for _, m := range verbo.FindAllString(s, -1) {
+	for _, m := range verbRe.FindAllString(s, -1) {
 		v = append(v, regexp.MustCompile(`\[\d+\]`).ReplaceAllString(m, ""))
 	}
 	sort.Strings(v)
 	return v
 }
 
-// Toda frase do código tem tradução em cada catálogo, com os mesmos verbos de
-// formato, e nenhum catálogo guarda tradução que o código não usa mais.
-func TestCatalogos(t *testing.T) {
-	msgs := mensagens(t)
+// Every phrase in the code has a translation in each catalog, with the same
+// format verbs, and no catalog keeps a translation the code no longer uses.
+func TestCatalogs(t *testing.T) {
+	msgs := messages(t)
 	if len(msgs) < 50 {
 		t.Fatalf("só %d frases encontradas; o teste está varrendo o lugar certo?", len(msgs))
 	}
@@ -90,7 +90,7 @@ func TestCatalogos(t *testing.T) {
 				t.Errorf("%s: sem tradução %s para %q", pos, lang, s)
 				continue
 			}
-			if strings.Join(verbos(s), " ") != strings.Join(verbos(tr), " ") {
+			if strings.Join(verbs(s), " ") != strings.Join(verbs(tr), " ") {
 				t.Errorf("%s: verbos de formato diferentes em %s:\n  %q\n  %q", pos, lang, s, tr)
 			}
 		}
@@ -110,7 +110,7 @@ func TestDetect(t *testing.T) {
 		}
 		return func(k string) string { return m[k] }
 	}
-	casos := []struct {
+	cases := []struct {
 		nome, flag string
 		getenv     func(string) string
 		want       Lang
@@ -128,7 +128,7 @@ func TestDetect(t *testing.T) {
 		{"LANG de outro idioma", "", env("LANG", "es_ES.UTF-8"), English, false},
 		{"LANG C.UTF-8 (WSL)", "", env("LANG", "C.UTF-8"), English, false},
 	}
-	for _, c := range casos {
+	for _, c := range cases {
 		t.Run(c.nome, func(t *testing.T) {
 			got, err := Detect(c.flag, c.getenv)
 			if (err != nil) != c.erro || got != c.want {

@@ -11,8 +11,8 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// O idioma muda só os campos de texto: a mesma coleta em en e em pt-BR dá o
-// mesmo JSON depois de apagar esses campos, e os arquivos brutos são iguais.
+// The language changes only the text fields: the same collection in en and in
+// pt-BR gives the same JSON after blanking those fields, and the raw files are equal.
 func TestLanguageOnlyChangesText(t *testing.T) {
 	rs, d := ownerObjects()
 	oom := []runtimeObject{podOOM(), rs, d, testNode("worker-1"),
@@ -59,14 +59,14 @@ func TestLanguageOnlyChangesText(t *testing.T) {
 	}
 }
 
-// texts junta os campos localizados, para conferir que a tradução chegou neles.
+// texts joins the localized fields, to check that the translation reached them.
 func texts(p *evidence.Package) string {
 	b, _ := json.Marshal([]any{p.KeyFacts, p.Notes, p.Gaps, p.Parameters.Access})
 	return string(b)
 }
 
-// neutral serializa o pacote (e os subpacotes e arquivos brutos) sem os campos
-// de texto localizados.
+// neutral serializes the package (and its subpackages and raw files) without
+// the localized text fields.
 func neutral(t *testing.T, p *evidence.Package) []byte {
 	t.Helper()
 	q := *p

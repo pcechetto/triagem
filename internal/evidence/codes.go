@@ -1,17 +1,17 @@
 package evidence
 
-// Nomes de arquivo do pacote. Fazem parte do contrato, como as chaves do JSON.
+// Package file names. They are part of the contract, like the JSON keys.
 const (
 	SummaryFile  = "summary.md"
 	EvidenceFile = "evidence.json"
 	RawDir       = "raw"
 )
 
-// Códigos estáveis de fatos, notas e lacunas. Fazem parte do contrato
-// (schemaVersion 3): um código não muda de significado; códigos novos podem
-// surgir em versões menores. Todos aparecem em docs/evidencias.md.
+// Stable codes of facts, notes and gaps. They are part of the contract
+// (schemaVersion 3): a code never changes meaning; new codes may appear in
+// minor versions. All of them are listed in docs/evidencias.md.
 
-// Fatos principais.
+// Key facts.
 const (
 	FactPodUnscheduled               = "PodUnscheduled"
 	FactContainerAbnormalTermination = "ContainerAbnormalTermination"
@@ -27,7 +27,7 @@ const (
 	FactLogErrorLines                = "LogErrorLines"
 )
 
-// Notas fixas de interpretação.
+// Fixed interpretation notes.
 const (
 	NoteTimestampsUTC       = "TimestampsUTC"
 	NoteEventsExpire        = "EventsExpire"
@@ -36,7 +36,7 @@ const (
 	NoteReadOnlyNoDiagnosis = "ReadOnlyNoDiagnosis"
 )
 
-// Lacunas da coleta.
+// Collection gaps.
 const (
 	GapRawManifestFailed         = "RawManifestFailed"
 	GapEventsNotListed           = "EventsNotListed"
@@ -54,7 +54,7 @@ const (
 	GapClusterVersionUnavailable = "ClusterVersionUnavailable"
 )
 
-// Codes lista todos os códigos por grupo (fatos, notas, lacunas).
+// Codes lists all codes by group (facts, notes, gaps).
 var Codes = map[string][]string{
 	"fatos": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,

@@ -1,4 +1,4 @@
-// Comando triagem: coleta evidências (somente leitura) de pods, deployments e nós do Kubernetes.
+// Command triagem collects evidence (read-only) from Kubernetes pods, deployments and nodes.
 package main
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	_ "time/tzdata" // fuso disponível mesmo em imagem distroless (fase 3)
+	_ "time/tzdata" // timezone data available even in a distroless image (phase 3)
 
 	"github.com/spf13/cobra"
 	"k8s.io/client-go/kubernetes"
@@ -24,7 +24,7 @@ import (
 	"github.com/pcechetto/triagem/internal/report"
 )
 
-var version = "dev" // definida via -ldflags "-X main.version=..."
+var version = "dev" // set via -ldflags "-X main.version=..."
 
 type options struct {
 	kubeconfig  string
@@ -39,7 +39,7 @@ type options struct {
 	msg         i18n.Printer
 }
 
-// withHint acrescenta ao erro o próximo passo provável (credencial, VPN, RBAC).
+// withHint appends the likely next step (credential, VPN, RBAC) to the error.
 func withHint(err error, msg i18n.Printer) error {
 	if d := doctor.AuthHint(err, msg); d != "" {
 		return fmt.Errorf("%w\n  -> %s", err, d)
@@ -54,8 +54,8 @@ func (o *options) kubeOptions(impersonate bool) kube.Options {
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	// O idioma precisa ser conhecido antes de montar os comandos, porque os textos
-	// de ajuda já saem traduzidos; por isso --lang é lido aqui, antes do cobra.
+	// The language must be known before building the commands, because the help
+	// texts are already translated; that is why --lang is read here, before cobra.
 	lang, langErr := i18n.Detect(langFlag(os.Args[1:]), os.Getenv)
 	root := newRoot(i18n.New(lang))
 	if langErr != nil {
@@ -67,8 +67,8 @@ func main() {
 	}
 }
 
-// langFlag devolve o valor de --lang nos argumentos (--lang x ou --lang=x), ou
-// "" se não houver. Para em "--", como o cobra.
+// langFlag returns the value of --lang in the arguments (--lang x or --lang=x),
+// or "" if there is none. Stops at "--", like cobra.
 func langFlag(args []string) string {
 	for i, a := range args {
 		switch {
@@ -103,7 +103,7 @@ portforward and proxy.`),
 	f.DurationVar(&o.timeout, "timeout", 60*time.Second, msg.T("maximum collection time"))
 	f.IntVar(&o.maxPods, "max-pods", 5, msg.T("problem pods collected when the target is a deployment"))
 	f.BoolVar(&o.impersonate, "impersonate", false, msg.T("impersonate the read identity triagem:leitura (requires deploy/rbac-*.yaml in the cluster)"))
-	// Já lido em main por langFlag; registrado aqui para o cobra aceitar e listar na ajuda.
+	// Already read in main by langFlag; registered here so cobra accepts it and lists it in the help.
 	f.StringVar(&o.lang, "lang", "", msg.T("language of messages and summary.md: en or pt-BR (default: TRIAGEM_LANG, then the system locale)"))
 
 	root.AddCommand(cmdCollect(o), cmdPod(o), cmdDeploy(o), cmdNode(o), cmdDoctor(o),
@@ -188,8 +188,8 @@ func cmdDeploy(o *options) *cobra.Command {
 	return cmd
 }
 
-// collectTarget é o caminho comum de collect, pod e deploy: resolve o namespace
-// (alvo, -n, contexto, todos) e registra a resolução no pacote.
+// collectTarget is the common path of collect, pod and deploy: it resolves the
+// namespace (target, -n, context, all) and records the resolution in the package.
 func collectTarget(cmd *cobra.Command, o *options, target, namespace, kind string) error {
 	contextNS := kube.ContextNamespace(o.kubeOptions(false))
 	return run(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {

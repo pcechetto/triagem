@@ -1,21 +1,21 @@
-// Package evidence define o pacote de evidências gerado por uma coleta.
-// É a fonte única de dados para evidence.json e summary.md. Contém apenas
-// fatos observados; nenhuma interpretação ou diagnóstico.
+// Package evidence defines the evidence package produced by a collection.
+// It is the single data source for evidence.json and summary.md. It holds only
+// observed facts; no interpretation or diagnosis.
 package evidence
 
 import (
 	"time"
 )
 
-// SchemaVersion muda quando o formato de evidence.json quebra compatibilidade.
-// 3: chaves e nomes de arquivo em inglês; code em fatos, notas e lacunas.
+// SchemaVersion changes when the evidence.json format breaks compatibility.
+// 3: keys and file names in English; code in facts, notes and gaps.
 const SchemaVersion = 3
 
-// Package é o resultado de uma coleta. Todos os horários estão em UTC.
+// Package is the result of a collection. All times are in UTC.
 type Package struct {
 	SchemaVersion  int         `json:"schemaVersion"`
-	Language       string      `json:"language"` // idioma dos campos de texto, ex.: en, pt-BR
-	Kind           string      `json:"kind"`     // "pod", "deploy" ou "node"
+	Language       string      `json:"language"` // language of the text fields, e.g. en, pt-BR
+	Kind           string      `json:"kind"`     // "pod", "deploy" or "node"
 	Target         string      `json:"target"`
 	CollectedAt    time.Time   `json:"collectedAt"`
 	Context        string      `json:"context,omitempty"`
@@ -34,34 +34,34 @@ type Package struct {
 	RawFiles       []string    `json:"rawFiles"`
 	SubpackageDirs []string    `json:"subpackages,omitempty"`
 
-	// Arquivos brutos a gravar em raw/, na ordem em que foram coletados.
+	// Raw files to write under raw/, in the order they were collected.
 	Files []File `json:"-"`
-	// Pacotes filhos (ex.: um por pod de um deployment), gravados em Dir.
+	// Child packages (e.g. one per pod of a deployment), written to Dir.
 	Subpackages []Subpackage `json:"-"`
 }
 
-// Fact é uma seleção do que já está no pacote (término anormal, condição ruim,
-// evento Warning agregado), posta no topo para o leitor. Não é diagnóstico.
-// Code é estável (ver codes.go): automação e regras usam Code e os campos
-// estruturados; Text é para leitura e pode mudar de redação ou idioma.
+// Fact is a selection of what is already in the package (abnormal termination,
+// bad condition, aggregated Warning event), put at the top for the reader. It is
+// not a diagnosis. Code is stable (see codes.go): automation and rules use Code
+// and the structured fields; Text is for reading and may change wording or language.
 type Fact struct {
 	Code      string     `json:"code"`
 	Category  string     `json:"category"`            // container, pod, deployment, node, event, log
-	Object    string     `json:"object,omitempty"`    // Kind/nome, ex.: Pod/api-1, Node/n1
-	Container string     `json:"container,omitempty"` // fatos de container e de log
-	Condition string     `json:"condition,omitempty"` // tipo da condição, ex.: Ready
-	Reason    string     `json:"reason,omitempty"`    // reason do Kubernetes, ex.: OOMKilled
+	Object    string     `json:"object,omitempty"`    // Kind/name, e.g. Pod/api-1, Node/n1
+	Container string     `json:"container,omitempty"` // container and log facts
+	Condition string     `json:"condition,omitempty"` // condition type, e.g. Ready
+	Reason    string     `json:"reason,omitempty"`    // Kubernetes reason, e.g. OOMKilled
 	Text      string     `json:"text"`
 	At        *time.Time `json:"at,omitempty"`
 }
 
-// Item é uma nota ou lacuna: código estável mais texto para leitura.
+// Item is a note or a gap: a stable code plus text for reading.
 type Item struct {
 	Code string `json:"code"`
 	Text string `json:"text"`
 }
 
-// Parameters registra os limites da coleta, para o leitor saber o que pode faltar.
+// Parameters records the collection limits, so the reader knows what may be missing.
 type Parameters struct {
 	TailLines    int64  `json:"tailLines"`
 	LogByteLimit int64  `json:"logByteLimit"`
@@ -71,18 +71,18 @@ type Parameters struct {
 }
 
 type Subpackage struct {
-	Dir     string // relativo ao pacote pai, ex.: pods/<pod>
+	Dir     string // relative to the parent package, e.g. pods/<pod>
 	Package *Package
 }
 
-// Resolution registra como a entrada (ex.: texto da trigger) virou o alvo coletado.
+// Resolution records how the input (e.g. the alert text) became the collected target.
 type Resolution struct {
 	Input    string   `json:"input"`
 	Resolved string   `json:"resolved"`
 	Steps    []string `json:"steps"`
 }
 
-// AddSubpackage anexa um pacote filho a ser gravado em dir.
+// AddSubpackage attaches a child package to be written to dir.
 func (p *Package) AddSubpackage(dir string, sp *Package) {
 	p.Subpackages = append(p.Subpackages, Subpackage{Dir: dir, Package: sp})
 	p.SubpackageDirs = append(p.SubpackageDirs, dir)
@@ -101,7 +101,7 @@ type Deployment struct {
 	Available    int32               `json:"available"`
 	Unavailable  int32               `json:"unavailable"`
 	Conditions   []Condition         `json:"conditions"`
-	ReplicaSets  []ReplicaSetSummary `json:"replicaSets"` // revisão mais recente primeiro
+	ReplicaSets  []ReplicaSetSummary `json:"replicaSets"` // newest revision first
 	PodsTotal    int                 `json:"podsTotal"`
 	PodSelection string              `json:"podSelection"`
 	SelectedPods []PodSummary        `json:"selectedPods"`
@@ -117,13 +117,13 @@ type ReplicaSetSummary struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-// File é um artefato bruto; Name é relativo ao diretório raw/.
+// File is a raw artifact; Name is relative to the raw/ directory.
 type File struct {
 	Name    string
 	Content []byte
 }
 
-// NewPackage cria um pacote vazio com horário de coleta normalizado para UTC.
+// NewPackage creates an empty package with the collection time normalized to UTC.
 func NewPackage(tipo, alvo string, coletadoEm time.Time) *Package {
 	return &Package{
 		SchemaVersion: SchemaVersion,
@@ -135,13 +135,13 @@ func NewPackage(tipo, alvo string, coletadoEm time.Time) *Package {
 	}
 }
 
-// Gap registra algo que não pôde ser coletado. Gap não é erro fatal.
-// code é uma das constantes Gap* de codes.go; text já vem no idioma do pacote.
+// Gap records something that could not be collected. A gap is not a fatal error.
+// code is one of the Gap* constants in codes.go; text is already in the package language.
 func (p *Package) Gap(code, text string) {
 	p.Gaps = append(p.Gaps, Item{Code: code, Text: text})
 }
 
-// HasGap informa se já há uma lacuna com o código.
+// HasGap reports whether there is already a gap with the code.
 func (p *Package) HasGap(code string) bool {
 	for _, l := range p.Gaps {
 		if l.Code == code {
@@ -151,7 +151,7 @@ func (p *Package) HasGap(code string) bool {
 	return false
 }
 
-// AddFile guarda um artefato bruto e registra seu caminho no JSON.
+// AddFile stores a raw artifact and records its path in the JSON.
 func (p *Package) AddFile(nome string, conteudo []byte) {
 	p.Files = append(p.Files, File{Name: nome, Content: conteudo})
 	p.RawFiles = append(p.RawFiles, RawDir+"/"+nome)
@@ -164,11 +164,11 @@ type Pod struct {
 	Phase      string      `json:"phase"`
 	Reason     string      `json:"reason,omitempty"`
 	Message    string      `json:"message,omitempty"`
-	Ready      string      `json:"ready"` // containers regulares prontos, ex.: "1/2"
+	Ready      string      `json:"ready"` // ready regular containers, e.g. "1/2"
 	NodeName   string      `json:"nodeName,omitempty"`
 	QoS        string      `json:"qos,omitempty"`
 	CreatedAt  time.Time   `json:"createdAt"`
-	Owners     []Owner     `json:"owners,omitempty"` // do mais próximo ao mais distante
+	Owners     []Owner     `json:"owners,omitempty"` // from the closest to the farthest
 	Conditions []Condition `json:"conditions"`
 	Containers []Container `json:"containers"`
 	Metrics    *PodMetrics `json:"metrics,omitempty"`
@@ -195,7 +195,7 @@ type Container struct {
 	Name            string            `json:"name"`
 	Init            bool              `json:"init,omitempty"`
 	Image           string            `json:"image"`
-	ImageID         string            `json:"imageId,omitempty"` // digest efetivamente em execução
+	ImageID         string            `json:"imageId,omitempty"` // digest actually running
 	Ready           bool              `json:"ready"`
 	RestartCount    int32             `json:"restartCount"`
 	State           State             `json:"state"`
@@ -203,13 +203,13 @@ type Container struct {
 	Requests        map[string]string `json:"requests,omitempty"`
 	Limits          map[string]string `json:"limits,omitempty"`
 	Probes          []Probe           `json:"probes,omitempty"`
-	Env             []EnvRef          `json:"env,omitempty"`     // nomes e fontes; valores nunca
-	LogNote         string            `json:"logNote,omitempty"` // ex.: nunca iniciou, log vazio
+	Env             []EnvRef          `json:"env,omitempty"`     // names and sources; never values
+	LogNote         string            `json:"logNote,omitempty"` // e.g. never started, log empty
 }
 
 type Probe struct {
 	Type             string `json:"type"`   // liveness, readiness, startup
-	Action           string `json:"action"` // ex.: httpGet :80/healthz, exec cat /tmp/pronto
+	Action           string `json:"action"` // e.g. httpGet :80/healthz, exec cat /tmp/ready
 	InitialDelay     int32  `json:"initialDelaySeconds"`
 	Period           int32  `json:"periodSeconds"`
 	Timeout          int32  `json:"timeoutSeconds"`
@@ -219,10 +219,10 @@ type Probe struct {
 
 type EnvRef struct {
 	Name   string `json:"name"`
-	Source string `json:"source"` // literal, redacted; literal, empty; secret <nome>/<chave>, configMap ..., fieldRef ...
+	Source string `json:"source"` // literal, redacted; literal, empty; secret <name>/<key>, configMap ..., fieldRef ...
 }
 
-// State espelha containerStatus.state. Type: running, waiting, terminated ou unknown.
+// State mirrors containerStatus.state. Type: running, waiting, terminated or unknown.
 type State struct {
 	Type        string       `json:"type"`
 	Reason      string       `json:"reason,omitempty"`
@@ -241,8 +241,8 @@ type Termination struct {
 }
 
 type Event struct {
-	Object    string     `json:"object"` // ex.: Pod/nome, ReplicaSet/nome, Node/nome
-	Type      string     `json:"type"`   // Normal ou Warning
+	Object    string     `json:"object"` // e.g. Pod/name, ReplicaSet/name, Node/name
+	Type      string     `json:"type"`   // Normal or Warning
 	Reason    string     `json:"reason"`
 	Message   string     `json:"message"`
 	Source    string     `json:"source,omitempty"`
@@ -251,7 +251,7 @@ type Event struct {
 	LastSeen  *time.Time `json:"lastSeen,omitempty"`
 }
 
-// At devolve o horário mais recente conhecido do evento.
+// At returns the latest known time of the event.
 func (e Event) At() time.Time {
 	if e.LastSeen != nil {
 		return *e.LastSeen
@@ -268,10 +268,10 @@ type Log struct {
 	File       string   `json:"file"`
 	Bytes      int      `json:"bytes"`
 	Lines      int      `json:"lines"`
-	Excerpt    []string `json:"excerpt"`              // últimas linhas, repetidas condensadas
-	ErrorLines []string `json:"errorLines,omitempty"` // linhas de erro fora do trecho, "L<n>: texto"
-	// SameAsPrevious: o trecho atual repete o da execução anterior (ignorando
-	// horários) e foi omitido; comum em reinício em loop.
+	Excerpt    []string `json:"excerpt"`              // last lines, repeats condensed
+	ErrorLines []string `json:"errorLines,omitempty"` // error lines outside the excerpt, "L<n>: text"
+	// SameAsPrevious: the current excerpt repeats the previous run's (ignoring
+	// timestamps) and was omitted; common in a restart loop.
 	SameAsPrevious bool `json:"sameAsPrevious,omitempty"`
 }
 
@@ -284,7 +284,7 @@ type Node struct {
 	Taints        []string          `json:"taints,omitempty"`
 	Info          *NodeInfo         `json:"info,omitempty"`
 	Allocation    []Allocation      `json:"allocation,omitempty"`
-	Pods          []PodSummary      `json:"pods,omitempty"` // ordenados por restarts, decrescente
+	Pods          []PodSummary      `json:"pods,omitempty"` // sorted by restarts, descending
 	PodSelection  string            `json:"podSelection,omitempty"`
 	PodsOmitted   int               `json:"podsOmitted,omitempty"`
 	Metrics       *NodeMetrics      `json:"metrics,omitempty"`
@@ -298,7 +298,7 @@ type NodeInfo struct {
 	Architecture string `json:"architecture,omitempty"`
 }
 
-// Allocation compara a soma de requests e limits dos pods não terminados com o allocatable.
+// Allocation compares the sum of requests and limits of non-terminated pods with allocatable.
 type Allocation struct {
 	Resource    string  `json:"resource"`
 	Allocatable string  `json:"allocatable"`
@@ -321,7 +321,7 @@ type PodSummary struct {
 type PodMetrics struct {
 	Timestamp  time.Time                    `json:"timestamp"`
 	Window     string                       `json:"window,omitempty"`
-	Containers map[string]map[string]string `json:"containers"` // container -> recurso -> uso
+	Containers map[string]map[string]string `json:"containers"` // container -> resource -> usage
 }
 
 type NodeMetrics struct {

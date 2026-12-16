@@ -2,5 +2,5 @@
 
 package i18n
 
-// systemLang: fora do Windows, o idioma vem só das variáveis de locale.
+// systemLang: outside Windows, the language comes only from the locale variables.
 func systemLang() (Lang, bool) { return "", false }

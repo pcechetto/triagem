@@ -1,4 +1,4 @@
-// Package kube monta o cliente do Kubernetes.
+// Package kube builds the Kubernetes client.
 package kube
 
 import (
@@ -12,25 +12,25 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Identidade impersonada com --impersonate (ver deploy/rbac-leitura.yaml e
-// deploy/rbac-impersonar.yaml). O kube-apiserver autoriza como ela, não como
-// o dono do kubeconfig: a leitura passa a ser garantida também pelo RBAC.
+// Identity impersonated with --impersonate (see deploy/rbac-leitura.yaml and
+// deploy/rbac-impersonar.yaml). The kube-apiserver authorizes as that identity,
+// not as the kubeconfig owner: reading is then also enforced by RBAC.
 const (
 	ReadUser  = "triagem"
 	ReadGroup = "triagem:leitura"
 )
 
 type Options struct {
-	Kubeconfig  string // vazio: regras padrão (KUBECONFIG, ~/.kube/config)
-	Context     string // vazio: current-context
+	Kubeconfig  string // empty: default rules (KUBECONFIG, ~/.kube/config)
+	Context     string // empty: current-context
 	UserAgent   string
-	Impersonate bool         // impersona triagem/triagem:leitura em vez de usar a credencial pessoal
-	Msg         i18n.Printer // idioma das mensagens de erro; o valor zero é inglês
+	Impersonate bool         // impersonate triagem/triagem:leitura instead of using the personal credential
+	Msg         i18n.Printer // language of error messages; the zero value is English
 }
 
-// NewClient usa as regras padrão do kubeconfig, inclusive exec plugins (EKS:
-// aws eks get-token) e tokens do Rancher. Sem kubeconfig, cai para a
-// configuração in-cluster (fase 3). Devolve também o nome do contexto efetivo.
+// NewClient uses the default kubeconfig rules, including exec plugins (EKS:
+// aws eks get-token) and Rancher tokens. Without a kubeconfig, it falls back to
+// the in-cluster configuration (phase 3). It also returns the effective context name.
 func NewClient(o Options) (kubernetes.Interface, string, error) {
 	cfg, kubeContext, err := Config(o)
 	if err != nil {
@@ -43,8 +43,8 @@ func NewClient(o Options) (kubernetes.Interface, string, error) {
 	return cs, kubeContext, nil
 }
 
-// Config monta o rest.Config; exposto para o doctor, que precisa de um cliente
-// com e outro sem impersonation.
+// Config builds the rest.Config; exported for doctor, which needs one client
+// with and one without impersonation.
 func Config(o Options) (*rest.Config, string, error) {
 	rules := clientcmd.NewDefaultClientConfigLoadingRules()
 	if o.Kubeconfig != "" {
@@ -57,8 +57,8 @@ func Config(o Options) (*rest.Config, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
 	}
-	// O padrão do client-go (5 req/s, rajada 10) atrasa a coleta de um deployment
-	// com vários pods. 20/40 continua modesto para o kube-apiserver.
+	// The client-go default (5 req/s, burst 10) slows down collecting a deployment
+	// with several pods. 20/40 is still modest for the kube-apiserver.
 	cfg.QPS, cfg.Burst = 20, 40
 	if o.UserAgent != "" {
 		cfg.UserAgent = o.UserAgent
@@ -80,10 +80,10 @@ func Config(o Options) (*rest.Config, string, error) {
 	return cfg, kubeContext, nil
 }
 
-// ContextNamespace devolve o namespace gravado no contexto efetivo (o que o
-// kubens ou o "kubectl config set-context --current --namespace" definem), ou ""
-// se o contexto não define nenhum. Não usa ClientConfig.Namespace(), que devolve
-// "default" nesse caso e confundiria "não definido" com "default".
+// ContextNamespace returns the namespace stored in the effective context (what
+// kubens or "kubectl config set-context --current --namespace" set), or "" if
+// the context sets none. It does not use ClientConfig.Namespace(), which returns
+// "default" in that case and would confuse "not set" with "default".
 func ContextNamespace(o Options) string {
 	rules := clientcmd.NewDefaultClientConfigLoadingRules()
 	if o.Kubeconfig != "" {
@@ -103,8 +103,8 @@ func ContextNamespace(o Options) string {
 	return ""
 }
 
-// applyReadOnlyGuard põe a trava de somente leitura (readonly.go) em todo
-// pedido do cliente, com ou sem impersonation.
+// applyReadOnlyGuard puts the read-only guard (readonly.go) on every client
+// request, with or without impersonation.
 func applyReadOnlyGuard(cfg *rest.Config, msg i18n.Printer) {
 	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return readOnlyGuard{next: rt, msg: msg} })
 }

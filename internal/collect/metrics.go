@@ -12,8 +12,8 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// metrics.k8s.io é uma API agregada servida pelo metrics-server. Não existe em
-// cluster kind recém-criado; nesse caso a coleta segue e registra a lacuna.
+// metrics.k8s.io is an aggregated API served by metrics-server. It does not exist
+// in a freshly created kind cluster; in that case the collection goes on and records the gap.
 
 func podMetricsViaAPI(cs kubernetes.Interface) PodMetricsSource {
 	return func(ctx context.Context, ns, pod string) (*evidence.PodMetrics, error) {
@@ -60,7 +60,7 @@ func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
 	}
 }
 
-// metricsGap registra uma única lacuna por pacote, mesmo que pod e nó falhem.
+// metricsGap records a single gap per package, even if both pod and node fail.
 func metricsGap(run *collectRun, err error) {
 	if run.p.HasGap(evidence.GapMetricsUnavailable) {
 		return

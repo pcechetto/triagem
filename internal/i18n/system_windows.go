@@ -4,9 +4,9 @@ package i18n
 
 import "syscall"
 
-// systemLang lê o idioma da interface do Windows (GetUserDefaultUILanguage):
-// no PowerShell e no cmd não há LANG. O idioma primário do LANGID está nos 10
-// bits baixos; 0x16 é português.
+// systemLang reads the Windows UI language (GetUserDefaultUILanguage):
+// PowerShell and cmd have no LANG. The primary language of the LANGID is in the
+// low 10 bits; 0x16 is Portuguese.
 func systemLang() (Lang, bool) {
 	proc := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage")
 	if proc.Find() != nil {

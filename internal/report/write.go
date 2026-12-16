@@ -1,4 +1,4 @@
-// Package report grava o pacote de evidências em disco.
+// Package report writes the evidence package to disk.
 package report
 
 import (
@@ -16,20 +16,20 @@ import (
 
 var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 
-// DirName: <UTC>_<tipo>_<alvo>, ex.: 20261214T153000Z_pod_ns_nome.
-// UTC no nome para ordenar sem ambiguidade de fuso.
+// DirName: <UTC>_<kind>_<target>, e.g. 20261214T153000Z_pod_ns_name.
+// UTC in the name so it sorts without timezone ambiguity.
 func DirName(p *evidence.Package) string {
 	target := unsafeChars.ReplaceAllString(strings.ReplaceAll(p.Target, "/", "_"), "-")
 	return p.CollectedAt.UTC().Format("20060102T150405Z") + "_" + p.Kind + "_" + target
 }
 
-// maxCollisions limita a procura por um nome livre quando várias coletas do mesmo
-// alvo caem no mesmo segundo (o nome tem precisão de segundo).
+// maxCollisions caps the search for a free name when several collections of the
+// same target fall in the same second (the name has one-second precision).
 const maxCollisions = 100
 
-// Write grava o pacote em base/<DirName>. Se esse diretório já
-// existir (outra coleta do mesmo alvo no mesmo segundo), usa <nome>-2, <nome>-3
-// e assim por diante, em vez de perder a coleta. Devolve o diretório usado.
+// Write writes the package to base/<DirName>. If that directory already exists
+// (another collection of the same target in the same second), it uses <name>-2,
+// <name>-3 and so on, instead of losing the collection. It returns the directory used.
 func Write(base string, p *evidence.Package, loc *time.Location) (string, error) {
 	if err := os.MkdirAll(base, 0o755); err != nil {
 		return "", err
@@ -47,8 +47,8 @@ func Write(base string, p *evidence.Package, loc *time.Location) (string, error)
 		if _, err := os.Lstat(final); err == nil {
 			continue
 		}
-		// O rename é atômico: se outra coleta criar o mesmo nome entre o Lstat e
-		// aqui, o rename falha (destino não vazio) e tentamos o próximo.
+		// The rename is atomic: if another collection creates the same name between the
+		// Lstat and here, the rename fails (destination not empty) and we try the next one.
 		err := os.Rename(tmp, final)
 		if err == nil {
 			return final, nil
@@ -63,7 +63,7 @@ func Write(base string, p *evidence.Package, loc *time.Location) (string, error)
 	return "", errors.New(i18n.New(i18n.Lang(p.Language)).Tf("%d packages %s* already exist in %s; use another --output-dir", maxCollisions, name, base))
 }
 
-// WriteAt grava o pacote exatamente em final (que não pode existir).
+// WriteAt writes the package exactly at final (which must not exist).
 func WriteAt(final string, p *evidence.Package, loc *time.Location) error {
 	if _, err := os.Stat(final); err == nil {
 		return errors.New(i18n.New(i18n.Lang(p.Language)).Tf("directory already exists: %s", final))
@@ -81,9 +81,9 @@ func WriteAt(final string, p *evidence.Package, loc *time.Location) error {
 	return nil
 }
 
-// prepareTemp grava o pacote num diretório temporário dentro de dir, para
-// depois ser renomeado: nunca fica um pacote pela metade com o nome final.
-// Permissões 0700/0600: logs podem conter dados sensíveis.
+// prepareTemp writes the package to a temporary directory inside dir, to be
+// renamed afterwards: a half-written package never carries the final name.
+// Permissions 0700/0600: logs may contain sensitive data.
 func prepareTemp(dir string, p *evidence.Package, loc *time.Location) (string, error) {
 	tmp, err := os.MkdirTemp(dir, ".parcial-")
 	if err != nil {
@@ -138,7 +138,7 @@ func writeFile(dir, rel string, content []byte) error {
 	return os.WriteFile(path, content, 0o600)
 }
 
-// within impede que um nome vindo do cluster escape do diretório do pacote.
+// within prevents a name coming from the cluster from escaping the package directory.
 func within(dir, rel string) (string, error) {
 	path := filepath.Join(dir, rel)
 	if !strings.HasPrefix(path, dir+string(os.PathSeparator)) {

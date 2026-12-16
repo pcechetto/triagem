@@ -22,8 +22,8 @@ func logsViaAPI(cs kubernetes.Interface) LogSource {
 	}
 }
 
-// collectLogs busca, por container, o log atual e o da execução anterior
-// (previous). Logs vêm do kubelet via subrecurso pods/log.
+// collectLogs fetches, per container, the current log and the log of the
+// previous run (previous). Logs come from the kubelet via the pods/log subresource.
 func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *collectRun) {
 	status := map[string]*corev1.ContainerStatus{}
 	for i := range pod.Status.InitContainerStatuses {
@@ -43,7 +43,7 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 	for _, name := range names {
 		st := status[name]
 		if neverStarted(st) {
-			// Fato do container, não lacuna: não havia log a coletar.
+			// A fact about the container, not a gap: there was no log to collect.
 			cause := run.msg.T("no status")
 			if st != nil && st.State.Waiting != nil {
 				cause = st.State.Waiting.Reason
@@ -59,8 +59,8 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 	}
 }
 
-// omitRepeatedExcerpt tira do pacote o trecho atual quando ele repete o da
-// execução anterior; o arquivo bruto continua íntegro.
+// omitRepeatedExcerpt drops the current excerpt from the package when it repeats
+// the previous run's; the raw file stays intact.
 func omitRepeatedExcerpt(logs []evidence.Log, container string) {
 	current, previous := -1, -1
 	for i, l := range logs {
@@ -109,7 +109,7 @@ func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container str
 
 	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if err != nil {
-		// Ex.: 400 "previous terminated container not found" ou container em waiting.
+		// E.g. 400 "previous terminated container not found" or a container in waiting.
 		text := run.msg.Tf("current log of container %s unavailable: %v", container, err)
 		if previous {
 			text = run.msg.Tf("previous log of container %s unavailable: %v", container, err)
@@ -150,13 +150,13 @@ func splitLines(data []byte) []string {
 }
 
 var (
-	// Timestamp que o kubelet prefixa (Timestamps: true) e formatos comuns de app.
+	// Timestamp prefixed by the kubelet (Timestamps: true) and common app formats.
 	reTimestampKubelet = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 	reTimestampApp     = regexp.MustCompile(`\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}:\d{2}([.,]\d+)?Z?|\[\d{2}/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\]`)
 	reError            = regexp.MustCompile(`(?i)\b(error|erro|fatal|panic|exception|caused by|traceback)\b`)
 )
 
-// repeatKey ignora horários para que a mesma mensagem repetida conte como uma.
+// repeatKey ignores timestamps so the same repeated message counts as one.
 func repeatKey(line string) string {
 	return reTimestampApp.ReplaceAllString(reTimestampKubelet.ReplaceAllString(line, ""), "")
 }
@@ -164,11 +164,11 @@ func repeatKey(line string) string {
 type condensedLine struct {
 	text string
 	n    int
-	last int // índice da última ocorrência
+	last int // index of the last occurrence
 }
 
-// condense agrupa linhas iguais (ignorando horários), mantendo a última
-// ocorrência de cada uma, na ordem em que essas últimas ocorrências aparecem.
+// condense groups equal lines (ignoring timestamps), keeping the last
+// occurrence of each, in the order in which those last occurrences appear.
 func condense(lines []string, base int) []condensedLine {
 	idx := map[string]*condensedLine{}
 	var all []*condensedLine
@@ -197,13 +197,13 @@ func (l condensedLine) String() string {
 	return l.text
 }
 
-// condenseTail devolve as últimas n linhas distintas do log e o índice da
-// linha original a partir do qual elas começam (o que vem antes fica para errorLines).
+// condenseTail returns the last n distinct lines of the log and the index of
+// the original line where they start (what comes before is left to errorLines).
 func condenseTail(lines []string, n int) ([]string, int) {
 	if len(lines) == 0 {
 		return []string{}, 0
 	}
-	// Janela: cresce para trás até juntar n linhas distinct.
+	// Window: grows backwards until it gathers n distinct lines.
 	start, distinct := len(lines), map[string]bool{}
 	for start > 0 && (n <= 0 || len(distinct) < n || distinct[repeatKey(lines[start-1])]) {
 		start--
@@ -217,8 +217,8 @@ func condenseTail(lines []string, n int) ([]string, int) {
 	return out, start
 }
 
-// errorLines seleciona, antes do trecho final, linhas com padrão de erro
-// (seleção textual, sem interpretação), condensadas e limitadas.
+// errorLines selects, before the final excerpt, lines with an error pattern
+// (textual selection, no interpretation), condensed and capped.
 func errorLines(lines []string) []string {
 	var sel []string
 	var pos []int

@@ -16,9 +16,9 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// Eventos de nó que entram no pacote de um pod: ciclo de vida e pressão. Os de
-// rotina (NodeHasSufficientMemory, RegisteredNode, NodeAllocatableEnforced...)
-// só confirmam estado normal e ficam só no pacote do nó.
+// Node events that go into a pod's package: lifecycle and pressure. Routine
+// ones (NodeHasSufficientMemory, RegisteredNode, NodeAllocatableEnforced...)
+// only confirm a normal state and stay in the node's own package.
 var nodeEventsRelevantToPod = map[string]bool{
 	"Starting": true, "Rebooted": true, "NodeNotReady": true, "NodeReady": true,
 	"NodeNotSchedulable": true, "EvictionThresholdMet": true, "SystemOOM": true,
@@ -26,7 +26,7 @@ var nodeEventsRelevantToPod = map[string]bool{
 	"ContainerGCFailed": true, "ImageGCFailed": true, "FreeDiskSpaceFailed": true,
 }
 
-// CollectNode monta o pacote de um nó.
+// CollectNode builds the package of a node.
 func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Package, error) {
 	run := c.newRun("node", name)
 	if err := c.collectNode(ctx, name, "", run); err != nil {
@@ -39,9 +39,9 @@ func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Pac
 	return run.p, nil
 }
 
-// collectNode preenche p.Node. podNS vazio = pacote do próprio nó (completo); com
-// namespace = nó visto a partir de um pod desse namespace (reduzido ao que
-// ajuda a entender o pod). Só retorna erro se o Node não puder ser lido.
+// collectNode fills p.Node. Empty podNS = the node's own package (complete); with
+// a namespace = the node as seen from a pod in that namespace (reduced to what
+// helps understand the pod). It returns an error only if the Node cannot be read.
 func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *collectRun) error {
 	node, err := c.CS.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
@@ -91,7 +91,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range list.Items {
-			if pod.Spec.NodeName == name { // o fake ignora field selector
+			if pod.Spec.NodeName == name { // the fake ignores field selectors
 				pods = append(pods, pod)
 			}
 		}
@@ -129,9 +129,9 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 	return nil
 }
 
-// selectNodePods mantém, no pacote de um pod: os do mesmo namespace, os de
-// qualquer namespace com restarts ou não prontos, e os max maiores em request
-// de memória (vizinhos que mais reservam). O resto vira contagem.
+// selectNodePods keeps, in a pod's package: those in the same namespace, those in
+// any namespace with restarts or not ready, and the max largest by memory request
+// (the neighbors that reserve the most). The rest becomes a count.
 func selectNodePods(all []evidence.PodSummary, ns string, max int) []evidence.PodSummary {
 	keep := map[int]bool{}
 	for i, pd := range all {
@@ -175,9 +175,9 @@ func terminated(pod corev1.Pod) bool {
 	return pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed
 }
 
-// allocation soma requests e limits dos pods não terminados, como o
-// "kubectl describe node". É essa soma de requests, e não o uso real, que o
-// scheduler compara com o allocatable.
+// allocation sums requests and limits of non-terminated pods, like
+// "kubectl describe node". It is this sum of requests, not the real usage, that
+// the scheduler compares with allocatable.
 func allocation(allocatable corev1.ResourceList, pods []corev1.Pod) []evidence.Allocation {
 	req, lim := corev1.ResourceList{}, corev1.ResourceList{}
 	active := 0

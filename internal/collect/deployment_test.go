@@ -14,9 +14,9 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// Fixture: Deployment prod/api na revisão 2, com ReplicaSet antigo (rev 1) e
-// atual (rev 2). Pods: aaaaa em CrashLoopBackOff, bbbbb saudável, ccccc não
-// pronto, e um "intruso" com o mesmo label mas sem owner.
+// Fixture: Deployment prod/api at revision 2, with an old ReplicaSet (rev 1) and
+// the current one (rev 2). Pods: aaaaa in CrashLoopBackOff, bbbbb healthy, ccccc not
+// ready, and an "intruder" with the same label but no owner.
 func fixtureDeploy(ns string) []runtime.Object {
 	sel := map[string]string{"app": "api"}
 	dep := &appsv1.Deployment{
@@ -125,7 +125,7 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 		t.Errorf("limite de pods não aplicado: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 
-	healthy := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa e bbbbb
+	healthy := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa and bbbbb
 	healthy = append(healthy[:3], healthy[4])
 	c, _ = testCollector(healthy...)
 	p, err = c.CollectDeployment(context.Background(), "prod", "api", 5)

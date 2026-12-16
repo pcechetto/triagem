@@ -12,9 +12,9 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Markdown gera o summary.md legível, no idioma do pacote (p.Language). Horários
-// no fuso loc (America/Sao_Paulo por padrão), com o offset explícito no
-// cabeçalho. Só fatos; nenhuma interpretação.
+// Markdown produces the readable summary.md, in the package language
+// (p.Language). Times in the loc timezone (America/Sao_Paulo by default), with
+// the offset explicit in the header. Facts only; no interpretation.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}
 	m.header(p)
@@ -220,7 +220,7 @@ func (m *md) containerConfig(cs []evidence.Container) {
 	m.f("\n")
 }
 
-// shortDigest mostra só o início do sha256; o completo fica no JSON.
+// shortDigest shows only the start of the sha256; the full one stays in the JSON.
 func shortDigest(id string) string {
 	if i := strings.Index(id, "sha256:"); i >= 0 && len(id) >= i+7+12 {
 		return id[i : i+7+12]
@@ -419,7 +419,7 @@ func (m *md) notes(ns []evidence.Item) {
 	}
 }
 
-// readable converte memória e disco para Gi/Mi; CPU e pods ficam como estão.
+// readable converts memory and disk to Gi/Mi; CPU and pods stay as they are.
 func readable(resName, value string) string {
 	if resName != "memory" && resName != "ephemeral-storage" {
 		return value

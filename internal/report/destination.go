@@ -8,14 +8,14 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// No WSL, /mnt/<letra>/ é um drive do Windows (DrvFs): as permissões Unix 0700 e
-// 0600 que o pacote usa não valem ali, e a pasta pode estar sincronizada com a
-// nuvem (OneDrive).
+// On WSL, /mnt/<letter>/ is a Windows drive (DrvFs): the Unix 0700 and 0600
+// permissions the package uses do not apply there, and the folder may be synced
+// to the cloud (OneDrive).
 var windowsDrive = regexp.MustCompile(`^/mnt/[a-zA-Z](/|$)`)
 
-// DestinationWarning devolve um aviso quando o pacote vai ser gravado num drive do
-// Windows a partir do WSL, ou "" se não houver o que avisar. kernelVersion é o
-// conteúdo de /proc/version (vazio fora do Linux).
+// DestinationWarning returns a warning when the package is about to be written
+// to a Windows drive from WSL, or "" if there is nothing to warn about.
+// kernelVersion is the content of /proc/version (empty outside Linux).
 func DestinationWarning(dir, kernelVersion string, msg i18n.Printer) string {
 	if !strings.Contains(strings.ToLower(kernelVersion), "microsoft") {
 		return ""

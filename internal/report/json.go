@@ -6,7 +6,7 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// JSON serializa o pacote. Horários em RFC3339 UTC (padrão de time.Time).
+// JSON serializes the package. Times in RFC3339 UTC (time.Time default).
 func JSON(p *evidence.Package) ([]byte, error) {
 	b, err := json.MarshalIndent(p, "", "  ")
 	if err != nil {

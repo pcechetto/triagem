@@ -18,8 +18,8 @@ var update = flag.Bool("update", false, "regrava os golden files em testdata/")
 
 func tp(t time.Time) *time.Time { return &t }
 
-// As fixtures montam os textos pelo catálogo, como a coleta faz: o golden em
-// pt-BR confere a tradução e o em inglês, o padrão.
+// The fixtures build the texts through the catalog, as the collection does: the
+// pt-BR golden checks the translation, and the English one the default.
 func oomPackage(msg i18n.Printer) *evidence.Package {
 	t0 := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
 	p := evidence.NewPackage("pod", "lab/oomkill-abc", t0.Add(10*time.Minute))
@@ -84,7 +84,7 @@ func saoPaulo(t *testing.T) *time.Location {
 	return loc
 }
 
-// checkGolden compara got com testdata/name; com -update, regrava o arquivo.
+// checkGolden compares got with testdata/name; with -update, it rewrites the file.
 func checkGolden(t *testing.T, name string, got []byte) {
 	t.Helper()
 	golden := filepath.Join("testdata", name)
@@ -112,7 +112,7 @@ func TestMarkdownGolden(t *testing.T) {
 
 func TestMarkdownTimezoneAndEscape(t *testing.T) {
 	s := string(Markdown(oomPackage(i18n.Printer{}), saoPaulo(t)))
-	// 15:02:03 UTC = 12:02:03 em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019).
+	// 15:02:03 UTC = 12:02:03 in America/Sao_Paulo (UTC-3, no daylight saving time since 2019).
 	for _, want := range []string{"UTC-03:00", "OOMKilled, exit 137, end 2026-12-14 12:02:03", `app \| pipe`, "Deployment/oomkill"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("resumo deveria conter %q", want)
@@ -147,8 +147,8 @@ func TestWrite(t *testing.T) {
 	if len(entries) != 1 {
 		t.Errorf("diretório temporário ficou para trás: %v", entries)
 	}
-	// WriteAt grava num caminho exato e não sobrescreve (Write escolhe um
-	// nome livre; ver TestWriteCollision).
+	// WriteAt writes to an exact path and does not overwrite (Write picks a free
+	// name; see TestWriteCollision).
 	if err := WriteAt(dir, p, saoPaulo(t)); err == nil {
 		t.Error("WriteAt num diretório existente deveria falhar")
 	}
@@ -207,8 +207,8 @@ func TestWriteSubpackages(t *testing.T) {
 	}
 }
 
-// Duas coletas do mesmo alvo no mesmo segundo geram o mesmo nome: a segunda não
-// pode falhar depois de coletar, nem sobrescrever a primeira.
+// Two collections of the same target in the same second produce the same name:
+// the second must neither fail after collecting nor overwrite the first.
 func TestWriteCollision(t *testing.T) {
 	base := t.TempDir()
 	loc := saoPaulo(t)
@@ -235,8 +235,8 @@ func TestWriteCollision(t *testing.T) {
 	}
 }
 
-// O golden do JSON é o teste do contrato: qualquer mudança de chave, de valor de
-// enum ou de código aparece no diff e pede nota no CHANGELOG.
+// The JSON golden is the contract test: any change of key, enum value or code
+// shows up in the diff and calls for a CHANGELOG entry.
 func TestJSONGolden(t *testing.T) {
 	got, err := JSON(oomPackage(i18n.Printer{}))
 	if err != nil {

@@ -28,7 +28,7 @@ func TestMaskCredentials(t *testing.T) {
 			t.Errorf("MascararCredenciais(%q) = %q; esperado conter %q", input, got, want)
 		}
 	}
-	// Texto common não pode ser alterado.
+	// The common text must not be altered.
 	common := "GET /healthz 200; erro de conexão com o banco; token de cancelamento expirou"
 	if string(MaskCredentials([]byte(common))) != common {
 		t.Errorf("texto sem credencial foi alterado: %q", MaskCredentials([]byte(common)))
@@ -120,7 +120,7 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 			t.Error("evento de rotina do nó não deveria entrar no pacote de pod")
 		}
 	}
-	// 1 do namespace lab + 5 maiores em memória de 7 vizinhos saudáveis.
+	// 1 from namespace lab + the 5 largest by memory out of 7 healthy neighbors.
 	if len(p.Node.Pods) != 6 || p.Node.PodsOmitted != 2 || p.Node.Pods[0].Name != "oomkill-abc" {
 		t.Errorf("seleção de pods do nó inesperada: %d listados, %d omitidos: %+v", len(p.Node.Pods), p.Node.PodsOmitted, p.Node.Pods)
 	}

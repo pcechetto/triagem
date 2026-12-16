@@ -18,13 +18,13 @@ import (
 
 const revisionAnnotation = "deployment.kubernetes.io/revision"
 
-// CollectDeployment monta o pacote de um Deployment: status do rollout,
-// ReplicaSets, eventos e um subpacote por pod problemático (até maxPods).
+// CollectDeployment builds the package of a Deployment: rollout status,
+// ReplicaSets, events and one subpackage per problematic pod (up to maxPods).
 func (c *Collector) CollectDeployment(ctx context.Context, ns, name string, maxPods int) (*evidence.Package, error) {
 	return c.collectDeployment(ctx, ns, name, maxPods, "")
 }
 
-// oldPod: nome de um pod que já não existe; seus eventos ainda são buscados por nome.
+// oldPod: name of a pod that no longer exists; its events are still looked up by name.
 func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxPods int, oldPod string) (*evidence.Package, error) {
 	d, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
@@ -81,8 +81,8 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	}
 	logOpts := metav1.ListOptions{LabelSelector: selector.String()}
 
-	// ReplicaSets: filtra pelo controller owner, não só pelo label (outro
-	// controlador poderia usar labels iguais).
+	// ReplicaSets: filter by controller owner, not only by label (another
+	// controller could use the same labels).
 	owners := map[types.UID]bool{}
 	if list, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts); err != nil {
 		p.Gap(evidence.GapReplicaSetsNotListed, c.Msg.Tf("ReplicaSets not listed: %v", err))
@@ -142,8 +142,8 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	}
 
 	run.finish()
-	// Sobe para o topo os fatos de container e de log dos pods coletados: quem lê
-	// só o resumo do deployment (pessoa ou IA) não pode perder o OOMKilled do pod.
+	// Lift the container and log facts of the collected pods to the top: whoever
+	// reads only the deployment summary (person or AI) must not miss the pod's OOMKilled.
 	for _, sp := range p.Subpackages {
 		for _, f := range sp.Package.KeyFacts {
 			if f.Category == "container" || f.Category == "log" {
@@ -173,8 +173,8 @@ func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.Replica
 	return r
 }
 
-// severity ordena pods para coleta: 3 Pending ou container em waiting,
-// 2 não pronto, 1 com restarts, 0 saudável.
+// severity ranks pods for collection: 3 Pending or container in waiting,
+// 2 not ready, 1 with restarts, 0 healthy.
 func severity(pod corev1.Pod) (int, int32) {
 	var restarts int32
 	waiting := false
@@ -204,7 +204,7 @@ func podReady(pod corev1.Pod) bool {
 	return false
 }
 
-// pickPods devolve os pods problemáticos (até max) ou, se não houver, um de referência.
+// pickPods returns the problematic pods (up to max) or, if there are none, one as reference.
 func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, string) {
 	if len(pods) == 0 {
 		return nil, msg.T("no pods found for the deployment")

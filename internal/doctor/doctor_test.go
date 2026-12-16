@@ -19,8 +19,8 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// testClient devolve um fake cujo SelfSubjectAccessReview permite o que estiver em
-// permitidos, na chave "verbo grupo recurso/sub nome".
+// testClient returns a fake whose SelfSubjectAccessReview allows what is in
+// allowed, keyed as "verb group resource/sub name".
 func testClient(allowed ...string) *fake.Clientset {
 	cs := fake.NewClientset()
 	cs.Discovery().(*fakediscovery.FakeDiscovery).FakedServerVersion = &version.Info{GitVersion: "v1.37.0"}
@@ -145,7 +145,7 @@ func TestAuthHint(t *testing.T) {
 	}
 }
 
-// O relatório em pt-BR traduz textos e rótulos; o Status continua o código.
+// The pt-BR report translates texts and labels; Status stays the code.
 func TestDoctorPortuguese(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
 	items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(), Impersonate: true, Msg: pt})

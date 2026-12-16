@@ -16,7 +16,7 @@ func TestCheckReadOnly(t *testing.T) {
 	allowed := [][2]string{
 		{"GET", "/api/v1/namespaces/loja/pods/api-1"},
 		{"GET", "/api/v1/namespaces/loja/pods/api-1/log"},
-		{"GET", "/api/v1/namespaces/loja/pods/secrets"}, // pod chamado "secrets"
+		{"GET", "/api/v1/namespaces/loja/pods/secrets"}, // pod named "secrets"
 		{"GET", "/api/v1/pods"},
 		{"GET", "/api/v1/nodes/worker-1"},
 		{"GET", "/apis/apps/v1/namespaces/loja/deployments/api"},
@@ -26,8 +26,8 @@ func TestCheckReadOnly(t *testing.T) {
 		{"GET", "/apis"},
 		{"POST", "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"},
 	}
-	// O kubeconfig do Rancher aponta para https://<rancher>/k8s/clusters/<id>:
-	// os mesmos casos precisam valer com esse prefixo.
+	// The Rancher kubeconfig points to https://<rancher>/k8s/clusters/<id>:
+	// the same cases must hold with that prefix.
 	const rancher = "/k8s/clusters/c-m-abc12"
 	for _, p := range allowed {
 		for _, prefix := range []string{"", rancher} {
@@ -46,7 +46,7 @@ func TestCheckReadOnly(t *testing.T) {
 		{"GET", "/api/v1/namespaces/loja/secrets/db"},
 		{"GET", "/api/v1/secrets"},
 		{"GET", "/api/v1/namespaces/loja/configmaps"},
-		{"GET", "/api/v1/namespaces/loja/pods/api-1/exec"}, // exec por websocket usa GET
+		{"GET", "/api/v1/namespaces/loja/pods/api-1/exec"}, // exec over websocket uses GET
 		{"GET", "/api/v1/namespaces/loja/pods/api-1/attach"},
 		{"GET", "/api/v1/namespaces/loja/pods/api-1/portforward"},
 		{"GET", "/api/v1/nodes/worker-1/proxy"},
@@ -59,14 +59,14 @@ func TestCheckReadOnly(t *testing.T) {
 			}
 		}
 	}
-	// Prefixo que contém "api" sem versão em seguida não engana o parser.
+	// A prefix containing "api" not followed by a version does not fool the parser.
 	if CheckReadOnly(i18n.Printer{}, "GET", "/api/gateway/api/v1/namespaces/loja/secrets/db") == nil {
 		t.Error("secret atrás de prefixo com segmento api deveria ser bloqueado")
 	}
 }
 
-// A trava precisa estar no cliente que Config monta, não só existir; com e sem
-// prefixo de caminho no Host (Rancher).
+// The guard must be on the client that Config builds, not just exist; with and
+// without a path prefix in Host (Rancher).
 func TestConfigAppliesGuard(t *testing.T) {
 	for _, prefix := range []string{"", "/k8s/clusters/c-m-abc12"} {
 		t.Run("prefixo="+prefix, func(t *testing.T) { testGuard(t, prefix) })

@@ -1,9 +1,9 @@
-// Package i18n traduz o texto voltado a pessoas: help, mensagens, summary.md e
-// os campos de texto do evidence.json. Estilo gettext: a frase em inglês é a
-// chave, e cada catálogo devolve a tradução. Inglês é o padrão.
+// Package i18n translates the human-facing text: help, messages, summary.md and
+// the text fields of evidence.json. Gettext style: the English phrase is the
+// key, and each catalog returns the translation. English is the default.
 //
-// O contrato da máquina (chaves do JSON, códigos, nomes de arquivo e
-// marcadores como [MASKED]) nunca é traduzido.
+// The machine contract (JSON keys, codes, file names and markers such as
+// [MASKED]) is never translated.
 package i18n
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Lang é um idioma suportado, como tag BCP 47.
+// Lang is a supported language, as a BCP 47 tag.
 type Lang string
 
 const (
@@ -19,19 +19,19 @@ const (
 	Portuguese Lang = "pt-BR"
 )
 
-// Supported lista os idiomas aceitos por --lang e TRIAGEM_LANG.
+// Supported lists the languages accepted by --lang and TRIAGEM_LANG.
 var Supported = []Lang{English, Portuguese}
 
 var catalogs = map[Lang]map[string]string{
 	Portuguese: ptBR,
 }
 
-// Printer traduz para um idioma. O valor zero imprime em inglês.
+// Printer translates into one language. The zero value prints English.
 type Printer struct {
 	lang Lang
 }
 
-// New devolve um Printer para o idioma; vazio ou desconhecido vira inglês.
+// New returns a Printer for the language; empty or unknown becomes English.
 func New(l Lang) Printer {
 	if _, ok := catalogs[l]; !ok {
 		l = English
@@ -39,7 +39,7 @@ func New(l Lang) Printer {
 	return Printer{lang: l}
 }
 
-// Lang devolve o idioma do Printer.
+// Lang returns the Printer's language.
 func (p Printer) Lang() Lang {
 	if p.lang == "" {
 		return English
@@ -47,7 +47,7 @@ func (p Printer) Lang() Lang {
 	return p.lang
 }
 
-// T traduz uma frase sem formatar. Use com fmt.Errorf quando a frase tem %w.
+// T translates a phrase without formatting. Use it with fmt.Errorf when the phrase has %w.
 func (p Printer) T(s string) string {
 	if t, ok := catalogs[p.lang][s]; ok {
 		return t
@@ -55,9 +55,9 @@ func (p Printer) T(s string) string {
 	return s
 }
 
-// Tf traduz o formato e aplica fmt.Sprintf.
-// Chama fmt.Sprintf com o próprio format no caminho sem tradução para o go vet
-// reconhecer Tf como função de formatação e conferir os argumentos.
+// Tf translates the format and applies fmt.Sprintf.
+// It calls fmt.Sprintf with format itself on the untranslated path so that go vet
+// recognizes Tf as a formatting function and checks the arguments.
 func (p Printer) Tf(format string, args ...any) string {
 	if t, ok := catalogs[p.lang][format]; ok {
 		return fmt.Sprintf(t, args...)
@@ -65,11 +65,11 @@ func (p Printer) Tf(format string, args ...any) string {
 	return fmt.Sprintf(format, args...)
 }
 
-// N marca uma frase para tradução sem traduzi-la, para tabelas e constantes que
-// são traduzidas depois com T. O teste do catálogo procura T, Tf e N.
+// N marks a phrase for translation without translating it, for tables and
+// constants that are translated later with T. The catalog test looks for T, Tf and N.
 func N(s string) string { return s }
 
-// Parse aceita en, pt, pt-BR e variantes de locale como pt_BR.UTF-8.
+// Parse accepts en, pt, pt-BR and locale variants such as pt_BR.UTF-8.
 func Parse(s string) (Lang, error) {
 	switch base(s) {
 	case "en":
@@ -80,8 +80,8 @@ func Parse(s string) (Lang, error) {
 	return "", fmt.Errorf("unsupported language %q (use en or pt-BR)", s)
 }
 
-// fromLocale interpreta LC_ALL, LC_MESSAGES ou LANG: português vira pt-BR e
-// qualquer outro idioma, inclusive C e POSIX, vira inglês.
+// fromLocale interprets LC_ALL, LC_MESSAGES or LANG: Portuguese becomes pt-BR and
+// any other language, including C and POSIX, becomes English.
 func fromLocale(s string) Lang {
 	if base(s) == "pt" {
 		return Portuguese
@@ -89,7 +89,7 @@ func fromLocale(s string) Lang {
 	return English
 }
 
-// base reduz "pt_BR.UTF-8@euro", "pt-BR" ou "PT" ao idioma ("pt").
+// base reduces "pt_BR.UTF-8@euro", "pt-BR" or "PT" to the language ("pt").
 func base(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if i := strings.IndexAny(s, ".@"); i >= 0 {
@@ -101,9 +101,9 @@ func base(s string) string {
 	return s
 }
 
-// Detect escolhe o idioma, em ordem: o valor de --lang, TRIAGEM_LANG, a primeira
-// variável definida entre LC_ALL, LC_MESSAGES e LANG (como no POSIX), o idioma
-// da interface do sistema (Windows, que não define LANG) e, por fim, inglês.
+// Detect picks the language, in order: the value of --lang, TRIAGEM_LANG, the
+// first variable set among LC_ALL, LC_MESSAGES and LANG (as in POSIX), the system
+// UI language (Windows, which does not set LANG) and, finally, English.
 func Detect(flag string, getenv func(string) string) (Lang, error) {
 	if flag != "" {
 		return Parse(flag)

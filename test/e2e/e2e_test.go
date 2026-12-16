@@ -1,12 +1,12 @@
 //go:build e2e
 
-// Teste ponta a ponta contra o cluster kind. Autentica como a ServiceAccount do
-// laboratório (TRIAGEM_KUBECONFIG, gerado por hack/kubeconfig-sa.sh), que não tem
-// leitura própria, só impersonation: a coleta impersona triagem/triagem:leitura
-// (--impersonate), o que prova o RBAC mínimo da coleta e da fase 3. A trava do
-// cliente vale nos dois modos. O teste confere a evidência que caracteriza cada
-// cenário de scenarios/.
-// Pré-requisito: make rbac cenarios kubeconfig-sa (o alvo make e2e já faz isso).
+// End-to-end test against the kind cluster. It authenticates as the lab
+// ServiceAccount (TRIAGEM_KUBECONFIG, produced by hack/kubeconfig-sa.sh), which
+// has no read access of its own, only impersonation: the collection impersonates
+// triagem/triagem:leitura (--impersonate), which proves the minimal RBAC of the
+// collection and of phase 3. The client-side guard applies in both modes. The
+// test checks the evidence that characterizes each scenario in scenarios/.
+// Prerequisite: make rbac cenarios kubeconfig-sa (the make e2e target already does it).
 package e2e
 
 import (
@@ -169,8 +169,8 @@ func checkNoLeak(t *testing.T, dir string) {
 	})
 }
 
-// TestNoImpersonationCannotRead prova que a leitura vem da identidade impersonada:
-// a mesma credencial, sem impersonation, não lê nada.
+// TestNoImpersonationCannotRead proves that reading comes from the impersonated
+// identity: the same credential, without impersonation, reads nothing.
 func TestNoImpersonationCannotRead(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
@@ -186,7 +186,7 @@ func TestNoImpersonationCannotRead(t *testing.T) {
 	}
 }
 
-// TestCollect cobre as quatro formas em que o alvo chega da trigger do Zabbix.
+// TestCollect covers the four forms in which the target arrives from the Zabbix alert.
 func TestCollect(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {

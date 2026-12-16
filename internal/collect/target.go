@@ -21,22 +21,22 @@ const (
 	KindDeploy = "deploy"
 )
 
-// Request descreve o alvo como chega da trigger: "ns/pod", "pod", "ns/deployment" ou "deployment".
+// Request describes the target as it comes from the alert: "ns/pod", "pod", "ns/deployment" or "deployment".
 type Request struct {
 	Input     string
-	Namespace string // opcional; prevalece sobre o namespace do contexto e a busca em todos
-	// ContextNamespace é o namespace gravado no contexto do kubeconfig, se houver.
-	// Usado quando o alvo vem sem namespace; se o alvo não estiver lá, busca em todos.
+	Namespace string // optional; takes precedence over the context namespace and the search across all
+	// ContextNamespace is the namespace stored in the kubeconfig context, if any.
+	// Used when the target comes without a namespace; if the target is not there, all are searched.
 	ContextNamespace string
-	Kind             string // auto, pod ou deploy
+	Kind             string // auto, pod or deploy
 	MaxPods          int
 }
 
-// Pod de Deployment: <deployment>-<pod-template-hash>-<sufixo de 5>. O hash
-// identifica o ReplicaSet, por isso muda a cada rollout.
+// Deployment pod: <deployment>-<pod-template-hash>-<5-char suffix>. The hash
+// identifies the ReplicaSet, so it changes on every rollout.
 var deploymentPodPattern = regexp.MustCompile(`^(.+)-[a-z0-9]{6,10}-[a-z0-9]{5}$`)
 
-// DeploymentFromPod deriva o nome do Deployment a partir do nome de um pod, se casar com o padrão.
+// DeploymentFromPod derives the Deployment name from a pod name, if it matches the pattern.
 func DeploymentFromPod(name string) (string, bool) {
 	m := deploymentPodPattern.FindStringSubmatch(name)
 	if m == nil {
@@ -45,11 +45,11 @@ func DeploymentFromPod(name string) (string, bool) {
 	return m[1], true
 }
 
-// Collect resolve o alvo e coleta. Namespace, em ordem: o do alvo (ns/nome), o de
-// --namespace, o do contexto e, por fim, a busca em todos os namespaces. Com o
-// namespace do contexto, um alvo que não esteja lá também é procurado em todos.
-// Em cada namespace, a ordem é: pod existente, deployment existente, deployment
-// derivado do nome de um pod que já não existe.
+// Collect resolves the target and collects. Namespace, in order: the target's
+// (ns/name), the one from --namespace, the context's and, finally, a search across
+// all namespaces. With the context namespace, a target that is not there is also
+// searched in all. In each namespace, the order is: existing pod, existing
+// deployment, deployment derived from the name of a pod that no longer exists.
 func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package, error) {
 	if req.Kind == "" {
 		req.Kind = KindAuto
@@ -108,8 +108,8 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 	}
 }
 
-// resolveNode tenta o alvo num namespace. Devolve found=false, sem erro, quando
-// nenhum dos candidatos existe ali.
+// resolveNode tries the target in one namespace. It returns found=false, without
+// an error, when none of the candidates exists there.
 func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
 	step func(string)) (*evidence.Package, bool, error) {
 	finish := func(p *evidence.Package, err error, resolved string) (*evidence.Package, bool, error) {
@@ -166,10 +166,10 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 	return nil, false, nil
 }
 
-// findNamespace procura o nome em todos os namespaces (pods, deployments e,
-// para nome de pod substituído, o deployment derivado). Ambiguidade é erro.
+// findNamespace searches all namespaces for the name (pods, deployments and,
+// for a replaced pod name, the derived deployment). Ambiguity is an error.
 func (c *Collector) findNamespace(ctx context.Context, name, kind string) (string, error) {
-	candidates := map[string][]string{} // namespace -> descrições
+	candidates := map[string][]string{} // namespace -> descriptions
 	byName := func(n string) metav1.ListOptions {
 		return metav1.ListOptions{FieldSelector: fields.OneTermEqualSelector("metadata.name", n).String()}
 	}

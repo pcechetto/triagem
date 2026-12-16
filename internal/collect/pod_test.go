@@ -155,7 +155,7 @@ func TestCollectPodOOM(t *testing.T) {
 		}
 	}
 
-	// Log atual falhou (waiting) e virou lacuna; previous foi coletado.
+	// The current log failed (waiting) and became a gap; previous was collected.
 	if len(*requests) != 2 {
 		t.Errorf("esperava 2 pedidos de log (atual e previous), obtido %d", len(*requests))
 	}
@@ -181,7 +181,7 @@ func TestCollectPodOOM(t *testing.T) {
 			t.Errorf("arquivo bruto %s ausente em %s", want, names)
 		}
 	}
-	// node.yaml e eventos.yaml duplicavam o JSON e saíram do pacote de pod.
+	// node.yaml and eventos.yaml duplicated the JSON and were removed from the pod package.
 	for _, missing := range []string{"node.yaml", "eventos.yaml"} {
 		if strings.Contains(names, missing) {
 			t.Errorf("%s não deveria estar no pacote de pod: %s", missing, names)
@@ -225,7 +225,7 @@ func TestCollectPodPending(t *testing.T) {
 	if len(*requests) != 0 {
 		t.Error("não deveria pedir logs de container que nunca iniciou")
 	}
-	// Pod sem nó e container que nunca iniciou são fatos, não lacunas.
+	// A pod without a node and a container that never started are facts, not gaps.
 	if p.Node != nil || hasGapText(p, "not scheduled") || hasGapText(p, "never started") {
 		t.Errorf("fatos registrados como lacuna: %v", p.Gaps)
 	}

@@ -16,7 +16,7 @@ func TestDestinationWarning(t *testing.T) {
 		{"/mnt/c/Users/pedro/triagem-out", wsl, true},
 		{"/mnt/d", wsl, true},
 		{"/home/pedro/triagem-out", wsl, false},
-		{"/mnt/wsl/compartilhado", wsl, false}, // não é drive do Windows
+		{"/mnt/wsl/compartilhado", wsl, false}, // not a Windows drive
 		{"/mnt/c/Users/pedro/triagem-out", "Linux version 6.8.0-generic", false},
 		{"/mnt/c/Users/pedro/triagem-out", "", false},
 	}

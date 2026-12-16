@@ -12,8 +12,8 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// CollectPod monta o pacote de um pod. Só retorna erro quando o próprio pod não
-// pode ser lido; qualquer outra falha vira lacuna no pacote.
+// CollectPod builds the package of a pod. It returns an error only when the pod
+// itself cannot be read; any other failure becomes a gap in the package.
 func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.Package, error) {
 	pod, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
@@ -48,7 +48,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 		metricsGap(run, err)
 	}
 
-	// Pod sem nó (Pending) não é lacuna: o fato já aparece em keyFacts.
+	// A pod without a node (Pending) is not a gap: the fact already shows in keyFacts.
 	if pod.Spec.NodeName != "" {
 		if err := c.collectNode(ctx, pod.Spec.NodeName, ns, run); err != nil {
 			p.Gap(evidence.GapNodeNotRead, c.Msg.Tf("node %s not read: %v", pod.Spec.NodeName, err))
@@ -59,9 +59,9 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	return p, nil
 }
 
-// collectOwners segue a cadeia de controladores Pod -> ReplicaSet -> Deployment.
-// Para outros donos (StatefulSet, DaemonSet, Job) registra só a referência, pois o
-// RBAC não concede leitura deles.
+// collectOwners follows the controller chain Pod -> ReplicaSet -> Deployment.
+// For other owners (StatefulSet, DaemonSet, Job) it records only the reference,
+// since the RBAC does not grant reading them.
 func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *collectRun) {
 	ref := metav1.GetControllerOf(pod)
 	if ref == nil {
@@ -83,7 +83,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	if rs.Spec.Replicas != nil {
 		desired = *rs.Spec.Replicas
 	}
-	// Revisão, imagem e criação do ReplicaSet: mostram se o pod é de um rollout recente.
+	// ReplicaSet revision, image and creation: they show whether the pod is from a recent rollout.
 	summary := summarizeRS(rs, "")
 	p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{
 		Kind: "ReplicaSet", Name: rs.Name,
@@ -92,7 +92,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		Images:    summary.Images,
 		CreatedAt: utc(rs.CreationTimestamp.Time),
 	})
-	// Eventos do ReplicaSet mostram, por exemplo, FailedCreate por quota.
+	// ReplicaSet events show, for example, FailedCreate due to quota.
 	if evs, err := c.eventsByUID(ctx, pod.Namespace, rs.UID); err == nil {
 		run.addEvents(evs)
 	} else {
@@ -261,7 +261,7 @@ func probeAction(h corev1.ProbeHandler) string {
 	return "desconhecida"
 }
 
-// envRefs lista nomes e fontes das variáveis; o valor nunca sai do cluster.
+// envRefs lists variable names and sources; the value never leaves the cluster.
 func envRefs(ct corev1.Container) []evidence.EnvRef {
 	var out []evidence.EnvRef
 	for _, ef := range ct.EnvFrom {
@@ -274,7 +274,7 @@ func envRefs(ct corev1.Container) []evidence.EnvRef {
 		}
 	}
 	for _, e := range ct.Env {
-		// Fonte é dado estruturado, como "secret db/url": fica em inglês em qualquer idioma.
+		// The source is structured data, such as "secret db/url": it stays in English in every language.
 		source := "literal, redacted"
 		if e.Value == "" {
 			source = "literal, empty"

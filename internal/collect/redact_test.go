@@ -51,8 +51,8 @@ func TestPodYAMLRedacts(t *testing.T) {
 	}
 }
 
-// Probes e lifecycle hooks também vão para o YAML bruto: exec e headers de
-// httpGet precisam do mesmo tratamento que command e args.
+// Probes and lifecycle hooks also go into the raw YAML: exec and httpGet
+// headers need the same treatment as command and args.
 func TestYAMLRedactsProbesAndLifecycle(t *testing.T) {
 	jwt := "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxMjM0In0" + ".vazou-assinatura"
 	spec := corev1.PodSpec{Containers: []corev1.Container{{

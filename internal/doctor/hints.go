@@ -8,7 +8,7 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// AuthHint traduz erros comuns de estação corporativa em próximo passo.
+// AuthHint turns common corporate workstation errors into a next step.
 func AuthHint(err error, msg i18n.Printer) string {
 	if err == nil {
 		return ""

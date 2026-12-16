@@ -9,13 +9,13 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// keyFacts seleciona, do que já está no pacote, o que um leitor procura
-// primeiro: términos anormais, containers parados, condições ruins, rollout
-// incompleto, eventos Warning agregados e logs com linhas de erro.
-// É seleção, não interpretação: cada fato remete a um dado do pacote.
+// keyFacts selects, from what is already in the package, what a reader looks
+// for first: abnormal terminations, stuck containers, bad conditions, incomplete
+// rollouts, aggregated Warning events and logs with error lines.
+// It is selection, not interpretation: each fact points to data in the package.
 func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 	facts := []evidence.Fact{}
-	// add recebe o fato com code, categoria e campos estruturados, mais o texto já traduzido.
+	// add takes the fact with code, category and structured fields, plus the already translated text.
 	add := func(f evidence.Fact, text string) {
 		f.Text = text
 		facts = append(facts, f)
@@ -93,7 +93,7 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 		}
 	}
 
-	// Warning agregados por objeto e reason.
+	// Warning events aggregated by object and reason.
 	type agg struct {
 		object, reason, msg string
 		n                   int32

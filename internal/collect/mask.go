@@ -4,28 +4,28 @@ import "regexp"
 
 const Masked = "[MASKED]"
 
-// Padrões de credencial mascarados em logs (arquivo bruto, trecho e erros).
-// O pacote pode ir para uma IA ou para outro time: credencial nunca é necessária
-// para a análise. Dados pessoais estão fora do escopo (logs sem PII, decisão de 2026-12).
+// Credential patterns masked in logs (raw file, excerpt and error lines).
+// The package may go to an AI or to another team: a credential is never needed
+// for the analysis. Personal data is out of scope (logs without PII, decided in 2026-12).
 var credentialPatterns = []struct {
 	re   *regexp.Regexp
 	repl string
 }{
-	// Bloco de chave privada inteiro.
+	// Whole private key block.
 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`), "[MASKED: private key]"},
-	// JWT (header.payload.assinatura em base64url).
+	// JWT (header.payload.signature in base64url).
 	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]"},
-	// Authorization: Bearer/Basic <valor>.
+	// Authorization: Bearer/Basic <value>.
 	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked},
-	// Usuário e senha embutidos em URL: esquema://usuario:senha@host.
+	// User and password embedded in a URL: scheme://user:password@host.
 	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]+):[^@\s/]+@`), "$1:" + Masked + "@"},
-	// Chave de acesso AWS.
+	// AWS access key.
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
-	// chave=valor, chave: valor e "chave": "valor" para nomes que indicam segredo.
+	// key=value, key: value and "key": "value" for names that indicate a secret.
 	{regexp.MustCompile(`(?i)\b([\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*)("?\s*[=:]\s*"?)([^\s"',;&}]+)`), "$1$2" + Masked},
 }
 
-// MaskCredentials substitui credenciais conhecidas por marcadores.
+// MaskCredentials replaces known credentials with markers.
 func MaskCredentials(b []byte) []byte {
 	for _, p := range credentialPatterns {
 		b = p.re.ReplaceAll(b, []byte(p.repl))

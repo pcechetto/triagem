@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// Todo código do contrato precisa estar documentado em docs/evidencias.md, e
-// nenhum código pode se repetir entre fatos, notas e lacunas.
+// Every contract code must be documented in docs/evidencias.md, and no code
+// may repeat across facts, notes and gaps.
 func TestCodigosDocumentados(t *testing.T) {
 	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "evidencias.md"))
 	if err != nil {

@@ -13,12 +13,12 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// Eventos do Kubernetes expiram (kube-apiserver --event-ttl, padrão 1h).
-// A ausência de um evento antigo não prova que ele não aconteceu.
+// Kubernetes events expire (kube-apiserver --event-ttl, default 1h).
+// The absence of an old event does not prove it did not happen.
 
-// listEvents lista eventos core/v1 com field selector no servidor e repete o
-// filtro no cliente: o clientset fake ignora field selectors, e filtrar dos dois
-// lados mantém o comportamento igual em teste e no cluster.
+// listEvents lists core/v1 events with a server-side field selector and repeats
+// the filter on the client: the fake clientset ignores field selectors, and
+// filtering on both sides keeps the behavior the same in tests and in the cluster.
 func (c *Collector) listEvents(ctx context.Context, ns string, selector fields.Selector, filter func(corev1.Event) bool) ([]corev1.Event, error) {
 	list, err := c.CS.CoreV1().Events(ns).List(ctx, metav1.ListOptions{FieldSelector: selector.String()})
 	if err != nil {
@@ -39,8 +39,8 @@ func (c *Collector) eventsByUID(ctx context.Context, ns string, uid types.UID) (
 		func(ev corev1.Event) bool { return ev.InvolvedObject.UID == uid })
 }
 
-// eventsByName busca eventos de um objeto que pode já não existir (ex.: pod
-// substituído): o UID se perdeu, mas os eventos continuam até expirar o TTL.
+// eventsByName looks up events of an object that may no longer exist (e.g. a
+// replaced pod): the UID is gone, but the events remain until the TTL expires.
 func (c *Collector) eventsByName(ctx context.Context, ns, kind, name string) ([]corev1.Event, error) {
 	return c.listEvents(ctx, ns,
 		fields.SelectorFromSet(fields.Set{"involvedObject.kind": kind, "involvedObject.name": name}),
@@ -49,8 +49,8 @@ func (c *Collector) eventsByName(ctx context.Context, ns, kind, name string) ([]
 		})
 }
 
-// nodeEvents procura em todos os namespaces: o kubelet costuma gravar eventos
-// de Node no namespace default, mas isso não é garantido.
+// nodeEvents searches all namespaces: the kubelet usually writes Node events
+// in the default namespace, but that is not guaranteed.
 func (c *Collector) nodeEvents(ctx context.Context, name string) ([]corev1.Event, error) {
 	return c.listEvents(ctx, metav1.NamespaceAll,
 		fields.SelectorFromSet(fields.Set{"involvedObject.kind": "Node", "involvedObject.name": name}),
@@ -59,8 +59,8 @@ func (c *Collector) nodeEvents(ctx context.Context, name string) ([]corev1.Event
 		})
 }
 
-// eventFrom trata os dois formatos: eventos antigos (firstTimestamp, lastTimestamp,
-// count) e os novos (eventTime e series), que o kube-scheduler usa, por exemplo.
+// eventFrom handles both formats: old events (firstTimestamp, lastTimestamp,
+// count) and new ones (eventTime and series), used by the kube-scheduler, for example.
 func eventFrom(ev corev1.Event) evidence.Event {
 	e := evidence.Event{
 		Object:  ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,

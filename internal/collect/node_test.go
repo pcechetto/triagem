@@ -38,7 +38,7 @@ func TestCollectNode(t *testing.T) {
 	c, _ := testCollector(n,
 		podOnNode("a", "worker-1", corev1.PodRunning, "500m", "1Gi", 1),
 		podOnNode("b", "worker-1", corev1.PodRunning, "500m", "1Gi", 7),
-		podOnNode("terminado", "worker-1", corev1.PodFailed, "1", "2Gi", 0), // ignorado na soma
+		podOnNode("terminado", "worker-1", corev1.PodFailed, "1", "2Gi", 0), // ignored in the sum
 		podOnNode("outro-no", "worker-2", corev1.PodRunning, "1", "1Gi", 99),
 		ev,
 	)

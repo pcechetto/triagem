@@ -8,13 +8,14 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Trava de somente leitura: todo pedido ao kube-apiserver passa por aqui antes
-// de sair da máquina. É a garantia central quando a coleta usa a credencial
-// pessoal do analista, que costuma poder muito mais do que a coleta precisa.
+// Read-only guard: every request to the kube-apiserver goes through here before
+// leaving the machine. It is the central guarantee when the collection uses the
+// analyst's personal credential, which can usually do much more than the
+// collection needs.
 //
-// Permitido: GET e HEAD, exceto em recursos sensíveis e em subrecursos que
-// executam algo ou abrem túnel; e POST só em SelfSubjectAccessReview, a API de
-// "kubectl auth can-i", que não persiste nada (usada pelo doctor).
+// Allowed: GET and HEAD, except on sensitive resources and on subresources that
+// execute something or open a tunnel; and POST only on SelfSubjectAccessReview,
+// the API behind "kubectl auth can-i", which persists nothing (used by doctor).
 var (
 	blockedResources    = map[string]bool{"secrets": true, "configmaps": true}
 	blockedSubresources = map[string]bool{"exec": true, "attach": true, "portforward": true, "proxy": true}
@@ -32,7 +33,7 @@ func (t readOnlyGuard) RoundTrip(r *http.Request) (*http.Response, error) {
 	return t.next.RoundTrip(r)
 }
 
-// CheckReadOnly devolve erro se o pedido não for uma leitura permitida.
+// CheckReadOnly returns an error if the request is not an allowed read.
 func CheckReadOnly(msg i18n.Printer, method, path string) error {
 	group, resource, sub := resourceFromPath(path)
 	switch {
@@ -48,12 +49,11 @@ func CheckReadOnly(msg i18n.Printer, method, path string) error {
 	return nil
 }
 
-// resourceFromPath extrai grupo, recurso e subrecurso de .../api/v1/... ou
-// .../apis/<grupo>/<versão>/..., com ou sem namespaces/<ns>/. Aceita prefixo
-// antes de /api: o kubeconfig do Rancher aponta para
-// https://<rancher>/k8s/clusters/<id>, e o client-go acrescenta o caminho da
-// API depois desse prefixo. Caminhos de discovery (/api, /apis, /version)
-// devolvem vazio.
+// resourceFromPath extracts group, resource and subresource from .../api/v1/...
+// or .../apis/<group>/<version>/..., with or without namespaces/<ns>/. It accepts
+// a prefix before /api: the Rancher kubeconfig points to
+// https://<rancher>/k8s/clusters/<id>, and client-go appends the API path after
+// that prefix. Discovery paths (/api, /apis, /version) return empty.
 func resourceFromPath(path string) (group, resource, sub string) {
 	s := strings.Split(strings.Trim(path, "/"), "/")
 	ok := false
@@ -82,7 +82,7 @@ func resourceFromPath(path string) (group, resource, sub string) {
 	return group, resource, sub
 }
 
-// isAPIVersion reconhece v1, v1beta1, v2alpha1 etc.
+// isAPIVersion recognizes v1, v1beta1, v2alpha1 etc.
 func isAPIVersion(s string) bool {
 	return len(s) >= 2 && s[0] == 'v' && s[1] >= '0' && s[1] <= '9'
 }
