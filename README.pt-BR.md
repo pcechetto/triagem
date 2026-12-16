@@ -68,13 +68,13 @@ triagem version
 
 `pod` e `deploy` procuram só esse tipo, como `collect --type pod|deploy`; `pod` ainda cai no deployment derivado quando o pod foi substituído.
 
-Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
+Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (padrão: o da máquina), `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
 
 ## O pacote
 
 `./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600. Duas coletas do mesmo alvo no mesmo segundo viram `<nome>-2`, `<nome>-3`:
 
-- `summary.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
+- `summary.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso da máquina, ou no de `--timezone` (um nome IANA, como `America/Sao_Paulo`), com o fuso e o deslocamento de UTC no cabeçalho.
 - `evidence.json`: os mesmos dados estruturados, em UTC, para automação ou IA. Fatos, notas e lacunas trazem um `code` estável, que é o que a automação deve usar, além do `text` legível.
 - `raw/`: `pod.yaml` ou `deployment.yaml` (redigidos) ou `node.yaml`, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
 - `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`; se não houver nenhum, um pod saudável como referência.

@@ -20,7 +20,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 
 | File | For | Content |
 |---|---|---|
-| `summary.md` | people, the incident ticket | Key facts first, then pod or deployment, node, timeline, logs, gaps and notes. Times in the local timezone (default America/Sao_Paulo) |
+| `summary.md` | people, the incident ticket | Key facts first, then pod or deployment, node, timeline, logs, gaps and notes. Times in the machine's timezone or in `--timezone`, named in the header with its UTC offset |
 | `evidence.json` | AI, automation | The same data, structured, times in UTC. It is the recommended input for an AI |
 | `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and sensitive annotations redacted or masked |
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |

@@ -21,12 +21,13 @@ trap 'rm -rf "$TMP"' EXIT
 pod_of() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.items[0].metadata.name}'; }
 
 # collect <example name> <target as it would come from the alert>: one package per language.
-# The lab SA only has impersonation, hence --impersonate. The only stdout line is
-# "<translated label>: <directory>"; sed strips the label.
+# The lab SA only has impersonation, hence --impersonate. --timezone is fixed so the
+# versioned examples do not change with the machine that regenerates them. The only
+# stdout line is "<translated label>: <directory>"; sed strips the label.
 collect() {
   local name="$1" target="$2" lang dir
   for lang in en pt-BR; do
-    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --output-dir "$TMP" collect "$target" 2>/dev/null | sed -n 's/^[^:]*: //p')"
+    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --timezone America/Sao_Paulo --output-dir "$TMP" collect "$target" 2>/dev/null | sed -n 's/^[^:]*: //p')"
     [[ -n "$dir" ]] || { echo "failed to collect $target ($lang)" >&2; exit 1; }
     mv "$dir" "$OUT/$lang/$name"
   done

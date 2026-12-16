@@ -13,7 +13,7 @@ import (
 )
 
 // Markdown produces the readable summary.md, in the package language
-// (p.Language). Times in the loc timezone (America/Sao_Paulo by default), with
+// (p.Language). Times in the loc timezone (the machine's by default), with
 // the offset explicit in the header. Facts only; no interpretation.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}

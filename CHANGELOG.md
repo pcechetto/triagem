@@ -20,6 +20,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
 - `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
 
+### Timezone
+
+- `--timezone` defaults to the machine's zone instead of `America/Sao_Paulo`. The summary header still names it (e.g. `America/Sao_Paulo`), taken from `TZ` or from the `/etc/localtime` link; on Windows, where there is no IANA name, it shows `Local` with the UTC offset. `evidence.json` is unaffected: its times are always UTC.
+
 ### Installers
 
 - `install.sh` and `install.ps1` speak English by default and Portuguese with the same rule as the CLI (`TRIAGEM_LANG`, then `LC_ALL`, `LC_MESSAGES` or `LANG`, then the Windows UI language). The single line of `install.cmd` is in English.

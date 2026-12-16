@@ -68,13 +68,13 @@ triagem version
 
 `pod` and `deploy` look only for that kind, like `collect --type pod|deploy`; `pod` still falls back to the derived deployment when the pod was replaced.
 
-Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. It also works as a kubectl plugin: `kubectl triagem collect ...`.
+Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (default: the machine's), `--timeout 60s`, `--impersonate`, `--lang`. It also works as a kubectl plugin: `kubectl triagem collect ...`.
 
 ## The package
 
 `./triagem-out/<UTC>_<kind>_<namespace>_<name>/` (node: `<UTC>_node_<name>/`), with 0700/0600 permissions. Two collections of the same target in the same second become `<name>-2`, `<name>-3`:
 
-- `summary.md`: key facts first, then the pod or deployment, the node, a timeline of events and terminations, log excerpts, collection gaps and notes. Times are in the `--timezone` zone (default America/Sao_Paulo), not the machine's.
+- `summary.md`: key facts first, then the pod or deployment, the node, a timeline of events and terminations, log excerpts, collection gaps and notes. Times are in the machine's timezone, or in `--timezone` (an IANA name, such as `America/Sao_Paulo`), with the zone and the UTC offset in the header.
 - `evidence.json`: the same data, structured and in UTC, for automation or AI. Facts, notes and gaps carry a stable `code`, which is what automation should match on, besides the readable `text`.
 - `raw/`: `pod.yaml` or `deployment.yaml` (redacted) or `node.yaml`, and the logs of each container (current and `previous`): the last `--tail` lines, with credentials masked.
 - `pods/<pod>/`: in a deployment package, one subpackage per problematic pod (not ready, with restarts or Pending), up to `--max-pods`; if there is none, one healthy pod as a reference.

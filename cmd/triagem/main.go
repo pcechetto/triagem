@@ -98,7 +98,7 @@ portforward and proxy.`),
 	f.StringVar(&o.kubeconfig, "kubeconfig", "", msg.T("kubeconfig path (default: KUBECONFIG or ~/.kube/config)"))
 	f.StringVar(&o.kubeContext, "context", "", msg.T("kubeconfig context (default: current-context)"))
 	f.StringVar(&o.outputDir, "output-dir", "./triagem-out", msg.T("base directory for packages"))
-	f.StringVar(&o.timezone, "timezone", "America/Sao_Paulo", msg.T("timezone for times in summary.md"))
+	f.StringVar(&o.timezone, "timezone", "", msg.T("IANA timezone for times in summary.md, e.g. America/Sao_Paulo (default: the machine's)"))
 	f.Int64Var(&o.tail, "tail", 500, msg.T("log lines per container (current and previous)"))
 	f.DurationVar(&o.timeout, "timeout", 60*time.Second, msg.T("maximum collection time"))
 	f.IntVar(&o.maxPods, "max-pods", 5, msg.T("problem pods collected when the target is a deployment"))
@@ -251,7 +251,7 @@ nothing is written to the cluster.`),
 }
 
 func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collect.Collector) (*evidence.Package, error)) error {
-	loc, err := time.LoadLocation(o.timezone)
+	loc, err := timezone(o.timezone)
 	if err != nil {
 		return fmt.Errorf(o.msg.T("invalid timezone %q: %w"), o.timezone, err)
 	}
