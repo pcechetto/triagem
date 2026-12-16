@@ -11,6 +11,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
 - `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
 
+### Fixed
+
+- Credential masking: a value already masked by an earlier pattern is kept whole when it follows a secret-looking key. `token=<jwt>` used to become `token=[MASKED] jwt]` (same for AWS and private keys); it is now `token=[MASKED: jwt]`. Nothing leaked: only the marker text was broken.
+
 ### Breaking: evidence package schemaVersion 3
 
 The machine contract is now in English. Human-readable text is localized: English by default, Brazilian Portuguese on request (see Localization below).

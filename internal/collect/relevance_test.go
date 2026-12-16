@@ -35,6 +35,27 @@ func TestMaskCredentials(t *testing.T) {
 	}
 }
 
+// A marker placed by an earlier pattern is not a value for the key=value
+// pattern: token=<jwt> used to become "token=[MASKED] jwt]".
+func TestMaskCredentialsKeepsMarkers(t *testing.T) {
+	cases := map[string]string{
+		"token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdefghijk ok":                         "token=[MASKED: jwt] ok",
+		"aws_access_key_id=AKIAABCDEFGHIJKLMNOP ok":                                             "aws_access_key_id=[MASKED: aws key] ok",
+		`"private_key": "-----BEGIN RSA PRIVATE KEY-----\nMIIB\n-----END RSA PRIVATE KEY-----"`: `"private_key": "[MASKED: private key]"`,
+		"password=[hunter2] ok":      "password=[MASKED] ok",
+		"password=[MASKEDhunter2 ok": "password=[MASKED] ok",
+	}
+	for input, want := range cases {
+		got := string(MaskCredentials([]byte(input)))
+		if got != want {
+			t.Errorf("MaskCredentials(%q) = %q; expected %q", input, got, want)
+		}
+		if again := string(MaskCredentials([]byte(got))); again != got {
+			t.Errorf("masking twice changed %q into %q", got, again)
+		}
+	}
+}
+
 func TestCondensingAndErrorLines(t *testing.T) {
 	var lines []string
 	lines = append(lines, "2026-12-14T15:00:00.000000001Z ERROR java.lang.IllegalStateException: pool esgotado")

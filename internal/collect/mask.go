@@ -21,16 +21,32 @@ var credentialPatterns = []struct {
 	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]+):[^@\s/]+@`), "$1:" + Masked + "@"},
 	// AWS access key.
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
-	// key=value, key: value and "key": "value" for names that indicate a secret.
-	{regexp.MustCompile(`(?i)\b([\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*)("?\s*[=:]\s*"?)([^\s"',;&}]+)`), "$1$2" + Masked},
 }
+
+// keyValue masks key=value, key: value and "key": "value" for names that
+// indicate a secret. It runs after credentialPatterns, so the value may already
+// be a marker (token=<jwt> became "token=[MASKED: jwt]"): the marker
+// alternative comes first in group 3, and maskKeyValue keeps it as it is.
+var keyValue = regexp.MustCompile(`(?i)\b([\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*)("?\s*[=:]\s*"?)(\[MASKED(?:: [a-z ]+)?\]|[^\s"',;&}]+)`)
+
+// marker matches exactly one marker written by credentialPatterns.
+var marker = regexp.MustCompile(`^\[MASKED(?:: [a-z ]+)?\]$`)
 
 // MaskCredentials replaces known credentials with markers.
 func MaskCredentials(b []byte) []byte {
 	for _, p := range credentialPatterns {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
-	return b
+	return keyValue.ReplaceAllFunc(b, maskKeyValue)
+}
+
+// maskKeyValue replaces the value of one keyValue match, unless it is a marker.
+func maskKeyValue(m []byte) []byte {
+	idx := keyValue.FindSubmatchIndex(m)
+	if marker.Match(m[idx[6]:idx[7]]) {
+		return m
+	}
+	return keyValue.Expand(nil, []byte("$1$2"+Masked), m, idx)
 }
 
 var sensitiveAnnotationKey = regexp.MustCompile(`(?i)(password|passwd|senha|secret|token|api[_-]?key|credential)`)
