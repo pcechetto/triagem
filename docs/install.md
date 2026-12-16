@@ -112,7 +112,7 @@ triagem speaks English unless it finds Portuguese, in this order: `--lang pt-BR`
 | macOS | Terminal sets `LANG` from the system region | `echo 'export TRIAGEM_LANG=pt-BR' >> ~/.zshrc` [M] |
 | Windows | follows the Windows UI language | `setx TRIAGEM_LANG pt-BR` [M] (applies to new terminals) |
 
-To check without changing anything: `triagem --help` [L] shows the help in the chosen language.
+To check without changing anything: `triagem --help` [L] shows the help in the chosen language. The installers follow the same rule for their own messages.
 
 ### Read-only
 

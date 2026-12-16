@@ -112,7 +112,7 @@ A triagem sai em inglês, a não ser que encontre português, nesta ordem: `--la
 | macOS | o Terminal define `LANG` pela região do sistema | `echo 'export TRIAGEM_LANG=pt-BR' >> ~/.zshrc` [M] |
 | Windows | segue o idioma da interface do Windows | `setx TRIAGEM_LANG pt-BR` [M] (vale em terminais novos) |
 
-Para conferir sem mudar nada: `triagem --help` [L] mostra a ajuda no idioma escolhido.
+Para conferir sem mudar nada: `triagem --help` [L] mostra a ajuda no idioma escolhido. Os instaladores seguem a mesma regra nas mensagens deles.
 
 ### Somente leitura
 

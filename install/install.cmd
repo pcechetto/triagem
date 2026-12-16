@@ -1,6 +1,6 @@
 @echo off
-rem Instalador da triagem: dois cliques. Roda install.ps1 sem mudar a politica de execucao do sistema.
+rem triagem installer: double-click. Runs install.ps1 without changing the system execution policy.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*
-if errorlevel 1 echo.& echo A instalacao falhou; veja a mensagem acima.
+if errorlevel 1 echo.& echo Installation failed; see the message above.
 echo.
 pause

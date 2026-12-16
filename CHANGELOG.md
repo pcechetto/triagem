@@ -11,6 +11,11 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
 - `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
 
+### Installers
+
+- `install.sh` and `install.ps1` speak English by default and Portuguese with the same rule as the CLI (`TRIAGEM_LANG`, then `LC_ALL`, `LC_MESSAGES` or `LANG`, then the Windows UI language). The single line of `install.cmd` is in English.
+- The post-install check runs `triagem --lang en version`, so an invalid `TRIAGEM_LANG` is no longer reported as a binary that does not run.
+
 ### Documentation
 
 - `README.md` is now in English; the Portuguese version is `README.pt-BR.md`.

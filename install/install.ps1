@@ -1,80 +1,99 @@
-# Instalador da triagem para Windows. Sem administrador.
+# triagem installer for Windows. No administrator rights.
 #
-# Dois jeitos de usar:
-#   1. pacote baixado: extraia o .zip e de dois cliques em install.cmd
-#   2. direto da URL:  $env:TRIAGEM_URL='<url>'; irm <url>/install.ps1 | iex
-#      (baixa o pacote e confere o SHA256 antes de instalar)
+# Two ways to use it:
+#   1. downloaded package: extract the .zip and double-click install.cmd
+#   2. straight from the URL: $env:TRIAGEM_URL='<url>'; irm <url>/install.ps1 | iex
+#      (downloads the package and checks its SHA256 before installing)
 #
-# Efeito: ALTERA A MAQUINA LOCAL. Copia triagem.exe e kubectl-triagem.exe para
-# %LOCALAPPDATA%\Programs\triagem, remove a marca de "baixado da internet"
-# (SmartScreen) e acrescenta a pasta ao PATH do usuario.
-# Remover: install.cmd -Uninstall   (ou install.ps1 -Uninstall)
+# Effect: CHANGES THE LOCAL MACHINE. Copies triagem.exe and kubectl-triagem.exe to
+# %LOCALAPPDATA%\Programs\triagem, removes the "downloaded from the internet" mark
+# (SmartScreen) and adds the folder to the user PATH.
+# Remove: install.cmd -Uninstall   (or install.ps1 -Uninstall)
+#
+# Messages are in English, or in Portuguese with the same rule as the CLI:
+# TRIAGEM_LANG, LC_ALL, LC_MESSAGES or LANG, then the Windows UI language.
+# This file stays ASCII: Windows PowerShell 5.1 reads a script without a BOM as
+# ANSI, so the Portuguese texts have no accents.
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
 
-$destino = if ($env:TRIAGEM_DESTINO) { $env:TRIAGEM_DESTINO } else { Join-Path $env:LOCALAPPDATA 'Programs\triagem' }
+$dest = if ($env:TRIAGEM_DESTINO) { $env:TRIAGEM_DESTINO } else { Join-Path $env:LOCALAPPDATA 'Programs\triagem' }
 $url = if ($env:TRIAGEM_URL) { $env:TRIAGEM_URL } else { '@URL_DISTRIBUICAO@' }
 if ($url -like '@*@') { $url = '' }
 
-function Get-PathUsuario { [Environment]::GetEnvironmentVariable('Path', 'User') }
-function Set-PathUsuario($v) { [Environment]::SetEnvironmentVariable('Path', $v, 'User') }
+$lang = @($env:TRIAGEM_LANG, $env:LC_ALL, $env:LC_MESSAGES, $env:LANG) | Where-Object { $_ } | Select-Object -First 1
+if (-not $lang) { $lang = (Get-UICulture).Name }
+$script:usePt = $lang -match '^pt([_.@-]|$)'
+
+# T <english> [<portuguese>]: returns the text in the chosen language.
+function T([string]$en, [string]$pt) { if ($script:usePt -and $pt) { $pt } else { $en } }
+function Say([string]$en, [string]$pt) { Write-Host (T $en $pt) }
+
+function Get-UserPath { [Environment]::GetEnvironmentVariable('Path', 'User') }
+function Set-UserPath($v) { [Environment]::SetEnvironmentVariable('Path', $v, 'User') }
 
 if ($Uninstall) {
-    if (Test-Path $destino) { Remove-Item -Recurse -Force $destino }
-    $p = (Get-PathUsuario) -split ';' | Where-Object { $_ -and $_ -ne $destino }
-    Set-PathUsuario ($p -join ';')
-    Write-Host "triagem removida de $destino e do PATH do usuario."
+    if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+    $p = (Get-UserPath) -split ';' | Where-Object { $_ -and $_ -ne $dest }
+    Set-UserPath ($p -join ';')
+    Say "triagem removed from $dest and from the user PATH." "triagem removida de $dest e do PATH do usuario."
     return
 }
 
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("triagem-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Force $tmp | Out-Null
 try {
-    $aqui = if ($PSScriptRoot) { $PSScriptRoot } else { '' }
-    if ($aqui -and (Test-Path (Join-Path $aqui 'triagem.exe'))) {
-        $origem = Join-Path $aqui 'triagem.exe'
-        Write-Host "instalando a partir do pacote em $aqui"
+    $here = if ($PSScriptRoot) { $PSScriptRoot } else { '' }
+    if ($here -and (Test-Path (Join-Path $here 'triagem.exe'))) {
+        $src = Join-Path $here 'triagem.exe'
+        Say "installing from the package in $here" "instalando a partir do pacote em $here"
     } elseif ($url) {
-        Write-Host "baixando de $url"
+        Say "downloading from $url" "baixando de $url"
         $ProgressPreference = 'SilentlyContinue'
         Invoke-WebRequest "$url/SHA256SUMS" -OutFile "$tmp\SHA256SUMS" -UseBasicParsing
-        $linha = Get-Content "$tmp\SHA256SUMS" | Where-Object { $_ -match '_windows_amd64\.zip$' } | Select-Object -Last 1
-        if (-not $linha) { throw "nao ha pacote windows_amd64 em $url" }
-        $esperado, $arquivo = $linha -split '\s+', 2
-        Invoke-WebRequest "$url/$arquivo" -OutFile "$tmp\$arquivo" -UseBasicParsing
-        $obtido = (Get-FileHash "$tmp\$arquivo" -Algorithm SHA256).Hash
-        if ($obtido -ne $esperado) { throw "SHA256 nao confere para $arquivo; nada foi instalado" }
-        Write-Host "SHA256 conferido: $arquivo"
-        Expand-Archive "$tmp\$arquivo" -DestinationPath "$tmp\pacote" -Force
-        $origem = Join-Path "$tmp\pacote" (Join-Path ($arquivo -replace '\.zip$', '') 'triagem.exe')
-        if (-not (Test-Path $origem)) { throw "pacote $arquivo sem o binario esperado" }
+        $line = Get-Content "$tmp\SHA256SUMS" | Where-Object { $_ -match '_windows_amd64\.zip$' } | Select-Object -Last 1
+        if (-not $line) { throw (T "there is no windows_amd64 package at $url" "nao ha pacote windows_amd64 em $url") }
+        $expected, $file = $line -split '\s+', 2
+        Invoke-WebRequest "$url/$file" -OutFile "$tmp\$file" -UseBasicParsing
+        $got = (Get-FileHash "$tmp\$file" -Algorithm SHA256).Hash
+        if ($got -ne $expected) {
+            throw (T "SHA256 does not match for $file; nothing was installed" "SHA256 nao confere para $file; nada foi instalado")
+        }
+        Say "SHA256 checked: $file" "SHA256 conferido: $file"
+        Expand-Archive "$tmp\$file" -DestinationPath "$tmp\package" -Force
+        $src = Join-Path "$tmp\package" (Join-Path ($file -replace '\.zip$', '') 'triagem.exe')
+        if (-not (Test-Path $src)) { throw (T "package $file does not have the expected binary" "pacote $file sem o binario esperado") }
     } else {
-        throw "nao achei triagem.exe ao lado do instalador nem TRIAGEM_URL. Extraia o .zip e rode install.cmd de dentro da pasta extraida."
+        throw (T "found neither triagem.exe next to the installer nor TRIAGEM_URL. Extract the .zip and run install.cmd from inside the extracted folder." `
+                 "nao achei triagem.exe ao lado do instalador nem TRIAGEM_URL. Extraia o .zip e rode install.cmd de dentro da pasta extraida.")
     }
 
-    New-Item -ItemType Directory -Force $destino | Out-Null
-    Copy-Item $origem (Join-Path $destino 'triagem.exe') -Force
-    Copy-Item $origem (Join-Path $destino 'kubectl-triagem.exe') -Force
-    # Binario nao assinado: sem isso o SmartScreen bloqueia a primeira execucao.
-    # O SHA256 (modo URL) ja foi conferido; vale so para os .exe desta pasta.
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    Copy-Item $src (Join-Path $dest 'triagem.exe') -Force
+    Copy-Item $src (Join-Path $dest 'kubectl-triagem.exe') -Force
+    # Unsigned binary: without this, SmartScreen blocks the first run.
+    # The SHA256 (URL mode) was already checked; it applies only to the .exe files in this folder.
     if (Get-Command Unblock-File -ErrorAction SilentlyContinue) {
-        Get-ChildItem $destino -Filter *.exe | Unblock-File
-        Write-Host "Windows: removi a marca de 'baixado da internet' so dos .exe em $destino (binario nao assinado)"
+        Get-ChildItem $dest -Filter *.exe | Unblock-File
+        Say "Windows: removed the 'downloaded from the internet' mark from the .exe files in $dest only (unsigned binary)" `
+            "Windows: removi a marca de 'baixado da internet' so dos .exe em $dest (binario nao assinado)"
     }
 
-    $versao = & (Join-Path $destino 'triagem.exe') version
-    Write-Host "triagem $versao instalada em $destino (tambem como: kubectl triagem)"
+    # --lang en: an invalid TRIAGEM_LANG must not look like a binary that does not run.
+    $version = & (Join-Path $dest 'triagem.exe') --lang en version
+    Say "triagem $version installed in $dest (also as: kubectl triagem)" "triagem $version instalada em $dest (tambem como: kubectl triagem)"
 
-    $p = (Get-PathUsuario) -split ';' | Where-Object { $_ }
-    if ($p -notcontains $destino) {
-        Set-PathUsuario ((@($p) + $destino) -join ';')
-        Write-Host "PATH do usuario: acrescentei $destino"
+    $p = (Get-UserPath) -split ';' | Where-Object { $_ }
+    if ($p -notcontains $dest) {
+        Set-UserPath ((@($p) + $dest) -join ';')
+        Say "user PATH: added $dest" "PATH do usuario: acrescentei $dest"
     }
-    if (($env:Path -split ';') -notcontains $destino) { $env:Path = "$env:Path;$destino" }
+    if (($env:Path -split ';') -notcontains $dest) { $env:Path = "$env:Path;$dest" }
 
     Write-Host ""
-    Write-Host "Abra um terminal novo e rode:"
-    Write-Host "  triagem doctor --context <cluster>     # confere acesso, nao altera nada"
+    Say "Open a new terminal and run:" "Abra um terminal novo e rode:"
+    Say "  triagem doctor --context <cluster>     # checks access; changes nothing" `
+        "  triagem doctor --context <cluster>     # confere acesso, nao altera nada"
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
