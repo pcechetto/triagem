@@ -31,9 +31,9 @@ func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Pac
 	run := c.newRun("node", name)
 	if err := c.collectNode(ctx, name, "", run); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf("nó %s não encontrado (confira o nome e o contexto)", name)
+			return nil, fmt.Errorf(c.Msg.T("node %s not found (check the name and the context)"), name)
 		}
-		return nil, fmt.Errorf("lendo nó %s: %w", name, err)
+		return nil, fmt.Errorf(c.Msg.T("reading node %s: %w"), name, err)
 	}
 	run.finish()
 	return run.p, nil
@@ -79,7 +79,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		if data, err := NodeYAML(node); err == nil {
 			p.AddFile("node.yaml", data)
 		} else {
-			p.Gap(evidence.GapRawManifestFailed, "node.yaml não gerado: %v", err)
+			p.Gap(evidence.GapRawManifestFailed, c.Msg.Tf("node.yaml not generated: %v", err))
 		}
 	}
 
@@ -87,7 +87,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", name).String(),
 	})
 	if err != nil {
-		p.Gap(evidence.GapPodsNotListed, "pods do nó %s não listados: %v", name, err)
+		p.Gap(evidence.GapPodsNotListed, c.Msg.Tf("pods of node %s not listed: %v", name, err))
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range list.Items {
@@ -100,7 +100,8 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		if podNS == "" {
 			r.Pods = all
 		} else {
-			r.Pods, r.PodSelection = selectNodePods(all, podNS, c.MaxNodePods)
+			r.Pods = selectNodePods(all, podNS, c.MaxNodePods)
+			r.PodSelection = c.Msg.Tf("pods in namespace %s, pods with restarts or not ready, and the %d largest by memory request", podNS, c.MaxNodePods)
 			r.PodsOmitted = len(all) - len(r.Pods)
 		}
 	}
@@ -117,13 +118,13 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		}
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, "eventos do nó %s não listados: %v", name, err)
+		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of node %s not listed: %v", name, err))
 	}
 
 	if m, err := c.NodeMetrics(ctx, name); err == nil {
 		r.Metrics = m
 	} else {
-		metricsGap(p, "Node/"+name, err)
+		metricsGap(run, err)
 	}
 	return nil
 }
@@ -131,7 +132,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 // selectNodePods mantém, no pacote de um pod: os do mesmo namespace, os de
 // qualquer namespace com restarts ou não prontos, e os max maiores em request
 // de memória (vizinhos que mais reservam). O resto vira contagem.
-func selectNodePods(all []evidence.PodSummary, ns string, max int) ([]evidence.PodSummary, string) {
+func selectNodePods(all []evidence.PodSummary, ns string, max int) []evidence.PodSummary {
 	keep := map[int]bool{}
 	for i, pd := range all {
 		if pd.Namespace == ns || pd.Restarts > 0 || (pd.Phase == "Running" && notAllReady(pd.Ready)) {
@@ -159,7 +160,7 @@ func selectNodePods(all []evidence.PodSummary, ns string, max int) ([]evidence.P
 			out = append(out, pd)
 		}
 	}
-	return out, fmt.Sprintf("pods do namespace %s, pods com restarts ou não prontos e os %d maiores em request de memória", ns, max)
+	return out
 }
 
 func notAllReady(ready string) bool {

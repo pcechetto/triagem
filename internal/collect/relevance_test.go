@@ -14,13 +14,13 @@ import (
 
 func TestMaskCredentials(t *testing.T) {
 	cases := map[string]string{
-		"Authorization: Bearer abcdefgh12345678":                                        "Bearer [MASCARADO]",
-		"token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdefghijk":                    "[MASCARADO",
-		"jdbc:postgresql://app:hunter2@db:5432/x":                                       "app:[MASCARADO]@db",
-		`{"password": "hunter2", "user": "app"}`:                                        `"password": "[MASCARADO]"`,
-		"DB_SENHA=hunter2 iniciando":                                                    "DB_SENHA=[MASCARADO]",
-		"chave AKIAABCDEFGHIJKLMNOP usada":                                              "[MASCARADO: chave aws]",
-		"-----BEGIN RSA PRIVATE KEY-----\nMIIB\nhunter2\n-----END RSA PRIVATE KEY-----": "[MASCARADO: chave privada]",
+		"Authorization: Bearer abcdefgh12345678":                                        "Bearer [MASKED]",
+		"token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdefghijk":                    "[MASKED",
+		"jdbc:postgresql://app:hunter2@db:5432/x":                                       "app:[MASKED]@db",
+		`{"password": "hunter2", "user": "app"}`:                                        `"password": "[MASKED]"`,
+		"DB_SENHA=hunter2 iniciando":                                                    "DB_SENHA=[MASKED]",
+		"chave AKIAABCDEFGHIJKLMNOP usada":                                              "[MASKED: aws key]",
+		"-----BEGIN RSA PRIVATE KEY-----\nMIIB\nhunter2\n-----END RSA PRIVATE KEY-----": "[MASKED: private key]",
 	}
 	for input, want := range cases {
 		got := string(MaskCredentials([]byte(input)))
@@ -43,7 +43,7 @@ func TestCondensingAndErrorLines(t *testing.T) {
 	}
 	lines = append(lines, "2026-12-14T15:00:02Z aplicação encerrando")
 	excerpt, start := condenseTail(lines, 2)
-	if len(excerpt) != 2 || !strings.Contains(excerpt[0], "[repetida 40 vezes]") || !strings.Contains(excerpt[1], "encerrando") {
+	if len(excerpt) != 2 || !strings.Contains(excerpt[0], "[repeated 40 times]") || !strings.Contains(excerpt[1], "encerrando") {
 		t.Fatalf("condensação inesperada: %q", excerpt)
 	}
 	errLines := errorLines(lines[:start])
@@ -74,7 +74,7 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	ct := p.Pod.Containers[0]
-	if !strings.Contains(ct.LogNote, "log atual vazio") || len(p.Logs) != 1 || !p.Logs[0].Previous {
+	if !strings.Contains(ct.LogNote, "current log empty") || len(p.Logs) != 1 || !p.Logs[0].Previous {
 		t.Errorf("log vazio deveria virar observação, sem arquivo: obs=%q logs=%+v", ct.LogNote, p.Logs)
 	}
 	for _, a := range p.Files {
@@ -89,7 +89,7 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 	for _, e := range ct.Env {
 		env[e.Name] = e.Source
 	}
-	if env["SENHA_FAKE"] != "literal, valor redigido" || env["DB"] != "secret db/senha" {
+	if env["SENHA_FAKE"] != "literal, redacted" || env["DB"] != "secret db/senha" {
 		t.Errorf("fontes de env incorretas: %v", env)
 	}
 	if ct.ImageID == "" {

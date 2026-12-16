@@ -194,7 +194,7 @@ func TestCollectPodOOM(t *testing.T) {
 	for _, f := range p.KeyFacts {
 		found = found || (f.Code == evidence.FactContainerAbnormalTermination && f.Reason == "OOMKilled" &&
 			f.Container == "app" && f.Object == "Pod/oomkill-abc" && f.Category == "container" &&
-			strings.Contains(f.Text, "último término OOMKilled, exit 137; 3 restart(s)"))
+			strings.Contains(f.Text, "last termination OOMKilled, exit 137; 3 restart(s)"))
 	}
 	if !found {
 		t.Errorf("fato principal do OOMKilled ausente: %+v", p.KeyFacts)
@@ -226,14 +226,14 @@ func TestCollectPodPending(t *testing.T) {
 		t.Error("não deveria pedir logs de container que nunca iniciou")
 	}
 	// Pod sem nó e container que nunca iniciou são fatos, não lacunas.
-	if p.Node != nil || hasGapText(p, "não agendado") || hasGapText(p, "nunca iniciou") {
+	if p.Node != nil || hasGapText(p, "not scheduled") || hasGapText(p, "never started") {
 		t.Errorf("fatos registrados como lacuna: %v", p.Gaps)
 	}
-	if !strings.Contains(p.Pod.Containers[0].LogNote, "nunca iniciou") {
+	if !strings.Contains(p.Pod.Containers[0].LogNote, "never started") {
 		t.Errorf("observação de logs ausente: %+v", p.Pod.Containers[0])
 	}
 	if len(p.KeyFacts) == 0 || p.KeyFacts[0].Code != evidence.FactPodUnscheduled ||
-		!strings.Contains(p.KeyFacts[0].Text, "pod sem nó") {
+		!strings.Contains(p.KeyFacts[0].Text, "pod without an assigned node") {
 		t.Errorf("fato de pod sem nó ausente: %+v", p.KeyFacts)
 	}
 	if len(p.Events) != 1 || p.Events[0].Reason != "FailedScheduling" {
@@ -244,7 +244,7 @@ func TestCollectPodPending(t *testing.T) {
 func TestCollectPodNotFound(t *testing.T) {
 	c, _ := testCollector()
 	_, err := c.CollectPod(context.Background(), "lab", "nao-existe")
-	if err == nil || !strings.Contains(err.Error(), "não encontrado") {
+	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("esperava erro de não encontrado, obtido %v", err)
 	}
 }

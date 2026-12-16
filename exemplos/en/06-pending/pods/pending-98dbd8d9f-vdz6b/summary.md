@@ -1,0 +1,60 @@
+# Evidence: pod triagem-lab/pending-98dbd8d9f-vdz6b
+
+> Automated read-only collection. Contains only observed data, no diagnosis.
+
+- Collected at: 2026-12-16 12:41:57
+- Timezone: America/Sao_Paulo (UTC-03:00)
+
+## Key facts
+
+- pod without an assigned node (phase Pending)
+- 2026-12-16 12:41:38: condition PodScheduled=False (Unschedulable)
+- 2026-12-16 12:41:38: Pod/pending-98dbd8d9f-vdz6b: FailedScheduling 1x; last message: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+
+## Pod
+
+- Phase: Pending
+- Ready containers: 0/1
+- Node: not scheduled
+- QoS: Burstable
+- Created at: 2026-12-16 12:41:38
+- Owner: Deployment/pending (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/pending-98dbd8d9f (revision 1, created at 2026-12-16 12:41:38, replicas ready 0/1) → Pod
+
+### Containers
+
+| Container | State | Ready | Restarts | Last termination | Requests | Limits |
+|---|---|---|---|---|---|---|
+| app | unknown | false | 0 | - | cpu=10m, memory=64Gi | memory=64Gi |
+
+### Container configuration
+
+- **app**: image `busybox:1.36`
+  - no probes
+  - env: `SENHA_FAKE` (literal, redacted)
+  - logs: never started (no status); no logs
+
+### Pod conditions
+
+| Condition | Status | Reason | Since | Message |
+|---|---|---|---|---|
+| PodScheduled | False | Unschedulable | 2026-12-16 12:41:38 | 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. |
+
+## Timeline
+
+| Time | Source | Fact |
+|---|---|---|
+| 2026-12-16 12:41:38 | Pod/pending-98dbd8d9f-vdz6b | pod created |
+| 2026-12-16 12:41:38 | Pod/pending-98dbd8d9f-vdz6b | [Warning] FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. |
+| 2026-12-16 12:41:38 | ReplicaSet/pending-98dbd8d9f | [Normal] SuccessfulCreate: Created pod: pending-98dbd8d9f-vdz6b |
+
+## Collection gaps
+
+- real CPU and memory usage unavailable (no permission on metrics.k8s.io); only configured requests and limits
+
+## Notes
+
+- Timestamps in the JSON are in UTC.
+- Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen.
+- Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount.
+- Environment variable values were redacted and known credentials were masked in the logs.
+- Read-only collection with no diagnosis: the package records observed facts and collection gaps.

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "1"
+  creationTimestamp: "2026-12-16T15:41:38Z"
+  generation: 1
+  labels:
+    app: oomkill
+    triagem-cenario: "1"
+  name: oomkill
+  namespace: triagem-lab
+  resourceVersion: "907"
+  uid: 5aed0a65-ff36-40c1-9b9c-6749ca9c6b58
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: oomkill
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: oomkill
+    spec:
+      containers:
+      - command:
+        - python
+        - -c
+        - b = bytearray(128 * 1024 * 1024); import time; time.sleep(3600)
+        env:
+        - name: SENHA_FAKE
+          value: '[REDACTED]'
+        image: python:3.12-alpine
+        imagePullPolicy: IfNotPresent
+        name: app
+        resources:
+          limits:
+            memory: 64Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status:
+  conditions:
+  - lastTransitionTime: "2026-12-16T15:41:38Z"
+    lastUpdateTime: "2026-12-16T15:41:44Z"
+    message: ReplicaSet "oomkill-6bfff64ccd" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  - lastTransitionTime: "2026-12-16T15:41:59Z"
+    lastUpdateTime: "2026-12-16T15:41:59Z"
+    message: Deployment does not have minimum availability.
+    reason: MinimumReplicasUnavailable
+    status: "False"
+    type: Available
+  observedGeneration: 1
+  replicas: 1
+  terminatingReplicas: 0
+  unavailableReplicas: 1
+  updatedReplicas: 1

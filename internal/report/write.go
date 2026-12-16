@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]`)
@@ -59,13 +60,13 @@ func Write(base string, p *evidence.Package, loc *time.Location) (string, error)
 		return "", err
 	}
 	os.RemoveAll(tmp)
-	return "", fmt.Errorf("já existem %d pacotes %s* em %s; use outro --output-dir", maxCollisions, name, base)
+	return "", errors.New(i18n.New(i18n.Lang(p.Language)).Tf("%d packages %s* already exist in %s; use another --output-dir", maxCollisions, name, base))
 }
 
 // WriteAt grava o pacote exatamente em final (que não pode existir).
 func WriteAt(final string, p *evidence.Package, loc *time.Location) error {
 	if _, err := os.Stat(final); err == nil {
-		return fmt.Errorf("diretório já existe: %s", final)
+		return errors.New(i18n.New(i18n.Lang(p.Language)).Tf("directory already exists: %s", final))
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -141,7 +142,7 @@ func writeFile(dir, rel string, content []byte) error {
 func within(dir, rel string) (string, error) {
 	path := filepath.Join(dir, rel)
 	if !strings.HasPrefix(path, dir+string(os.PathSeparator)) {
-		return "", fmt.Errorf("caminho inválido no pacote: %q", rel)
+		return "", fmt.Errorf("invalid path in package: %q", rel)
 	}
 	return path, nil
 }

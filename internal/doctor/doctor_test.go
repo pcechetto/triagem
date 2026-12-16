@@ -15,6 +15,8 @@ import (
 	fakediscovery "k8s.io/client-go/discovery/fake"
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
+
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 // testClient devolve um fake cujo SelfSubjectAccessReview permite o que estiver em
@@ -64,7 +66,7 @@ func TestDoctorAllGood(t *testing.T) {
 		t.Fatalf("não deveria haver falha: %v", f)
 	}
 	var b bytes.Buffer
-	if !Print(&b, items) || !strings.Contains(b.String(), "não pode get secrets") || !strings.Contains(b.String(), "v1.37.0") {
+	if !Print(&b, items, i18n.Printer{}) || !strings.Contains(b.String(), "cannot get secrets") || !strings.Contains(b.String(), "v1.37.0") {
 		t.Errorf("saída inesperada:\n%s", b.String())
 	}
 }
@@ -75,13 +77,13 @@ func TestDoctorNoImpersonateNoRead(t *testing.T) {
 	if len(failures(items)) != 3 {
 		t.Errorf("sem impersonation: 2 falhas de impersonate e 1 resumo, veio %v", failures(items))
 	}
-	for _, want := range []string{"não pode impersonar users/triagem", "não pode impersonar groups/triagem:leitura", "não verificadas"} {
+	for _, want := range []string{"cannot impersonate users/triagem", "cannot impersonate groups/triagem:leitura", "not checked"} {
 		if !strings.Contains(f, want) {
 			t.Errorf("falta a falha %q em:\n%s", want, f)
 		}
 	}
 	var b bytes.Buffer
-	if Print(&b, items) || !strings.Contains(b.String(), "rbac-impersonar.yaml") {
+	if Print(&b, items, i18n.Printer{}) || !strings.Contains(b.String(), "rbac-impersonar.yaml") {
 		t.Errorf("deveria apontar o arquivo de RBAC:\n%s", b.String())
 	}
 }
@@ -90,7 +92,7 @@ func TestDoctorTooMuchPermission(t *testing.T) {
 	own := testClient("impersonate users triagem", "impersonate groups triagem:leitura")
 	effective := testClient(append(readPerms, "get secrets")...)
 	f := failures(Run(context.Background(), Input{Own: own, Effective: effective, Impersonate: true}))
-	if len(f) != 1 || !strings.Contains(f[0], "pode get secrets") {
+	if len(f) != 1 || !strings.Contains(f[0], "can get secrets") {
 		t.Errorf("identidade de leitura com secrets deveria falhar: %v", f)
 	}
 }
@@ -102,13 +104,13 @@ func TestDoctorBroadPersonalCredential(t *testing.T) {
 		t.Fatalf("permissão pessoal ampla não é falha, a trava do cliente cobre: %v", f)
 	}
 	var b bytes.Buffer
-	Print(&b, items)
-	for _, want := range []string{"trava de somente leitura", "pode get secrets, mas a trava do cliente bloqueia", "pode delete pods, mas a trava"} {
+	Print(&b, items, i18n.Printer{})
+	for _, want := range []string{"read-only guard", "can get secrets, but the client-side guard blocks it", "can delete pods, but the client-side guard"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("falta %q em:\n%s", want, b.String())
 		}
 	}
-	if strings.Contains(b.String(), "impersonar") {
+	if strings.Contains(b.String(), "impersonate") {
 		t.Errorf("sem --impersonate não deveria checar impersonation:\n%s", b.String())
 	}
 }
@@ -129,16 +131,35 @@ func TestDoctorLimitedPersonalCredential(t *testing.T) {
 func TestAuthHint(t *testing.T) {
 	gr := schema.GroupResource{Resource: "users"}
 	cases := map[string]error{
-		"aws sso login":   errors.New(`getting credentials: exec: executable aws failed with exit code 255: Error when retrieving token from sso: Token has expired`),
-		"AWS CLI":         errors.New(`exec: executable aws not found`),
-		"baixe de novo":   apierrors.NewUnauthorized("Unauthorized"),
-		"impersonar":      apierrors.NewForbidden(gr, "triagem", errors.New(`User "ana" cannot impersonate resource "users"`)),
-		"VPN":             errors.New(`dial tcp: lookup rancher.empresa.local: no such host`),
-		"proxy corporati": errors.New(`tls: failed to verify certificate: x509: certificate signed by unknown authority`),
+		"aws sso login":    errors.New(`getting credentials: exec: executable aws failed with exit code 255: Error when retrieving token from sso: Token has expired`),
+		"AWS CLI":          errors.New(`exec: executable aws not found`),
+		"kubeconfig again": apierrors.NewUnauthorized("Unauthorized"),
+		"read identity":    apierrors.NewForbidden(gr, "triagem", errors.New(`User "ana" cannot impersonate resource "users"`)),
+		"VPN":              errors.New(`dial tcp: lookup rancher.empresa.local: no such host`),
+		"corporate proxy":  errors.New(`tls: failed to verify certificate: x509: certificate signed by unknown authority`),
 	}
 	for want, err := range cases {
-		if d := AuthHint(err); !strings.Contains(d, want) {
+		if d := AuthHint(err, i18n.Printer{}); !strings.Contains(d, want) {
 			t.Errorf("erro %q: dica %q não contém %q", err, d, want)
 		}
+	}
+}
+
+// O relatório em pt-BR traduz textos e rótulos; o Status continua o código.
+func TestDoctorPortuguese(t *testing.T) {
+	pt := i18n.New(i18n.Portuguese)
+	items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(), Impersonate: true, Msg: pt})
+	var b bytes.Buffer
+	Print(&b, items, pt)
+	for _, want := range []string{"[falha] seu usuário não pode impersonar users/triagem", "rbac-impersonar.yaml com o grupo da sua equipe"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("falta %q em:\n%s", want, b.String())
+		}
+	}
+	if items[0].Status != OK {
+		t.Errorf("Status deveria ser o código %q, veio %q", OK, items[0].Status)
+	}
+	if d := AuthHint(apierrors.NewUnauthorized("x"), pt); !strings.Contains(d, "baixe de novo") {
+		t.Errorf("dica em pt-BR: %q", d)
 	}
 }

@@ -1,9 +1,11 @@
 package kube
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 // Trava de somente leitura: todo pedido ao kube-apiserver passa por aqui antes
@@ -18,27 +20,30 @@ var (
 	blockedSubresources = map[string]bool{"exec": true, "attach": true, "portforward": true, "proxy": true}
 )
 
-type readOnlyGuard struct{ next http.RoundTripper }
+type readOnlyGuard struct {
+	next http.RoundTripper
+	msg  i18n.Printer
+}
 
 func (t readOnlyGuard) RoundTrip(r *http.Request) (*http.Response, error) {
-	if err := CheckReadOnly(r.Method, r.URL.Path); err != nil {
+	if err := CheckReadOnly(t.msg, r.Method, r.URL.Path); err != nil {
 		return nil, err
 	}
 	return t.next.RoundTrip(r)
 }
 
 // CheckReadOnly devolve erro se o pedido não for uma leitura permitida.
-func CheckReadOnly(method, path string) error {
+func CheckReadOnly(msg i18n.Printer, method, path string) error {
 	group, resource, sub := resourceFromPath(path)
 	switch {
 	case method == http.MethodPost && group == "authorization.k8s.io" && resource == "selfsubjectaccessreviews":
 		return nil
 	case method != http.MethodGet && method != http.MethodHead:
-		return fmt.Errorf("triagem é somente leitura: %s %s bloqueado no cliente", method, path)
+		return errors.New(msg.Tf("triagem is read-only: %s %s blocked on the client", method, path))
 	case blockedResources[resource]:
-		return fmt.Errorf("triagem não lê %s: %s bloqueado no cliente", resource, path)
+		return errors.New(msg.Tf("triagem does not read %s: %s blocked on the client", resource, path))
 	case blockedSubresources[sub]:
-		return fmt.Errorf("triagem não usa %s: %s bloqueado no cliente", sub, path)
+		return errors.New(msg.Tf("triagem does not use %s: %s blocked on the client", sub, path))
 	}
 	return nil
 }

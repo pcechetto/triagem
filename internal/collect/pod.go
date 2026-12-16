@@ -18,9 +18,9 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	pod, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf("pod %s/%s não encontrado (confira namespace e contexto)", ns, name)
+			return nil, fmt.Errorf(c.Msg.T("pod %s/%s not found (check namespace and context)"), ns, name)
 		}
-		return nil, fmt.Errorf("lendo pod %s/%s: %w", ns, name, err)
+		return nil, fmt.Errorf(c.Msg.T("reading pod %s/%s: %w"), ns, name, err)
 	}
 
 	run := c.newRun("pod", ns+"/"+name)
@@ -30,13 +30,13 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	if data, err := PodYAML(pod); err == nil {
 		p.AddFile("pod.yaml", data)
 	} else {
-		p.Gap(evidence.GapRawManifestFailed, "pod.yaml não gerado: %v", err)
+		p.Gap(evidence.GapRawManifestFailed, c.Msg.Tf("pod.yaml not generated: %v", err))
 	}
 
 	if evs, err := c.eventsByUID(ctx, ns, pod.UID); err == nil {
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, "eventos do pod não listados: %v", err)
+		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("pod events not listed: %v", err))
 	}
 
 	c.collectOwners(ctx, pod, run)
@@ -45,13 +45,13 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	if m, err := c.PodMetrics(ctx, ns, name); err == nil {
 		p.Pod.Metrics = m
 	} else {
-		metricsGap(p, "Pod/"+name, err)
+		metricsGap(run, err)
 	}
 
 	// Pod sem nó (Pending) não é lacuna: o fato já aparece em keyFacts.
 	if pod.Spec.NodeName != "" {
 		if err := c.collectNode(ctx, pod.Spec.NodeName, ns, run); err != nil {
-			p.Gap(evidence.GapNodeNotRead, "nó %s não lido: %v", pod.Spec.NodeName, err)
+			p.Gap(evidence.GapNodeNotRead, c.Msg.Tf("node %s not read: %v", pod.Spec.NodeName, err))
 		}
 	}
 
@@ -76,7 +76,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	rs, err := c.CS.AppsV1().ReplicaSets(pod.Namespace).Get(ctx, ref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
-		p.Gap(evidence.GapOwnerNotRead, "ReplicaSet %s não lido: %v", ref.Name, err)
+		p.Gap(evidence.GapOwnerNotRead, c.Msg.Tf("ReplicaSet %s not read: %v", ref.Name, err))
 		return
 	}
 	desired := int32(1)
@@ -87,7 +87,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	summary := summarizeRS(rs, "")
 	p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{
 		Kind: "ReplicaSet", Name: rs.Name,
-		Detail:    fmt.Sprintf("réplicas prontas %d/%d", rs.Status.ReadyReplicas, desired),
+		Detail:    c.Msg.Tf("replicas ready %d/%d", rs.Status.ReadyReplicas, desired),
 		Revision:  summary.Revision,
 		Images:    summary.Images,
 		CreatedAt: utc(rs.CreationTimestamp.Time),
@@ -96,7 +96,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	if evs, err := c.eventsByUID(ctx, pod.Namespace, rs.UID); err == nil {
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
+		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
 	}
 
 	dref := metav1.GetControllerOf(rs)
@@ -110,7 +110,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	d, err := c.CS.AppsV1().Deployments(pod.Namespace).Get(ctx, dref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
-		p.Gap(evidence.GapOwnerNotRead, "Deployment %s não lido: %v", dref.Name, err)
+		p.Gap(evidence.GapOwnerNotRead, c.Msg.Tf("Deployment %s not read: %v", dref.Name, err))
 		return
 	}
 	desired = 1
@@ -119,7 +119,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	}
 	p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{
 		Kind: "Deployment", Name: d.Name,
-		Detail:   fmt.Sprintf("réplicas prontas %d/%d, atualizadas %d", d.Status.ReadyReplicas, desired, d.Status.UpdatedReplicas),
+		Detail:   c.Msg.Tf("replicas ready %d/%d, updated %d", d.Status.ReadyReplicas, desired, d.Status.UpdatedReplicas),
 		Revision: d.Annotations[revisionAnnotation],
 	})
 }
@@ -274,9 +274,10 @@ func envRefs(ct corev1.Container) []evidence.EnvRef {
 		}
 	}
 	for _, e := range ct.Env {
-		source := "literal, valor redigido"
+		// Fonte é dado estruturado, como "secret db/url": fica em inglês em qualquer idioma.
+		source := "literal, redacted"
 		if e.Value == "" {
-			source = "literal vazio"
+			source = "literal, empty"
 		}
 		if v := e.ValueFrom; v != nil {
 			switch {

@@ -1,55 +1,55 @@
-# Evidências: deploy lab/crashloop
+# Evidence: deploy lab/crashloop
 
-> Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
+> Automated read-only collection. Contains only observed data, no diagnosis.
 
-- Coletado em: 2026-12-14 12:10:00
-- Fuso dos horários: America/Sao_Paulo (UTC-03:00)
-- Contexto: `kind-triagem`
-- Versão do triagem: teste
-- Alvo recebido: `crashloop-79d86df4bc-zzzzz`, resolvido como Deployment lab/crashloop (derivado do pod crashloop-79d86df4bc-zzzzz)
-  - namespace lab encontrado buscando "crashloop-79d86df4bc-zzzzz" em todos os namespaces
-  - Pod lab/crashloop-79d86df4bc-zzzzz não existe
+- Collected at: 2026-12-14 12:10:00
+- Timezone: America/Sao_Paulo (UTC-03:00)
+- Context: `kind-triagem`
+- triagem version: teste
+- Target received: `crashloop-79d86df4bc-zzzzz`, resolved as Deployment lab/crashloop (derived from pod crashloop-79d86df4bc-zzzzz)
+  - namespace lab found by searching for "crashloop-79d86df4bc-zzzzz" in all namespaces
+  - Pod lab/crashloop-79d86df4bc-zzzzz does not exist
 
-## Fatos principais
+## Key facts
 
-Nenhum término anormal, condição ruim ou evento Warning registrado.
+No abnormal termination, bad condition or Warning event recorded.
 
 ## Deployment
 
-- Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
-- Revisão atual: 2
-- Estratégia: RollingUpdate
-- Criado em: 2026-12-14 12:00:00
+- Replicas: desired 1, ready 0, updated 1, available 0, unavailable 1
+- Current revision: 2
+- Strategy: RollingUpdate
+- Created at: 2026-12-14 12:00:00
 
-### Condições do deployment
+### Deployment conditions
 
-| Condição | Status | Reason | Desde | Mensagem |
+| Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
 | Available | False | MinimumReplicasUnavailable | 2026-12-14 12:01:00 |  |
 
-### ReplicaSets (revisão mais recente primeiro)
+### ReplicaSets (newest revision first)
 
-| ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
+| ReplicaSet | Revision | Current | Ready | Images | Created at |
 |---|---|---|---|---|---|
 | crashloop-79d86df4bc | 2 | true | 0/1 | app=busybox:1.36 | 2026-12-14 12:05:00 |
 | crashloop-5c7d9f8b6a | 1 | false | 0/0 | app=busybox:1.35 | 2026-12-14 12:00:00 |
 
-### Pods coletados
+### Collected pods
 
-pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
+problematic pods (not ready, with restarts or Pending): 1 of 1.
 
-| Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
+| Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
 | crashloop-79d86df4bc-q8w2e | Running | 0/1 | 6 | Error | [pods/crashloop-79d86df4bc-q8w2e/summary.md](pods/crashloop-79d86df4bc-q8w2e/summary.md) |
 
-## Linha do tempo
+## Timeline
 
-| Horário | Origem | Fato |
+| Time | Source | Fact |
 |---|---|---|
-| 2026-12-14 12:00:00 | ReplicaSet/crashloop-5c7d9f8b6a | ReplicaSet criado (revisão 1: app=busybox:1.35) |
-| 2026-12-14 12:01:00 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
-| 2026-12-14 12:05:00 | ReplicaSet/crashloop-79d86df4bc | ReplicaSet criado (revisão 2: app=busybox:1.36) |
+| 2026-12-14 12:00:00 | ReplicaSet/crashloop-5c7d9f8b6a | ReplicaSet created (revision 1: app=busybox:1.35) |
+| 2026-12-14 12:01:00 | Deployment/crashloop | condition Available=False (MinimumReplicasUnavailable) |
+| 2026-12-14 12:05:00 | ReplicaSet/crashloop-79d86df4bc | ReplicaSet created (revision 2: app=busybox:1.36) |
 
-## Lacunas da coleta
+## Collection gaps
 
-- pod lab/crashloop-79d86df4bc-zzzzz não existe mais no cluster; coletado o Deployment crashloop derivado do nome
+- pod lab/crashloop-79d86df4bc-zzzzz no longer exists in the cluster; collected Deployment crashloop, derived from the name

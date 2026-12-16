@@ -1,55 +1,56 @@
 package collect
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 // keyFacts seleciona, do que já está no pacote, o que um leitor procura
 // primeiro: términos anormais, containers parados, condições ruins, rollout
 // incompleto, eventos Warning agregados e logs com linhas de erro.
 // É seleção, não interpretação: cada fato remete a um dado do pacote.
-func keyFacts(p *evidence.Package) []evidence.Fact {
+func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 	facts := []evidence.Fact{}
-	// add recebe o fato com code, categoria e campos estruturados; o texto vem do formato.
-	add := func(f evidence.Fact, format string, args ...any) {
-		f.Text = fmt.Sprintf(format, args...)
+	// add recebe o fato com code, categoria e campos estruturados, mais o texto já traduzido.
+	add := func(f evidence.Fact, text string) {
+		f.Text = text
 		facts = append(facts, f)
 	}
+	noReason := msg.T("no reason")
 
 	if pod := p.Pod; pod != nil {
 		obj := "Pod/" + pod.Name
 		if pod.NodeName == "" {
 			add(evidence.Fact{Code: evidence.FactPodUnscheduled, Category: "pod", Object: obj},
-				"pod sem nó atribuído (fase %s)", pod.Phase)
+				msg.Tf("pod without an assigned node (phase %s)", pod.Phase))
 		}
 		for _, c := range pod.Containers {
 			if t := c.LastTermination; t != nil && (t.ExitCode != 0 || t.Reason != "Completed") {
 				add(evidence.Fact{Code: evidence.FactContainerAbnormalTermination, Category: "container", Object: obj,
 					Container: c.Name, Reason: t.Reason, At: t.FinishedAt},
-					"container %s: último término %s, exit %d; %d restart(s)",
-					c.Name, orDefault(t.Reason, "sem reason"), t.ExitCode, c.RestartCount)
+					msg.Tf("container %s: last termination %s, exit %d; %d restart(s)",
+						c.Name, orDefault(t.Reason, noReason), t.ExitCode, c.RestartCount))
 			}
 			if c.State.Type == "waiting" && c.State.Reason != "" && c.State.Reason != "ContainerCreating" && c.State.Reason != "PodInitializing" {
 				add(evidence.Fact{Code: evidence.FactContainerWaiting, Category: "container", Object: obj,
 					Container: c.Name, Reason: c.State.Reason},
-					"container %s em waiting: %s", c.Name, c.State.Reason)
+					msg.Tf("container %s in waiting: %s", c.Name, c.State.Reason))
 			}
 			if t := c.State.Termination; t != nil && t.ExitCode != 0 {
 				add(evidence.Fact{Code: evidence.FactContainerTerminated, Category: "container", Object: obj,
 					Container: c.Name, Reason: t.Reason, At: t.FinishedAt},
-					"container %s terminado: %s, exit %d", c.Name, orDefault(t.Reason, "sem reason"), t.ExitCode)
+					msg.Tf("container %s terminated: %s, exit %d", c.Name, orDefault(t.Reason, noReason), t.ExitCode))
 			}
 		}
 		for _, cnd := range pod.Conditions {
 			if cnd.Status == "False" {
 				add(evidence.Fact{Code: evidence.FactPodConditionFalse, Category: "pod", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"condição %s=False (%s)", cnd.Type, orDefault(cnd.Reason, "sem reason"))
+					msg.Tf("condition %s=False (%s)", cnd.Type, orDefault(cnd.Reason, noReason)))
 			}
 		}
 	}
@@ -58,20 +59,20 @@ func keyFacts(p *evidence.Package) []evidence.Fact {
 		obj := "Deployment/" + d.Name
 		if d.Ready < d.Desired {
 			add(evidence.Fact{Code: evidence.FactDeploymentReplicasNotReady, Category: "deployment", Object: obj},
-				"deployment com %d de %d réplicas prontas", d.Ready, d.Desired)
+				msg.Tf("deployment with %d of %d replicas ready", d.Ready, d.Desired))
 		}
 		for _, cnd := range d.Conditions {
 			if cnd.Status == "False" {
 				add(evidence.Fact{Code: evidence.FactDeploymentConditionFalse, Category: "deployment", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"condição %s=False (%s)", cnd.Type, orDefault(cnd.Reason, "sem reason"))
+					msg.Tf("condition %s=False (%s)", cnd.Type, orDefault(cnd.Reason, noReason)))
 			}
 		}
 		for _, rs := range d.ReplicaSets {
 			if rs.Current {
 				add(evidence.Fact{Code: evidence.FactDeploymentCurrentRevision, Category: "deployment",
 					Object: "ReplicaSet/" + rs.Name, At: &rs.CreatedAt},
-					"revisão atual %s criada (%s)", orDefault(rs.Revision, "-"), strings.Join(rs.Images, ", "))
+					msg.Tf("current revision %s created (%s)", orDefault(rs.Revision, "-"), strings.Join(rs.Images, ", ")))
 			}
 		}
 	}
@@ -83,12 +84,12 @@ func keyFacts(p *evidence.Package) []evidence.Fact {
 			if bad {
 				add(evidence.Fact{Code: evidence.FactNodeConditionAbnormal, Category: "node", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"nó %s: condição %s=%s (%s)", n.Name, cnd.Type, cnd.Status, orDefault(cnd.Reason, "sem reason"))
+					msg.Tf("node %s: condition %s=%s (%s)", n.Name, cnd.Type, cnd.Status, orDefault(cnd.Reason, noReason)))
 			}
 		}
 		if n.Unschedulable {
 			add(evidence.Fact{Code: evidence.FactNodeUnschedulable, Category: "node", Object: obj},
-				"nó %s marcado como unschedulable (cordon)", n.Name)
+				msg.Tf("node %s marked unschedulable (cordon)", n.Name))
 		}
 	}
 
@@ -121,7 +122,7 @@ func keyFacts(p *evidence.Package) []evidence.Fact {
 		g := groups[k]
 		u := g.last
 		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.object, Reason: g.reason, At: &u},
-			"%s: %s %dx; última mensagem: %s", g.object, g.reason, g.n, truncate(g.msg, 200))
+			msg.Tf("%s: %s %dx; last message: %s", g.object, g.reason, g.n, truncate(g.msg, 200)))
 	}
 
 	logObj := ""
@@ -130,12 +131,11 @@ func keyFacts(p *evidence.Package) []evidence.Fact {
 	}
 	for _, l := range p.Logs {
 		if len(l.ErrorLines) > 0 {
-			kind := "atual"
+			text := msg.Tf("current log of container %s: %d error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
 			if l.Previous {
-				kind = "anterior"
+				text = msg.Tf("previous log of container %s: %d error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
 			}
-			add(evidence.Fact{Code: evidence.FactLogErrorLines, Category: "log", Object: logObj, Container: l.Container},
-				"log %s do container %s: %d linha(s) de erro antes do trecho final", kind, l.Container, len(l.ErrorLines))
+			add(evidence.Fact{Code: evidence.FactLogErrorLines, Category: "log", Object: logObj, Container: l.Container}, text)
 		}
 	}
 	return facts

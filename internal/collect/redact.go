@@ -8,7 +8,7 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-const RedactedValue = "[REDIGIDO]"
+const RedactedValue = "[REDACTED]"
 
 // RedactPod devolve uma cópia do pod segura para gravar em disco:
 //   - env[].value vira [REDIGIDO] (o nome da variável fica; valueFrom guarda só

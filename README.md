@@ -64,7 +64,7 @@ triagem doctor
 triagem version
 ```
 
-Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`. Também funciona como plugin: `kubectl triagem collect ...`.
+Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin: `kubectl triagem collect ...`.
 
 ## O pacote
 
@@ -75,13 +75,17 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 - `raw/`: `pod.yaml`, `deployment.yaml` ou `node.yaml`, redigidos, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
 - `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`.
 
-Referência dos campos, dos códigos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Exemplos reais gerados no laboratório, com dados sintéticos: [`exemplos/`](exemplos/).
+Referência dos campos, dos códigos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Exemplos reais gerados no laboratório, com dados sintéticos, nos dois idiomas: [`exemplos/en/`](exemplos/en/) e [`exemplos/pt-BR/`](exemplos/pt-BR/).
+
+## Idioma
+
+Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português.
 
 ## Segurança
 
 - **Somente leitura no cliente** (`internal/kube/readonly.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
-- **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parametros.acesso` do pacote registra o modo usado.
-- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDIGIDO]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
+- **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parameters.access` do pacote registra o modo usado.
+- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
 - **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
 - **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar está em [docs/instalacao.md](docs/instalacao.md#segurança-da-instalação).
 - **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:leitura`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-leitura.yaml` e `deploy/rbac-impersonar.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metricas.yaml` libera métricas e também é opcional.
@@ -97,7 +101,7 @@ make test                                                  # [L] testes unitári
 make cluster                                               # [C] cria o cluster kind
 make rbac && make rbac-check                               # [C] aplica o RBAC e a SA do lab; [L] valida com kubectl auth can-i
 make e2e                                                   # [C] 6 cenários de falha + coleta pela SA do lab com --impersonate
-make exemplos                                              # [C][M] regenera exemplos/ (apaga 1 pod do lab)
+make exemplos                                              # [C][M] regenera exemplos/en e exemplos/pt-BR (apaga 1 pod do lab)
 make build && bin/triagem doctor --context kind-triagem    # [M] compila; [L] confere acesso
 make release VERSAO=v0.x.y                                 # [M] gera dist/ com pacotes, instaladores e SHA256SUMS
 make limpar-cluster                                        # [C] apaga o cluster kind

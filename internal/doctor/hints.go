@@ -4,29 +4,31 @@ import (
 	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 // AuthHint traduz erros comuns de estação corporativa em próximo passo.
-func AuthHint(err error) string {
+func AuthHint(err error, msg i18n.Printer) string {
 	if err == nil {
 		return ""
 	}
-	msg := err.Error()
+	text := err.Error()
 	switch {
-	case strings.Contains(msg, "executable") && strings.Contains(msg, "not found"):
-		return "o kubeconfig usa um exec plugin que não está no PATH (EKS: instale a AWS CLI)"
-	case strings.Contains(msg, "aws") && (strings.Contains(msg, "expired") || strings.Contains(msg, "SSO") || strings.Contains(msg, "sso")):
-		return "sessão da AWS expirada: rode aws sso login (ou renove suas credenciais) e tente de novo"
+	case strings.Contains(text, "executable") && strings.Contains(text, "not found"):
+		return msg.T("the kubeconfig uses an exec plugin that is not in PATH (EKS: install the AWS CLI)")
+	case strings.Contains(text, "aws") && (strings.Contains(text, "expired") || strings.Contains(text, "SSO") || strings.Contains(text, "sso")):
+		return msg.T("AWS session expired: run aws sso login (or renew your credentials) and try again")
 	case apierrors.IsUnauthorized(err):
-		return "credencial recusada: no EKS renove a sessão da AWS; no Rancher baixe de novo o kubeconfig (o token pode ter expirado)"
-	case apierrors.IsForbidden(err) && strings.Contains(msg, "impersonate"):
-		return "seu usuário não pode impersonar a identidade de leitura: rode triagem doctor --impersonate, ou colete sem --impersonate"
+		return msg.T("credential rejected: on EKS renew the AWS session; on Rancher download the kubeconfig again (the token may have expired)")
+	case apierrors.IsForbidden(err) && strings.Contains(text, "impersonate"):
+		return msg.T("your user cannot impersonate the read identity: run triagem doctor --impersonate, or collect without --impersonate")
 	case apierrors.IsForbidden(err):
-		return "acesso negado: rode triagem doctor para ver qual permissão falta"
-	case strings.Contains(msg, "no such host") || strings.Contains(msg, "i/o timeout") || strings.Contains(msg, "connection refused"):
-		return "API do cluster inalcançável: confira VPN, proxy (HTTPS_PROXY/NO_PROXY) e o contexto escolhido"
-	case strings.Contains(msg, "x509"):
-		return "certificado do servidor não reconhecido: confira se o kubeconfig é do cluster certo e se há proxy corporativo inspecionando TLS"
+		return msg.T("access denied: run triagem doctor to see which permission is missing")
+	case strings.Contains(text, "no such host") || strings.Contains(text, "i/o timeout") || strings.Contains(text, "connection refused"):
+		return msg.T("cluster API unreachable: check VPN, proxy (HTTPS_PROXY/NO_PROXY) and the chosen context")
+	case strings.Contains(text, "x509"):
+		return msg.T("server certificate not recognized: check that the kubeconfig is for the right cluster and whether a corporate proxy is inspecting TLS")
 	}
 	return ""
 }

@@ -2,7 +2,7 @@ package collect
 
 import "regexp"
 
-const Masked = "[MASCARADO]"
+const Masked = "[MASKED]"
 
 // Padrões de credencial mascarados em logs (arquivo bruto, trecho e erros).
 // O pacote pode ir para uma IA ou para outro time: credencial nunca é necessária
@@ -12,15 +12,15 @@ var credentialPatterns = []struct {
 	repl string
 }{
 	// Bloco de chave privada inteiro.
-	{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`), "[MASCARADO: chave privada]"},
+	{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`), "[MASKED: private key]"},
 	// JWT (header.payload.assinatura em base64url).
-	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASCARADO: jwt]"},
+	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]"},
 	// Authorization: Bearer/Basic <valor>.
 	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked},
 	// Usuário e senha embutidos em URL: esquema://usuario:senha@host.
 	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]+):[^@\s/]+@`), "$1:" + Masked + "@"},
 	// Chave de acesso AWS.
-	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASCARADO: chave aws]"},
+	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
 	// chave=valor, chave: valor e "chave": "valor" para nomes que indicam segredo.
 	{regexp.MustCompile(`(?i)\b([\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*)("?\s*[=:]\s*"?)([^\s"',;&}]+)`), "$1$2" + Masked},
 }

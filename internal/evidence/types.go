@@ -4,7 +4,6 @@
 package evidence
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -15,7 +14,8 @@ const SchemaVersion = 3
 // Package é o resultado de uma coleta. Todos os horários estão em UTC.
 type Package struct {
 	SchemaVersion  int         `json:"schemaVersion"`
-	Kind           string      `json:"kind"` // "pod", "deploy" ou "node"
+	Language       string      `json:"language"` // idioma dos campos de texto, ex.: en, pt-BR
+	Kind           string      `json:"kind"`     // "pod", "deploy" ou "node"
 	Target         string      `json:"target"`
 	CollectedAt    time.Time   `json:"collectedAt"`
 	Context        string      `json:"context,omitempty"`
@@ -136,9 +136,9 @@ func NewPackage(tipo, alvo string, coletadoEm time.Time) *Package {
 }
 
 // Gap registra algo que não pôde ser coletado. Gap não é erro fatal.
-// code é uma das constantes Gap* de codes.go.
-func (p *Package) Gap(code, formato string, args ...any) {
-	p.Gaps = append(p.Gaps, Item{Code: code, Text: fmt.Sprintf(formato, args...)})
+// code é uma das constantes Gap* de codes.go; text já vem no idioma do pacote.
+func (p *Package) Gap(code, text string) {
+	p.Gaps = append(p.Gaps, Item{Code: code, Text: text})
 }
 
 // HasGap informa se já há uma lacuna com o código.
@@ -219,7 +219,7 @@ type Probe struct {
 
 type EnvRef struct {
 	Name   string `json:"name"`
-	Source string `json:"source"` // literal (redigido), secret <nome>/<chave>, configMap ..., fieldRef ...
+	Source string `json:"source"` // literal, redacted; literal, empty; secret <nome>/<chave>, configMap ..., fieldRef ...
 }
 
 // State espelha containerStatus.state. Type: running, waiting, terminated ou unknown.

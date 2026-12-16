@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera exemplos/apresentacao.html a partir dos pacotes em exemplos/.
+"""Gera exemplos/apresentacao.html a partir dos pacotes em exemplos/pt-BR/.
 
 Efeito: ALTERA A MÁQUINA LOCAL (escreve um arquivo). Uso: python3 -I hack/apresentacao.py
 A página é autocontida (só a fonte vem do Google Fonts) e abre offline.
@@ -10,6 +10,7 @@ import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 EX = RAIZ / "exemplos"
+PACOTES = EX / "pt-BR"  # a página é em português
 
 CASOS = [
     {
@@ -42,7 +43,7 @@ CASOS = [
 def carregar():
     casos = []
     for c in CASOS:
-        d = EX / c["dir"]
+        d = PACOTES / c["dir"]
         if not (d / "summary.md").exists():
             sys.exit(f"exemplo ausente: {d}; rode make exemplos")
         subs = {str(p.parent.relative_to(d)) + "/summary.md": p.read_text() for p in sorted(d.glob("pods/*/summary.md"))}
@@ -238,7 +239,7 @@ function mostrar(caso, sub) {
   for (const b of document.querySelectorAll('#abas button')) b.setAttribute('aria-selected', b.dataset.id === caso.id);
   document.getElementById('alerta').textContent = caso.alerta;
   document.getElementById('term').innerHTML =
-    '<span class="p">$</span> <span class="c">triagem</span> --context lab <span class="c">coletar</span> <span class="a">' + esc(caso.entrada) + '</span>\n' +
+    '<span class="p">$</span> <span class="c">triagem</span> --context lab <span class="c">collect</span> <span class="a">' + esc(caso.entrada) + '</span>\n' +
     '<span class="o">pacote gerado: triagem-out/' + esc(caso.dir) + '</span>';
   document.getElementById('arvore').innerHTML = arvore(caso);
   document.getElementById('nota').textContent = caso.nota;

@@ -1,0 +1,185 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-16T15:41:58Z"
+  generateName: oomkill-6bfff64ccd-
+  generation: 1
+  labels:
+    app: oomkill
+    pod-template-hash: 6bfff64ccd
+  name: oomkill-6bfff64ccd-qxmlh
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: oomkill-6bfff64ccd
+    uid: a045bd63-dcce-4457-98e9-9371bf5cd4e6
+  resourceVersion: "905"
+  uid: e2c5e140-a5a1-4a02-95c0-227c15b2a81b
+spec:
+  containers:
+  - command:
+    - python
+    - -c
+    - b = bytearray(128 * 1024 * 1024); import time; time.sleep(3600)
+    env:
+    - name: SENHA_FAKE
+      value: '[REDACTED]'
+    image: python:3.12-alpine
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-pp8xp
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker2
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-pp8xp
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 50m
+    memory: 32Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-16T15:41:58Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-16T15:41:58Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-16T15:41:59Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-16T15:41:59Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-16T15:41:58Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 50m
+      memory: 32Mi
+    containerID: containerd://05bc5208bfb12b40a9d7f825566d5c4becf087ae73f2b6522a49d489a3583f7e
+    image: docker.io/library/python:3.12-alpine
+    imageID: docker.io/library/python@sha256:cacea6413405af7efdaae645a67f890109dc8a3b5f138162491a2e56e87306a8
+    lastState:
+      terminated:
+        containerID: containerd://dc9f30fbe63d29646fcd8caefe5dde2d0bc2ffc03fe5bf24e95a549ef5439c49
+        exitCode: 137
+        finishedAt: "2026-12-16T15:41:58Z"
+        reason: OOMKilled
+        startedAt: "2026-12-16T15:41:58Z"
+    name: app
+    ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    restartCount: 1
+    started: false
+    state:
+      terminated:
+        containerID: containerd://05bc5208bfb12b40a9d7f825566d5c4becf087ae73f2b6522a49d489a3583f7e
+        exitCode: 137
+        finishedAt: "2026-12-16T15:41:58Z"
+        reason: OOMKilled
+        startedAt: "2026-12-16T15:41:58Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 6
+        - 10
+        - 11
+        - 20
+        - 26
+        - 27
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-pp8xp
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.4
+  hostIPs:
+  - ip: 172.18.0.4
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.2.5
+  podIPs:
+  - ip: 10.244.2.5
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      cpu: 28m
+      memory: 32Mi
+  startTime: "2026-12-16T15:41:58Z"

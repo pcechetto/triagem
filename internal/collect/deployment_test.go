@@ -97,12 +97,12 @@ func TestCollectDeployment(t *testing.T) {
 	for _, f := range p.KeyFacts {
 		lifted = lifted || (f.Code == evidence.FactContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
 			f.Container == "app" && f.Reason == "CrashLoopBackOff" &&
-			strings.HasPrefix(f.Text, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff"))
+			strings.HasPrefix(f.Text, "pod api-7c9f8d6b5-aaaaa: container app in waiting: CrashLoopBackOff"))
 	}
 	if !lifted {
 		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.KeyFacts)
 	}
-	if !strings.Contains(d.PodSelection, "2 de 3") {
+	if !strings.Contains(d.PodSelection, "2 of 3") {
 		t.Errorf("critério inesperado: %s", d.PodSelection)
 	}
 	for _, a := range p.Files {
@@ -132,7 +132,7 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "referência") {
+	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "reference") {
 		t.Errorf("esperava 1 pod de referência: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 }

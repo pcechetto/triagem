@@ -31,7 +31,7 @@ func podMetricsViaAPI(cs kubernetes.Interface) PodMetricsSource {
 			} `json:"containers"`
 		}
 		if err := json.Unmarshal(raw, &m); err != nil {
-			return nil, fmt.Errorf("resposta de metrics.k8s.io inválida: %w", err)
+			return nil, fmt.Errorf("invalid metrics.k8s.io response: %w", err)
 		}
 		out := &evidence.PodMetrics{Timestamp: m.Timestamp.UTC(), Window: m.Window, Containers: map[string]map[string]string{}}
 		for _, ct := range m.Containers {
@@ -54,23 +54,23 @@ func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
 			Usage     map[string]string `json:"usage"`
 		}
 		if err := json.Unmarshal(raw, &m); err != nil {
-			return nil, fmt.Errorf("resposta de metrics.k8s.io inválida: %w", err)
+			return nil, fmt.Errorf("invalid metrics.k8s.io response: %w", err)
 		}
 		return &evidence.NodeMetrics{Timestamp: m.Timestamp.UTC(), Window: m.Window, Usage: m.Usage}, nil
 	}
 }
 
 // metricsGap registra uma única lacuna por pacote, mesmo que pod e nó falhem.
-func metricsGap(p *evidence.Package, _ string, err error) {
-	if p.HasGap(evidence.GapMetricsUnavailable) {
+func metricsGap(run *collectRun, err error) {
+	if run.p.HasGap(evidence.GapMetricsUnavailable) {
 		return
 	}
-	cause := "falha ao consultar metrics.k8s.io"
+	cause := run.msg.T("failed to query metrics.k8s.io")
 	switch {
 	case apierrors.IsForbidden(err):
-		cause = "sem permissão em metrics.k8s.io"
+		cause = run.msg.T("no permission on metrics.k8s.io")
 	case apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
-		cause = "metrics-server ausente ou sem dados"
+		cause = run.msg.T("metrics-server missing or without data")
 	}
-	p.Gap(evidence.GapMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", cause)
+	run.p.Gap(evidence.GapMetricsUnavailable, run.msg.Tf("real CPU and memory usage unavailable (%s); only configured requests and limits", cause))
 }

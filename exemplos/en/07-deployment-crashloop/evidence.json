@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "deploy",
+  "target": "triagem-lab/crashloop",
+  "collectedAt": "2026-12-16T15:41:57Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.2.3-6-g0feff32-dirty",
+  "resolution": {
+    "input": "crashloop",
+    "resolved": "Deployment triagem-lab/crashloop",
+    "steps": [
+      "namespace triagem-lab found by searching for \"crashloop\" in all namespaces",
+      "Pod triagem-lab/crashloop does not exist",
+      "Deployment triagem-lab/crashloop exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "impersonating triagem (group triagem:leitura, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "ReadOnlyNoDiagnosis",
+      "text": "Read-only collection with no diagnosis: the package records observed facts and collection gaps."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentReplicasNotReady",
+      "category": "deployment",
+      "object": "Deployment/crashloop",
+      "text": "deployment with 0 of 1 replicas ready"
+    },
+    {
+      "code": "DeploymentConditionFalse",
+      "category": "deployment",
+      "object": "Deployment/crashloop",
+      "condition": "Available",
+      "reason": "MinimumReplicasUnavailable",
+      "text": "condition Available=False (MinimumReplicasUnavailable)",
+      "at": "2026-12-16T15:41:48Z"
+    },
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/crashloop-77bb5f6585",
+      "text": "current revision 1 created (app=busybox:1.36)",
+      "at": "2026-12-16T15:41:38Z"
+    },
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/crashloop-77bb5f6585-7mtch",
+      "container": "app",
+      "reason": "Error",
+      "text": "pod crashloop-77bb5f6585-7mtch: container app: last termination Error, exit 1; 1 restart(s)",
+      "at": "2026-12-16T15:41:47Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/crashloop-77bb5f6585-7mtch",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "pod crashloop-77bb5f6585-7mtch: container app in waiting: CrashLoopBackOff"
+    }
+  ],
+  "deployment": {
+    "namespace": "triagem-lab",
+    "name": "crashloop",
+    "uid": "bf7f7eb4-4974-4211-abb3-e26f4ab57553",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-16T15:41:38Z",
+    "desired": 1,
+    "ready": 0,
+    "updated": 1,
+    "available": 0,
+    "unavailable": 1,
+    "conditions": [
+      {
+        "type": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetAvailable",
+        "message": "ReplicaSet \"crashloop-77bb5f6585\" has successfully progressed.",
+        "lastTransition": "2026-12-16T15:41:38Z"
+      },
+      {
+        "type": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "lastTransition": "2026-12-16T15:41:48Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "crashloop-77bb5f6585",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "desired": 1,
+        "ready": 0,
+        "createdAt": "2026-12-16T15:41:38Z"
+      }
+    ],
+    "podsTotal": 1,
+    "podSelection": "problematic pods (not ready, with restarts or Pending): 1 of 1",
+    "selectedPods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-77bb5f6585-7mtch",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 1,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Deployment/crashloop",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set crashloop-77bb5f6585 from 0 to 1",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T15:41:38Z",
+      "lastSeen": "2026-12-16T15:41:38Z"
+    },
+    {
+      "object": "ReplicaSet/crashloop-77bb5f6585",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: crashloop-77bb5f6585-7mtch",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T15:41:38Z",
+      "lastSeen": "2026-12-16T15:41:38Z"
+    }
+  ],
+  "gaps": [],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ],
+  "subpackages": [
+    "pods/crashloop-77bb5f6585-7mtch"
+  ]
+}

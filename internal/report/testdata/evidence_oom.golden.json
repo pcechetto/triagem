@@ -1,5 +1,6 @@
 {
   "schemaVersion": 3,
+  "language": "en",
   "kind": "pod",
   "target": "lab/oomkill-abc",
   "collectedAt": "2026-12-14T15:10:00Z",
@@ -9,7 +10,7 @@
   "notes": [
     {
       "code": "TimestampsUTC",
-      "text": "Horários do JSON em UTC."
+      "text": "Timestamps in the JSON are in UTC."
     }
   ],
   "keyFacts": [
@@ -19,7 +20,7 @@
       "object": "Pod/oomkill-abc",
       "container": "app",
       "reason": "OOMKilled",
-      "text": "container app: último término OOMKilled, exit 137; 3 restart(s)",
+      "text": "container app: last termination OOMKilled, exit 137; 3 restart(s)",
       "at": "2026-12-14T15:02:03Z"
     },
     {
@@ -28,7 +29,7 @@
       "object": "Pod/oomkill-abc",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "container app em waiting: CrashLoopBackOff"
+      "text": "container app in waiting: CrashLoopBackOff"
     }
   ],
   "pod": {
@@ -44,14 +45,14 @@
       {
         "kind": "ReplicaSet",
         "name": "oomkill-rs",
-        "detail": "réplicas prontas 0/1",
+        "detail": "replicas ready 0/1",
         "revision": "3",
         "createdAt": "2026-12-14T15:00:00Z"
       },
       {
         "kind": "Deployment",
         "name": "oomkill",
-        "detail": "réplicas prontas 0/1, atualizadas 1"
+        "detail": "replicas ready 0/1, updated 1"
       }
     ],
     "conditions": [
@@ -101,14 +102,14 @@
         "env": [
           {
             "name": "SENHA_FAKE",
-            "source": "literal, valor redigido"
+            "source": "literal, redacted"
           },
           {
             "name": "DB_URL",
             "source": "secret db/url"
           }
         ],
-        "logNote": "log atual vazio"
+        "logNote": "current log empty"
       }
     ]
   },
@@ -149,7 +150,7 @@
         "memoryRequest": "32Mi"
       }
     ],
-    "podSelection": "pods do namespace lab, pods com restarts ou não prontos e os 5 maiores em request de memória",
+    "podSelection": "pods in namespace lab, pods with restarts or not ready, and the 5 largest by memory request",
     "podsOmitted": 41
   },
   "events": [
@@ -171,22 +172,22 @@
       "bytes": 40,
       "lines": 52,
       "excerpt": [
-        "2026-12-14T15:01:30Z GET /healthz 200  [repetida 48 vezes]",
+        "2026-12-14T15:01:30Z GET /healthz 200  [repeated 48 times]",
         "2026-12-14T15:02:01Z alocando memória"
       ],
       "errorLines": [
-        "L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASCARADO]"
+        "L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASKED]"
       ]
     }
   ],
   "gaps": [
     {
       "code": "LogUnavailable",
-      "text": "log atual do container app indisponível: waiting"
+      "text": "current log of container app unavailable: waiting"
     },
     {
       "code": "MetricsUnavailable",
-      "text": "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados"
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
     }
   ],
   "rawFiles": [

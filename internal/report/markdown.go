@@ -9,12 +9,14 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Markdown gera o summary.md legível. Horários no fuso loc (America/Sao_Paulo por
-// padrão), com o offset explícito no cabeçalho. Só fatos; nenhuma interpretação.
+// Markdown gera o summary.md legível, no idioma do pacote (p.Language). Horários
+// no fuso loc (America/Sao_Paulo por padrão), com o offset explícito no
+// cabeçalho. Só fatos; nenhuma interpretação.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
-	m := &md{loc: loc}
+	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}
 	m.header(p)
 	m.facts(p.KeyFacts)
 	if p.Pod != nil {
@@ -36,6 +38,7 @@ func Markdown(p *evidence.Package, loc *time.Location) []byte {
 type md struct {
 	b   strings.Builder
 	loc *time.Location
+	msg i18n.Printer
 }
 
 func (m *md) f(format string, args ...any) { fmt.Fprintf(&m.b, format, args...) }
@@ -48,22 +51,22 @@ func (m *md) fmtTime(t *time.Time) string {
 }
 
 func (m *md) header(p *evidence.Package) {
-	m.f("# Evidências: %s %s\n\n", p.Kind, p.Target)
-	m.f("> Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.\n\n")
+	m.f("# %s\n\n", m.msg.Tf("Evidence: %s %s", p.Kind, p.Target))
+	m.f("> %s\n\n", m.msg.T("Automated read-only collection. Contains only observed data, no diagnosis."))
 	offset := p.CollectedAt.In(m.loc).Format("-07:00")
-	m.f("- Coletado em: %s\n", m.fmtTime(&p.CollectedAt))
-	m.f("- Fuso dos horários: %s (UTC%s)\n", m.loc.String(), offset)
+	m.f("- %s\n", m.msg.Tf("Collected at: %s", m.fmtTime(&p.CollectedAt)))
+	m.f("- %s\n", m.msg.Tf("Timezone: %s (UTC%s)", m.loc.String(), offset))
 	if p.Context != "" {
-		m.f("- Contexto: `%s`\n", p.Context)
+		m.f("- %s\n", m.msg.Tf("Context: `%s`", p.Context))
 	}
 	if p.ClusterVersion != "" {
-		m.f("- Versão do cluster: %s\n", p.ClusterVersion)
+		m.f("- %s\n", m.msg.Tf("Cluster version: %s", p.ClusterVersion))
 	}
 	if p.CLIVersion != "" {
-		m.f("- Versão do triagem: %s\n", p.CLIVersion)
+		m.f("- %s\n", m.msg.Tf("triagem version: %s", p.CLIVersion))
 	}
 	if r := p.Resolution; r != nil {
-		m.f("- Alvo recebido: `%s`, resolvido como %s\n", r.Input, r.Resolved)
+		m.f("- %s\n", m.msg.Tf("Target received: `%s`, resolved as %s", r.Input, r.Resolved))
 		for _, step := range r.Steps {
 			m.f("  - %s\n", step)
 		}
@@ -73,17 +76,18 @@ func (m *md) header(p *evidence.Package) {
 
 func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 	m.f("## Deployment\n\n")
-	m.f("- Réplicas: desejadas %d, prontas %d, atualizadas %d, disponíveis %d, indisponíveis %d\n",
-		d.Desired, d.Ready, d.Updated, d.Available, d.Unavailable)
-	m.f("- Revisão atual: %s\n", orDefault(d.Revision, "-"))
+	m.f("- %s\n", m.msg.Tf("Replicas: desired %d, ready %d, updated %d, available %d, unavailable %d",
+		d.Desired, d.Ready, d.Updated, d.Available, d.Unavailable))
+	m.f("- %s\n", m.msg.Tf("Current revision: %s", orDefault(d.Revision, "-")))
 	if d.Strategy != "" {
-		m.f("- Estratégia: %s\n", d.Strategy)
+		m.f("- %s\n", m.msg.Tf("Strategy: %s", d.Strategy))
 	}
-	m.f("- Criado em: %s\n\n", m.fmtTime(&d.CreatedAt))
-	m.conditions("Condições do deployment", d.Conditions)
+	m.f("- %s\n\n", m.msg.Tf("Created at: %s", m.fmtTime(&d.CreatedAt)))
+	m.conditions(m.msg.T("Deployment conditions"), d.Conditions)
 
 	if len(d.ReplicaSets) > 0 {
-		m.f("### ReplicaSets (revisão mais recente primeiro)\n\n| ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |\n|---|---|---|---|---|---|\n")
+		m.f("### %s\n\n%s\n|---|---|---|---|---|---|\n", m.msg.T("ReplicaSets (newest revision first)"),
+			m.msg.T("| ReplicaSet | Revision | Current | Ready | Images | Created at |"))
 		for _, rs := range d.ReplicaSets {
 			m.f("| %s | %s | %t | %d/%d | %s | %s |\n", rs.Name, orDefault(rs.Revision, "-"), rs.Current,
 				rs.Ready, rs.Desired, cell(strings.Join(rs.Images, ", ")), m.fmtTime(&rs.CreatedAt))
@@ -91,7 +95,7 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 		m.f("\n")
 	}
 
-	m.f("### Pods coletados\n\n%s.\n\n", d.PodSelection)
+	m.f("### %s\n\n%s.\n\n", m.msg.T("Collected pods"), d.PodSelection)
 	if len(d.SelectedPods) == 0 {
 		return
 	}
@@ -99,9 +103,9 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 	for _, dir := range subdirs {
 		packages[dir] = true
 	}
-	m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Pacote |\n|---|---|---|---|---|---|\n")
+	m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Pod | Phase | Ready | Restarts | Last reason | Package |"))
 	for _, pd := range d.SelectedPods {
-		link := "não coletado"
+		link := m.msg.T("not collected")
 		if dir := "pods/" + pd.Name; packages[dir] {
 			link = "[" + dir + "/" + evidence.SummaryFile + "](" + dir + "/" + evidence.SummaryFile + ")"
 		}
@@ -112,16 +116,16 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 
 func (m *md) pod(pod *evidence.Pod) {
 	m.f("## Pod\n\n")
-	m.f("- Fase: %s", pod.Phase)
+	m.f("- %s", m.msg.Tf("Phase: %s", pod.Phase))
 	if pod.Reason != "" {
 		m.f(" (%s)", pod.Reason)
 	}
-	m.f("\n- Containers prontos: %s\n", pod.Ready)
-	m.f("- Nó: %s\n", orDefault(pod.NodeName, "não agendado"))
+	m.f("\n- %s\n", m.msg.Tf("Ready containers: %s", pod.Ready))
+	m.f("- %s\n", m.msg.Tf("Node: %s", orDefault(pod.NodeName, m.msg.T("not scheduled"))))
 	if pod.QoS != "" {
 		m.f("- QoS: %s\n", pod.QoS)
 	}
-	m.f("- Criado em: %s\n", m.fmtTime(&pod.CreatedAt))
+	m.f("- %s\n", m.msg.Tf("Created at: %s", m.fmtTime(&pod.CreatedAt)))
 	if len(pod.Owners) > 0 {
 		var chain []string
 		for i := len(pod.Owners) - 1; i >= 0; i-- {
@@ -129,10 +133,10 @@ func (m *md) pod(pod *evidence.Pod) {
 			s := o.Kind + "/" + o.Name
 			var detail []string
 			if o.Revision != "" {
-				detail = append(detail, "revisão "+o.Revision)
+				detail = append(detail, m.msg.Tf("revision %s", o.Revision))
 			}
 			if o.CreatedAt != nil {
-				detail = append(detail, "criado em "+m.fmtTime(o.CreatedAt))
+				detail = append(detail, m.msg.Tf("created at %s", m.fmtTime(o.CreatedAt)))
 			}
 			if o.Detail != "" {
 				detail = append(detail, o.Detail)
@@ -145,10 +149,10 @@ func (m *md) pod(pod *evidence.Pod) {
 		m.f("- Owner: %s → Pod\n", strings.Join(chain, " → "))
 	}
 	if pod.Message != "" {
-		m.f("- Mensagem: %s\n", cell(pod.Message))
+		m.f("- %s\n", m.msg.Tf("Message: %s", cell(pod.Message)))
 	}
 	m.f("\n### Containers\n\n")
-	m.f("| Container | Estado | Ready | Restarts | Último término | Requests | Limits |\n")
+	m.f("%s\n", m.msg.T("| Container | State | Ready | Restarts | Last termination | Requests | Limits |"))
 	m.f("|---|---|---|---|---|---|---|\n")
 	for _, c := range pod.Containers {
 		name := c.Name
@@ -161,9 +165,9 @@ func (m *md) pod(pod *evidence.Pod) {
 	}
 	m.f("\n")
 	m.containerConfig(pod.Containers)
-	m.conditions("Condições do pod", pod.Conditions)
+	m.conditions(m.msg.T("Pod conditions"), pod.Conditions)
 	if pod.Metrics != nil {
-		m.f("### Uso atual (metrics-server, %s)\n\n", m.fmtTime(&pod.Metrics.Timestamp))
+		m.f("### %s\n\n", m.msg.Tf("Current usage (metrics-server, %s)", m.fmtTime(&pod.Metrics.Timestamp)))
 		for _, name := range sortedKeys(pod.Metrics.Containers) {
 			m.f("- %s: %s\n", name, formatMap(pod.Metrics.Containers[name]))
 		}
@@ -172,9 +176,9 @@ func (m *md) pod(pod *evidence.Pod) {
 }
 
 func (m *md) facts(fs []evidence.Fact) {
-	m.f("## Fatos principais\n\n")
+	m.f("## %s\n\n", m.msg.T("Key facts"))
 	if len(fs) == 0 {
-		m.f("Nenhum término anormal, condição ruim ou evento Warning registrado.\n\n")
+		m.f("%s\n\n", m.msg.T("No abnormal termination, bad condition or Warning event recorded."))
 		return
 	}
 	for _, f := range fs {
@@ -188,19 +192,19 @@ func (m *md) facts(fs []evidence.Fact) {
 }
 
 func (m *md) containerConfig(cs []evidence.Container) {
-	m.f("### Configuração dos containers\n\n")
+	m.f("### %s\n\n", m.msg.T("Container configuration"))
 	for _, c := range cs {
-		m.f("- **%s**: imagem `%s`", c.Name, c.Image)
+		m.f("- %s", m.msg.Tf("**%s**: image `%s`", c.Name, c.Image))
 		if c.ImageID != "" {
 			m.f(" (digest `%s`)", shortDigest(c.ImageID))
 		}
 		m.f("\n")
 		for _, pr := range c.Probes {
-			m.f("  - %s: %s (início %ds, período %ds, timeout %ds, falhas %d)\n",
-				pr.Type, pr.Action, pr.InitialDelay, pr.Period, pr.Timeout, pr.FailureThreshold)
+			m.f("  - %s\n", m.msg.Tf("%s: %s (initial delay %ds, period %ds, timeout %ds, failures %d)",
+				pr.Type, pr.Action, pr.InitialDelay, pr.Period, pr.Timeout, pr.FailureThreshold))
 		}
 		if len(c.Probes) == 0 && !c.Init {
-			m.f("  - sem probes\n")
+			m.f("  - %s\n", m.msg.T("no probes"))
 		}
 		if len(c.Env) > 0 {
 			var es []string
@@ -227,9 +231,9 @@ func shortDigest(id string) string {
 func (m *md) state(e evidence.State) string {
 	switch e.Type {
 	case "running":
-		return "running desde " + m.fmtTime(e.StartedAt)
+		return m.msg.Tf("running since %s", m.fmtTime(e.StartedAt))
 	case "waiting":
-		return "waiting (" + orDefault(e.Reason, "sem reason") + ")"
+		return "waiting (" + orDefault(e.Reason, m.msg.T("no reason")) + ")"
 	case "terminated":
 		return "terminated: " + m.termination(e.Termination)
 	}
@@ -240,18 +244,18 @@ func (m *md) termination(t *evidence.Termination) string {
 	if t == nil {
 		return "-"
 	}
-	s := fmt.Sprintf("%s, exit %d", orDefault(t.Reason, "sem reason"), t.ExitCode)
+	s := fmt.Sprintf("%s, exit %d", orDefault(t.Reason, m.msg.T("no reason")), t.ExitCode)
 	if t.Signal != 0 {
-		s += fmt.Sprintf(", sinal %d", t.Signal)
+		s += m.msg.Tf(", signal %d", t.Signal)
 	}
-	return s + ", fim " + m.fmtTime(t.FinishedAt)
+	return s + m.msg.Tf(", end %s", m.fmtTime(t.FinishedAt))
 }
 
 func (m *md) conditions(title string, cs []evidence.Condition) {
 	if len(cs) == 0 {
 		return
 	}
-	m.f("### %s\n\n| Condição | Status | Reason | Desde | Mensagem |\n|---|---|---|---|---|\n", title)
+	m.f("### %s\n\n%s\n|---|---|---|---|---|\n", title, m.msg.T("| Condition | Status | Reason | Since | Message |"))
 	for _, c := range cs {
 		m.f("| %s | %s | %s | %s | %s |\n", c.Type, c.Status, cell(c.Reason), m.fmtTime(c.LastTransition), cell(c.Message))
 	}
@@ -260,9 +264,9 @@ func (m *md) conditions(title string, cs []evidence.Condition) {
 
 func (m *md) node(n *evidence.Node, fromPod bool) {
 	if fromPod {
-		m.f("## Nó do pod: %s\n\n", n.Name)
+		m.f("## %s\n\n", m.msg.Tf("Pod's node: %s", n.Name))
 	} else {
-		m.f("## Nó %s\n\n", n.Name)
+		m.f("## %s\n\n", m.msg.Tf("Node %s", n.Name))
 	}
 	if n.Unschedulable {
 		m.f("- Unschedulable: true (cordon)\n")
@@ -276,10 +280,10 @@ func (m *md) node(n *evidence.Node, fromPod bool) {
 	if i := n.Info; i != nil {
 		m.f("- Kubelet %s, runtime %s, kernel %s, %s (%s)\n\n", i.Kubelet, i.Runtime, i.Kernel, i.OS, i.Architecture)
 	}
-	m.conditions("Condições do nó", n.Conditions)
+	m.conditions(m.msg.T("Node conditions"), n.Conditions)
 	if len(n.Allocation) > 0 {
-		m.f("### Alocação (soma dos pods não terminados contra allocatable)\n\n")
-		m.f("| Recurso | Allocatable | Requests | %% | Limits | %% |\n|---|---|---|---|---|---|\n")
+		m.f("### %s\n\n", m.msg.T("Allocation (sum of non-terminated pods against allocatable)"))
+		m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Resource | Allocatable | Requests | % | Limits | % |"))
 		for _, a := range n.Allocation {
 			lim, pctLim := "-", "-"
 			if a.Limits != "" {
@@ -290,14 +294,14 @@ func (m *md) node(n *evidence.Node, fromPod bool) {
 		m.f("\n")
 	}
 	if n.Metrics != nil {
-		m.f("- Uso atual (metrics-server, %s): %s\n\n", m.fmtTime(&n.Metrics.Timestamp), formatMap(n.Metrics.Usage))
+		m.f("- %s\n\n", m.msg.Tf("Current usage (metrics-server, %s): %s", m.fmtTime(&n.Metrics.Timestamp), formatMap(n.Metrics.Usage)))
 	}
 	if len(n.Pods) > 0 {
-		m.f("### Pods do nó (por restarts)\n\n")
+		m.f("### %s\n\n", m.msg.T("Node pods (by restarts)"))
 		if n.PodSelection != "" {
-			m.f("Listados: %s. Omitidos: %d.\n\n", n.PodSelection, n.PodsOmitted)
+			m.f("%s\n\n", m.msg.Tf("Listed: %s. Omitted: %d.", n.PodSelection, n.PodsOmitted))
 		}
-		m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |\n|---|---|---|---|---|---|\n")
+		m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Pod | Phase | Ready | Restarts | Last reason | Memory request |"))
 		for _, pd := range n.Pods {
 			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Name, pd.Phase, pd.Ready, pd.Restarts,
 				orDefault(pd.LastReason, "-"), readable("memory", orDefault(pd.MemoryRequest, "0")))
@@ -320,43 +324,43 @@ func (m *md) timeline(p *evidence.Package) {
 		}
 	}
 	if p.Pod != nil {
-		add(&p.Pod.CreatedAt, "Pod/"+p.Pod.Name, "pod criado")
+		add(&p.Pod.CreatedAt, "Pod/"+p.Pod.Name, m.msg.T("pod created"))
 		for _, c := range p.Pod.Containers {
 			o := "container/" + c.Name
 			if t := c.LastTermination; t != nil {
-				add(t.StartedAt, o, "execução anterior iniciou")
-				add(t.FinishedAt, o, "execução anterior terminou: "+m.termination(t))
+				add(t.StartedAt, o, m.msg.T("previous run started"))
+				add(t.FinishedAt, o, m.msg.Tf("previous run ended: %s", m.termination(t)))
 			}
-			add(c.State.StartedAt, o, "execução atual iniciou")
+			add(c.State.StartedAt, o, m.msg.T("current run started"))
 			if t := c.State.Termination; t != nil {
-				add(t.FinishedAt, o, "terminou: "+m.termination(t))
+				add(t.FinishedAt, o, m.msg.Tf("ended: %s", m.termination(t)))
 			}
 		}
 	}
 	if d := p.Deployment; d != nil {
 		for _, rs := range d.ReplicaSets {
-			add(&rs.CreatedAt, "ReplicaSet/"+rs.Name, fmt.Sprintf("ReplicaSet criado (revisão %s: %s)", orDefault(rs.Revision, "-"), strings.Join(rs.Images, ", ")))
+			add(&rs.CreatedAt, "ReplicaSet/"+rs.Name, m.msg.Tf("ReplicaSet created (revision %s: %s)", orDefault(rs.Revision, "-"), strings.Join(rs.Images, ", ")))
 		}
 		for _, cnd := range d.Conditions {
-			add(cnd.LastTransition, "Deployment/"+d.Name, fmt.Sprintf("condição %s=%s (%s)", cnd.Type, cnd.Status, orDefault(cnd.Reason, "sem reason")))
+			add(cnd.LastTransition, "Deployment/"+d.Name, m.msg.Tf("condition %s=%s (%s)", cnd.Type, cnd.Status, orDefault(cnd.Reason, m.msg.T("no reason"))))
 		}
 	}
 	for _, e := range p.Events {
 		text := fmt.Sprintf("[%s] %s: %s", e.Type, e.Reason, e.Message)
 		if e.Count > 1 {
-			text += fmt.Sprintf(" (%dx, primeiro em %s)", e.Count, m.fmtTime(e.FirstSeen))
+			text += m.msg.Tf(" (%dx, first at %s)", e.Count, m.fmtTime(e.FirstSeen))
 		}
 		q := e.At()
 		add(&q, e.Object, text)
 	}
 	sort.SliceStable(facts, func(i, j int) bool { return facts[i].t.Before(facts[j].t) })
 
-	m.f("## Linha do tempo\n\n")
+	m.f("## %s\n\n", m.msg.T("Timeline"))
 	if len(facts) == 0 {
-		m.f("Nenhum fato com horário coletado.\n\n")
+		m.f("%s\n\n", m.msg.T("No timestamped facts collected."))
 		return
 	}
-	m.f("| Horário | Origem | Fato |\n|---|---|---|\n")
+	m.f("%s\n|---|---|---|\n", m.msg.T("| Time | Source | Fact |"))
 	for _, ft := range facts {
 		m.f("| %s | %s | %s |\n", m.fmtTime(&ft.t), cell(ft.source), cell(ft.text))
 	}
@@ -367,18 +371,18 @@ func (m *md) logs(logs []evidence.Log) {
 	if len(logs) == 0 {
 		return
 	}
-	m.f("## Logs\n\nAs linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto deste resumo.\n\n")
+	m.f("## Logs\n\n%s\n\n", m.msg.T("Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest of this summary."))
 	for _, l := range logs {
-		kind := "execução atual"
+		kind := m.msg.T("current run")
 		if l.Previous {
-			kind = "execução anterior (previous)"
+			kind = m.msg.T("previous run (previous)")
 		}
 		if l.SameAsPrevious {
-			m.f("### %s, %s\n\nMesmo conteúdo da execução anterior, ignorando horários. Completo em `%s` (%d bytes).\n\n", l.Container, kind, l.File, l.Bytes)
+			m.f("### %s, %s\n\n%s\n\n", l.Container, kind, m.msg.Tf("Same content as the previous run, ignoring timestamps. Full log in `%s` (%d bytes).", l.File, l.Bytes))
 			continue
 		}
-		m.f("### %s, %s\n\n%d linhas no total; abaixo as últimas %d distintas (repetidas condensadas). Completo em `%s` (%d bytes).\n\n",
-			l.Container, kind, l.Lines, len(l.Excerpt), l.File, l.Bytes)
+		m.f("### %s, %s\n\n%s\n\n", l.Container, kind, m.msg.Tf("%d lines in total; below, the last %d distinct ones (repeats condensed). Full log in `%s` (%d bytes).",
+			l.Lines, len(l.Excerpt), l.File, l.Bytes))
 		block := func(lines []string) {
 			m.f("````\n")
 			for _, line := range lines {
@@ -387,7 +391,7 @@ func (m *md) logs(logs []evidence.Log) {
 			m.f("````\n\n")
 		}
 		if len(l.ErrorLines) > 0 {
-			m.f("Linhas de erro antes desse trecho:\n\n")
+			m.f("%s\n\n", m.msg.T("Error lines before this excerpt:"))
 			block(l.ErrorLines)
 		}
 		block(l.Excerpt)
@@ -395,9 +399,9 @@ func (m *md) logs(logs []evidence.Log) {
 }
 
 func (m *md) gaps(ls []evidence.Item) {
-	m.f("## Lacunas da coleta\n\n")
+	m.f("## %s\n\n", m.msg.T("Collection gaps"))
 	if len(ls) == 0 {
-		m.f("Nenhuma.\n")
+		m.f("%s\n", m.msg.T("None."))
 		return
 	}
 	for _, l := range ls {
@@ -409,7 +413,7 @@ func (m *md) notes(ns []evidence.Item) {
 	if len(ns) == 0 {
 		return
 	}
-	m.f("\n## Notas\n\n")
+	m.f("\n## %s\n\n", m.msg.T("Notes"))
 	for _, n := range ns {
 		m.f("- %s\n", n.Text)
 	}

@@ -44,11 +44,11 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 		st := status[name]
 		if neverStarted(st) {
 			// Fato do container, não lacuna: não havia log a coletar.
-			cause := "sem status"
+			cause := run.msg.T("no status")
 			if st != nil && st.State.Waiting != nil {
 				cause = st.State.Waiting.Reason
 			}
-			run.addLogNote(name, "nunca iniciou ("+cause+"); sem logs")
+			run.addLogNote(name, run.msg.Tf("never started (%s); no logs", cause))
 			continue
 		}
 		c.fetchLog(ctx, pod, name, false, run)
@@ -102,19 +102,27 @@ func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container str
 		TailLines:  ptr(c.TailLines),
 		LimitBytes: ptr(c.LogByteLimit),
 	}
-	kind, file := "atual", "logs/"+container+".log"
+	file := "logs/" + container + ".log"
 	if previous {
-		kind, file = "anterior", "logs/"+container+".previous.log"
+		file = "logs/" + container + ".previous.log"
 	}
 
 	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if err != nil {
 		// Ex.: 400 "previous terminated container not found" ou container em waiting.
-		run.p.Gap(evidence.GapLogUnavailable, "log %s do container %s indisponível: %v", kind, container, err)
+		text := run.msg.Tf("current log of container %s unavailable: %v", container, err)
+		if previous {
+			text = run.msg.Tf("previous log of container %s unavailable: %v", container, err)
+		}
+		run.p.Gap(evidence.GapLogUnavailable, text)
 		return
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
-		run.addLogNote(container, "log "+kind+" vazio")
+		note := run.msg.T("current log empty")
+		if previous {
+			note = run.msg.T("previous log empty")
+		}
+		run.addLogNote(container, note)
 		return
 	}
 	data = MaskCredentials(data)
@@ -184,7 +192,7 @@ func condense(lines []string, base int) []condensedLine {
 
 func (l condensedLine) String() string {
 	if l.n > 1 {
-		return fmt.Sprintf("%s  [repetida %d vezes]", l.text, l.n)
+		return fmt.Sprintf("%s  [repeated %d times]", l.text, l.n)
 	}
 	return l.text
 }

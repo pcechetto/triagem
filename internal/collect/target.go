@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -54,35 +55,35 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 		req.Kind = KindAuto
 	}
 	if req.Kind != KindAuto && req.Kind != KindPod && req.Kind != KindDeploy {
-		return nil, fmt.Errorf("tipo inválido %q (use auto, pod ou deploy)", req.Kind)
+		return nil, fmt.Errorf(c.Msg.T("invalid type %q (use auto, pod or deploy)"), req.Kind)
 	}
 	ns, name := strings.TrimSpace(req.Namespace), strings.TrimSpace(req.Input)
 	if a, b, ok := strings.Cut(name, "/"); ok {
 		if ns != "" && ns != a {
-			return nil, fmt.Errorf("namespace em conflito: %q no alvo e %q em --namespace", a, ns)
+			return nil, fmt.Errorf(c.Msg.T("conflicting namespace: %q in the target and %q in --namespace"), a, ns)
 		}
 		ns, name = a, b
 	}
 	if name == "" {
-		return nil, fmt.Errorf("alvo vazio")
+		return nil, errors.New(c.Msg.T("empty target"))
 	}
 
 	res := &evidence.Resolution{Input: req.Input}
-	step := func(format string, args ...any) { res.Steps = append(res.Steps, fmt.Sprintf(format, args...)) }
+	step := func(text string) { res.Steps = append(res.Steps, text) }
 	contextNS := strings.TrimSpace(req.ContextNamespace)
 
 	searchAll := func() (*evidence.Package, error) {
 		found, err := c.findNamespace(ctx, name, req.Kind)
 		if err != nil {
 			if contextNS != "" {
-				return nil, fmt.Errorf("%w; o contexto aponta para o namespace %s", err, contextNS)
+				return nil, fmt.Errorf(c.Msg.T("%w; the context points to namespace %s"), err, contextNS)
 			}
 			return nil, err
 		}
-		step("namespace %s encontrado buscando %q em todos os namespaces", found, name)
+		step(c.Msg.Tf("namespace %s found by searching for %q in all namespaces", found, name))
 		p, ok, err := c.resolveNode(ctx, found, name, req, res, step)
 		if err == nil && !ok {
-			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", req.Input, found, strings.Join(res.Steps, "; "))
+			err = fmt.Errorf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, found, strings.Join(res.Steps, "; "))
 		}
 		return p, err
 	}
@@ -91,16 +92,16 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 	case ns != "":
 		p, ok, err := c.resolveNode(ctx, ns, name, req, res, step)
 		if err == nil && !ok {
-			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", req.Input, ns, strings.Join(res.Steps, "; "))
+			err = fmt.Errorf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, ns, strings.Join(res.Steps, "; "))
 		}
 		return p, err
 	case contextNS != "":
-		step("namespace %s do contexto", contextNS)
+		step(c.Msg.Tf("namespace %s from the context", contextNS))
 		p, ok, err := c.resolveNode(ctx, contextNS, name, req, res, step)
 		if err != nil || ok {
 			return p, err
 		}
-		step("não encontrado no namespace %s do contexto; buscando em todos os namespaces", contextNS)
+		step(c.Msg.Tf("not found in namespace %s from the context; searching all namespaces", contextNS))
 		return searchAll()
 	default:
 		return searchAll()
@@ -110,7 +111,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 // resolveNode tenta o alvo num namespace. Devolve found=false, sem erro, quando
 // nenhum dos candidatos existe ali.
 func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
-	step func(string, ...any)) (*evidence.Package, bool, error) {
+	step func(string)) (*evidence.Package, bool, error) {
 	finish := func(p *evidence.Package, err error, resolved string) (*evidence.Package, bool, error) {
 		if err != nil {
 			return nil, true, err
@@ -124,43 +125,43 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		_, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
 		switch {
 		case err == nil:
-			step("Pod %s/%s existe", ns, name)
+			step(c.Msg.Tf("Pod %s/%s exists", ns, name))
 			p, err := c.CollectPod(ctx, ns, name)
 			return finish(p, err, "Pod "+ns+"/"+name)
 		case !apierrors.IsNotFound(err):
-			return nil, false, fmt.Errorf("lendo pod %s/%s: %w", ns, name, err)
+			return nil, false, fmt.Errorf(c.Msg.T("reading pod %s/%s: %w"), ns, name, err)
 		}
-		step("Pod %s/%s não existe", ns, name)
+		step(c.Msg.Tf("Pod %s/%s does not exist", ns, name))
 	}
 
 	if req.Kind != KindPod {
 		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
 		switch {
 		case err == nil:
-			step("Deployment %s/%s existe", ns, name)
+			step(c.Msg.Tf("Deployment %s/%s exists", ns, name))
 			p, err := c.CollectDeployment(ctx, ns, name, req.MaxPods)
 			return finish(p, err, "Deployment "+ns+"/"+name)
 		case !apierrors.IsNotFound(err):
-			return nil, false, fmt.Errorf("lendo deployment %s/%s: %w", ns, name, err)
+			return nil, false, fmt.Errorf(c.Msg.T("reading deployment %s/%s: %w"), ns, name, err)
 		}
-		step("Deployment %s/%s não existe", ns, name)
+		step(c.Msg.Tf("Deployment %s/%s does not exist", ns, name))
 	}
 
 	if dep, ok := DeploymentFromPod(name); ok && req.Kind != KindDeploy {
 		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, dep, metav1.GetOptions{})
 		switch {
 		case err == nil:
-			step("nome casa com <deployment>-<hash>-<sufixo>; Deployment %s/%s derivado existe", ns, dep)
+			step(c.Msg.Tf("name matches <deployment>-<hash>-<suffix>; derived Deployment %s/%s exists", ns, dep))
 			p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name)
 			if err == nil {
-				p.Gap(evidence.GapPodGone, "pod %s/%s não existe mais no cluster; coletado o Deployment %s derivado do nome", ns, name, dep)
-				p.Gap(evidence.GapLogsLostWithPod, "logs do pod %s se perderam com a remoção do pod", name)
+				p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
+				p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
 			}
-			return finish(p, err, "Deployment "+ns+"/"+dep+" (derivado do pod "+name+")")
+			return finish(p, err, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
 		case !apierrors.IsNotFound(err):
-			return nil, false, fmt.Errorf("lendo deployment %s/%s: %w", ns, dep, err)
+			return nil, false, fmt.Errorf(c.Msg.T("reading deployment %s/%s: %w"), ns, dep, err)
 		}
-		step("Deployment derivado %s/%s não existe", ns, dep)
+		step(c.Msg.Tf("derived Deployment %s/%s does not exist", ns, dep))
 	}
 	return nil, false, nil
 }
@@ -175,7 +176,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	findDeploy := func(n, label string) error {
 		list, err := c.CS.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, byName(n))
 		if err != nil {
-			return fmt.Errorf("listando deployments: %w", err)
+			return fmt.Errorf(c.Msg.T("listing deployments: %w"), err)
 		}
 		for _, d := range list.Items {
 			if d.Name == n {
@@ -188,7 +189,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	if kind != KindDeploy {
 		list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, byName(name))
 		if err != nil {
-			return "", fmt.Errorf("listando pods: %w", err)
+			return "", fmt.Errorf(c.Msg.T("listing pods: %w"), err)
 		}
 		for _, pod := range list.Items {
 			if pod.Name == name {
@@ -203,7 +204,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	}
 	if len(candidates) == 0 && kind != KindDeploy {
 		if dep, ok := DeploymentFromPod(name); ok {
-			if err := findDeploy(dep, "Deployment derivado"); err != nil {
+			if err := findDeploy(dep, c.Msg.T("derived Deployment")); err != nil {
 				return "", err
 			}
 		}
@@ -211,7 +212,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 
 	switch len(candidates) {
 	case 0:
-		return "", fmt.Errorf("%q não encontrado como pod nem deployment em nenhum namespace (confira o contexto)", name)
+		return "", fmt.Errorf(c.Msg.T("%q not found as a pod or deployment in any namespace (check the context)"), name)
 	case 1:
 		for ns := range candidates {
 			return ns, nil
@@ -222,6 +223,6 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 		all = append(all, ds...)
 	}
 	sort.Strings(all)
-	return "", fmt.Errorf("%q existe em mais de um namespace; use <namespace>/%s ou --namespace. Candidatos: %s",
+	return "", fmt.Errorf(c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s"),
 		name, name, strings.Join(all, ", "))
 }

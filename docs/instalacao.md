@@ -99,6 +99,18 @@ Problemas comuns:
 
 Para remover: `sh install.sh --uninstall` (WSL e macOS) ou `install.cmd -Uninstall` (Windows).
 
+### Idioma
+
+A triagem sai em inglês, a não ser que encontre português, nesta ordem: `--lang pt-BR` no comando, a variável `TRIAGEM_LANG`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`) e, no Windows, o idioma da interface. `TRIAGEM_LANG` com valor desconhecido é erro, para o engano não passar despercebido.
+
+| Sistema | O que costuma acontecer | Para fixar em português |
+|---|---|---|
+| WSL | `LANG=C.UTF-8` por padrão: sai em inglês | `echo 'export TRIAGEM_LANG=pt-BR' >> ~/.bashrc` [M] |
+| macOS | o Terminal define `LANG` pela região do sistema | `echo 'export TRIAGEM_LANG=pt-BR' >> ~/.zshrc` [M] |
+| Windows | segue o idioma da interface do Windows | `setx TRIAGEM_LANG pt-BR` [M] (vale em terminais novos) |
+
+Para conferir sem mudar nada: `triagem --help` [L] mostra a ajuda no idioma escolhido.
+
 ### Somente leitura
 
 Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.

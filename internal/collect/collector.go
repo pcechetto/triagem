@@ -9,6 +9,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 // Fontes injetáveis: logs e metrics.k8s.io não passam pelos reactors do
@@ -29,8 +30,9 @@ type Collector struct {
 	LogByteLimit int64  // teto de bytes por log
 	ExcerptLines int    // linhas distintas de log copiadas para o resumo e o JSON
 	MaxNodePods  int    // pods de outros namespaces listados no nó do pod, por request de memória
-	Access       string // como a coleta autenticou; registrado em parameters.access
+	Access       string // como a coleta autenticou (AccessPersonal ou AccessImpersonated); vai traduzido para parameters.access
 	Now          func() time.Time
+	Msg          i18n.Printer // idioma do texto do pacote; o valor zero é inglês
 }
 
 // New cria um coletor com as fontes reais da API.
@@ -49,38 +51,44 @@ func New(cs kubernetes.Interface) *Collector {
 }
 
 // Notas fixas para quem lê o pacote, em especial uma IA: o que a ausência de dado significa.
+// Os textos são traduzidos em newRun.
 var packageNotes = []evidence.Item{
-	{Code: evidence.NoteTimestampsUTC, Text: "Horários do JSON em UTC."},
-	{Code: evidence.NoteEventsExpire, Text: "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."},
-	{Code: evidence.NoteLastTerminationOnly, Text: "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."},
-	{Code: evidence.NoteValuesRedacted, Text: "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."},
-	{Code: evidence.NoteReadOnlyNoDiagnosis, Text: "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."},
+	{Code: evidence.NoteTimestampsUTC, Text: i18n.N("Timestamps in the JSON are in UTC.")},
+	{Code: evidence.NoteEventsExpire, Text: i18n.N("Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen.")},
+	{Code: evidence.NoteLastTerminationOnly, Text: i18n.N("Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount.")},
+	{Code: evidence.NoteValuesRedacted, Text: i18n.N("Environment variable values were redacted and known credentials were masked in the logs.")},
+	{Code: evidence.NoteReadOnlyNoDiagnosis, Text: i18n.N("Read-only collection with no diagnosis: the package records observed facts and collection gaps.")},
 }
 
-// Textos de parameters.access.
-const (
-	AccessPersonal     = "credencial do kubeconfig, com trava de somente leitura no cliente: só GET; sem secrets, configmaps, exec, attach, portforward e proxy"
-	AccessImpersonated = "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+// Textos de parameters.access, em inglês; newRun traduz.
+var (
+	AccessPersonal     = i18n.N("kubeconfig credential, with a client-side read-only guard: GET only; no secrets, configmaps, exec, attach, portforward or proxy")
+	AccessImpersonated = i18n.N("impersonating triagem (group triagem:leitura, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard")
 )
 
 // collectRun acumula o que é coletado em uma chamada de CollectPod, CollectDeployment ou CollectNode.
 type collectRun struct {
-	p *evidence.Package
+	p   *evidence.Package
+	msg i18n.Printer
 }
 
 func (c *Collector) newRun(kind, target string) *collectRun {
 	p := evidence.NewPackage(kind, target, c.Now())
+	p.Language = string(c.Msg.Lang())
+	access := c.Access
+	if access == "" {
+		access = AccessPersonal
+	}
 	p.Parameters = &evidence.Parameters{
 		TailLines:    c.TailLines,
 		LogByteLimit: c.LogByteLimit,
 		ExcerptLines: c.ExcerptLines,
-		Access:       c.Access,
+		Access:       c.Msg.T(access),
 	}
-	if p.Parameters.Access == "" {
-		p.Parameters.Access = AccessPersonal
+	for _, n := range packageNotes {
+		p.Notes = append(p.Notes, evidence.Item{Code: n.Code, Text: c.Msg.T(n.Text)})
 	}
-	p.Notes = packageNotes
-	return &collectRun{p: p}
+	return &collectRun{p: p, msg: c.Msg}
 }
 
 func (e *collectRun) addEvents(evs []corev1.Event) {
@@ -107,7 +115,7 @@ func (e *collectRun) addLogNote(container, note string) {
 // finish ordena os eventos e seleciona os fatos principais.
 func (e *collectRun) finish() {
 	sortEvents(e.p.Events)
-	e.p.KeyFacts = keyFacts(e.p)
+	e.p.KeyFacts = keyFacts(e.p, e.msg)
 }
 
 func ptr[T any](v T) *T { return &v }

@@ -4,9 +4,16 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased (planned v0.3.0)
 
+### Localization
+
+- CLI messages, help, `summary.md` and the text fields of `evidence.json` are in English by default. Brazilian Portuguese is selected with `--lang pt-BR`, `TRIAGEM_LANG=pt-BR`, or a Portuguese system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`; on Windows, the UI language). An unknown `TRIAGEM_LANG` value is an error.
+- New key `language` (`en` or `pt-BR`) at the top of `evidence.json`. Only the text fields listed in `docs/evidencias.md` change with the language; keys, codes, enums and raw files are identical.
+- Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
+- `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
+
 ### Breaking: evidence package schemaVersion 3
 
-The machine contract is now in English. Human-readable text (`text`, `summary.md`, CLI messages) is still in Portuguese; localization comes in a later release.
+The machine contract is now in English. Human-readable text is localized: English by default, Brazilian Portuguese on request (see Localization below).
 
 **Files**
 

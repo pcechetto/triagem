@@ -4,6 +4,18 @@ Referência para quem lê o pacote: o time de desenvolvimento e uma IA de apoio 
 
 O contrato da máquina (chaves do JSON, nomes de arquivo, valores de enum e códigos) é em inglês e só muda com novo `schemaVersion`, registrado no [`CHANGELOG.md`](../CHANGELOG.md). Os textos (`text`, `summary.md`) são para leitura e podem mudar de redação ou idioma: automação deve usar o `code` e os campos estruturados, nunca o texto.
 
+## Idioma
+
+`language` (`en` ou `pt-BR`) diz o idioma dos textos do pacote, o mesmo do `summary.md`. O padrão é inglês; português vem de `--lang pt-BR`, de `TRIAGEM_LANG=pt-BR` ou do locale do sistema (ver [instalação](instalacao.md#idioma)). O idioma muda só estes campos de texto:
+
+- `keyFacts[].text`, `notes[].text` e `gaps[].text`;
+- `resolution.resolved` e `resolution.steps`;
+- `parameters.access`;
+- `pod.containers[].logNote` e `pod.owners[].detail`;
+- `deployment.podSelection` e `node.podSelection`.
+
+O resto (chaves, códigos, enums, valores vindos do Kubernetes, logs e arquivos brutos) é igual nos dois idiomas. Os marcadores que a coleta insere nos dados também são fixos, em inglês: `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]` (credencial mascarada), `[REDACTED]` (valor redigido no YAML), `[repeated N times]` (no trecho de log) e, em `env[].source`, `literal, redacted` e `literal, empty`.
+
 ## Arquivos
 
 | Arquivo | Para quem | Conteúdo |
@@ -18,7 +30,7 @@ O contrato da máquina (chaves do JSON, nomes de arquivo, valores de enum e cód
 
 ## Campos principais de `evidence.json`
 
-- `kind` (`pod`, `deploy` ou `node`), `target`, `collectedAt`, `context`, `clusterVersion`, `cliVersion`.
+- `kind` (`pod`, `deploy` ou `node`), `language`, `target`, `collectedAt`, `context`, `clusterVersion`, `cliVersion`.
 - `keyFacts[]`: seleção do que já está no pacote: término anormal de container, container em waiting, condição `False`, rollout incompleto, nó com pressão, eventos `Warning` agregados por objeto e reason, logs com linhas de erro. Cada item tem `code` (tabela abaixo), `category` (`container`, `pod`, `deployment`, `node`, `event`, `log`), `text` e, quando se aplicam, `object` (`Kind/nome`, ex.: `Pod/api-1`), `container`, `condition` (tipo da condição, ex.: `Ready`), `reason` (do Kubernetes, ex.: `OOMKilled`) e `at`. No pacote de deployment, os fatos de container e de log dos pods coletados também sobem para cá, com `object` apontando o pod.
 - `resolution`: `input` (ex.: nome vindo da trigger), `resolved` e `steps` (caminho até o alvo coletado).
 - `pod.containers[]`: `state` (`type`: `running`, `waiting`, `terminated` ou `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` e `imageId` (digest em execução), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` e `source`; nunca o valor) e `logNote` (ex.: nunca iniciou, log vazio).
@@ -26,7 +38,7 @@ O contrato da máquina (chaves do JSON, nomes de arquivo, valores de enum e cód
 - `deployment`: réplicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` por revisão (`current` marca a atual) e `podSelection` (critério dos pods em `selectedPods`).
 - `node`: `conditions`, `info` (kernel, os, kubelet, runtime, architecture), `allocation[]` (soma de requests e limits contra allocatable), `pods[]` e `podSelection`. No pacote de um pod, `pods[]` traz só o mesmo namespace, pods com restarts ou não prontos e os maiores em request de memória; `podsOmitted` conta o resto.
 - `events[]`: `object`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` e `lastSeen`. No pacote de um pod, eventos de rotina do nó ficam de fora.
-- `logs[]`: `file`, `lines` (total), `excerpt` (últimas linhas distintas; repetidas viram `[repetida N vezes]`, ignorando horários), `errorLines` (linhas com error, fatal, panic, exception, caused by, traceback anteriores ao trecho, formato `L<n>: texto`) e `sameAsPrevious`.
+- `logs[]`: `file`, `lines` (total), `excerpt` (últimas linhas distintas; repetidas viram `[repeated N times]`, ignorando horários), `errorLines` (linhas com error, fatal, panic, exception, caused by, traceback anteriores ao trecho, formato `L<n>: texto`) e `sameAsPrevious`.
 - `gaps[]`: o que **não** pôde ser coletado e por quê, cada um com `code` e `text`.
 - `parameters`: limites da coleta (`tailLines`, `logByteLimit`, `excerptLines`, `maxPods`) e o acesso usado (`access`).
 - `notes[]`: regras para interpretar ausências, com `code` e `text`.

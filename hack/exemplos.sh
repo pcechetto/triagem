@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Gera exemplos/ com pacotes reais do lab kind (dados sintéticos) para apresentação.
+# Gera exemplos/en/ e exemplos/pt-BR/ com pacotes reais do lab kind (dados
+# sintéticos), um por idioma da saída, para apresentação.
 #
 # Efeitos:
 #   - ALTERA A MÁQUINA LOCAL: recria exemplos/.
@@ -19,17 +20,20 @@ trap 'rm -rf "$TMP"' EXIT
 
 pod_de() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.items[0].metadata.name}'; }
 
-# coletar <nome do exemplo> <alvo como viria da trigger>
-# A SA do lab só tem impersonation, por isso --impersonate.
+# coletar <nome do exemplo> <alvo como viria da trigger>: um pacote por idioma.
+# A SA do lab só tem impersonation, por isso --impersonate. A única linha do
+# stdout é "<rótulo traduzido>: <diretório>"; o sed tira o rótulo.
 coletar() {
-  local nome="$1" alvo="$2" dir
-  dir="$("$BIN" --kubeconfig "$KC" --impersonate --output-dir "$TMP" collect "$alvo" 2>/dev/null | sed -n 's/^pacote gerado: //p')"
-  [[ -n "$dir" ]] || { echo "falha ao coletar $alvo" >&2; exit 1; }
-  mv "$dir" "$SAIDA/$nome"
+  local nome="$1" alvo="$2" lang dir
+  for lang in en pt-BR; do
+    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --output-dir "$TMP" collect "$alvo" 2>/dev/null | sed -n 's/^[^:]*: //p')"
+    [[ -n "$dir" ]] || { echo "falha ao coletar $alvo ($lang)" >&2; exit 1; }
+    mv "$dir" "$SAIDA/$lang/$nome"
+  done
   printf '%-26s <- triagem collect %s\n' "$nome" "$alvo"
 }
 
-rm -rf "$SAIDA" && mkdir -p "$SAIDA"
+rm -rf "$SAIDA" && mkdir -p "$SAIDA/en" "$SAIDA/pt-BR"
 
 coletar 01-oomkill               "$NS/$(pod_de oomkill)"
 coletar 02-liveness              "$NS/$(pod_de liveness)"
@@ -49,4 +53,4 @@ if grep -rlE "valor-que-nao-pode-vazar|senha-falsa-123|tokenfalso1234567890" "$S
   echo "ERRO: valor de env ou credencial vazou nos exemplos acima" >&2
   exit 1
 fi
-echo "exemplos gerados em $SAIDA/ sem vazamento do valor de teste"
+echo "exemplos gerados em $SAIDA/en e $SAIDA/pt-BR sem vazamento do valor de teste"

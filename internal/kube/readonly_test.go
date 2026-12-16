@@ -8,6 +8,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 func TestCheckReadOnly(t *testing.T) {
@@ -29,7 +31,7 @@ func TestCheckReadOnly(t *testing.T) {
 	const rancher = "/k8s/clusters/c-m-abc12"
 	for _, p := range allowed {
 		for _, prefix := range []string{"", rancher} {
-			if err := CheckReadOnly(p[0], prefix+p[1]); err != nil {
+			if err := CheckReadOnly(i18n.Printer{}, p[0], prefix+p[1]); err != nil {
 				t.Errorf("%s %s deveria passar: %v", p[0], prefix+p[1], err)
 			}
 		}
@@ -52,13 +54,13 @@ func TestCheckReadOnly(t *testing.T) {
 	}
 	for _, p := range blocked {
 		for _, prefix := range []string{"", rancher} {
-			if CheckReadOnly(p[0], prefix+p[1]) == nil {
+			if CheckReadOnly(i18n.Printer{}, p[0], prefix+p[1]) == nil {
 				t.Errorf("%s %s deveria ser bloqueado", p[0], prefix+p[1])
 			}
 		}
 	}
 	// Prefixo que contém "api" sem versão em seguida não engana o parser.
-	if CheckReadOnly("GET", "/api/gateway/api/v1/namespaces/loja/secrets/db") == nil {
+	if CheckReadOnly(i18n.Printer{}, "GET", "/api/gateway/api/v1/namespaces/loja/secrets/db") == nil {
 		t.Error("secret atrás de prefixo com segmento api deveria ser bloqueado")
 	}
 }
@@ -81,7 +83,7 @@ func testGuard(t *testing.T, prefix string) {
 	defer srv.Close()
 
 	cfg := &rest.Config{Host: srv.URL + prefix}
-	applyReadOnlyGuard(cfg)
+	applyReadOnlyGuard(cfg, i18n.Printer{})
 	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		t.Fatal(err)

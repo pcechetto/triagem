@@ -211,7 +211,7 @@ func TestCollect(t *testing.T) {
 		{"crashloop", "deploy", "Deployment " + ns + "/crashloop"},
 		{ns + "/oomkill", "deploy", "Deployment " + ns + "/oomkill"},
 		{podCrash, "pod", "Pod " + ns + "/" + podCrash},
-		{"crashloop-aaaaaaaaaa-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derivado do pod crashloop-aaaaaaaaaa-zzzzz)"},
+		{"crashloop-aaaaaaaaaa-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derived from pod crashloop-aaaaaaaaaa-zzzzz)"},
 	}
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
 	for _, c := range cases {
