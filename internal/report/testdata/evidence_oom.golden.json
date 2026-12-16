@@ -101,7 +101,7 @@
         ],
         "env": [
           {
-            "name": "SENHA_FAKE",
+            "name": "FAKE_PASSWORD",
             "source": "literal, redacted"
           },
           {

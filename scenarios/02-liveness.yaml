@@ -6,7 +6,7 @@ kind: Deployment
 metadata:
   name: liveness
   namespace: triagem-lab
-  labels: {app: liveness, triagem-cenario: "2"}
+  labels: {app: liveness, triagem-scenario: "2"}
 spec:
   replicas: 1
   selector:
@@ -19,12 +19,12 @@ spec:
         - name: web
           image: nginx:1.27-alpine
           env:
-            - name: SENHA_FAKE
-              value: valor-que-nao-pode-vazar
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
           ports:
             - containerPort: 80
           livenessProbe:
-            httpGet: {path: /nao-existe, port: 80}
+            httpGet: {path: /does-not-exist, port: 80}
             initialDelaySeconds: 3
             periodSeconds: 5
             failureThreshold: 2

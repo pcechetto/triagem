@@ -6,7 +6,7 @@ kind: Deployment
 metadata:
   name: crashloop
   namespace: triagem-lab
-  labels: {app: crashloop, triagem-cenario: "5"}
+  labels: {app: crashloop, triagem-scenario: "5"}
 spec:
   replicas: 1
   selector:
@@ -22,15 +22,15 @@ spec:
             - sh
             - -c
             - |
-              echo 'iniciando aplicação'
+              echo 'starting application'
               # Fake credentials: they prove log masking in the e2e.
-              echo 'conectando em postgres://app:senha-falsa-123@db:5432/app'
-              echo 'Authorization: Bearer tokenfalso1234567890'
-              echo 'erro: variavel DB_URL ausente' >&2
+              echo 'connecting to postgres://app:fake-password-123@db:5432/app'
+              echo 'Authorization: Bearer faketoken1234567890'
+              echo 'error: DB_URL variable is missing' >&2
               exit 1
           env:
-            - name: SENHA_FAKE
-              value: valor-que-nao-pode-vazar
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
           resources:
             requests: {memory: 8Mi, cpu: 10m}
             limits: {memory: 32Mi}

@@ -42,7 +42,7 @@ func oomPackage(msg i18n.Printer) *evidence.Package {
 			Limits:   map[string]string{"memory": "64Mi"},
 			ImageID:  "docker.io/library/python@sha256:0123456789abcdef0123456789abcdef",
 			Probes:   []evidence.Probe{{Type: "liveness", Action: "httpGet http :8080/actuator/health", InitialDelay: 30, Period: 10, Timeout: 1, SuccessThreshold: 1, FailureThreshold: 3}},
-			Env:      []evidence.EnvRef{{Name: "SENHA_FAKE", Source: "literal, redacted"}, {Name: "DB_URL", Source: "secret db/url"}},
+			Env:      []evidence.EnvRef{{Name: "FAKE_PASSWORD", Source: "literal, redacted"}, {Name: "DB_URL", Source: "secret db/url"}},
 			LogNote:  msg.T("current log empty"),
 		}},
 	}

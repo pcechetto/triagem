@@ -2,44 +2,44 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-16 12:41:59
+- Coletado em: 2026-12-16 13:46:51
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.2.3-6-g0feff32-dirty
-- Alvo recebido: `triagem-lab/oomkill-6bfff64ccd-cpztk`, resolvido como Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-cpztk)
-  - Pod triagem-lab/oomkill-6bfff64ccd-cpztk não existe
-  - Deployment triagem-lab/oomkill-6bfff64ccd-cpztk não existe
+- Versão do triagem: v0.2.3-16-gcd2e5a5-dirty
+- Alvo recebido: `triagem-lab/oomkill-7df4bd888d-wcng8`, resolvido como Deployment triagem-lab/oomkill (derivado do pod oomkill-7df4bd888d-wcng8)
+  - Pod triagem-lab/oomkill-7df4bd888d-wcng8 não existe
+  - Deployment triagem-lab/oomkill-7df4bd888d-wcng8 não existe
   - nome casa com <deployment>-<hash>-<sufixo>; Deployment triagem-lab/oomkill derivado existe
 
 ## Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-16 12:41:59: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-16 12:41:38: revisão atual 1 criada (app=python:3.12-alpine)
-- 2026-12-16 12:41:57: Pod/oomkill-6bfff64ccd-cpztk: BackOff 3x; última mensagem: Back-off restarting failed container app in pod oomkill-6bfff64ccd-cpztk_triagem-lab(7ded7b9d-aab2-4591-924a-c3f6fc79d95b)
-- 2026-12-16 12:41:58: pod oomkill-6bfff64ccd-qxmlh: container app: último término OOMKilled, exit 137; 1 restart(s)
-- 2026-12-16 12:41:58: pod oomkill-6bfff64ccd-qxmlh: container app terminado: OOMKilled, exit 137
+- 2026-12-16 13:46:50: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-16 13:39:44: revisão atual 1 criada (app=python:3.12-alpine)
+- 2026-12-16 13:46:47: Pod/oomkill-7df4bd888d-wcng8: BackOff 5x; última mensagem: Back-off restarting failed container app in pod oomkill-7df4bd888d-wcng8_triagem-lab(f9226c2a-8447-47d9-9254-df4fcabda432)
+- 2026-12-16 13:46:49: pod oomkill-7df4bd888d-7cfw6: container app: último término OOMKilled, exit 137; 1 restart(s)
+- 2026-12-16 13:46:49: pod oomkill-7df4bd888d-7cfw6: container app terminado: OOMKilled, exit 137
 
 ## Deployment
 
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
 - Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-16 12:41:38
+- Criado em: 2026-12-16 13:39:44
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-16 12:41:38 | ReplicaSet "oomkill-6bfff64ccd" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-16 12:41:59 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-16 13:39:44 | ReplicaSet "oomkill-7df4bd888d" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-16 13:46:50 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| oomkill-6bfff64ccd | 1 | true | 0/1 | app=python:3.12-alpine | 2026-12-16 12:41:38 |
+| oomkill-7df4bd888d | 1 | true | 0/1 | app=python:3.12-alpine | 2026-12-16 13:39:44 |
 
 ### Pods coletados
 
@@ -47,30 +47,29 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| oomkill-6bfff64ccd-qxmlh | Running | 0/1 | 1 | OOMKilled | [pods/oomkill-6bfff64ccd-qxmlh/summary.md](pods/oomkill-6bfff64ccd-qxmlh/summary.md) |
+| oomkill-7df4bd888d-7cfw6 | Running | 0/1 | 1 | OOMKilled | [pods/oomkill-7df4bd888d-7cfw6/summary.md](pods/oomkill-7df4bd888d-7cfw6/summary.md) |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-16 12:41:38 | ReplicaSet/oomkill-6bfff64ccd | ReplicaSet criado (revisão 1: app=python:3.12-alpine) |
-| 2026-12-16 12:41:38 | Deployment/oomkill | condição Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-16 12:41:38 | Deployment/oomkill | [Normal] ScalingReplicaSet: Scaled up replica set oomkill-6bfff64ccd from 0 to 1 |
-| 2026-12-16 12:41:38 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-cpztk |
-| 2026-12-16 12:41:38 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-cpztk to triagem-worker2 |
-| 2026-12-16 12:41:39 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Pulling: Pulling image "python:3.12-alpine" |
-| 2026-12-16 12:41:44 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Pulled: Successfully pulled image "python:3.12-alpine" in 5.412s (5.412s including waiting). Image size: 18585591 bytes. |
-| 2026-12-16 12:41:57 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Created: Container created (3x, primeiro em 2026-12-16 12:41:44) |
-| 2026-12-16 12:41:57 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Started: Container started (3x, primeiro em 2026-12-16 12:41:44) |
-| 2026-12-16 12:41:57 | Pod/oomkill-6bfff64ccd-cpztk | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (2x, primeiro em 2026-12-16 12:41:44) |
-| 2026-12-16 12:41:57 | Pod/oomkill-6bfff64ccd-cpztk | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-6bfff64ccd-cpztk_triagem-lab(7ded7b9d-aab2-4591-924a-c3f6fc79d95b) (3x, primeiro em 2026-12-16 12:41:45) |
-| 2026-12-16 12:41:58 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-qxmlh |
-| 2026-12-16 12:41:59 | Deployment/oomkill | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-16 13:39:44 | ReplicaSet/oomkill-7df4bd888d | ReplicaSet criado (revisão 1: app=python:3.12-alpine) |
+| 2026-12-16 13:39:44 | Deployment/oomkill | condição Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-16 13:39:44 | Deployment/oomkill | [Normal] ScalingReplicaSet: Scaled up replica set oomkill-7df4bd888d from 0 to 1 |
+| 2026-12-16 13:39:44 | ReplicaSet/oomkill-7df4bd888d | [Normal] SuccessfulCreate: Created pod: oomkill-7df4bd888d-pgfmz |
+| 2026-12-16 13:44:05 | ReplicaSet/oomkill-7df4bd888d | [Normal] SuccessfulCreate: Created pod: oomkill-7df4bd888d-wcng8 |
+| 2026-12-16 13:44:05 | Pod/oomkill-7df4bd888d-wcng8 | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-7df4bd888d-wcng8 to triagem-worker2 |
+| 2026-12-16 13:45:29 | Pod/oomkill-7df4bd888d-wcng8 | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (5x, primeiro em 2026-12-16 13:44:06) |
+| 2026-12-16 13:45:29 | Pod/oomkill-7df4bd888d-wcng8 | [Normal] Created: Container created (5x, primeiro em 2026-12-16 13:44:06) |
+| 2026-12-16 13:45:29 | Pod/oomkill-7df4bd888d-wcng8 | [Normal] Started: Container started (5x, primeiro em 2026-12-16 13:44:06) |
+| 2026-12-16 13:46:47 | Pod/oomkill-7df4bd888d-wcng8 | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-7df4bd888d-wcng8_triagem-lab(f9226c2a-8447-47d9-9254-df4fcabda432) (5x, primeiro em 2026-12-16 13:44:07) |
+| 2026-12-16 13:46:48 | ReplicaSet/oomkill-7df4bd888d | [Normal] SuccessfulCreate: Created pod: oomkill-7df4bd888d-7cfw6 |
+| 2026-12-16 13:46:50 | Deployment/oomkill | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 
-- pod triagem-lab/oomkill-6bfff64ccd-cpztk não existe mais no cluster; coletado o Deployment oomkill derivado do nome
-- logs do pod oomkill-6bfff64ccd-cpztk se perderam com a remoção do pod
+- pod triagem-lab/oomkill-7df4bd888d-wcng8 não existe mais no cluster; coletado o Deployment oomkill derivado do nome
+- logs do pod oomkill-7df4bd888d-wcng8 se perderam com a remoção do pod
 
 ## Notas
 

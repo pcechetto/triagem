@@ -26,7 +26,7 @@ func fixtureDeploy(ns string) []runtime.Object {
 			Replicas: ptr(int32(3)),
 			Selector: &metav1.LabelSelector{MatchLabels: sel},
 			Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{
-				Name: "app", Image: "api:2", Env: []corev1.EnvVar{{Name: "SENHA", Value: "segredo-do-template"}},
+				Name: "app", Image: "api:2", Env: []corev1.EnvVar{{Name: "PASSWORD", Value: "template-secret"}},
 			}}}},
 		},
 		Status: appsv1.DeploymentStatus{ReadyReplicas: 1, UpdatedReplicas: 3, UnavailableReplicas: 2,
@@ -106,7 +106,7 @@ func TestCollectDeployment(t *testing.T) {
 		t.Errorf("unexpected criterion: %s", d.PodSelection)
 	}
 	for _, a := range p.Files {
-		if strings.Contains(string(a.Content), "segredo-do-template") {
+		if strings.Contains(string(a.Content), "template-secret") {
 			t.Errorf("template env value leaked in %s", a.Name)
 		}
 	}

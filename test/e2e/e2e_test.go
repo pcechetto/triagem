@@ -47,7 +47,7 @@ var scenarios = []scenario{
 		probeOK := false
 		for _, c := range p.Pod.Containers {
 			for _, pr := range c.Probes {
-				probeOK = probeOK || (pr.Type == "liveness" && strings.HasSuffix(pr.Action, "/nao-existe"))
+				probeOK = probeOK || (pr.Type == "liveness" && strings.HasSuffix(pr.Action, "/does-not-exist"))
 			}
 		}
 		return probeOK && hasEvent(p, "Unhealthy", "Liveness probe failed")
@@ -76,7 +76,7 @@ var scenarios = []scenario{
 			}
 		}
 		for _, l := range p.Logs {
-			if l.Previous && strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL ausente") {
+			if l.Previous && strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL variable is missing") {
 				line = true
 			}
 		}
@@ -160,7 +160,7 @@ func checkNoLeak(t *testing.T, dir string) {
 			return err
 		}
 		data, _ := os.ReadFile(path)
-		for _, forbidden := range []string{"valor-que-nao-pode-vazar", "senha-falsa-123", "tokenfalso1234567890"} {
+		for _, forbidden := range []string{"value-that-must-not-leak", "fake-password-123", "faketoken1234567890"} {
 			if strings.Contains(string(data), forbidden) {
 				t.Errorf("credential %q leaked in %s", forbidden, path)
 			}

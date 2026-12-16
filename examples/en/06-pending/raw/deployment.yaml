@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-16T15:41:38Z"
+  creationTimestamp: "2026-12-16T16:39:44Z"
   generation: 1
   labels:
     app: pending
-    triagem-cenario: "6"
+    triagem-scenario: "6"
   name: pending
   namespace: triagem-lab
-  resourceVersion: "737"
-  uid: 87a50617-a2f5-46bc-94a0-73a8fe9c1cb7
+  resourceVersion: "689"
+  uid: 9dd95c81-0b1f-4bc5-acec-5ac588372610
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -34,7 +34,7 @@ spec:
         - sleep
         - "3600"
         env:
-        - name: SENHA_FAKE
+        - name: FAKE_PASSWORD
           value: '[REDACTED]'
         image: busybox:1.36
         imagePullPolicy: IfNotPresent
@@ -54,15 +54,15 @@ spec:
       terminationGracePeriodSeconds: 30
 status:
   conditions:
-  - lastTransitionTime: "2026-12-16T15:41:38Z"
-    lastUpdateTime: "2026-12-16T15:41:38Z"
+  - lastTransitionTime: "2026-12-16T16:39:44Z"
+    lastUpdateTime: "2026-12-16T16:39:44Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"
     type: Available
-  - lastTransitionTime: "2026-12-16T15:41:38Z"
-    lastUpdateTime: "2026-12-16T15:41:38Z"
-    message: ReplicaSet "pending-98dbd8d9f" is progressing.
+  - lastTransitionTime: "2026-12-16T16:39:44Z"
+    lastUpdateTime: "2026-12-16T16:39:44Z"
+    message: ReplicaSet "pending-658cddc497" is progressing.
     reason: ReplicaSetUpdated
     status: "True"
     type: Progressing

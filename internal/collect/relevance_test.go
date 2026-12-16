@@ -18,8 +18,8 @@ func TestMaskCredentials(t *testing.T) {
 		"token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdefghijk":                    "[MASKED",
 		"jdbc:postgresql://app:hunter2@db:5432/x":                                       "app:[MASKED]@db",
 		`{"password": "hunter2", "user": "app"}`:                                        `"password": "[MASKED]"`,
-		"DB_SENHA=hunter2 iniciando":                                                    "DB_SENHA=[MASKED]",
-		"chave AKIAABCDEFGHIJKLMNOP usada":                                              "[MASKED: aws key]",
+		"DB_SENHA=hunter2 starting":                                                     "DB_SENHA=[MASKED]",
+		"key AKIAABCDEFGHIJKLMNOP used":                                                 "[MASKED: aws key]",
 		"-----BEGIN RSA PRIVATE KEY-----\nMIIB\nhunter2\n-----END RSA PRIVATE KEY-----": "[MASKED: private key]",
 	}
 	for input, want := range cases {
@@ -77,16 +77,16 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 	pod := podOOM()
 	pod.Status.ContainerStatuses[0].State = corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.NewTime(t0)}}
 	pod.Spec.Containers[0].LivenessProbe = &corev1.Probe{
-		ProbeHandler:  corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/nao-existe", Port: intstr.FromInt32(80)}},
+		ProbeHandler:  corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/does-not-exist", Port: intstr.FromInt32(80)}},
 		PeriodSeconds: 5, FailureThreshold: 2,
 	}
 	pod.Spec.Containers[0].Env = append(pod.Spec.Containers[0].Env, corev1.EnvVar{Name: "DB", ValueFrom: &corev1.EnvVarSource{
-		SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "db"}, Key: "senha"}}})
+		SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "db"}, Key: "password"}}})
 	pod.Status.ContainerStatuses[0].ImageID = "docker.io/library/python@sha256:0123456789abcdef"
 	c, _ := testCollector(pod)
 	c.Logs = func(_ context.Context, _, _ string, o *corev1.PodLogOptions) ([]byte, error) {
 		if o.Previous {
-			return []byte("2026-12-14T15:00:00Z conectando com password=hunter2\n"), nil
+			return []byte("2026-12-14T15:00:00Z connecting with password=hunter2\n"), nil
 		}
 		return []byte("\n"), nil
 	}
@@ -103,14 +103,14 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 			t.Errorf("plaintext credential in %s", a.Name)
 		}
 	}
-	if len(ct.Probes) != 1 || ct.Probes[0].Action != "httpGet http :80/nao-existe" || ct.Probes[0].FailureThreshold != 2 {
+	if len(ct.Probes) != 1 || ct.Probes[0].Action != "httpGet http :80/does-not-exist" || ct.Probes[0].FailureThreshold != 2 {
 		t.Errorf("probe not summarized: %+v", ct.Probes)
 	}
 	env := map[string]string{}
 	for _, e := range ct.Env {
 		env[e.Name] = e.Source
 	}
-	if env["SENHA_FAKE"] != "literal, redacted" || env["DB"] != "secret db/senha" {
+	if env["FAKE_PASSWORD"] != "literal, redacted" || env["DB"] != "secret db/password" {
 		t.Errorf("wrong env sources: %v", env)
 	}
 	if ct.ImageID == "" {
@@ -161,8 +161,8 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 
 func TestOmitRepeatedExcerpt(t *testing.T) {
 	logs := []evidence.Log{
-		{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}},
-		{Container: "app", Previous: true, Excerpt: []string{"2026-12-14T14:59:10Z iniciando", "2026-12-14T14:59:11Z erro X"}},
+		{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z starting", "2026-12-14T15:00:11Z failed X"}},
+		{Container: "app", Previous: true, Excerpt: []string{"2026-12-14T14:59:10Z starting", "2026-12-14T14:59:11Z failed X"}},
 		{Container: "side", Excerpt: []string{"a"}},
 	}
 	omitRepeatedExcerpt(logs, "app")
@@ -170,7 +170,7 @@ func TestOmitRepeatedExcerpt(t *testing.T) {
 		t.Errorf("current excerpt identical to the previous one should be omitted: %+v", logs[:2])
 	}
 	logs[1].Excerpt[1] = "2026-12-14T14:59:11Z erro Y"
-	logs[0] = evidence.Log{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}}
+	logs[0] = evidence.Log{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z starting", "2026-12-14T15:00:11Z failed X"}}
 	omitRepeatedExcerpt(logs, "app")
 	if logs[0].SameAsPrevious {
 		t.Error("different excerpts must not be omitted")

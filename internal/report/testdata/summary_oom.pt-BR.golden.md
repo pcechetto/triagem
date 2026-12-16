@@ -32,7 +32,7 @@
 
 - **app**: imagem `python:3.12-alpine` (digest `sha256:0123456789ab`)
   - liveness: httpGet http :8080/actuator/health (início 30s, período 10s, timeout 1s, falhas 3)
-  - env: `SENHA_FAKE` (literal, redacted), `DB_URL` (secret db/url)
+  - env: `FAKE_PASSWORD` (literal, redacted), `DB_URL` (secret db/url)
   - logs: log atual vazio
 
 ### Condições do pod

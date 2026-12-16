@@ -1,37 +1,37 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-16T15:41:38Z"
-  generateName: crashloop-77bb5f6585-
+  creationTimestamp: "2026-12-16T16:39:44Z"
+  generateName: crashloop-7c6cd645cc-
   generation: 1
   labels:
     app: crashloop
-    pod-template-hash: 77bb5f6585
-  name: crashloop-77bb5f6585-7mtch
+    pod-template-hash: 7c6cd645cc
+  name: crashloop-7c6cd645cc-hwdf5
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
     blockOwnerDeletion: true
     controller: true
     kind: ReplicaSet
-    name: crashloop-77bb5f6585
-    uid: 3ab0ff48-75c7-42b1-bcb6-298672dd020d
-  resourceVersion: "818"
-  uid: 25827525-7c56-45e9-b9d9-e9acc9f33396
+    name: crashloop-7c6cd645cc
+    uid: 7d1bc4bc-6911-47a5-b74e-72021bcae579
+  resourceVersion: "1769"
+  uid: 1a691a6b-5692-4a17-8ee5-26c946e96d6f
 spec:
   containers:
   - command:
     - sh
     - -c
     - |
-      echo 'iniciando aplicação'
-      # Credenciais falsas: provam o mascaramento de logs no e2e.
-      echo 'conectando em postgres://app:[MASKED]@db:5432/app'
+      echo 'starting application'
+      # Fake credentials: they prove log masking in the e2e.
+      echo 'connecting to postgres://app:[MASKED]@db:5432/app'
       echo 'Authorization: Bearer [MASKED]'
-      echo 'erro: variavel DB_URL ausente' >&2
+      echo 'error: DB_URL variable is missing' >&2
       exit 1
     env:
-    - name: SENHA_FAKE
+    - name: FAKE_PASSWORD
       value: '[REDACTED]'
     image: busybox:1.36
     imagePullPolicy: IfNotPresent
@@ -46,7 +46,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-blt52
+      name: kube-api-access-5pvth
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -69,7 +69,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-blt52
+  - name: kube-api-access-5pvth
     projected:
       defaultMode: 420
       sources:
@@ -93,31 +93,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-16T15:41:39Z"
+    lastTransitionTime: "2026-12-16T16:39:44Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-16T15:41:38Z"
+    lastTransitionTime: "2026-12-16T16:39:44Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-16T15:41:48Z"
+    lastTransitionTime: "2026-12-16T16:45:33Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-16T15:41:48Z"
+    lastTransitionTime: "2026-12-16T16:45:33Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-16T15:41:38Z"
+    lastTransitionTime: "2026-12-16T16:39:44Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -125,16 +125,16 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://2562b8d539cc518d388ae29b7e4dc2b6a4f4aa0490e7eb49eaddf39132fe8bce
+    containerID: containerd://c3ad6a7b42b418fad764029bba8b2b203f16bb147f4e35d717f4dce7e205553f
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://2562b8d539cc518d388ae29b7e4dc2b6a4f4aa0490e7eb49eaddf39132fe8bce
+        containerID: containerd://c3ad6a7b42b418fad764029bba8b2b203f16bb147f4e35d717f4dce7e205553f
         exitCode: 1
-        finishedAt: "2026-12-16T15:41:47Z"
+        finishedAt: "2026-12-16T16:45:32Z"
         reason: Error
-        startedAt: "2026-12-16T15:41:47Z"
+        startedAt: "2026-12-16T16:45:32Z"
     name: app
     ready: false
     resources:
@@ -143,11 +143,11 @@ status:
       requests:
         cpu: 10m
         memory: 8Mi
-    restartCount: 1
+    restartCount: 6
     started: false
     state:
       waiting:
-        message: back-off 10s restarting failed container=app pod=crashloop-77bb5f6585-7mtch_triagem-lab(25827525-7c56-45e9-b9d9-e9acc9f33396)
+        message: back-off 5m0s restarting failed container=app pod=crashloop-7c6cd645cc-hwdf5_triagem-lab(1a691a6b-5692-4a17-8ee5-26c946e96d6f)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -158,12 +158,12 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-blt52
+      name: kube-api-access-5pvth
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.2
+  hostIP: 172.18.0.4
   hostIPs:
-  - ip: 172.18.0.2
+  - ip: 172.18.0.4
   observedGeneration: 1
   phase: Running
   podIP: 10.244.1.3
@@ -175,4 +175,4 @@ status:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-16T15:41:38Z"
+  startTime: "2026-12-16T16:39:44Z"

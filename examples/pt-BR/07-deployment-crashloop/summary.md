@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
 
-- Coletado em: 2026-12-16 12:41:57
+- Coletado em: 2026-12-16 13:46:48
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.2.3-6-g0feff32-dirty
+- Versão do triagem: v0.2.3-16-gcd2e5a5-dirty
 - Alvo recebido: `crashloop`, resolvido como Deployment triagem-lab/crashloop
   - namespace triagem-lab encontrado buscando "crashloop" em todos os namespaces
   - Pod triagem-lab/crashloop não existe
@@ -15,30 +15,30 @@
 ## Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-16 12:41:48: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-16 12:41:38: revisão atual 1 criada (app=busybox:1.36)
-- 2026-12-16 12:41:47: pod crashloop-77bb5f6585-7mtch: container app: último término Error, exit 1; 1 restart(s)
-- pod crashloop-77bb5f6585-7mtch: container app em waiting: CrashLoopBackOff
+- 2026-12-16 13:45:33: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-16 13:39:44: revisão atual 1 criada (app=busybox:1.36)
+- 2026-12-16 13:45:32: pod crashloop-7c6cd645cc-hwdf5: container app: último término Error, exit 1; 6 restart(s)
+- pod crashloop-7c6cd645cc-hwdf5: container app em waiting: CrashLoopBackOff
 
 ## Deployment
 
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
 - Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-16 12:41:38
+- Criado em: 2026-12-16 13:39:44
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-16 12:41:38 | ReplicaSet "crashloop-77bb5f6585" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-16 12:41:48 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-16 13:39:44 | ReplicaSet "crashloop-7c6cd645cc" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-16 13:45:33 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| crashloop-77bb5f6585 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-16 12:41:38 |
+| crashloop-7c6cd645cc | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-16 13:39:44 |
 
 ### Pods coletados
 
@@ -46,17 +46,17 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| crashloop-77bb5f6585-7mtch | Running | 0/1 | 1 | Error | [pods/crashloop-77bb5f6585-7mtch/summary.md](pods/crashloop-77bb5f6585-7mtch/summary.md) |
+| crashloop-7c6cd645cc-hwdf5 | Running | 0/1 | 6 | Error | [pods/crashloop-7c6cd645cc-hwdf5/summary.md](pods/crashloop-7c6cd645cc-hwdf5/summary.md) |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-16 12:41:38 | ReplicaSet/crashloop-77bb5f6585 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
-| 2026-12-16 12:41:38 | Deployment/crashloop | condição Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-16 12:41:38 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-77bb5f6585 from 0 to 1 |
-| 2026-12-16 12:41:38 | ReplicaSet/crashloop-77bb5f6585 | [Normal] SuccessfulCreate: Created pod: crashloop-77bb5f6585-7mtch |
-| 2026-12-16 12:41:48 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-16 13:39:44 | ReplicaSet/crashloop-7c6cd645cc | ReplicaSet criado (revisão 1: app=busybox:1.36) |
+| 2026-12-16 13:39:44 | Deployment/crashloop | condição Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-16 13:39:44 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-7c6cd645cc from 0 to 1 |
+| 2026-12-16 13:39:44 | ReplicaSet/crashloop-7c6cd645cc | [Normal] SuccessfulCreate: Created pod: crashloop-7c6cd645cc-hwdf5 |
+| 2026-12-16 13:45:33 | Deployment/crashloop | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 

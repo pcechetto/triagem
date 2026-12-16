@@ -20,6 +20,22 @@ trap 'rm -rf "$TMP"' EXIT
 
 pod_of() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.items[0].metadata.name}'; }
 
+# wait_for <app> <regex> <field>...: waits up to 5 min until the first container
+# status fields of the app's pod, joined by spaces, match the regex. This way the
+# examples show the state each scenario exists for (CrashLoopBackOff, restarts)
+# and do not depend on how long ago the scenarios were applied.
+wait_for() {
+  local app="$1" want="$2" tmpl="" got="" f i; shift 2
+  for f in "$@"; do tmpl+="${tmpl:+ }{.items[0].status.containerStatuses[0].$f}"; done
+  for i in $(seq 150); do
+    got="$(kubectl --context "$CTX" -n "$NS" get pod -l "app=$app" -o jsonpath="$tmpl" 2>/dev/null || true)"
+    [[ "$got" =~ $want ]] && return 0
+    sleep 2
+  done
+  echo "timeout: $app did not reach /$want/ (last: '$got')" >&2
+  exit 1
+}
+
 # collect <example name> <target as it would come from the alert>: one package per language.
 # The lab SA only has impersonation, hence --impersonate. --timezone is fixed so the
 # versioned examples do not change with the machine that regenerates them. The only
@@ -36,21 +52,27 @@ collect() {
 
 rm -rf "$OUT" && mkdir -p "$OUT/en" "$OUT/pt-BR"
 
+wait_for oomkill   '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
 collect 01-oomkill               "$NS/$(pod_of oomkill)"
+wait_for liveness  '^[1-9]' restartCount
 collect 02-liveness              "$NS/$(pod_of liveness)"
 collect 03-readiness             "$NS/$(pod_of readiness)"
+wait_for imagepull '^ImagePullBackOff$' state.waiting.reason
 collect 04-imagepull             "$NS/$(pod_of imagepull)"
+wait_for crashloop '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
 collect 05-crashloop             "$(pod_of crashloop)"      # pod name only
 collect 06-pending               "$NS/pending"              # ns + deployment
+wait_for crashloop '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
 collect 07-deployment-crashloop  "crashloop"                # deployment only
 
 old="$(pod_of oomkill)"
 kubectl --context "$CTX" -n "$NS" delete pod "$old" --wait=true >/dev/null
+wait_for oomkill '^[1-9][0-9]* OOMKilled$' restartCount lastState.terminated.reason
 collect 08-pod-replaced          "$NS/$old"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 
-if grep -rlE "valor-que-nao-pode-vazar|senha-falsa-123|tokenfalso1234567890" "$OUT"; then
+if grep -rlE "value-that-must-not-leak|fake-password-123|faketoken1234567890" "$OUT"; then
   echo "ERROR: an env value or credential leaked into the examples above" >&2
   exit 1
 fi

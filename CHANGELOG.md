@@ -35,6 +35,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`, now in English, with the Portuguese version in `presentation.pt-BR.html`. The alert and the command on the page come from each package, so they always match it.
 - Scripts in `hack/` in English (`exemplos.sh` → `examples.sh`, `apresentacao.py` → `presentation.py`); `kubeconfig-sa.sh` takes `OUT` and `DURATION`.
 - The installers' destination override `TRIAGEM_DESTINO` → `TRIAGEM_INSTALL_DIR`.
+- Lab scenarios and test fixtures in English: label `triagem-scenario`, env `FAKE_PASSWORD=value-that-must-not-leak`, crashloop log lines and fake credentials. `hack/examples.sh` waits for each scenario to reach the state it shows (CrashLoopBackOff, restarts, ImagePullBackOff) before collecting, so the examples no longer depend on how long ago the scenarios were applied.
 
 ### Documentation
 

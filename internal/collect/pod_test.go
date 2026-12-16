@@ -35,7 +35,7 @@ func podOOM() *corev1.Pod {
 			NodeName: "worker-1",
 			Containers: []corev1.Container{{
 				Name: "app", Image: "python:3.12-alpine",
-				Env: []corev1.EnvVar{{Name: "SENHA_FAKE", Value: "segredo"}},
+				Env: []corev1.EnvVar{{Name: "FAKE_PASSWORD", Value: "secret-value"}},
 				Resources: corev1.ResourceRequirements{
 					Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("64Mi")},
 				},
@@ -203,7 +203,7 @@ func TestCollectPodOOM(t *testing.T) {
 		t.Errorf("parameters and notes missing: %+v %v", p.Parameters, p.Notes)
 	}
 	for _, a := range p.Files {
-		if strings.Contains(string(a.Content), "segredo") {
+		if strings.Contains(string(a.Content), "secret-value") {
 			t.Errorf("env value leaked in %s", a.Name)
 		}
 	}
@@ -243,7 +243,7 @@ func TestCollectPodPending(t *testing.T) {
 
 func TestCollectPodNotFound(t *testing.T) {
 	c, _ := testCollector()
-	_, err := c.CollectPod(context.Background(), "lab", "nao-existe")
+	_, err := c.CollectPod(context.Background(), "lab", "does-not-exist")
 	if err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("expected a not-found error, got %v", err)
 	}
