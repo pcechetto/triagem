@@ -43,10 +43,10 @@ def carregar():
     casos = []
     for c in CASOS:
         d = EX / c["dir"]
-        if not (d / "resumo.md").exists():
+        if not (d / "summary.md").exists():
             sys.exit(f"exemplo ausente: {d}; rode make exemplos")
-        subs = {str(p.parent.relative_to(d)) + "/resumo.md": p.read_text() for p in sorted(d.glob("pods/*/resumo.md"))}
-        casos.append({**c, "resumo": (d / "resumo.md").read_text(), "subs": subs})
+        subs = {str(p.parent.relative_to(d)) + "/summary.md": p.read_text() for p in sorted(d.glob("pods/*/summary.md"))}
+        casos.append({**c, "resumo": (d / "summary.md").read_text(), "subs": subs})
     return casos
 
 
@@ -218,12 +218,12 @@ function render(md, subs) {
 
 function arvore(caso) {
   const subs = Object.keys(caso.subs || {});
-  const linhas = [['d', caso.dir + '/'], ['f', '├── resumo.md'], ['f', '├── evidencias.json']];
+  const linhas = [['d', caso.dir + '/'], ['f', '├── summary.md'], ['f', '├── evidence.json']];
   if (subs.length) {
-    linhas.push(['d', '├── bruto/'], ['m', '│   └── deployment.yaml, eventos.yaml'], ['d', '└── pods/']);
+    linhas.push(['d', '├── raw/'], ['m', '│   └── deployment.yaml'], ['d', '└── pods/']);
     subs.forEach((k, n) => linhas.push(['f', '    ' + (n === subs.length - 1 ? '└── ' : '├── ') + k.split('/')[1] + '/']));
   } else {
-    linhas.push(['d', '└── bruto/'], ['m', '    ├── pod.yaml, no.yaml, eventos.yaml'], ['m', '    └── logs/<container>{,.previous}.log']);
+    linhas.push(['d', '└── raw/'], ['m', '    ├── pod.yaml'], ['m', '    └── logs/<container>{,.previous}.log']);
   }
   return linhas.map(([c, t]) => '<li class="' + c + '">' + esc(t) + '</li>').join('');
 }
@@ -247,7 +247,7 @@ function mostrar(caso, sub) {
     doc.innerHTML = render(caso.subs[sub], null);
     document.getElementById('voltar').addEventListener('click', () => mostrar(caso));
   } else {
-    cab.innerHTML = '<span class="caminho">' + esc(caso.dir + '/resumo.md') + '</span>';
+    cab.innerHTML = '<span class="caminho">' + esc(caso.dir + '/summary.md') + '</span>';
     doc.innerHTML = render(caso.resumo, caso.subs);
   }
 }

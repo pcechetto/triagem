@@ -59,8 +59,8 @@ func novoRaiz() *cobra.Command {
 	raiz := &cobra.Command{
 		Use:   "triagem",
 		Short: "Coleta evidências de incidentes no Kubernetes (somente leitura)",
-		Long: `Coleta evidências de incidentes no Kubernetes e gera um pacote com resumo.md,
-evidencias.json e os arquivos brutos. Somente leitura: todo pedido passa por uma
+		Long: `Coleta evidências de incidentes no Kubernetes e gera um pacote com summary.md,
+evidence.json e os arquivos brutos (raw/). Somente leitura: todo pedido passa por uma
 trava no cliente que só permite GET e bloqueia secrets, configmaps, exec, attach,
 portforward e proxy.`,
 		SilenceUsage: true,
@@ -69,7 +69,7 @@ portforward e proxy.`,
 	f.StringVar(&o.kubeconfig, "kubeconfig", "", "caminho do kubeconfig (padrão: KUBECONFIG ou ~/.kube/config)")
 	f.StringVar(&o.contexto, "context", "", "contexto do kubeconfig (padrão: current-context)")
 	f.StringVar(&o.saida, "output-dir", "./triagem-out", "diretório base dos pacotes")
-	f.StringVar(&o.fuso, "timezone", "America/Sao_Paulo", "fuso dos horários no resumo.md")
+	f.StringVar(&o.fuso, "timezone", "America/Sao_Paulo", "fuso dos horários no summary.md")
 	f.Int64Var(&o.tail, "tail", 500, "linhas de log por container (atual e previous)")
 	f.DurationVar(&o.timeout, "timeout", 60*time.Second, "tempo máximo da coleta")
 	f.IntVar(&o.maxPods, "max-pods", 5, "pods problemáticos coletados quando o alvo é um deployment")
@@ -246,7 +246,7 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 	if v, err := cs.Discovery().ServerVersion(); err == nil {
 		p.VersaoCluster = v.GitVersion
 	} else {
-		p.Lacuna("versão do cluster não obtida: %v", err)
+		p.Lacuna(evidencia.LacunaClusterVersionUnavailable, "versão do cluster não obtida: %v", err)
 	}
 
 	if v, err := os.ReadFile("/proc/version"); err == nil {
@@ -263,7 +263,7 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "pacote gerado: %s\n", dir)
 	if n := len(p.Lacunas); n > 0 {
-		fmt.Fprintf(cmd.ErrOrStderr(), "%d lacuna(s) registrada(s); veja a seção \"Lacunas da coleta\" em resumo.md\n", n)
+		fmt.Fprintf(cmd.ErrOrStderr(), "%d lacuna(s) registrada(s); veja a seção \"Lacunas da coleta\" em summary.md\n", n)
 	}
 	return nil
 }

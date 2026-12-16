@@ -77,9 +77,9 @@ func (c *Coletor) coletarNo(ctx context.Context, nome, nsDoPod string, ex *execu
 
 	if nsDoPod == "" {
 		if dados, err := NoYAML(node); err == nil {
-			p.AdicionarArquivo("no.yaml", dados)
+			p.AdicionarArquivo("node.yaml", dados)
 		} else {
-			p.Lacuna("no.yaml não gerado: %v", err)
+			p.Lacuna(evidencia.LacunaRawManifestFailed, "node.yaml não gerado: %v", err)
 		}
 	}
 
@@ -87,7 +87,7 @@ func (c *Coletor) coletarNo(ctx context.Context, nome, nsDoPod string, ex *execu
 		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", nome).String(),
 	})
 	if err != nil {
-		p.Lacuna("pods do nó %s não listados: %v", nome, err)
+		p.Lacuna(evidencia.LacunaPodsNotListed, "pods do nó %s não listados: %v", nome, err)
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range lista.Items {
@@ -117,7 +117,7 @@ func (c *Coletor) coletarNo(ctx context.Context, nome, nsDoPod string, ex *execu
 		}
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna("eventos do nó %s não listados: %v", nome, err)
+		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do nó %s não listados: %v", nome, err)
 	}
 
 	if m, err := c.MetricasNo(ctx, nome); err == nil {

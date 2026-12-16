@@ -64,17 +64,17 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	if dados, err := DeploymentYAML(d); err == nil {
 		p.AdicionarArquivo("deployment.yaml", dados)
 	} else {
-		p.Lacuna("deployment.yaml não gerado: %v", err)
+		p.Lacuna(evidencia.LacunaRawManifestFailed, "deployment.yaml não gerado: %v", err)
 	}
 	if evs, err := c.eventosPorUID(ctx, ns, d.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna("eventos do deployment não listados: %v", err)
+		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do deployment não listados: %v", err)
 	}
 
 	seletor, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
 	if err != nil {
-		p.Lacuna("selector do deployment inválido: %v", err)
+		p.Lacuna(evidencia.LacunaInvalidSelector, "selector do deployment inválido: %v", err)
 		ex.finalizar()
 		return p, nil
 	}
@@ -84,7 +84,7 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	// controlador poderia usar labels iguais).
 	donos := map[types.UID]bool{}
 	if lista, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, opcoes); err != nil {
-		p.Lacuna("ReplicaSets não listados: %v", err)
+		p.Lacuna(evidencia.LacunaReplicaSetsNotListed, "ReplicaSets não listados: %v", err)
 	} else {
 		for i := range lista.Items {
 			rs := &lista.Items[i]
@@ -96,7 +96,7 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 			if evs, err := c.eventosPorUID(ctx, ns, rs.UID); err == nil {
 				ex.adicionarEventos(evs)
 			} else {
-				p.Lacuna("eventos do ReplicaSet %s não listados: %v", rs.Name, err)
+				p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
 			}
 		}
 		sort.SliceStable(r.ReplicaSets, func(i, j int) bool {
@@ -107,7 +107,7 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	}
 
 	if lista, err := c.CS.CoreV1().Pods(ns).List(ctx, opcoes); err != nil {
-		p.Lacuna("pods do deployment não listados: %v", err)
+		p.Lacuna(evidencia.LacunaPodsNotListed, "pods do deployment não listados: %v", err)
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range lista.Items {
@@ -122,7 +122,7 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		for _, pod := range escolhidos {
 			sp, err := c.ColetarPod(ctx, ns, pod.Name)
 			if err != nil {
-				p.Lacuna("pod %s não coletado: %v", pod.Name, err)
+				p.Lacuna(evidencia.LacunaPodNotCollected, "pod %s não coletado: %v", pod.Name, err)
 				continue
 			}
 			p.AdicionarSubpacote("pods/"+pod.Name, sp)
@@ -133,10 +133,10 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		if evs, err := c.eventosPorNome(ctx, ns, "Pod", podAntigo); err == nil {
 			ex.adicionarEventos(evs)
 			if len(evs) == 0 {
-				p.Lacuna("nenhum evento restante do pod %s (eventos expiram, padrão 1h)", podAntigo)
+				p.Lacuna(evidencia.LacunaEventsExpired, "nenhum evento restante do pod %s (eventos expiram, padrão 1h)", podAntigo)
 			}
 		} else {
-			p.Lacuna("eventos do pod %s não listados: %v", podAntigo, err)
+			p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do pod %s não listados: %v", podAntigo, err)
 		}
 	}
 

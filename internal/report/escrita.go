@@ -97,7 +97,7 @@ func prepararTemporario(dir string, p *evidencia.Pacote, loc *time.Location) (st
 
 func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {
 	for _, a := range p.Arquivos {
-		if err := gravarArquivo(dir, filepath.Join("bruto", filepath.FromSlash(a.Nome)), a.Conteudo); err != nil {
+		if err := gravarArquivo(dir, filepath.Join(evidencia.DirBruto, filepath.FromSlash(a.Nome)), a.Conteudo); err != nil {
 			return err
 		}
 	}
@@ -105,10 +105,10 @@ func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {
 	if err != nil {
 		return err
 	}
-	if err := gravarArquivo(dir, "evidencias.json", js); err != nil {
+	if err := gravarArquivo(dir, evidencia.ArquivoEvidencias, js); err != nil {
 		return err
 	}
-	if err := gravarArquivo(dir, "resumo.md", Markdown(p, loc)); err != nil {
+	if err := gravarArquivo(dir, evidencia.ArquivoResumo, Markdown(p, loc)); err != nil {
 		return err
 	}
 	for _, sp := range p.Subpacotes {

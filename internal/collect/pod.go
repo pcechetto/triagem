@@ -30,13 +30,13 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 	if dados, err := PodYAML(pod); err == nil {
 		p.AdicionarArquivo("pod.yaml", dados)
 	} else {
-		p.Lacuna("pod.yaml não gerado: %v", err)
+		p.Lacuna(evidencia.LacunaRawManifestFailed, "pod.yaml não gerado: %v", err)
 	}
 
 	if evs, err := c.eventosPorUID(ctx, ns, pod.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna("eventos do pod não listados: %v", err)
+		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do pod não listados: %v", err)
 	}
 
 	c.coletarOwners(ctx, pod, ex)
@@ -51,7 +51,7 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 	// Pod sem nó (Pending) não é lacuna: o fato já aparece em fatosPrincipais.
 	if pod.Spec.NodeName != "" {
 		if err := c.coletarNo(ctx, pod.Spec.NodeName, ns, ex); err != nil {
-			p.Lacuna("nó %s não lido: %v", pod.Spec.NodeName, err)
+			p.Lacuna(evidencia.LacunaNodeNotRead, "nó %s não lido: %v", pod.Spec.NodeName, err)
 		}
 	}
 
@@ -76,7 +76,7 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	rs, err := c.CS.AppsV1().ReplicaSets(pod.Namespace).Get(ctx, ref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: ref.Kind, Nome: ref.Name})
-		p.Lacuna("ReplicaSet %s não lido: %v", ref.Name, err)
+		p.Lacuna(evidencia.LacunaOwnerNotRead, "ReplicaSet %s não lido: %v", ref.Name, err)
 		return
 	}
 	desejadas := int32(1)
@@ -96,7 +96,7 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	if evs, err := c.eventosPorUID(ctx, pod.Namespace, rs.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna("eventos do ReplicaSet %s não listados: %v", rs.Name, err)
+		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
 	}
 
 	dref := metav1.GetControllerOf(rs)
@@ -110,7 +110,7 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	d, err := c.CS.AppsV1().Deployments(pod.Namespace).Get(ctx, dref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: dref.Kind, Nome: dref.Name})
-		p.Lacuna("Deployment %s não lido: %v", dref.Name, err)
+		p.Lacuna(evidencia.LacunaOwnerNotRead, "Deployment %s não lido: %v", dref.Name, err)
 		return
 	}
 	desejadas = 1
@@ -177,7 +177,7 @@ func resumirContainer(ct corev1.Container, st *corev1.ContainerStatus, init bool
 		Env:      envRefs(ct),
 	}
 	if st == nil {
-		c.Estado = evidencia.Estado{Tipo: "sem-status"}
+		c.Estado = evidencia.Estado{Tipo: "unknown"}
 		return c
 	}
 	c.ImagemID = st.ImageID
@@ -200,7 +200,7 @@ func estadoDe(s corev1.ContainerState) evidencia.Estado {
 		t := terminoDe(s.Terminated)
 		return evidencia.Estado{Tipo: "terminated", Reason: t.Reason, Message: t.Message, Termino: t}
 	}
-	return evidencia.Estado{Tipo: "sem-status"}
+	return evidencia.Estado{Tipo: "unknown"}
 }
 
 func terminoDe(t *corev1.ContainerStateTerminated) *evidencia.Termino {

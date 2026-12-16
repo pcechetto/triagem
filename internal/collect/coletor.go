@@ -49,12 +49,12 @@ func Novo(cs kubernetes.Interface) *Coletor {
 }
 
 // Notas fixas para quem lê o pacote, em especial uma IA: o que a ausência de dado significa.
-var notasPacote = []string{
-	"Horários do JSON em UTC.",
-	"Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.",
-	"O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.",
-	"Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.",
-	"Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta.",
+var notasPacote = []evidencia.Item{
+	{Code: evidencia.NotaTimestampsUTC, Texto: "Horários do JSON em UTC."},
+	{Code: evidencia.NotaEventsExpire, Texto: "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."},
+	{Code: evidencia.NotaLastTerminationOnly, Texto: "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."},
+	{Code: evidencia.NotaValuesRedacted, Texto: "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."},
+	{Code: evidencia.NotaReadOnlyNoDiagnosis, Texto: "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."},
 }
 
 // execucao acumula o que é coletado em uma chamada de ColetarPod, ColetarDeployment ou ColetarNo.

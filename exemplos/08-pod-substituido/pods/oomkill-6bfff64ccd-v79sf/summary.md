@@ -1,0 +1,103 @@
+# Evidências: pod triagem-lab/oomkill-6bfff64ccd-v79sf
+
+> Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
+
+- Coletado em: 2026-12-16 11:56:04
+- Fuso dos horários: America/Sao_Paulo (UTC-03:00)
+
+## Fatos principais
+
+Nenhum término anormal, condição ruim ou evento Warning registrado.
+
+## Pod
+
+- Fase: Running
+- Containers prontos: 1/1
+- Nó: triagem-worker
+- QoS: Burstable
+- Criado em: 2026-12-16 11:56:03
+- Owner: Deployment/oomkill (revisão 1, réplicas prontas 1/1, atualizadas 1) → ReplicaSet/oomkill-6bfff64ccd (revisão 1, criado em 2026-12-16 11:55:46, réplicas prontas 1/1) → Pod
+
+### Containers
+
+| Container | Estado | Ready | Restarts | Último término | Requests | Limits |
+|---|---|---|---|---|---|---|
+| app | running desde 2026-12-16 11:56:03 | true | 0 | - | cpu=50m, memory=32Mi | memory=64Mi |
+
+### Configuração dos containers
+
+- **app**: imagem `python:3.12-alpine` (digest `sha256:cacea6413405`)
+  - sem probes
+  - env: `SENHA_FAKE` (literal, valor redigido)
+  - logs: log atual vazio
+
+### Condições do pod
+
+| Condição | Status | Reason | Desde | Mensagem |
+|---|---|---|---|---|
+| PodReadyToStartContainers | True |  | 2026-12-16 11:56:03 |  |
+| Initialized | True |  | 2026-12-16 11:56:03 |  |
+| Ready | True |  | 2026-12-16 11:56:03 |  |
+| ContainersReady | True |  | 2026-12-16 11:56:03 |  |
+| PodScheduled | True |  | 2026-12-16 11:56:03 |  |
+
+## Nó do pod: triagem-worker
+
+- Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
+
+### Condições do nó
+
+| Condição | Status | Reason | Desde | Mensagem |
+|---|---|---|---|---|
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-16 11:52:29 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-16 11:52:29 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-16 11:52:29 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-16 11:52:40 | kubelet is posting ready status |
+
+### Alocação (soma dos pods não terminados contra allocatable)
+
+| Recurso | Allocatable | Requests | % | Limits | % |
+|---|---|---|---|---|---|
+| cpu | 4 | 220m | 5.5% | 0 | 0.0% |
+| memory | 5.8 Gi | 138 Mi | 2.3% | 288 Mi | 4.9% |
+| ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
+| pods | 110 | 6 | 5.5% | - | - |
+
+### Pods do nó (por restarts)
+
+Listados: pods do namespace triagem-lab, pods com restarts ou não prontos e os 5 maiores em request de memória. Omitidos: 1.
+
+| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
+|---|---|---|---|---|---|
+| triagem-lab/liveness-7f5857cbdf-2lcgx | Running | 1/1 | 1 | Completed | 16 Mi |
+| kube-system/kindnet-wlzff | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-754b865557-hnzt7 | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/oomkill-6bfff64ccd-v79sf | Running | 1/1 | 0 | - | 32 Mi |
+| triagem-lab/readiness-5c86f76c84-b7fnj | Running | 1/2 | 0 | - | 24 Mi |
+
+## Linha do tempo
+
+| Horário | Origem | Fato |
+|---|---|---|
+| 2026-12-16 11:52:30 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-16 11:52:40 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-16 11:55:46 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-7jpjn |
+| 2026-12-16 11:56:03 | Pod/oomkill-6bfff64ccd-v79sf | pod criado |
+| 2026-12-16 11:56:03 | container/app | execução atual iniciou |
+| 2026-12-16 11:56:03 | Pod/oomkill-6bfff64ccd-v79sf | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-6bfff64ccd-v79sf to triagem-worker |
+| 2026-12-16 11:56:03 | Pod/oomkill-6bfff64ccd-v79sf | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod |
+| 2026-12-16 11:56:03 | Pod/oomkill-6bfff64ccd-v79sf | [Normal] Created: Container created |
+| 2026-12-16 11:56:03 | Pod/oomkill-6bfff64ccd-v79sf | [Normal] Started: Container started |
+| 2026-12-16 11:56:03 | ReplicaSet/oomkill-6bfff64ccd | [Normal] SuccessfulCreate: Created pod: oomkill-6bfff64ccd-v79sf |
+
+## Lacunas da coleta
+
+- uso real de CPU e memória indisponível (sem permissão em metrics.k8s.io); só há requests e limits configurados
+
+## Notas
+
+- Horários do JSON em UTC.
+- Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu.
+- O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount.
+- Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs.
+- Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta.

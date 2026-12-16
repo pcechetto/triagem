@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/runtime"
+
+	"github.com/pcechetto/triagem/internal/evidencia"
 )
 
 func TestDeploymentDoPod(t *testing.T) {
@@ -36,7 +38,7 @@ func TestColetarResolucao(t *testing.T) {
 		{"api-7c9f8d6b5-aaaaa", "pod", "Pod prod/api-7c9f8d6b5-aaaaa", ""},
 		{"prod/api", "deploy", "Deployment prod/api", ""},
 		{"api", "deploy", "Deployment prod/api", ""},
-		{"api-7c9f8d6b5-zzzzz", "deploy", "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)", "não existe mais"},
+		{"api-7c9f8d6b5-zzzzz", "deploy", "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)", evidencia.LacunaPodGone},
 	}
 	for _, cs := range casos {
 		t.Run(cs.entrada, func(t *testing.T) {
@@ -52,7 +54,7 @@ func TestColetarResolucao(t *testing.T) {
 				t.Errorf("resolução sem entrada ou caminho: %+v", p.Resolucao)
 			}
 			if cs.lacuna != "" {
-				if !temLacuna(p, cs.lacuna) {
+				if !p.TemLacuna(cs.lacuna) || !p.TemLacuna(evidencia.LacunaLogsLostWithPod) {
 					t.Errorf("lacuna %q ausente: %v", cs.lacuna, p.Lacunas)
 				}
 				achou := false

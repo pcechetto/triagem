@@ -11,7 +11,7 @@ import (
 	"github.com/pcechetto/triagem/internal/evidencia"
 )
 
-// Markdown gera o resumo.md legível. Horários no fuso loc (America/Sao_Paulo por
+// Markdown gera o summary.md legível. Horários no fuso loc (America/Sao_Paulo por
 // padrão), com o offset explícito no cabeçalho. Só fatos; nenhuma interpretação.
 func Markdown(p *evidencia.Pacote, loc *time.Location) []byte {
 	m := &md{loc: loc}
@@ -103,7 +103,7 @@ func (m *md) deployment(d *evidencia.Deployment, subdirs []string) {
 	for _, pd := range d.PodsSelecionados {
 		link := "não coletado"
 		if dir := "pods/" + pd.Nome; pacotes[dir] {
-			link = "[" + dir + "/resumo.md](" + dir + "/resumo.md)"
+			link = "[" + dir + "/" + evidencia.ArquivoResumo + "](" + dir + "/" + evidencia.ArquivoResumo + ")"
 		}
 		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Nome, pd.Fase, pd.Prontos, pd.Restarts, vazio(pd.ReasonRecente, "-"), link)
 	}
@@ -394,24 +394,24 @@ func (m *md) logs(logs []evidencia.Log) {
 	}
 }
 
-func (m *md) lacunas(ls []string) {
+func (m *md) lacunas(ls []evidencia.Item) {
 	m.f("## Lacunas da coleta\n\n")
 	if len(ls) == 0 {
 		m.f("Nenhuma.\n")
 		return
 	}
 	for _, l := range ls {
-		m.f("- %s\n", l)
+		m.f("- %s\n", l.Texto)
 	}
 }
 
-func (m *md) notas(ns []string) {
+func (m *md) notas(ns []evidencia.Item) {
 	if len(ns) == 0 {
 		return
 	}
 	m.f("\n## Notas\n\n")
 	for _, n := range ns {
-		m.f("- %s\n", n)
+		m.f("- %s\n", n.Texto)
 	}
 }
 

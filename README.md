@@ -1,6 +1,6 @@
 # triagem
 
-CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `resumo.md` para leitura humana, `evidencias.json` para automação ou IA e os arquivos brutos. Só coleta, sem diagnóstico, e somente leitura.
+CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Só coleta, sem diagnóstico, e somente leitura.
 
 ## Instalação
 
@@ -70,12 +70,12 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 
 `./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600. Duas coletas do mesmo alvo no mesmo segundo viram `<nome>-2`, `<nome>-3`:
 
-- `resumo.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
-- `evidencias.json`: os mesmos dados estruturados, em UTC, para automação ou IA.
-- `bruto/`: `pod.yaml`, `deployment.yaml` ou `no.yaml`, redigidos, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
+- `summary.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
+- `evidence.json`: os mesmos dados estruturados, em UTC, para automação ou IA. Chaves em inglês (`schemaVersion: 3`); fatos, notas e lacunas trazem um `code` estável, que é o que a automação deve usar, além do `text` legível.
+- `raw/`: `pod.yaml`, `deployment.yaml` ou `node.yaml`, redigidos, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
 - `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`.
 
-Referência dos campos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Exemplos reais gerados no laboratório, com dados sintéticos: [`exemplos/`](exemplos/).
+Referência dos campos, dos códigos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Exemplos reais gerados no laboratório, com dados sintéticos: [`exemplos/`](exemplos/).
 
 ## Segurança
 
@@ -103,7 +103,7 @@ make release VERSAO=v0.x.y                                 # [M] gera dist/ com 
 make limpar-cluster                                        # [C] apaga o cluster kind
 ```
 
-Para atualizar os golden files depois de mudar o formato do resumo: `go test ./internal/report -update` [M], e revise o diff.
+Para atualizar os golden files depois de mudar o formato do resumo ou do JSON: `go test ./internal/report -update` [M], e revise o diff. Mudança no golden do JSON é mudança de contrato e vai para o `CHANGELOG.md`.
 
 `deploy/lab-sa.yaml` é só do laboratório: a SA não tem leitura própria, e o e2e prova que, sem impersonation, ela não lê nada.
 

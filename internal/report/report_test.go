@@ -55,16 +55,18 @@ func pacoteOOM() *evidencia.Pacote {
 		Objeto: "Pod/oomkill-abc", Tipo: "Warning", Reason: "BackOff", Message: "Back-off restarting failed container app | pipe",
 		Contagem: 5, Primeiro: tp(t0.Add(3 * time.Minute)), Ultimo: tp(t0.Add(9 * time.Minute)),
 	}}
-	p.Logs = []evidencia.Log{{Container: "app", Previous: true, Arquivo: "bruto/logs/app.previous.log", Bytes: 40, Linhas: 52,
+	p.Logs = []evidencia.Log{{Container: "app", Previous: true, Arquivo: "raw/logs/app.previous.log", Bytes: 40, Linhas: 52,
 		Erros:  []string{"L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASCARADO]"},
 		Trecho: []string{"2026-12-14T15:01:30Z GET /healthz 200  [repetida 48 vezes]", "2026-12-14T15:02:01Z alocando memória"}}}
 	p.FatosPrincipais = []evidencia.Fato{
-		{Categoria: "container", Texto: "container app: último término OOMKilled, exit 137; 3 restart(s)", Quando: tp(t0.Add(2*time.Minute + 3*time.Second))},
-		{Categoria: "container", Texto: "container app em waiting: CrashLoopBackOff"},
+		{Code: evidencia.FatoContainerAbnormalTermination, Categoria: "container", Object: "Pod/oomkill-abc", Container: "app", Reason: "OOMKilled",
+			Texto: "container app: último término OOMKilled, exit 137; 3 restart(s)", Quando: tp(t0.Add(2*time.Minute + 3*time.Second))},
+		{Code: evidencia.FatoContainerWaiting, Categoria: "container", Object: "Pod/oomkill-abc", Container: "app", Reason: "CrashLoopBackOff",
+			Texto: "container app em waiting: CrashLoopBackOff"},
 	}
-	p.Notas = []string{"Horários do JSON em UTC."}
-	p.Lacuna("log atual do container app indisponível: waiting")
-	p.Lacuna("métricas de Pod/oomkill-abc: metrics-server indisponível ou sem dados")
+	p.Notas = []evidencia.Item{{Code: evidencia.NotaTimestampsUTC, Texto: "Horários do JSON em UTC."}}
+	p.Lacuna(evidencia.LacunaLogUnavailable, "log atual do container app indisponível: waiting")
+	p.Lacuna(evidencia.LacunaMetricsUnavailable, "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados")
 	p.AdicionarArquivo("pod.yaml", []byte("kind: Pod\n"))
 	p.AdicionarArquivo("logs/app.previous.log", []byte("2026-12-14T15:02:01Z alocando memória\n"))
 	return p
@@ -80,7 +82,7 @@ func saoPaulo(t *testing.T) *time.Location {
 
 func TestMarkdownGolden(t *testing.T) {
 	obtido := Markdown(pacoteOOM(), saoPaulo(t))
-	golden := filepath.Join("testdata", "resumo_oom.golden.md")
+	golden := filepath.Join("testdata", "summary_oom.golden.md")
 	if *atualizar {
 		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
 			t.Fatal(err)
@@ -91,7 +93,7 @@ func TestMarkdownGolden(t *testing.T) {
 		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
 	}
 	if string(obtido) != string(esperado) {
-		t.Errorf("resumo.md difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", obtido)
+		t.Errorf("summary.md difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", obtido)
 	}
 }
 
@@ -115,18 +117,18 @@ func TestEscrever(t *testing.T) {
 	if filepath.Base(dir) != "20261214T151000Z_pod_lab_oomkill-abc" {
 		t.Errorf("nome de diretório inesperado: %s", filepath.Base(dir))
 	}
-	for _, f := range []string{"resumo.md", "evidencias.json", "bruto/pod.yaml", "bruto/logs/app.previous.log"} {
+	for _, f := range []string{"summary.md", "evidence.json", "raw/pod.yaml", "raw/logs/app.previous.log"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("arquivo %s ausente: %v", f, err)
 		}
 	}
 	var js map[string]any
-	dados, _ := os.ReadFile(filepath.Join(dir, "evidencias.json"))
+	dados, _ := os.ReadFile(filepath.Join(dir, "evidence.json"))
 	if err := json.Unmarshal(dados, &js); err != nil {
 		t.Fatal(err)
 	}
-	if js["schemaVersion"] != float64(2) || js["coletadoEm"] != "2026-12-14T15:10:00Z" {
-		t.Errorf("json inesperado: schemaVersion=%v coletadoEm=%v", js["schemaVersion"], js["coletadoEm"])
+	if js["schemaVersion"] != float64(3) || js["collectedAt"] != "2026-12-14T15:10:00Z" {
+		t.Errorf("json inesperado: schemaVersion=%v collectedAt=%v", js["schemaVersion"], js["collectedAt"])
 	}
 	entradas, _ := os.ReadDir(base)
 	if len(entradas) != 1 {
@@ -160,7 +162,7 @@ func pacoteDeploy() *evidencia.Pacote {
 		CriterioPods:     "pods problemáticos (não prontos, com restarts ou Pending): 1 de 1",
 		PodsSelecionados: []evidencia.PodDoNo{{Namespace: "lab", Nome: "crashloop-79d86df4bc-q8w2e", Fase: "Running", Prontos: "0/1", Restarts: 6, ReasonRecente: "Error"}},
 	}
-	p.Lacuna("pod lab/crashloop-79d86df4bc-zzzzz não existe mais no cluster; coletado o Deployment crashloop derivado do nome")
+	p.Lacuna(evidencia.LacunaPodGone, "pod lab/crashloop-79d86df4bc-zzzzz não existe mais no cluster; coletado o Deployment crashloop derivado do nome")
 	sub := evidencia.NovoPacote("pod", "lab/crashloop-79d86df4bc-q8w2e", t0.Add(10*time.Minute))
 	sub.AdicionarArquivo("pod.yaml", []byte("kind: Pod\n"))
 	p.AdicionarSubpacote("pods/crashloop-79d86df4bc-q8w2e", sub)
@@ -169,7 +171,7 @@ func pacoteDeploy() *evidencia.Pacote {
 
 func TestMarkdownDeployGolden(t *testing.T) {
 	obtido := Markdown(pacoteDeploy(), saoPaulo(t))
-	golden := filepath.Join("testdata", "resumo_deploy.golden.md")
+	golden := filepath.Join("testdata", "summary_deploy.golden.md")
 	if *atualizar {
 		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
 			t.Fatal(err)
@@ -180,7 +182,7 @@ func TestMarkdownDeployGolden(t *testing.T) {
 		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
 	}
 	if string(obtido) != string(esperado) {
-		t.Errorf("resumo.md de deployment difere do golden\n--- obtido ---\n%s", obtido)
+		t.Errorf("summary.md de deployment difere do golden\n--- obtido ---\n%s", obtido)
 	}
 }
 
@@ -189,8 +191,8 @@ func TestEscreverSubpacotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"resumo.md", "evidencias.json", "pods/crashloop-79d86df4bc-q8w2e/resumo.md",
-		"pods/crashloop-79d86df4bc-q8w2e/evidencias.json", "pods/crashloop-79d86df4bc-q8w2e/bruto/pod.yaml"} {
+	for _, f := range []string{"summary.md", "evidence.json", "pods/crashloop-79d86df4bc-q8w2e/summary.md",
+		"pods/crashloop-79d86df4bc-q8w2e/evidence.json", "pods/crashloop-79d86df4bc-q8w2e/raw/pod.yaml"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("arquivo %s ausente: %v", f, err)
 		}
@@ -225,12 +227,34 @@ func TestEscreverColisao(t *testing.T) {
 		if dirs[i] != esperado[i] {
 			t.Errorf("coleta %d em %s, esperado %s", i+1, dirs[i], esperado[i])
 		}
-		if _, err := os.Stat(filepath.Join(base, esperado[i], "resumo.md")); err != nil {
+		if _, err := os.Stat(filepath.Join(base, esperado[i], "summary.md")); err != nil {
 			t.Errorf("pacote %s incompleto: %v", esperado[i], err)
 		}
 	}
 	sobras, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
 	if len(sobras) > 0 {
 		t.Errorf("diretórios temporários sobraram: %v", sobras)
+	}
+}
+
+// O golden do JSON é o teste do contrato: qualquer mudança de chave, de valor de
+// enum ou de código aparece no diff e pede nota no CHANGELOG.
+func TestJSONGolden(t *testing.T) {
+	obtido, err := JSON(pacoteOOM())
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden := filepath.Join("testdata", "evidence_oom.golden.json")
+	if *atualizar {
+		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	esperado, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
+	}
+	if string(obtido) != string(esperado) {
+		t.Errorf("evidence.json difere do golden (mudança de contrato? rode com -update e registre no CHANGELOG)\n--- obtido ---\n%s", obtido)
 	}
 }

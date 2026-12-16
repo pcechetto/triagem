@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 3,
+  "kind": "deploy",
+  "target": "triagem-lab/pending",
+  "collectedAt": "2026-12-16T14:56:03Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.2.3-2-gdd1ef88-dirty",
+  "resolution": {
+    "input": "triagem-lab/pending",
+    "resolved": "Deployment triagem-lab/pending",
+    "steps": [
+      "Pod triagem-lab/pending não existe",
+      "Deployment triagem-lab/pending existe"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "ReadOnlyNoDiagnosis",
+      "text": "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentReplicasNotReady",
+      "category": "deployment",
+      "object": "Deployment/pending",
+      "text": "deployment com 0 de 1 réplicas prontas"
+    },
+    {
+      "code": "DeploymentConditionFalse",
+      "category": "deployment",
+      "object": "Deployment/pending",
+      "condition": "Available",
+      "reason": "MinimumReplicasUnavailable",
+      "text": "condição Available=False (MinimumReplicasUnavailable)",
+      "at": "2026-12-16T14:55:46Z"
+    },
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/pending-98dbd8d9f",
+      "text": "revisão atual 1 criada (app=busybox:1.36)",
+      "at": "2026-12-16T14:55:46Z"
+    }
+  ],
+  "deployment": {
+    "namespace": "triagem-lab",
+    "name": "pending",
+    "uid": "47b8dea2-c8dd-4d99-b8d3-e808a55cb32c",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-16T14:55:46Z",
+    "desired": 1,
+    "ready": 0,
+    "updated": 1,
+    "available": 0,
+    "unavailable": 1,
+    "conditions": [
+      {
+        "type": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "lastTransition": "2026-12-16T14:55:46Z"
+      },
+      {
+        "type": "Progressing",
+        "status": "True",
+        "reason": "ReplicaSetUpdated",
+        "message": "ReplicaSet \"pending-98dbd8d9f\" is progressing.",
+        "lastTransition": "2026-12-16T14:55:46Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "pending-98dbd8d9f",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "desired": 1,
+        "ready": 0,
+        "createdAt": "2026-12-16T14:55:46Z"
+      }
+    ],
+    "podsTotal": 1,
+    "podSelection": "pods problemáticos (não prontos, com restarts ou Pending): 1 de 1",
+    "selectedPods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "pending-98dbd8d9f-tdr7q",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "64Gi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Deployment/pending",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set pending-98dbd8d9f from 0 to 1",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:55:46Z"
+    },
+    {
+      "object": "ReplicaSet/pending-98dbd8d9f",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: pending-98dbd8d9f-tdr7q",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:55:46Z"
+    }
+  ],
+  "gaps": [],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ],
+  "subpackages": [
+    "pods/pending-98dbd8d9f-tdr7q"
+  ]
+}

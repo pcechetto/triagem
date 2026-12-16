@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 3,
+  "kind": "deploy",
+  "target": "triagem-lab/oomkill",
+  "collectedAt": "2026-12-16T14:56:04Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.2.3-2-gdd1ef88-dirty",
+  "resolution": {
+    "input": "triagem-lab/oomkill-6bfff64ccd-7jpjn",
+    "resolved": "Deployment triagem-lab/oomkill (derivado do pod oomkill-6bfff64ccd-7jpjn)",
+    "steps": [
+      "Pod triagem-lab/oomkill-6bfff64ccd-7jpjn não existe",
+      "Deployment triagem-lab/oomkill-6bfff64ccd-7jpjn não existe",
+      "nome casa com \u003cdeployment\u003e-\u003chash\u003e-\u003csufixo\u003e; Deployment triagem-lab/oomkill derivado existe"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "ReadOnlyNoDiagnosis",
+      "text": "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/oomkill-6bfff64ccd",
+      "text": "revisão atual 1 criada (app=python:3.12-alpine)",
+      "at": "2026-12-16T14:55:46Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "reason": "BackOff",
+      "text": "Pod/oomkill-6bfff64ccd-7jpjn: BackOff 2x; última mensagem: Back-off restarting failed container app in pod oomkill-6bfff64ccd-7jpjn_triagem-lab(eb0909b9-bdb9-4fc4-974a-696beb8f1ab7)",
+      "at": "2026-12-16T14:56:01Z"
+    }
+  ],
+  "deployment": {
+    "namespace": "triagem-lab",
+    "name": "oomkill",
+    "uid": "ba392eba-519b-4e6c-849b-419e188b7ae0",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-16T14:55:46Z",
+    "desired": 1,
+    "ready": 1,
+    "updated": 1,
+    "available": 1,
+    "unavailable": 0,
+    "conditions": [
+      {
+        "type": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetAvailable",
+        "message": "ReplicaSet \"oomkill-6bfff64ccd\" has successfully progressed.",
+        "lastTransition": "2026-12-16T14:55:46Z"
+      },
+      {
+        "type": "Available",
+        "status": "True",
+        "reason": "MinimumReplicasAvailable",
+        "message": "Deployment has minimum availability.",
+        "lastTransition": "2026-12-16T14:56:03Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "oomkill-6bfff64ccd",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=python:3.12-alpine"
+        ],
+        "desired": 1,
+        "ready": 1,
+        "createdAt": "2026-12-16T14:55:46Z"
+      }
+    ],
+    "podsTotal": 1,
+    "podSelection": "nenhum pod problemático entre 1; 1 coletado como referência",
+    "selectedPods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "oomkill-6bfff64ccd-v79sf",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Deployment/oomkill",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set oomkill-6bfff64ccd from 0 to 1",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:55:46Z"
+    },
+    {
+      "object": "ReplicaSet/oomkill-6bfff64ccd",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-7jpjn",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:55:46Z"
+    },
+    {
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-6bfff64ccd-7jpjn to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:55:46Z"
+    },
+    {
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:56:00Z"
+    },
+    {
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:56:00Z"
+    },
+    {
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-16T14:55:46Z",
+      "lastSeen": "2026-12-16T14:56:00Z"
+    },
+    {
+      "object": "Pod/oomkill-6bfff64ccd-7jpjn",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod oomkill-6bfff64ccd-7jpjn_triagem-lab(eb0909b9-bdb9-4fc4-974a-696beb8f1ab7)",
+      "source": "kubelet",
+      "count": 2,
+      "firstSeen": "2026-12-16T14:55:48Z",
+      "lastSeen": "2026-12-16T14:56:01Z"
+    },
+    {
+      "object": "ReplicaSet/oomkill-6bfff64ccd",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: oomkill-6bfff64ccd-v79sf",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-16T14:56:03Z",
+      "lastSeen": "2026-12-16T14:56:03Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "PodGone",
+      "text": "pod triagem-lab/oomkill-6bfff64ccd-7jpjn não existe mais no cluster; coletado o Deployment oomkill derivado do nome"
+    },
+    {
+      "code": "LogsLostWithPod",
+      "text": "logs do pod oomkill-6bfff64ccd-7jpjn se perderam com a remoção do pod"
+    }
+  ],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ],
+  "subpackages": [
+    "pods/oomkill-6bfff64ccd-v79sf"
+  ]
+}

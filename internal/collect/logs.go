@@ -110,7 +110,7 @@ func (c *Coletor) buscarLog(ctx context.Context, pod *corev1.Pod, container stri
 	dados, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if err != nil {
 		// Ex.: 400 "previous terminated container not found" ou container em waiting.
-		ex.p.Lacuna("log %s do container %s indisponível: %v", tipo, container, err)
+		ex.p.Lacuna(evidencia.LacunaLogUnavailable, "log %s do container %s indisponível: %v", tipo, container, err)
 		return
 	}
 	if len(bytes.TrimSpace(dados)) == 0 {
@@ -125,7 +125,7 @@ func (c *Coletor) buscarLog(ctx context.Context, pod *corev1.Pod, container stri
 	ex.p.Logs = append(ex.p.Logs, evidencia.Log{
 		Container: container,
 		Previous:  previous,
-		Arquivo:   "bruto/" + arquivo,
+		Arquivo:   evidencia.DirBruto + "/" + arquivo,
 		Bytes:     len(dados),
 		Linhas:    len(linhas),
 		Trecho:    trecho,

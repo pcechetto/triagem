@@ -153,8 +153,8 @@ func (c *Coletor) resolverNo(ctx context.Context, ns, nome string, ped Pedido, r
 			passo("nome casa com <deployment>-<hash>-<sufixo>; Deployment %s/%s derivado existe", ns, dep)
 			p, err := c.coletarDeployment(ctx, ns, dep, ped.MaxPods, nome)
 			if err == nil {
-				p.Lacuna("pod %s/%s não existe mais no cluster; coletado o Deployment %s derivado do nome", ns, nome, dep)
-				p.Lacuna("logs do pod %s se perderam com a remoção do pod", nome)
+				p.Lacuna(evidencia.LacunaPodGone, "pod %s/%s não existe mais no cluster; coletado o Deployment %s derivado do nome", ns, nome, dep)
+				p.Lacuna(evidencia.LacunaLogsLostWithPod, "logs do pod %s se perderam com a remoção do pod", nome)
 			}
 			return concluir(p, err, "Deployment "+ns+"/"+dep+" (derivado do pod "+nome+")")
 		case !apierrors.IsNotFound(err):

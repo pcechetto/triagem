@@ -10,6 +10,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	"github.com/pcechetto/triagem/internal/evidencia"
 )
 
 // Fixture: Deployment prod/api na revisão 2, com ReplicaSet antigo (rev 1) e
@@ -93,7 +95,9 @@ func TestColetarDeployment(t *testing.T) {
 	}
 	subiu := false
 	for _, f := range p.FatosPrincipais {
-		subiu = subiu || strings.HasPrefix(f.Texto, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff")
+		subiu = subiu || (f.Code == evidencia.FatoContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
+			f.Container == "app" && f.Reason == "CrashLoopBackOff" &&
+			strings.HasPrefix(f.Texto, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff"))
 	}
 	if !subiu {
 		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.FatosPrincipais)
@@ -106,7 +110,7 @@ func TestColetarDeployment(t *testing.T) {
 			t.Errorf("valor de env do template vazou em %s", a.Nome)
 		}
 	}
-	if !strings.Contains(strings.Join(p.ArquivosBrutos, ","), "bruto/deployment.yaml") {
+	if !strings.Contains(strings.Join(p.ArquivosBrutos, ","), "raw/deployment.yaml") {
 		t.Error("deployment.yaml ausente")
 	}
 }

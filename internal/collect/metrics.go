@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -63,11 +62,8 @@ func metricasNoViaAPI(cs kubernetes.Interface) FonteMetricasNo {
 
 // lacunaMetricas registra uma única lacuna por pacote, mesmo que pod e nó falhem.
 func lacunaMetricas(p *evidencia.Pacote, _ string, err error) {
-	const prefixo = "uso real de CPU e memória indisponível"
-	for _, l := range p.Lacunas {
-		if strings.HasPrefix(l, prefixo) {
-			return
-		}
+	if p.TemLacuna(evidencia.LacunaMetricsUnavailable) {
+		return
 	}
 	motivo := "falha ao consultar metrics.k8s.io"
 	switch {
@@ -76,5 +72,5 @@ func lacunaMetricas(p *evidencia.Pacote, _ string, err error) {
 	case apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
 		motivo = "metrics-server ausente ou sem dados"
 	}
-	p.Lacuna("%s (%s); só há requests e limits configurados", prefixo, motivo)
+	p.Lacuna(evidencia.LacunaMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", motivo)
 }

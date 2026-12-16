@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 3,
+  "kind": "pod",
+  "target": "lab/oomkill-abc",
+  "collectedAt": "2026-12-14T15:10:00Z",
+  "context": "kind-triagem",
+  "clusterVersion": "v1.35.0",
+  "cliVersion": "teste",
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/oomkill-abc",
+      "container": "app",
+      "reason": "OOMKilled",
+      "text": "container app: último término OOMKilled, exit 137; 3 restart(s)",
+      "at": "2026-12-14T15:02:03Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/oomkill-abc",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "container app em waiting: CrashLoopBackOff"
+    }
+  ],
+  "pod": {
+    "namespace": "lab",
+    "name": "oomkill-abc",
+    "uid": "pod-uid",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "worker-1",
+    "qos": "Burstable",
+    "createdAt": "2026-12-14T15:00:00Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "oomkill-rs",
+        "detail": "réplicas prontas 0/1",
+        "revision": "3",
+        "createdAt": "2026-12-14T15:00:00Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "oomkill",
+        "detail": "réplicas prontas 0/1, atualizadas 1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-14T15:02:00Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "python:3.12-alpine",
+        "imageId": "docker.io/library/python@sha256:0123456789abcdef0123456789abcdef",
+        "ready": false,
+        "restartCount": 3,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff"
+        },
+        "lastTermination": {
+          "reason": "OOMKilled",
+          "exitCode": 137,
+          "startedAt": "2026-12-14T15:02:00Z",
+          "finishedAt": "2026-12-14T15:02:03Z"
+        },
+        "requests": {
+          "cpu": "50m",
+          "memory": "32Mi"
+        },
+        "limits": {
+          "memory": "64Mi"
+        },
+        "probes": [
+          {
+            "type": "liveness",
+            "action": "httpGet http :8080/actuator/health",
+            "initialDelaySeconds": 30,
+            "periodSeconds": 10,
+            "timeoutSeconds": 1,
+            "successThreshold": 1,
+            "failureThreshold": 3
+          }
+        ],
+        "env": [
+          {
+            "name": "SENHA_FAKE",
+            "source": "literal, valor redigido"
+          },
+          {
+            "name": "DB_URL",
+            "source": "secret db/url"
+          }
+        ],
+        "logNote": "log atual vazio"
+      }
+    ]
+  },
+  "node": {
+    "name": "worker-1",
+    "conditions": [
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady"
+      }
+    ],
+    "info": {
+      "kernel": "6.8.0",
+      "os": "Debian GNU/Linux 13",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "memory",
+        "allocatable": "6053288Ki",
+        "requests": "2Gi",
+        "pctRequests": 34.6,
+        "limits": "3Gi",
+        "pctLimits": 52
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "lab",
+        "name": "oomkill-abc",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "OOMKilled",
+        "memoryRequest": "32Mi"
+      }
+    ],
+    "podSelection": "pods do namespace lab, pods com restarts ou não prontos e os 5 maiores em request de memória",
+    "podsOmitted": 41
+  },
+  "events": [
+    {
+      "object": "Pod/oomkill-abc",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app | pipe",
+      "count": 5,
+      "firstSeen": "2026-12-14T15:03:00Z",
+      "lastSeen": "2026-12-14T15:09:00Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": true,
+      "file": "raw/logs/app.previous.log",
+      "bytes": 40,
+      "lines": 52,
+      "excerpt": [
+        "2026-12-14T15:01:30Z GET /healthz 200  [repetida 48 vezes]",
+        "2026-12-14T15:02:01Z alocando memória"
+      ],
+      "errorLines": [
+        "L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASCARADO]"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "LogUnavailable",
+      "text": "log atual do container app indisponível: waiting"
+    },
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.previous.log"
+  ]
+}
