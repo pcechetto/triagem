@@ -56,16 +56,16 @@ const (
 
 // Codes lists all codes by group (facts, notes, gaps).
 var Codes = map[string][]string{
-	"fatos": {
+	"facts": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,
 		FactPodConditionFalse, FactDeploymentReplicasNotReady, FactDeploymentConditionFalse,
 		FactDeploymentCurrentRevision, FactNodeConditionAbnormal, FactNodeUnschedulable,
 		FactWarningEvent, FactLogErrorLines,
 	},
-	"notas": {
+	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NoteReadOnlyNoDiagnosis,
 	},
-	"lacunas": {
+	"gaps": {
 		GapRawManifestFailed, GapEventsNotListed, GapEventsExpired, GapInvalidSelector,
 		GapReplicaSetsNotListed, GapOwnerNotRead, GapPodsNotListed, GapPodNotCollected,
 		GapNodeNotRead, GapMetricsUnavailable, GapLogUnavailable, GapPodGone,
