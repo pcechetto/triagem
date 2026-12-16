@@ -29,7 +29,7 @@ var ptBR = map[string]string{
 	"access denied: run triagem doctor to see which permission is missing": "acesso negado: rode triagem doctor para ver qual permissão falta",
 	"Allocation (sum of non-terminated pods against allocatable)":          "Alocação (soma dos pods não terminados contra allocatable)",
 	"ask for read access to this cluster":                                  "peça acesso de leitura a esse cluster",
-	"ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/instalacao.md)": "peça ao admin do cluster para aplicar deploy/rbac-impersonar.yaml com o grupo da sua equipe (ver docs/instalacao.md)",
+	"ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/install.md)": "peça ao admin do cluster para aplicar deploy/rbac-impersonar.yaml com o grupo da sua equipe (ver docs/install.pt-BR.md)",
 	"ask the cluster admin to apply deploy/rbac-leitura.yaml":                                                    "peça ao admin do cluster para aplicar deploy/rbac-leitura.yaml",
 	"auto, pod or deploy": "auto, pod ou deploy",
 	"Automated read-only collection. Contains only observed data, no diagnosis.":       "Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.",

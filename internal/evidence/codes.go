@@ -9,7 +9,7 @@ const (
 
 // Stable codes of facts, notes and gaps. They are part of the contract
 // (schemaVersion 3): a code never changes meaning; new codes may appear in
-// minor versions. All of them are listed in docs/evidencias.md.
+// minor versions. All of them are listed in docs/evidence.md.
 
 // Key facts.
 const (

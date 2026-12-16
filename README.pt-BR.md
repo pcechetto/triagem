@@ -1,0 +1,107 @@
+# triagem
+
+[English](README.md)
+
+CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Só coleta, sem diagnóstico, e somente leitura.
+
+## Instalação
+
+Binário único para Linux (inclusive WSL), macOS e Windows: sem Go, sem administrador e sem mudança nos clusters.
+
+Linux, WSL ou macOS:
+
+```sh
+curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
+```
+
+O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele. O instalador do Windows ainda não foi validado numa máquina Windows; no WSL e no macOS, sim.
+
+Para atualizar, rode o mesmo comando. Para instalar uma versão fixa em vez da mais recente, ou verificar o atestado antes, veja [Segurança da instalação](docs/install.pt-BR.md#segurança-da-instalação).
+
+Depois, num terminal novo:
+
+```sh
+triagem doctor --context <cluster>      # confere acesso; não altera nada
+```
+
+Detalhes por sistema e problemas comuns: [`docs/install.pt-BR.md`](docs/install.pt-BR.md).
+
+## Uso
+
+Copie o nome que veio no alerta e escolha o cluster com `--context`:
+
+| O alerta trouxe | Comando |
+|---|---|
+| namespace e pod | `triagem --context <cluster> collect loja/api-7c9f8d6b5-x2k4q` |
+| só o pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
+| namespace e deployment | `triagem --context <cluster> collect loja/api` |
+| só o deployment | `triagem --context <cluster> collect api` |
+
+Resolução do alvo:
+1. pod existente;
+2. senão, deployment existente;
+3. senão, se o nome tiver o formato `<deployment>-<hash>-<sufixo>` de um pod já substituído, o deployment derivado. Os eventos do pod antigo ainda são buscados pelo nome; os logs dele se perderam.
+
+Namespace, em ordem:
+1. o do alvo (`loja/api`);
+2. o de `-n/--namespace`;
+3. o do contexto, definido pelo kubens ou por `kubectl config set-context --current --namespace <ns>`. Se o alvo não estiver lá, segue para o passo 4 e o resumo registra isso;
+4. busca em todos os namespaces. Se o nome existir em mais de um, a CLI lista os candidatos e pede `-n`.
+
+Sem `--context`, vale o current-context.
+
+Outros comandos:
+
+```
+triagem pod [<namespace>/]<pod> [-n <namespace>]
+triagem deploy [<namespace>/]<deployment> [-n <namespace>]
+triagem node <nó>
+triagem doctor
+triagem version
+```
+
+`pod` e `deploy` procuram só esse tipo, como `collect --type pod|deploy`; `pod` ainda cai no deployment derivado quando o pod foi substituído.
+
+Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
+
+## O pacote
+
+`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600. Duas coletas do mesmo alvo no mesmo segundo viram `<nome>-2`, `<nome>-3`:
+
+- `summary.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
+- `evidence.json`: os mesmos dados estruturados, em UTC, para automação ou IA. Fatos, notas e lacunas trazem um `code` estável, que é o que a automação deve usar, além do `text` legível.
+- `raw/`: `pod.yaml` ou `deployment.yaml` (redigidos) ou `node.yaml`, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
+- `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`; se não houver nenhum, um pod saudável como referência.
+
+Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evidence.md`](docs/evidence.md) (em inglês). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Pacotes reais do laboratório, com dados sintéticos, nos dois idiomas: [`exemplos/pt-BR/`](exemplos/pt-BR/) e [`exemplos/en/`](exemplos/en/).
+
+## Idioma
+
+Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português ([detalhes por sistema](docs/install.pt-BR.md#idioma)).
+
+## Segurança
+
+- **Somente leitura no cliente** (`internal/kube/readonly.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET e HEAD (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita.
+- **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parameters.access` do pacote registra o modo usado.
+- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
+- **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
+- **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar: [Segurança da instalação](docs/install.pt-BR.md#segurança-da-instalação).
+- **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:leitura`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-leitura.yaml` e `deploy/rbac-impersonar.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metricas.yaml` libera métricas e também é opcional.
+
+## Desenvolvimento
+
+Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files e como publicar uma versão: [`docs/development.md`](docs/development.md) (em inglês). Os testes unitários só precisam de Go: `make test`.
+
+## Roteiro
+
+1. Coleta (atual): o pacote de evidências descrito acima.
+2. Regras de diagnóstico que citam a evidência: OOMKilled, probe falhando, ImagePullBackOff, Pending por recurso, taint ou PVC, nó com pressão. Toda conclusão aponta o arquivo e o trecho.
+3. Modo webhook: recebe alertas do Alertmanager, Zabbix ou Datadog e coleta com `--impersonate`, distribuído por Helm; laboratório em kind e depois EKS.
+
+Licença: [Apache-2.0](LICENSE).

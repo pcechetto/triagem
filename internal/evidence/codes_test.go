@@ -7,22 +7,22 @@ import (
 	"testing"
 )
 
-// Every contract code must be documented in docs/evidencias.md, and no code
+// Every contract code must be documented in docs/evidence.md, and no code
 // may repeat across facts, notes and gaps.
-func TestCodigosDocumentados(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "evidencias.md"))
+func TestCodesDocumented(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "evidence.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	vistos := map[string]string{}
-	for grupo, codigos := range Codes {
-		for _, c := range codigos {
-			if g, ok := vistos[c]; ok {
-				t.Errorf("code %s repeated in %s and %s", c, g, grupo)
+	seen := map[string]string{}
+	for group, codes := range Codes {
+		for _, c := range codes {
+			if g, ok := seen[c]; ok {
+				t.Errorf("code %s repeated in %s and %s", c, g, group)
 			}
-			vistos[c] = grupo
+			seen[c] = group
 			if !strings.Contains(string(doc), "| `"+c+"` |") {
-				t.Errorf("code %s (%s) is not in the docs/evidencias.md table", c, grupo)
+				t.Errorf("code %s (%s) is not in the docs/evidence.md table", c, group)
 			}
 		}
 	}

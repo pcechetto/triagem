@@ -45,4 +45,4 @@ jobs:
         run: |
           gh release create "$VERSAO" dist/* exemplos/apresentacao.html \
             --repo "$GITHUB_REPOSITORY" --title "triagem $VERSAO" --verify-tag \
-            --notes "Instalação: veja docs/instalacao.md. Conferir proveniência: gh attestation verify <pacote> -R $GITHUB_REPOSITORY"
+            --notes "Install: see docs/install.md (em português: docs/install.pt-BR.md). Verify provenance: gh attestation verify <package> -R $GITHUB_REPOSITORY"

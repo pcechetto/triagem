@@ -89,7 +89,7 @@ func Run(ctx context.Context, e Input) []Item {
 			case ok:
 				add(OK, "", msg.Tf("your user can impersonate %s/%s", target.resource, target.name))
 			default:
-				add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/instalacao.md)"),
+				add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/install.md)"),
 					msg.Tf("your user cannot impersonate %s/%s", target.resource, target.name))
 			}
 		}

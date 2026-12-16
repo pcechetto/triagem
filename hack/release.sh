@@ -46,7 +46,7 @@ for plat in $PLATAFORMAS; do
   bin="triagem"; [[ "$os" == windows ]] && bin="triagem.exe"
   ( cd "$RAIZ" && CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
       go build -trimpath -ldflags "-s -w -X main.version=$VERSAO" -o "$pasta/$bin" ./cmd/triagem )
-  cp "$RAIZ/README.md" "$RAIZ/docs/instalacao.md" "$pasta/"
+  cp "$RAIZ/README.md" "$RAIZ/README.pt-BR.md" "$RAIZ/docs/install.md" "$RAIZ/docs/install.pt-BR.md" "$pasta/"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$pasta/"
     ( cd "$DIST" && zip -q -r "$nome.zip" "$nome" )

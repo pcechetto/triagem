@@ -1,0 +1,56 @@
+# Development
+
+Legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster.
+
+## Unit tests
+
+Only Go is needed. The tests use the client-go fake clientset and golden files:
+
+```sh
+make test          # [L] go test ./...
+```
+
+CI (`.github/workflows/ci.yml`) also runs `go vet` (with and without the `e2e` tag), `govulncheck` and a build for Linux, macOS and Windows.
+
+To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
+
+Every user-facing phrase goes through `internal/i18n`: the English text is the key, and `internal/i18n/pt_br.go` holds the Portuguese translation. `TestCatalogs` fails if a phrase has no translation, if the format verbs differ, or if a translation is no longer used.
+
+## Local lab
+
+kind on Colima, with six failure scenarios in the `triagem-lab` namespace (`scenarios/`).
+
+```sh
+brew install go colima docker kind kubectl                 # [M]
+colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
+make cluster                                               # [C] creates the kind cluster
+make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
+make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
+make exemplos                                              # [C][M] regenerates exemplos/en and exemplos/pt-BR (deletes 1 lab pod)
+make build && bin/triagem doctor --context kind-triagem    # [M] builds; [L] checks access
+make limpar-cenarios                                       # [C] deletes the triagem-lab namespace
+make limpar-cluster                                        # [C] deletes the whole kind cluster
+colima stop                                                # [M]
+```
+
+Each target has a one-line description in the `Makefile` (`##` comment). Some target names are still in Portuguese (`cenarios`, `exemplos`, `limpar-*`).
+
+On a freshly created cluster, wait for the nodes to be Ready before `make e2e` or `make exemplos`; otherwise the scenarios may show `FailedScheduling` caused by the not-ready taint:
+
+```sh
+kubectl --context kind-triagem wait --for=condition=Ready nodes --all --timeout=180s   # [L]
+```
+
+`deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
+
+## Release
+
+```sh
+git tag v0.x.y && git push origin v0.x.y      # triggers .github/workflows/release.yml
+```
+
+The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and `exemplos/apresentacao.html` on the release. Locally, `make release VERSAO=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, READMEs and install guides), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release URL_DISTRIBUICAO=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
+
+The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
+
+There is no code signing yet (Authenticode on Windows, Apple notarization); it would remove the SmartScreen and Gatekeeper warnings that the installers work around today.

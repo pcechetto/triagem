@@ -1,15 +1,18 @@
 # Instalação
 
+[English](install.md)
+
 Legenda: [L] somente leitura, [M] altera a máquina local, [C] altera o cluster.
 
-A triagem é um binário único. Não precisa de Go, de privilégio de administrador nem de mudança nos clusters: ela usa o kubeconfig que você já tem (Rancher ou EKS). Cada pacote traz um instalador que copia o binário, ajusta o PATH e confere que ele roda.
+A triagem é um binário único. Não precisa de Go, de privilégio de administrador nem de mudança nos clusters: ela usa o kubeconfig que você já tem (EKS, Rancher ou qualquer outro). Cada pacote traz um instalador que copia o binário, ajusta o PATH e confere que ele roda.
 
 Escolha o pacote do seu sistema:
 
 | Sistema | Pacote |
 |---|---|
 | WSL ou Linux (x86) | `triagem_<versao>_linux_amd64.tar.gz` |
-| macOS Apple Silicon (M1 a M4) | `triagem_<versao>_darwin_arm64.tar.gz` |
+| Linux ARM64 | `triagem_<versao>_linux_arm64.tar.gz` |
+| macOS Apple Silicon (M1 ou mais novo) | `triagem_<versao>_darwin_arm64.tar.gz` |
 | macOS Intel | `triagem_<versao>_darwin_amd64.tar.gz` |
 | Windows | `triagem_<versao>_windows_amd64.zip` |
 
@@ -113,7 +116,7 @@ Para conferir sem mudar nada: `triagem --help` [L] mostra a ajuda no idioma esco
 
 ### Somente leitura
 
-Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
+Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e HEAD e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
 
 ### Segurança da instalação
 
@@ -147,19 +150,7 @@ curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.3/install
 
 **Remover:** `sh install.sh --uninstall` ou `install.cmd -Uninstall`. A linha do PATH no rc do shell fica, para não quebrar outras ferramentas; apague-a à mão se quiser.
 
-## 5. Mantenedor: gerar e publicar uma versão
-
-```sh
-git tag v0.x.y && git push origin v0.x.y      # dispara .github/workflows/release.yml
-```
-
-O workflow roda os testes, `make release` com a URL da release gravada nos instaladores, gera os atestados e publica `dist/` e a página de exemplos na release. Localmente, `make release` [M] gera o mesmo `dist/`. Para publicar em outro endereço (um servidor interno, por exemplo), use `make release URL_DISTRIBUICAO=<endereço>` e publique a pasta inteira. Sem URL gravada, o modo de um comando exige `TRIAGEM_URL=<endereço>` (ou `$env:TRIAGEM_URL`).
-
-Os binários são estáticos (`CGO_ENABLED=0`) e rodam em qualquer distribuição Linux.
-
-Ainda não há assinatura de código (Authenticode no Windows, notarização da Apple); ela eliminaria os avisos do SmartScreen e do Gatekeeper, que o instalador hoje contorna.
-
-## 6. Opcional: garantia também pelo RBAC (`--impersonate`)
+## 5. Opcional: garantia também pelo RBAC (`--impersonate`)
 
 Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pode impersonar a identidade `triagem` (grupo `triagem:leitura`). Aí o kube-apiserver autoriza cada chamada como essa identidade, não como o analista: mesmo um admin só lê o que o ClusterRole permite. O audit log registra o usuário real e a identidade impersonada. A trava do cliente continua valendo.
 

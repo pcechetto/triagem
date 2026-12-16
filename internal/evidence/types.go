@@ -124,12 +124,12 @@ type File struct {
 }
 
 // NewPackage creates an empty package with the collection time normalized to UTC.
-func NewPackage(tipo, alvo string, coletadoEm time.Time) *Package {
+func NewPackage(kind, target string, collectedAt time.Time) *Package {
 	return &Package{
 		SchemaVersion: SchemaVersion,
-		Kind:          tipo,
-		Target:        alvo,
-		CollectedAt:   coletadoEm.UTC().Truncate(time.Second),
+		Kind:          kind,
+		Target:        target,
+		CollectedAt:   collectedAt.UTC().Truncate(time.Second),
 		Events:        []Event{},
 		Gaps:          []Item{},
 	}
@@ -152,9 +152,9 @@ func (p *Package) HasGap(code string) bool {
 }
 
 // AddFile stores a raw artifact and records its path in the JSON.
-func (p *Package) AddFile(nome string, conteudo []byte) {
-	p.Files = append(p.Files, File{Name: nome, Content: conteudo})
-	p.RawFiles = append(p.RawFiles, RawDir+"/"+nome)
+func (p *Package) AddFile(name string, content []byte) {
+	p.Files = append(p.Files, File{Name: name, Content: content})
+	p.RawFiles = append(p.RawFiles, RawDir+"/"+name)
 }
 
 type Pod struct {

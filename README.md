@@ -1,12 +1,14 @@
 # triagem
 
-CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Só coleta, sem diagnóstico, e somente leitura.
+[Português](README.pt-BR.md)
 
-## Instalação
+Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It only collects, with no diagnosis, and it is read-only.
 
-Binário único para WSL, macOS e Windows: sem Go, sem administrador e sem mudança nos clusters.
+## Install
 
-WSL, Linux ou macOS:
+A single binary for Linux (including WSL), macOS and Windows: no Go, no administrator rights and no changes to the clusters.
+
+Linux, WSL or macOS:
 
 ```sh
 curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh
@@ -18,99 +20,88 @@ Windows (PowerShell):
 irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
 ```
 
-O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele. O instalador do Windows ainda não foi validado numa máquina Windows; no WSL e no macOS, sim.
+The installer downloads the package for your system from the [latest release](https://github.com/pcechetto/triagem/releases/latest), checks its SHA256 and installs it in your user folder. Without direct internet access, download the package in the browser and run the installer that comes inside it. The Windows installer has not been tested on a real Windows machine yet; on WSL and macOS it has.
 
-Para atualizar, rode o mesmo comando. Para instalar uma versão fixa em vez da mais recente, ou verificar o atestado antes, veja [Segurança da instalação](docs/instalacao.md#segurança-da-instalação).
+To update, run the same command. To install a pinned version instead of the latest, or to verify the attestation first, see [Installer security](docs/install.md#installer-security).
 
-Depois, num terminal novo:
+Then, in a new terminal:
 
 ```sh
-triagem doctor --context <cluster>      # confere acesso; não altera nada
+triagem doctor --context <cluster>      # checks access; changes nothing
 ```
 
-Detalhes por sistema, problemas comuns e como publicar uma versão: [`docs/instalacao.md`](docs/instalacao.md).
+Per-system details and common problems: [`docs/install.md`](docs/install.md) ([em português](docs/install.pt-BR.md)).
 
-## Uso
+## Usage
 
-Copie o nome que a trigger do Zabbix trouxe e escolha o cluster pelo host do alerta:
+Copy the name from the alert and pick the cluster with `--context`:
 
-| A trigger trouxe | Comando |
+| The alert has | Command |
 |---|---|
-| namespace e pod | `triagem --context <cluster> collect loja/api-7c9f8d6b5-x2k4q` |
-| só o pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
-| namespace e deployment | `triagem --context <cluster> collect loja/api` |
-| só o deployment | `triagem --context <cluster> collect api` |
+| namespace and pod | `triagem --context <cluster> collect shop/api-7c9f8d6b5-x2k4q` |
+| only the pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
+| namespace and deployment | `triagem --context <cluster> collect shop/api` |
+| only the deployment | `triagem --context <cluster> collect api` |
 
-Resolução do alvo:
-1. pod existente;
-2. senão, deployment existente;
-3. senão, se o nome tiver o formato `<deployment>-<hash>-<sufixo>` de um pod já substituído, o deployment derivado. Os eventos do pod antigo ainda são buscados pelo nome; os logs dele se perderam.
+Target resolution:
+1. an existing pod;
+2. otherwise, an existing deployment;
+3. otherwise, if the name has the `<deployment>-<hash>-<suffix>` format of a pod that was already replaced, the deployment derived from it. Events of the old pod are still looked up by name; its logs are gone.
 
-Namespace, em ordem:
-1. o do alvo (`loja/api`);
-2. o de `-n/--namespace`;
-3. o do contexto, definido pelo kubens ou por `kubectl config set-context --current --namespace <ns>`. Se o alvo não estiver lá, segue para o passo 4 e o resumo registra isso;
-4. busca em todos os namespaces. Se o nome existir em mais de um, a CLI lista os candidatos e pede `-n`.
+Namespace, in order:
+1. the target's (`shop/api`);
+2. the one from `-n/--namespace`;
+3. the context's, set by kubens or by `kubectl config set-context --current --namespace <ns>`. If the target is not there, it goes on to step 4 and the summary records it;
+4. a search across all namespaces. If the name exists in more than one, the CLI lists the candidates and asks for `-n`.
 
-Sem `--context`, vale o current-context. Já dentro do contexto e do namespace certos, basta `triagem pod <pod>` ou `triagem deploy <deployment>`.
+Without `--context`, the current-context is used.
 
-Outros comandos:
+Other commands:
 
 ```
 triagem pod [<namespace>/]<pod> [-n <namespace>]
-triagem deploy [<namespace>/]<deployment> [-n <namespace>] [--max-pods 5]
-triagem node <nó>
+triagem deploy [<namespace>/]<deployment> [-n <namespace>]
+triagem node <node>
 triagem doctor
 triagem version
 ```
 
-Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin: `kubectl triagem collect ...`.
+`pod` and `deploy` look only for that kind, like `collect --type pod|deploy`; `pod` still falls back to the derived deployment when the pod was replaced.
 
-## O pacote
+Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone America/Sao_Paulo`, `--timeout 60s`, `--impersonate`, `--lang`. It also works as a kubectl plugin: `kubectl triagem collect ...`.
 
-`./triagem-out/<UTC>_<tipo>_<ns>_<nome>/` (nó: `<UTC>_node_<nome>/`), com permissões 0700/0600. Duas coletas do mesmo alvo no mesmo segundo viram `<nome>-2`, `<nome>-3`:
+## The package
 
-- `summary.md`: fatos principais primeiro, depois pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso de `--timezone` (padrão America/Sao_Paulo), não no da máquina.
-- `evidence.json`: os mesmos dados estruturados, em UTC, para automação ou IA. Chaves em inglês (`schemaVersion: 3`); fatos, notas e lacunas trazem um `code` estável, que é o que a automação deve usar, além do `text` legível.
-- `raw/`: `pod.yaml`, `deployment.yaml` ou `node.yaml`, redigidos, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
-- `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`.
+`./triagem-out/<UTC>_<kind>_<namespace>_<name>/` (node: `<UTC>_node_<name>/`), with 0700/0600 permissions. Two collections of the same target in the same second become `<name>-2`, `<name>-3`:
 
-Referência dos campos, dos códigos e de como interpretar ausências: [`docs/evidencias.md`](docs/evidencias.md). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Exemplos reais gerados no laboratório, com dados sintéticos, nos dois idiomas: [`exemplos/en/`](exemplos/en/) e [`exemplos/pt-BR/`](exemplos/pt-BR/).
+- `summary.md`: key facts first, then the pod or deployment, the node, a timeline of events and terminations, log excerpts, collection gaps and notes. Times are in the `--timezone` zone (default America/Sao_Paulo), not the machine's.
+- `evidence.json`: the same data, structured and in UTC, for automation or AI. Facts, notes and gaps carry a stable `code`, which is what automation should match on, besides the readable `text`.
+- `raw/`: `pod.yaml` or `deployment.yaml` (redacted) or `node.yaml`, and the logs of each container (current and `previous`): the last `--tail` lines, with credentials masked.
+- `pods/<pod>/`: in a deployment package, one subpackage per problematic pod (not ready, with restarts or Pending), up to `--max-pods`; if there is none, one healthy pod as a reference.
 
-## Idioma
+Field and code reference, and how to read what is missing: [`docs/evidence.md`](docs/evidence.md). Format changes: [`CHANGELOG.md`](CHANGELOG.md). Real packages from the lab, with synthetic data, in both languages: [`exemplos/en/`](exemplos/en/) and [`exemplos/pt-BR/`](exemplos/pt-BR/).
 
-Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português.
+## Language
 
-## Segurança
+Messages, help, `summary.md` and the text fields of `evidence.json` are in English by default, or in Brazilian Portuguese. The choice follows this order: `--lang pt-BR`, the `TRIAGEM_LANG=pt-BR` variable, the system locale (`LC_ALL`, `LC_MESSAGES` or `LANG` starting with `pt`; on Windows, the UI language) and, finally, English. The JSON contract (keys and codes) does not change with the language.
 
-- **Somente leitura no cliente** (`internal/kube/readonly.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
-- **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parameters.access` do pacote registra o modo usado.
-- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
-- **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
-- **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar está em [docs/instalacao.md](docs/instalacao.md#segurança-da-instalação).
-- **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:leitura`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-leitura.yaml` e `deploy/rbac-impersonar.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metricas.yaml` libera métricas e também é opcional.
+## Security
 
-## Desenvolvimento
+- **Read-only on the client** (`internal/kube/readonly.go`): every request to the kube-apiserver goes through a guard before leaving the machine. It allows only GET and HEAD (plus the SelfSubjectAccessReview POST used by `doctor`, which writes nothing) and blocks secrets, configmaps, exec, attach, portforward and proxy, even if the credential allows them.
+- **Credential:** by default, the analyst's own. The cluster audit log records who collected. The `parameters.access` field of the package records the mode used.
+- **Redaction:** in `pod.yaml` and `deployment.yaml`, `env` values become `[REDACTED]` and the `last-applied-configuration` annotation is removed. Recognized credentials are masked in logs, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers): Bearer, JWT, password in a URL, `password=`, AWS and private keys. Headers such as `Authorization` and `Cookie`, and annotations with credential names (`token`, `secret`, `password`...), are redacted whole. Masking is pattern-based: unknown formats get through, for example a password as a bare argument (`redis-cli -a <password>`) or `--pass=`.
+- **Package on disk:** 0700 directories and 0600 files. On WSL, write to the Linux home: under `/mnt/c/...` those permissions do not apply and the folder may sync to OneDrive (the CLI warns about it).
+- **Installation:** no administrator rights, current user only. What changes on the machine and how to verify the attestation before installing: [Installer security](docs/install.md#installer-security).
+- **Optional, `--impersonate`:** the CLI impersonates `triagem` (group `triagem:leitura`), and the cluster RBAC also limits the collection to get, list and watch, with no secrets or configmaps (`deploy/rbac-leitura.yaml` and `deploy/rbac-impersonar.yaml`). It is the same RBAC that phase 3, with automatic runs and no person behind them, will require. `deploy/rbac-metricas.yaml` grants metrics access and is optional too.
 
-Laboratório local com kind sobre Colima. Legenda: [L] somente leitura, [M] altera a máquina local, [C] altera o cluster de laboratório.
+## Development
 
-```sh
-brew install go colima docker kind kubectl                 # [M]
-colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
-make test                                                  # [L] testes unitários (client-go fake) e golden files
-make cluster                                               # [C] cria o cluster kind
-make rbac && make rbac-check                               # [C] aplica o RBAC e a SA do lab; [L] valida com kubectl auth can-i
-make e2e                                                   # [C] 6 cenários de falha + coleta pela SA do lab com --impersonate
-make exemplos                                              # [C][M] regenera exemplos/en e exemplos/pt-BR (apaga 1 pod do lab)
-make build && bin/triagem doctor --context kind-triagem    # [M] compila; [L] confere acesso
-make release VERSAO=v0.x.y                                 # [M] gera dist/ com pacotes, instaladores e SHA256SUMS
-make limpar-cluster                                        # [C] apaga o cluster kind
-```
+Local lab with kind on Colima, failure scenarios, e2e tests, golden files and how to cut a release: [`docs/development.md`](docs/development.md). Unit tests need only Go: `make test`.
 
-Para atualizar os golden files depois de mudar o formato do resumo ou do JSON: `go test ./internal/report -update` [M], e revise o diff. Mudança no golden do JSON é mudança de contrato e vai para o `CHANGELOG.md`.
+## Roadmap
 
-`deploy/lab-sa.yaml` é só do laboratório: a SA não tem leitura própria, e o e2e prova que, sem impersonation, ela não lê nada.
+1. Collection (current): the evidence package described above.
+2. Diagnosis rules that cite the evidence: OOMKilled, failing probe, ImagePullBackOff, Pending due to resources, taints or PVC, node pressure. Each conclusion points to the file and the excerpt.
+3. Webhook mode: receives alerts from Alertmanager, Zabbix or Datadog and collects with `--impersonate`, distributed with Helm; lab in kind, then EKS.
 
-Licença: [Apache-2.0](LICENSE).
-
-Roteiro: fase 1 (coleta, atual); fase 2 (regras de diagnóstico citando a evidência); fase 3 (disparo pelo alerta, Helm, EKS); fase 4 (rascunho de card por LLM, só com dados sintéticos até aprovação).
+License: [Apache-2.0](LICENSE).
