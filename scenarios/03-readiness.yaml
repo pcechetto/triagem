@@ -1,6 +1,6 @@
-# Cenário 3: readiness falhando (caso "1/2 prontos").
-# Readiness não reinicia o container: só marca ready=false, o que derruba
-# ContainersReady/Ready do pod e o tira dos endpoints do Service.
+# Scenario 3: failing readiness (the "1/2 ready" case).
+# Readiness does not restart the container: it only sets ready=false, which turns
+# the pod's ContainersReady/Ready false and removes it from the Service endpoints.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

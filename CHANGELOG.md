@@ -16,6 +16,13 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `install.sh` and `install.ps1` speak English by default and Portuguese with the same rule as the CLI (`TRIAGEM_LANG`, then `LC_ALL`, `LC_MESSAGES` or `LANG`, then the Windows UI language). The single line of `install.cmd` is in English.
 - The post-install check runs `triagem --lang en version`, so an invalid `TRIAGEM_LANG` is no longer reported as a binary that does not run.
 
+### Development
+
+- Make targets and variables in English: `cenarios` → `scenarios`, `exemplos` → `examples`, `limpar-cenarios` → `clean-scenarios`, `limpar-cluster` → `clean-cluster`, `VERSAO` → `VERSION`, `PLATAFORMAS` → `PLATFORMS`, `URL_DISTRIBUICAO` → `DIST_URL`. New `make help`, which is also the default target.
+- `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`.
+- Scripts in `hack/` in English (`exemplos.sh` → `examples.sh`, `apresentacao.py` → `presentation.py`); `kubeconfig-sa.sh` takes `OUT` and `DURATION`.
+- The installers' destination override `TRIAGEM_DESTINO` → `TRIAGEM_INSTALL_DIR`.
+
 ### Documentation
 
 - `README.md` is now in English; the Portuguese version is `README.pt-BR.md`.

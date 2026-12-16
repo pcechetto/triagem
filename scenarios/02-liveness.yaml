@@ -1,6 +1,6 @@
-# Cenário 2: liveness falhando.
-# httpGet em path inexistente devolve 404; após failureThreshold falhas o
-# kubelet mata e reinicia o container (eventos Unhealthy e Killing).
+# Scenario 2: failing liveness.
+# httpGet on a path that does not exist returns 404; after failureThreshold failures
+# the kubelet kills and restarts the container (Unhealthy and Killing events).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

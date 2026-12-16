@@ -17,8 +17,8 @@
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
 
-$dest = if ($env:TRIAGEM_DESTINO) { $env:TRIAGEM_DESTINO } else { Join-Path $env:LOCALAPPDATA 'Programs\triagem' }
-$url = if ($env:TRIAGEM_URL) { $env:TRIAGEM_URL } else { '@URL_DISTRIBUICAO@' }
+$dest = if ($env:TRIAGEM_INSTALL_DIR) { $env:TRIAGEM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\triagem' }
+$url = if ($env:TRIAGEM_URL) { $env:TRIAGEM_URL } else { '@DIST_URL@' }
 if ($url -like '@*@') { $url = '' }
 
 $lang = @($env:TRIAGEM_LANG, $env:LC_ALL, $env:LC_MESSAGES, $env:LANG) | Where-Object { $_ } | Select-Object -First 1

@@ -1,13 +1,13 @@
-# triagem: quem pode usar a identidade de leitura. OPCIONAL: só para --impersonate.
+# triagem: who can use the read identity. OPTIONAL: only for --impersonate.
 #
-# O analista usa o próprio kubeconfig (Rancher ou EKS). Com --impersonate a CLI envia os
-# cabeçalhos Impersonate-User: triagem e Impersonate-Group: triagem:leitura,
-# e o kube-apiserver autoriza cada chamada como essa identidade. Assim, mesmo
-# um admin só lê o que rbac-leitura.yaml permite. O audit log registra o
-# usuário real e a identidade impersonada.
+# The analyst uses their own kubeconfig. With --impersonate the CLI sends the
+# headers Impersonate-User: triagem and Impersonate-Group: triagem:leitura,
+# and the kube-apiserver authorizes each call as that identity. So even an
+# admin only reads what rbac-leitura.yaml allows. The audit log records the
+# real user and the impersonated identity.
 #
-# resourceNames limita a impersonation a esse usuário e grupo: quem recebe
-# este papel não consegue se passar por mais ninguém.
+# resourceNames limits the impersonation to that user and group: whoever gets
+# this role cannot pose as anyone else.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -22,12 +22,12 @@ rules:
     verbs: ["impersonate"]
     resourceNames: ["triagem:leitura"]
 ---
-# ÚNICO PONTO A AJUSTAR: o grupo dos analistas que podem usar a triagem.
+# THE ONLY THING TO ADJUST: the group of analysts who may use triagem.
 #
-# EKS: crie uma access entry para o IAM role da equipe com
-#   kubernetesGroups: ["triagem:analistas"]   (então este arquivo funciona como está)
-# Rancher (grupo do AD/LDAP): troque o name pelo principal do grupo, por exemplo
-#   activedirectory_group://CN=SRE,OU=Grupos,DC=empresa,DC=local
+# EKS: create an access entry for the team's IAM role with
+#   kubernetesGroups: ["triagem:analistas"]   (then this file works as is)
+# Rancher (AD/LDAP group): replace the name with the group principal, for example
+#   activedirectory_group://CN=SRE,OU=Groups,DC=example,DC=local
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:

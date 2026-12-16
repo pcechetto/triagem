@@ -1,47 +1,49 @@
-# Legenda dos alvos: [L] somente leitura, [M] altera a máquina local, [C] altera o cluster de laboratório.
+# Target legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster.
 CLUSTER       ?= triagem
 KCTX          ?= kind-$(CLUSTER)
 SA_KUBECONFIG ?= $(HOME)/.kube/triagem-sa.config
-VERSAO        ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 
-PLATAFORMAS   ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
+.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e examples clean-scenarios clean-cluster
 
-.PHONY: exemplos build release test cluster cenarios rbac rbac-check kubeconfig-sa e2e limpar-cenarios limpar-cluster
+help: ## [L] lists the targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-# CGO_ENABLED=0: binário estático, sem depender da libc da estação.
-build: ## [M] compila bin/triagem
-	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSAO)" -o bin/triagem ./cmd/triagem
+# CGO_ENABLED=0: static binary, independent of the workstation's libc.
+build: ## [M] builds bin/triagem
+	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/triagem ./cmd/triagem
 
-release: ## [M] binários para Windows, macOS e Linux em dist/, com SHA256SUMS
-	VERSAO=$(VERSAO) PLATAFORMAS="$(PLATAFORMAS)" URL_DISTRIBUICAO="$(URL_DISTRIBUICAO)" ./hack/release.sh
+release: ## [M] packages for Windows, macOS and Linux in dist/, with SHA256SUMS (DIST_URL optional)
+	VERSION=$(VERSION) PLATFORMS="$(PLATFORMS)" DIST_URL="$(DIST_URL)" ./hack/release.sh
 
-test: ## [L] testes unitários (client-go fake) e golden files
+test: ## [L] unit tests (client-go fake) and golden files
 	go test ./...
 
-cluster: ## [C] cria o cluster kind
+cluster: ## [C] creates the kind cluster
 	kind create cluster --name $(CLUSTER) --config hack/kind.yaml
 
-cenarios: ## [C] aplica os 6 cenários de falha em triagem-lab
+scenarios: ## [C] applies the 6 failure scenarios in triagem-lab
 	kubectl --context $(KCTX) apply -f scenarios/
 
-rbac: ## [C] aplica o RBAC de produção (leitura e impersonation) e a SA do laboratório
+rbac: ## [C] applies the production RBAC (read and impersonation) and the lab SA
 	kubectl --context $(KCTX) apply -f deploy/rbac-leitura.yaml -f deploy/rbac-impersonar.yaml -f deploy/lab-sa.yaml
 
-rbac-check: ## [L] valida o RBAC com kubectl auth can-i
+rbac-check: ## [L] checks the RBAC with kubectl auth can-i
 	CTX=$(KCTX) ./hack/rbac-check.sh
 
-kubeconfig-sa: ## [M] gera $(SA_KUBECONFIG) com token de 1h da SA
-	CTX=$(KCTX) SAIDA=$(SA_KUBECONFIG) ./hack/kubeconfig-sa.sh
+kubeconfig-sa: ## [M] writes the lab SA kubeconfig (SA_KUBECONFIG) with a 1h token
+	CTX=$(KCTX) OUT=$(SA_KUBECONFIG) ./hack/kubeconfig-sa.sh
 
-e2e: rbac cenarios kubeconfig-sa ## [C] aplica cenários e RBAC, depois coleta como a SA do lab impersonando a identidade de leitura
+e2e: rbac scenarios kubeconfig-sa ## [C] applies scenarios and RBAC, then collects as the lab SA impersonating the read identity
 	TRIAGEM_KUBECONFIG=$(SA_KUBECONFIG) go test -tags e2e -count=1 -v -timeout 10m ./test/e2e
 
-exemplos: build e2e ## [C][M] gera exemplos/ para apresentação (apaga 1 pod do lab)
-	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/exemplos.sh
-	python3 -I hack/apresentacao.py
+examples: build e2e ## [C][M] regenerates examples/ and the presentation page (deletes 1 lab pod)
+	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/examples.sh
+	python3 -I hack/presentation.py
 
-limpar-cenarios: ## [C] remove o namespace triagem-lab
+clean-scenarios: ## [C] deletes the triagem-lab namespace
 	kubectl --context $(KCTX) delete namespace triagem-lab --ignore-not-found
 
-limpar-cluster: ## [C] apaga o cluster kind inteiro
+clean-cluster: ## [C] deletes the whole kind cluster
 	kind delete cluster --name $(CLUSTER)

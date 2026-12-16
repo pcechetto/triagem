@@ -1,6 +1,6 @@
-# Release disparada por tag v*. Os binários são compilados aqui, não numa
-# máquina pessoal, e cada pacote recebe um atestado de proveniência
-# (verificável com: gh attestation verify <pacote> -R pcechetto/triagem).
+# Release triggered by a v* tag. The binaries are built here, not on a
+# personal machine, and every package gets a provenance attestation
+# (verifiable with: gh attestation verify <package> -R pcechetto/triagem).
 name: release
 
 on:
@@ -14,9 +14,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write      # criar a release
-      id-token: write      # assinar o atestado (Sigstore)
-      attestations: write  # gravar o atestado
+      contents: write      # create the release
+      id-token: write      # sign the attestation (Sigstore)
+      attestations: write  # store the attestation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,12 +26,12 @@ jobs:
           go-version-file: go.mod
       - run: go version
       - run: go test ./...
-      - name: vulnerabilidades conhecidas (bloqueia o release se houver alcançável)
+      - name: known vulnerabilities (a reachable one blocks the release)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-      - name: pacotes
+      - name: packages
         env:
-          VERSAO: ${{ github.ref_name }}
-        run: make release VERSAO="$VERSAO" URL_DISTRIBUICAO="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download"
+          VERSION: ${{ github.ref_name }}
+        run: make release VERSION="$VERSION" DIST_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -41,8 +41,8 @@ jobs:
       - name: release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSAO: ${{ github.ref_name }}
+          VERSION: ${{ github.ref_name }}
         run: |
-          gh release create "$VERSAO" dist/* exemplos/apresentacao.html \
-            --repo "$GITHUB_REPOSITORY" --title "triagem $VERSAO" --verify-tag \
+          gh release create "$VERSION" dist/* examples/presentation.html \
+            --repo "$GITHUB_REPOSITORY" --title "triagem $VERSION" --verify-tag \
             --notes "Install: see docs/install.md (em português: docs/install.pt-BR.md). Verify provenance: gh attestation verify <package> -R $GITHUB_REPOSITORY"

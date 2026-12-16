@@ -22,20 +22,19 @@ kind on Colima, with six failure scenarios in the `triagem-lab` namespace (`scen
 
 ```sh
 brew install go colima docker kind kubectl                 # [M]
+make help                                                  # [L] lists the targets
 colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
 make cluster                                               # [C] creates the kind cluster
 make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
 make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
-make exemplos                                              # [C][M] regenerates exemplos/en and exemplos/pt-BR (deletes 1 lab pod)
+make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation page (deletes 1 lab pod)
 make build && bin/triagem doctor --context kind-triagem    # [M] builds; [L] checks access
-make limpar-cenarios                                       # [C] deletes the triagem-lab namespace
-make limpar-cluster                                        # [C] deletes the whole kind cluster
+make clean-scenarios                                       # [C] deletes the triagem-lab namespace
+make clean-cluster                                         # [C] deletes the whole kind cluster
 colima stop                                                # [M]
 ```
 
-Each target has a one-line description in the `Makefile` (`##` comment). Some target names are still in Portuguese (`cenarios`, `exemplos`, `limpar-*`).
-
-On a freshly created cluster, wait for the nodes to be Ready before `make e2e` or `make exemplos`; otherwise the scenarios may show `FailedScheduling` caused by the not-ready taint:
+On a freshly created cluster, wait for the nodes to be Ready before `make e2e` or `make examples`; otherwise the scenarios may show `FailedScheduling` caused by the not-ready taint:
 
 ```sh
 kubectl --context kind-triagem wait --for=condition=Ready nodes --all --timeout=180s   # [L]
@@ -49,7 +48,7 @@ kubectl --context kind-triagem wait --for=condition=Ready nodes --all --timeout=
 git tag v0.x.y && git push origin v0.x.y      # triggers .github/workflows/release.yml
 ```
 
-The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and `exemplos/apresentacao.html` on the release. Locally, `make release VERSAO=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, READMEs and install guides), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release URL_DISTRIBUICAO=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
+The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and `examples/presentation.html` on the release. Locally, `make release VERSION=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, READMEs and install guides), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release DIST_URL=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
 
 The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
 

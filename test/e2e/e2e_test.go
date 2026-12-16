@@ -6,7 +6,7 @@
 // triagem/triagem:leitura (--impersonate), which proves the minimal RBAC of the
 // collection and of phase 3. The client-side guard applies in both modes. The
 // test checks the evidence that characterizes each scenario in scenarios/.
-// Prerequisite: make rbac cenarios kubeconfig-sa (the make e2e target already does it).
+// Prerequisite: make rbac scenarios kubeconfig-sa (the make e2e target already does it).
 package e2e
 
 import (

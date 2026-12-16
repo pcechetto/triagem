@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: vulnerabilidades conhecidas (dependências e biblioteca padrão)
+      - name: known vulnerabilities (dependencies and standard library)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - run: go vet ./...
       - run: go vet -tags e2e ./test/e2e
       - run: go test ./...
-      - name: compila para todos os sistemas
+      - name: build for every OS
         run: for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/triagem; done

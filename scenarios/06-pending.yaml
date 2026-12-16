@@ -1,7 +1,7 @@
-# Cenário 6: Pending por FailedScheduling.
-# O scheduler compara a soma de requests com o allocatable de cada nó (não o uso
-# real). 64Gi não cabe em nenhum nó do kind: evento FailedScheduling
-# "Insufficient memory" e pod sem spec.nodeName.
+# Scenario 6: Pending because of FailedScheduling.
+# The scheduler compares the sum of requests with each node's allocatable (not the
+# real usage). 64Gi fits no kind node: FailedScheduling event
+# "Insufficient memory" and a pod without spec.nodeName.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

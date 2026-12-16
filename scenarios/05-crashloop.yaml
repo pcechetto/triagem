@@ -1,6 +1,6 @@
-# Cenário 5: CrashLoopBackOff por erro de aplicação.
-# O processo escreve o erro em stderr e sai com exit 1; com restartPolicy Always
-# o kubelet reinicia com backoff (10s, 20s, 40s ... até 5min).
+# Scenario 5: CrashLoopBackOff caused by an application error.
+# The process writes the error to stderr and exits 1; with restartPolicy Always
+# the kubelet restarts it with backoff (10s, 20s, 40s ... up to 5min).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,7 +23,7 @@ spec:
             - -c
             - |
               echo 'iniciando aplicação'
-              # Credenciais falsas: provam o mascaramento de logs no e2e.
+              # Fake credentials: they prove log masking in the e2e.
               echo 'conectando em postgres://app:senha-falsa-123@db:5432/app'
               echo 'Authorization: Bearer tokenfalso1234567890'
               echo 'erro: variavel DB_URL ausente' >&2

@@ -15,8 +15,8 @@
 # TRIAGEM_LANG, then the first of LC_ALL, LC_MESSAGES and LANG that is set.
 set -eu
 
-DEST="${TRIAGEM_DESTINO:-$HOME/.local/bin}"
-URL="${TRIAGEM_URL:-@URL_DISTRIBUICAO@}"
+DEST="${TRIAGEM_INSTALL_DIR:-$HOME/.local/bin}"
+URL="${TRIAGEM_URL:-@DIST_URL@}"
 case "$URL" in @*@) URL="" ;; esac
 MARKER="# triagem: PATH"   # kept as is: existing installs look for this line
 

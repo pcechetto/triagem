@@ -1,8 +1,8 @@
-# SOMENTE LABORATÓRIO (e base da fase 3). Não aplicar em produção.
+# LAB ONLY (and the basis of phase 3). Do not apply in production.
 #
-# A ServiceAccount faz o papel de um analista: não tem leitura própria, só pode
-# impersonar a identidade triagem/triagem:leitura. O e2e prova assim o mesmo
-# caminho de autorização usado em produção.
+# The ServiceAccount plays an analyst: it has no read access of its own and can
+# only impersonate the triagem/triagem:leitura identity. That way the e2e proves
+# the same authorization path used in production.
 apiVersion: v1
 kind: Namespace
 metadata:

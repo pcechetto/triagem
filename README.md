@@ -79,7 +79,7 @@ Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-ou
 - `raw/`: `pod.yaml` or `deployment.yaml` (redacted) or `node.yaml`, and the logs of each container (current and `previous`): the last `--tail` lines, with credentials masked.
 - `pods/<pod>/`: in a deployment package, one subpackage per problematic pod (not ready, with restarts or Pending), up to `--max-pods`; if there is none, one healthy pod as a reference.
 
-Field and code reference, and how to read what is missing: [`docs/evidence.md`](docs/evidence.md). Format changes: [`CHANGELOG.md`](CHANGELOG.md). Real packages from the lab, with synthetic data, in both languages: [`exemplos/en/`](exemplos/en/) and [`exemplos/pt-BR/`](exemplos/pt-BR/).
+Field and code reference, and how to read what is missing: [`docs/evidence.md`](docs/evidence.md). Format changes: [`CHANGELOG.md`](CHANGELOG.md). Real packages from the lab, with synthetic data, in both languages: [`examples/en/`](examples/en/) and [`examples/pt-BR/`](examples/pt-BR/).
 
 ## Language
 

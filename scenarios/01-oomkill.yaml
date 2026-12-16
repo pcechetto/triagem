@@ -1,7 +1,7 @@
-# Cenário 1: OOMKill.
-# O processo aloca 128 MiB (bytearray é preenchido com zeros, então as páginas
-# são realmente tocadas) com limit de 64Mi. O kernel mata o processo pelo cgroup
-# de memória: reason OOMKilled, exit code 137 (128 + SIGKILL 9).
+# Scenario 1: OOMKill.
+# The process allocates 128 MiB (bytearray is filled with zeros, so the pages
+# are really touched) with a 64Mi limit. The kernel kills the process through the
+# memory cgroup: reason OOMKilled, exit code 137 (128 + SIGKILL 9).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

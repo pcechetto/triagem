@@ -1,6 +1,6 @@
-# Cenário 4: ImagePullBackOff.
-# Tag inexistente: o kubelet tenta o pull (ErrImagePull) e passa a esperar com
-# backoff exponencial (ImagePullBackOff). O container nunca inicia, então não há logs.
+# Scenario 4: ImagePullBackOff.
+# Tag that does not exist: the kubelet tries the pull (ErrImagePull) and then waits
+# with exponential backoff (ImagePullBackOff). The container never starts, so there are no logs.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

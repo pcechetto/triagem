@@ -79,7 +79,7 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 - `raw/`: `pod.yaml` ou `deployment.yaml` (redigidos) ou `node.yaml`, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
 - `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`; se não houver nenhum, um pod saudável como referência.
 
-Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evidence.md`](docs/evidence.md) (em inglês). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Pacotes reais do laboratório, com dados sintéticos, nos dois idiomas: [`exemplos/pt-BR/`](exemplos/pt-BR/) e [`exemplos/en/`](exemplos/en/).
+Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evidence.md`](docs/evidence.md) (em inglês). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Pacotes reais do laboratório, com dados sintéticos, nos dois idiomas: [`examples/pt-BR/`](examples/pt-BR/) e [`examples/en/`](examples/en/).
 
 ## Idioma
 

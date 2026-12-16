@@ -30,7 +30,7 @@ var ptBR = map[string]string{
 	"Allocation (sum of non-terminated pods against allocatable)":          "Alocação (soma dos pods não terminados contra allocatable)",
 	"ask for read access to this cluster":                                  "peça acesso de leitura a esse cluster",
 	"ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/install.md)": "peça ao admin do cluster para aplicar deploy/rbac-impersonar.yaml com o grupo da sua equipe (ver docs/install.pt-BR.md)",
-	"ask the cluster admin to apply deploy/rbac-leitura.yaml":                                                    "peça ao admin do cluster para aplicar deploy/rbac-leitura.yaml",
+	"ask the cluster admin to apply deploy/rbac-leitura.yaml":                                                 "peça ao admin do cluster para aplicar deploy/rbac-leitura.yaml",
 	"auto, pod or deploy": "auto, pod ou deploy",
 	"Automated read-only collection. Contains only observed data, no diagnosis.":       "Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.",
 	"AWS session expired: run aws sso login (or renew your credentials) and try again": "sessão da AWS expirada: rode aws sso login (ou renove suas credenciais) e tente de novo",

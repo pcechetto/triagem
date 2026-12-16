@@ -1,6 +1,6 @@
-# OPCIONAL e fora da lista padrão de permissões: leitura de metrics.k8s.io
-# (uso atual de CPU e memória vindo do metrics-server). Sem isto a CLI segue
-# funcionando e registra a lacuna no resumo. Aplicar só se você decidir ampliar o escopo.
+# OPTIONAL and outside the default permission list: read access to metrics.k8s.io
+# (current CPU and memory usage from metrics-server). Without it the CLI keeps
+# working and records the gap in the summary. Apply only if you decide to widen the scope.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

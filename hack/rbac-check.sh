@@ -1,69 +1,69 @@
 #!/usr/bin/env bash
-# Valida o RBAC do triagem com "kubectl auth can-i".
-# Efeito: SOMENTE LEITURA (SubjectAccessReview não persiste nada).
-# Requer que o usuário do contexto possa usar impersonation (o admin do kind pode).
+# Checks the triagem RBAC with "kubectl auth can-i".
+# Effect: READ-ONLY (SubjectAccessReview persists nothing).
+# Requires the context user to be able to impersonate (the kind admin can).
 #
-# Duas identidades:
-#  - a identidade de leitura que a CLI impersona (triagem / triagem:leitura);
-#  - a SA do laboratório, que faz o papel do analista: sem leitura própria,
-#    só pode impersonar a identidade de leitura e mais ninguém.
+# Two identities:
+#  - the read identity the CLI impersonates (triagem / triagem:leitura);
+#  - the lab SA, which plays the analyst: no read access of its own, it can
+#    only impersonate the read identity and nobody else.
 set -uo pipefail
 
 CTX="${CTX:-kind-triagem}"
 SA="system:serviceaccount:triagem-system:triagem"
 NS="${NS:-triagem-lab}"
-falhas=0
+failures=0
 
-checar() {
-  local esperado="$1" quem="$2"; shift 2
-  local obtido
-  if [[ "$quem" == leitura ]]; then
-    obtido="$(kubectl --context "$CTX" auth can-i "$@" --as=triagem --as-group=triagem:leitura 2>/dev/null || true)"
+check() {
+  local expected="$1" who="$2"; shift 2
+  local got
+  if [[ "$who" == read ]]; then
+    got="$(kubectl --context "$CTX" auth can-i "$@" --as=triagem --as-group=triagem:leitura 2>/dev/null || true)"
   else
-    obtido="$(kubectl --context "$CTX" auth can-i "$@" --as="$SA" 2>/dev/null || true)"
+    got="$(kubectl --context "$CTX" auth can-i "$@" --as="$SA" 2>/dev/null || true)"
   fi
-  if [[ "$obtido" == "$esperado" ]]; then
-    printf 'ok    %-7s %-3s  %s\n' "$quem" "$esperado" "$*"
+  if [[ "$got" == "$expected" ]]; then
+    printf 'ok    %-4s %-3s  %s\n' "$who" "$expected" "$*"
   else
-    printf 'FALHA %-7s esperado=%s obtido=%s  %s\n' "$quem" "$esperado" "$obtido" "$*"
-    falhas=$((falhas + 1))
+    printf 'FAIL  %-4s expected=%s got=%s  %s\n' "$who" "$expected" "$got" "$*"
+    failures=$((failures + 1))
   fi
 }
 
-# Identidade de leitura: precisa ter
-checar yes leitura get pods -n "$NS"
-checar yes leitura list pods --all-namespaces
-checar yes leitura get pods/log -n "$NS"
-checar yes leitura list events -n "$NS"
-checar yes leitura list events.events.k8s.io --all-namespaces
-checar yes leitura list nodes
-checar yes leitura get replicasets.apps -n "$NS"
-checar yes leitura get deployments.apps -n "$NS"
+# Read identity: must have
+check yes read get pods -n "$NS"
+check yes read list pods --all-namespaces
+check yes read get pods/log -n "$NS"
+check yes read list events -n "$NS"
+check yes read list events.events.k8s.io --all-namespaces
+check yes read list nodes
+check yes read get replicasets.apps -n "$NS"
+check yes read get deployments.apps -n "$NS"
 
-# Identidade de leitura: não pode ter
-checar no leitura get secrets -n "$NS"
-checar no leitura list secrets --all-namespaces
-checar no leitura get configmaps -n "$NS"
-checar no leitura create pods/exec -n "$NS"
-checar no leitura create pods/portforward -n "$NS"
-checar no leitura delete pods -n "$NS"
-checar no leitura patch nodes
-checar no leitura create pods -n "$NS"
-checar no leitura update deployments.apps -n "$NS"
-checar no leitura impersonate users/admin
+# Read identity: must not have
+check no read get secrets -n "$NS"
+check no read list secrets --all-namespaces
+check no read get configmaps -n "$NS"
+check no read create pods/exec -n "$NS"
+check no read create pods/portforward -n "$NS"
+check no read delete pods -n "$NS"
+check no read patch nodes
+check no read create pods -n "$NS"
+check no read update deployments.apps -n "$NS"
+check no read impersonate users/admin
 
-# SA do laboratório (papel de analista): só impersonation restrita
-checar yes sa impersonate users/triagem
-checar yes sa impersonate groups/triagem:leitura
-checar no sa impersonate users/admin
-checar no sa impersonate groups/system:masters
-checar no sa impersonate serviceaccounts/default
-checar no sa list pods --all-namespaces
-checar no sa get secrets -n "$NS"
+# Lab SA (analyst role): restricted impersonation only
+check yes sa impersonate users/triagem
+check yes sa impersonate groups/triagem:leitura
+check no sa impersonate users/admin
+check no sa impersonate groups/system:masters
+check no sa impersonate serviceaccounts/default
+check no sa list pods --all-namespaces
+check no sa get secrets -n "$NS"
 
 echo
-if [[ $falhas -gt 0 ]]; then
-  echo "$falhas verificação(ões) falharam"
+if [[ $failures -gt 0 ]]; then
+  echo "$failures check(s) failed"
   exit 1
 fi
-echo "RBAC conforme o esperado"
+echo "RBAC as expected"
