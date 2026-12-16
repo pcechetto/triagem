@@ -17,13 +17,13 @@ import (
 	k8stesting "k8s.io/client-go/testing"
 )
 
-// cliente devolve um fake cujo SelfSubjectAccessReview permite o que estiver em
+// testClient devolve um fake cujo SelfSubjectAccessReview permite o que estiver em
 // permitidos, na chave "verbo grupo recurso/sub nome".
-func cliente(permitidos ...string) *fake.Clientset {
+func testClient(allowed ...string) *fake.Clientset {
 	cs := fake.NewClientset()
 	cs.Discovery().(*fakediscovery.FakeDiscovery).FakedServerVersion = &version.Info{GitVersion: "v1.37.0"}
 	ok := map[string]bool{}
-	for _, p := range permitidos {
+	for _, p := range allowed {
 		ok[p] = true
 	}
 	cs.PrependReactor("create", "selfsubjectaccessreviews", func(a k8stesting.Action) (bool, runtime.Object, error) {
@@ -33,79 +33,79 @@ func cliente(permitidos ...string) *fake.Clientset {
 		if at.Subresource != "" {
 			rec += "/" + at.Subresource
 		}
-		chave := strings.TrimSpace(at.Verb + " " + at.Group + " " + rec + " " + at.Name)
-		chave = strings.Join(strings.Fields(chave), " ")
-		r.Status.Allowed = ok[chave]
+		key := strings.TrimSpace(at.Verb + " " + at.Group + " " + rec + " " + at.Name)
+		key = strings.Join(strings.Fields(key), " ")
+		r.Status.Allowed = ok[key]
 		return true, r, nil
 	})
 	return cs
 }
 
-var leitura = []string{
+var readPerms = []string{
 	"list pods", "get pods/log", "list events", "list nodes",
 	"get apps replicasets", "get apps deployments",
 }
 
-func falhas(itens []Item) []string {
+func failures(items []Item) []string {
 	var r []string
-	for _, it := range itens {
-		if it.Status == Falha {
-			r = append(r, it.Texto)
+	for _, it := range items {
+		if it.Status == Fail {
+			r = append(r, it.Text)
 		}
 	}
 	return r
 }
 
-func TestDoctorTudoCerto(t *testing.T) {
-	proprio := cliente("impersonate users triagem", "impersonate groups triagem:leitura")
-	efetivo := cliente(leitura...)
-	itens := Rodar(context.Background(), Entrada{Contexto: "kind", Proprio: proprio, Efetivo: efetivo, Impersonar: true})
-	if f := falhas(itens); len(f) > 0 {
+func TestDoctorAllGood(t *testing.T) {
+	own := testClient("impersonate users triagem", "impersonate groups triagem:leitura")
+	effective := testClient(readPerms...)
+	items := Run(context.Background(), Input{Context: "kind", Own: own, Effective: effective, Impersonate: true})
+	if f := failures(items); len(f) > 0 {
 		t.Fatalf("não deveria haver falha: %v", f)
 	}
 	var b bytes.Buffer
-	if !Imprimir(&b, itens) || !strings.Contains(b.String(), "não pode get secrets") || !strings.Contains(b.String(), "v1.37.0") {
+	if !Print(&b, items) || !strings.Contains(b.String(), "não pode get secrets") || !strings.Contains(b.String(), "v1.37.0") {
 		t.Errorf("saída inesperada:\n%s", b.String())
 	}
 }
 
-func TestDoctorSemImpersonateESemLeitura(t *testing.T) {
-	itens := Rodar(context.Background(), Entrada{Contexto: "kind", Proprio: cliente(), Efetivo: cliente(), Impersonar: true})
-	f := strings.Join(falhas(itens), "\n")
-	if len(falhas(itens)) != 3 {
-		t.Errorf("sem impersonation: 2 falhas de impersonate e 1 resumo, veio %v", falhas(itens))
+func TestDoctorNoImpersonateNoRead(t *testing.T) {
+	items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(), Impersonate: true})
+	f := strings.Join(failures(items), "\n")
+	if len(failures(items)) != 3 {
+		t.Errorf("sem impersonation: 2 falhas de impersonate e 1 resumo, veio %v", failures(items))
 	}
-	for _, esperado := range []string{"não pode impersonar users/triagem", "não pode impersonar groups/triagem:leitura", "não verificadas"} {
-		if !strings.Contains(f, esperado) {
-			t.Errorf("falta a falha %q em:\n%s", esperado, f)
+	for _, want := range []string{"não pode impersonar users/triagem", "não pode impersonar groups/triagem:leitura", "não verificadas"} {
+		if !strings.Contains(f, want) {
+			t.Errorf("falta a falha %q em:\n%s", want, f)
 		}
 	}
 	var b bytes.Buffer
-	if Imprimir(&b, itens) || !strings.Contains(b.String(), "rbac-impersonar.yaml") {
+	if Print(&b, items) || !strings.Contains(b.String(), "rbac-impersonar.yaml") {
 		t.Errorf("deveria apontar o arquivo de RBAC:\n%s", b.String())
 	}
 }
 
-func TestDoctorPermissaoDemais(t *testing.T) {
-	proprio := cliente("impersonate users triagem", "impersonate groups triagem:leitura")
-	efetivo := cliente(append(leitura, "get secrets")...)
-	f := falhas(Rodar(context.Background(), Entrada{Proprio: proprio, Efetivo: efetivo, Impersonar: true}))
+func TestDoctorTooMuchPermission(t *testing.T) {
+	own := testClient("impersonate users triagem", "impersonate groups triagem:leitura")
+	effective := testClient(append(readPerms, "get secrets")...)
+	f := failures(Run(context.Background(), Input{Own: own, Effective: effective, Impersonate: true}))
 	if len(f) != 1 || !strings.Contains(f[0], "pode get secrets") {
 		t.Errorf("identidade de leitura com secrets deveria falhar: %v", f)
 	}
 }
 
-func TestDoctorCredencialPessoalAmpla(t *testing.T) {
-	pessoal := cliente(append(leitura, "get secrets", "delete pods")...)
-	itens := Rodar(context.Background(), Entrada{Proprio: pessoal, Efetivo: pessoal})
-	if f := falhas(itens); len(f) > 0 {
+func TestDoctorBroadPersonalCredential(t *testing.T) {
+	personal := testClient(append(readPerms, "get secrets", "delete pods")...)
+	items := Run(context.Background(), Input{Own: personal, Effective: personal})
+	if f := failures(items); len(f) > 0 {
 		t.Fatalf("permissão pessoal ampla não é falha, a trava do cliente cobre: %v", f)
 	}
 	var b bytes.Buffer
-	Imprimir(&b, itens)
-	for _, esperado := range []string{"trava de somente leitura", "pode get secrets, mas a trava do cliente bloqueia", "pode delete pods, mas a trava"} {
-		if !strings.Contains(b.String(), esperado) {
-			t.Errorf("falta %q em:\n%s", esperado, b.String())
+	Print(&b, items)
+	for _, want := range []string{"trava de somente leitura", "pode get secrets, mas a trava do cliente bloqueia", "pode delete pods, mas a trava"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("falta %q em:\n%s", want, b.String())
 		}
 	}
 	if strings.Contains(b.String(), "impersonar") {
@@ -113,22 +113,22 @@ func TestDoctorCredencialPessoalAmpla(t *testing.T) {
 	}
 }
 
-func TestDoctorCredencialPessoalLimitada(t *testing.T) {
-	soPods := cliente("list pods")
-	itens := Rodar(context.Background(), Entrada{Proprio: soPods, Efetivo: soPods})
-	if f := falhas(itens); len(f) > 0 {
+func TestDoctorLimitedPersonalCredential(t *testing.T) {
+	podsOnly := testClient("list pods")
+	items := Run(context.Background(), Input{Own: podsOnly, Effective: podsOnly})
+	if f := failures(items); len(f) > 0 {
 		t.Fatalf("sem logs ou eventos a coleta ainda funciona; deveria ser aviso: %v", f)
 	}
-	nada := cliente()
-	f := falhas(Rodar(context.Background(), Entrada{Proprio: nada, Efetivo: nada}))
+	nothing := testClient()
+	f := failures(Run(context.Background(), Input{Own: nothing, Effective: nothing}))
 	if len(f) != 1 || !strings.Contains(f[0], "list pods") {
 		t.Errorf("sem list pods a coleta não funciona: %v", f)
 	}
 }
 
-func TestDicaAutenticacao(t *testing.T) {
+func TestAuthHint(t *testing.T) {
 	gr := schema.GroupResource{Resource: "users"}
-	casos := map[string]error{
+	cases := map[string]error{
 		"aws sso login":   errors.New(`getting credentials: exec: executable aws failed with exit code 255: Error when retrieving token from sso: Token has expired`),
 		"AWS CLI":         errors.New(`exec: executable aws not found`),
 		"baixe de novo":   apierrors.NewUnauthorized("Unauthorized"),
@@ -136,9 +136,9 @@ func TestDicaAutenticacao(t *testing.T) {
 		"VPN":             errors.New(`dial tcp: lookup rancher.empresa.local: no such host`),
 		"proxy corporati": errors.New(`tls: failed to verify certificate: x509: certificate signed by unknown authority`),
 	}
-	for esperado, err := range casos {
-		if d := DicaAutenticacao(err); !strings.Contains(d, esperado) {
-			t.Errorf("erro %q: dica %q não contém %q", err, d, esperado)
+	for want, err := range cases {
+		if d := AuthHint(err); !strings.Contains(d, want) {
+			t.Errorf("erro %q: dica %q não contém %q", err, d, want)
 		}
 	}
 }

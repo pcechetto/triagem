@@ -10,7 +10,7 @@ PLATAFORMAS   ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 
 # CGO_ENABLED=0: binário estático, sem depender da libc da estação.
 build: ## [M] compila bin/triagem
-	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.versao=$(VERSAO)" -o bin/triagem ./cmd/triagem
+	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSAO)" -o bin/triagem ./cmd/triagem
 
 release: ## [M] binários para Windows, macOS e Linux em dist/, com SHA256SUMS
 	VERSAO=$(VERSAO) PLATAFORMAS="$(PLATAFORMAS)" URL_DISTRIBUICAO="$(URL_DISTRIBUICAO)" ./hack/release.sh

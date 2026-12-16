@@ -29,7 +29,7 @@ type Collector struct {
 	LogByteLimit int64  // teto de bytes por log
 	ExcerptLines int    // linhas distintas de log copiadas para o resumo e o JSON
 	MaxNodePods  int    // pods de outros namespaces listados no nó do pod, por request de memória
-	Access       string // como a coleta autenticou; registrado em parametros.acesso
+	Access       string // como a coleta autenticou; registrado em parameters.access
 	Now          func() time.Time
 }
 

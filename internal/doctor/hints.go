@@ -6,8 +6,8 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
-// DicaAutenticacao traduz erros comuns de estação corporativa em próximo passo.
-func DicaAutenticacao(err error) string {
+// AuthHint traduz erros comuns de estação corporativa em próximo passo.
+func AuthHint(err error) string {
 	if err == nil {
 		return ""
 	}

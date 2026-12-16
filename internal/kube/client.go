@@ -14,22 +14,22 @@ import (
 // deploy/rbac-impersonar.yaml). O kube-apiserver autoriza como ela, não como
 // o dono do kubeconfig: a leitura passa a ser garantida também pelo RBAC.
 const (
-	UsuarioLeitura = "triagem"
-	GrupoLeitura   = "triagem:leitura"
+	ReadUser  = "triagem"
+	ReadGroup = "triagem:leitura"
 )
 
-type Opcoes struct {
-	Kubeconfig string // vazio: regras padrão (KUBECONFIG, ~/.kube/config)
-	Contexto   string // vazio: current-context
-	UserAgent  string
-	Impersonar bool // impersona triagem/triagem:leitura em vez de usar a credencial pessoal
+type Options struct {
+	Kubeconfig  string // vazio: regras padrão (KUBECONFIG, ~/.kube/config)
+	Context     string // vazio: current-context
+	UserAgent   string
+	Impersonate bool // impersona triagem/triagem:leitura em vez de usar a credencial pessoal
 }
 
-// NovoCliente usa as regras padrão do kubeconfig, inclusive exec plugins (EKS:
+// NewClient usa as regras padrão do kubeconfig, inclusive exec plugins (EKS:
 // aws eks get-token) e tokens do Rancher. Sem kubeconfig, cai para a
 // configuração in-cluster (fase 3). Devolve também o nome do contexto efetivo.
-func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
-	cfg, contexto, err := Config(o)
+func NewClient(o Options) (kubernetes.Interface, string, error) {
+	cfg, kubeContext, err := Config(o)
 	if err != nil {
 		return nil, "", err
 	}
@@ -37,18 +37,18 @@ func NovoCliente(o Opcoes) (kubernetes.Interface, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("criando cliente: %w", err)
 	}
-	return cs, contexto, nil
+	return cs, kubeContext, nil
 }
 
 // Config monta o rest.Config; exposto para o doctor, que precisa de um cliente
 // com e outro sem impersonation.
-func Config(o Opcoes) (*rest.Config, string, error) {
-	regras := clientcmd.NewDefaultClientConfigLoadingRules()
+func Config(o Options) (*rest.Config, string, error) {
+	rules := clientcmd.NewDefaultClientConfigLoadingRules()
 	if o.Kubeconfig != "" {
-		regras.ExplicitPath = o.Kubeconfig
+		rules.ExplicitPath = o.Kubeconfig
 	}
-	sobrescritas := &clientcmd.ConfigOverrides{CurrentContext: o.Contexto}
-	cc := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(regras, sobrescritas)
+	overrides := &clientcmd.ConfigOverrides{CurrentContext: o.Context}
+	cc := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(rules, overrides)
 
 	cfg, err := cc.ClientConfig()
 	if err != nil {
@@ -60,48 +60,48 @@ func Config(o Opcoes) (*rest.Config, string, error) {
 	if o.UserAgent != "" {
 		cfg.UserAgent = o.UserAgent
 	}
-	aplicarTrava(cfg)
-	if o.Impersonar {
-		cfg.Impersonate = rest.ImpersonationConfig{UserName: UsuarioLeitura, Groups: []string{GrupoLeitura}}
+	applyReadOnlyGuard(cfg)
+	if o.Impersonate {
+		cfg.Impersonate = rest.ImpersonationConfig{UserName: ReadUser, Groups: []string{ReadGroup}}
 	}
 
-	contexto := o.Contexto
-	if contexto == "" {
+	kubeContext := o.Context
+	if kubeContext == "" {
 		if raw, err := cc.RawConfig(); err == nil {
-			contexto = raw.CurrentContext
+			kubeContext = raw.CurrentContext
 		}
 	}
-	if contexto == "" {
-		contexto = "in-cluster"
+	if kubeContext == "" {
+		kubeContext = "in-cluster"
 	}
-	return cfg, contexto, nil
+	return cfg, kubeContext, nil
 }
 
-// NamespaceDoContexto devolve o namespace gravado no contexto efetivo (o que o
+// ContextNamespace devolve o namespace gravado no contexto efetivo (o que o
 // kubens ou o "kubectl config set-context --current --namespace" definem), ou ""
 // se o contexto não define nenhum. Não usa ClientConfig.Namespace(), que devolve
 // "default" nesse caso e confundiria "não definido" com "default".
-func NamespaceDoContexto(o Opcoes) string {
-	regras := clientcmd.NewDefaultClientConfigLoadingRules()
+func ContextNamespace(o Options) string {
+	rules := clientcmd.NewDefaultClientConfigLoadingRules()
 	if o.Kubeconfig != "" {
-		regras.ExplicitPath = o.Kubeconfig
+		rules.ExplicitPath = o.Kubeconfig
 	}
-	raw, err := regras.Load()
+	raw, err := rules.Load()
 	if err != nil {
 		return ""
 	}
-	nome := o.Contexto
-	if nome == "" {
-		nome = raw.CurrentContext
+	name := o.Context
+	if name == "" {
+		name = raw.CurrentContext
 	}
-	if ctx, ok := raw.Contexts[nome]; ok {
+	if ctx, ok := raw.Contexts[name]; ok {
 		return ctx.Namespace
 	}
 	return ""
 }
 
-// aplicarTrava põe a trava de somente leitura (somenteleitura.go) em todo
+// applyReadOnlyGuard põe a trava de somente leitura (readonly.go) em todo
 // pedido do cliente, com ou sem impersonation.
-func aplicarTrava(cfg *rest.Config) {
-	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return travaLeitura{prox: rt} })
+func applyReadOnlyGuard(cfg *rest.Config) {
+	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return readOnlyGuard{next: rt} })
 }

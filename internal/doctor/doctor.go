@@ -17,34 +17,34 @@ import (
 type Status string
 
 const (
-	OK    Status = "ok"
-	Falha Status = "falha"
-	Aviso Status = "aviso"
+	OK   Status = "ok"
+	Fail Status = "falha"
+	Warn Status = "aviso"
 )
 
 type Item struct {
 	Status Status
-	Texto  string
-	Dica   string
+	Text   string
+	Hint   string
 }
 
-// Entrada: Proprio usa só o kubeconfig do analista; Efetivo é o cliente que a
+// Input: Proprio usa só o kubeconfig do analista; Efetivo é o cliente que a
 // coleta usa (o mesmo, salvo com --impersonate).
-type Entrada struct {
-	Contexto   string
-	Proprio    kubernetes.Interface
-	Efetivo    kubernetes.Interface
-	Impersonar bool
+type Input struct {
+	Context     string
+	Own         kubernetes.Interface
+	Effective   kubernetes.Interface
+	Impersonate bool
 }
 
-type permissao struct {
-	verbo, grupo, recurso, sub string
-	deve                       bool
-	falta                      string // efeito na coleta quando falta; vazio: a coleta não funciona
+type permission struct {
+	verb, group, resource, sub string
+	want                       bool
+	missingEffect              string // efeito na coleta quando falta; vazio: a coleta não funciona
 }
 
 // Permissões que a coleta usa, e as que a identidade de leitura NÃO pode ter.
-var permissoes = []permissao{
+var permissions = []permission{
 	{"list", "", "pods", "", true, ""},
 	{"get", "", "pods", "log", true, "o pacote sai sem logs"},
 	{"list", "", "events", "", true, "o pacote sai sem eventos"},
@@ -57,98 +57,98 @@ var permissoes = []permissao{
 	{"delete", "", "pods", "", false, ""},
 }
 
-// Rodar executa as verificações. As revisões de acesso (SelfSubjectAccessReview)
+// Run executa as verificações. As revisões de acesso (SelfSubjectAccessReview)
 // usam o verbo create numa API que não persiste nada, como o kubectl auth can-i.
-func Rodar(ctx context.Context, e Entrada) []Item {
-	var itens []Item
-	add := func(s Status, dica, formato string, args ...any) {
-		itens = append(itens, Item{Status: s, Texto: fmt.Sprintf(formato, args...), Dica: dica})
+func Run(ctx context.Context, e Input) []Item {
+	var items []Item
+	add := func(s Status, hint, format string, args ...any) {
+		items = append(items, Item{Status: s, Text: fmt.Sprintf(format, args...), Hint: hint})
 	}
 
-	v, err := e.Proprio.Discovery().ServerVersion()
+	v, err := e.Own.Discovery().ServerVersion()
 	if err != nil {
-		add(Falha, DicaAutenticacao(err), "contexto %s: API inacessível ou credencial inválida (%v)", e.Contexto, err)
-		return itens
+		add(Fail, AuthHint(err), "contexto %s: API inacessível ou credencial inválida (%v)", e.Context, err)
+		return items
 	}
-	add(OK, "", "contexto %s: API respondeu, Kubernetes %s", e.Contexto, v.GitVersion)
+	add(OK, "", "contexto %s: API respondeu, Kubernetes %s", e.Context, v.GitVersion)
 
-	if !e.Impersonar {
+	if !e.Impersonate {
 		add(OK, "", "credencial pessoal, com trava de somente leitura no cliente: só GET; sem secrets, configmaps, exec, attach, portforward e proxy")
 	} else {
 		impOK := true
-		for _, alvo := range []struct{ recurso, nome string }{{"users", kube.UsuarioLeitura}, {"groups", kube.GrupoLeitura}} {
-			ok, err := permitido(ctx, e.Proprio, authv1.ResourceAttributes{Verb: "impersonate", Resource: alvo.recurso, Name: alvo.nome})
+		for _, target := range []struct{ recurso, nome string }{{"users", kube.ReadUser}, {"groups", kube.ReadGroup}} {
+			ok, err := allowed(ctx, e.Own, authv1.ResourceAttributes{Verb: "impersonate", Resource: target.recurso, Name: target.nome})
 			impOK = impOK && err == nil && ok
 			switch {
 			case err != nil:
-				add(Falha, "", "impersonate %s/%s: verificação falhou (%v)", alvo.recurso, alvo.nome, err)
+				add(Fail, "", "impersonate %s/%s: verificação falhou (%v)", target.recurso, target.nome, err)
 			case ok:
-				add(OK, "", "seu usuário pode impersonar %s/%s", alvo.recurso, alvo.nome)
+				add(OK, "", "seu usuário pode impersonar %s/%s", target.recurso, target.nome)
 			default:
-				add(Falha, "peça ao admin do cluster para aplicar deploy/rbac-impersonar.yaml com o grupo da sua equipe (ver docs/instalacao.md)",
-					"seu usuário não pode impersonar %s/%s", alvo.recurso, alvo.nome)
+				add(Fail, "peça ao admin do cluster para aplicar deploy/rbac-impersonar.yaml com o grupo da sua equipe (ver docs/instalacao.md)",
+					"seu usuário não pode impersonar %s/%s", target.recurso, target.nome)
 			}
 		}
 		if !impOK {
 			// Sem impersonation toda chamada da coleta é negada; checar cada
 			// permissão só repetiria a mesma falha.
-			add(Falha, "", "permissões da identidade de leitura não verificadas: sem impersonation a coleta não funciona")
-			return itens
+			add(Fail, "", "permissões da identidade de leitura não verificadas: sem impersonation a coleta não funciona")
+			return items
 		}
 	}
 
-	quem := "seu usuário"
-	if e.Impersonar {
-		quem = fmt.Sprintf("%s (grupo %s)", kube.UsuarioLeitura, kube.GrupoLeitura)
+	who := "seu usuário"
+	if e.Impersonate {
+		who = fmt.Sprintf("%s (grupo %s)", kube.ReadUser, kube.ReadGroup)
 	}
-	for _, p := range permissoes {
-		ok, err := permitido(ctx, e.Efetivo, authv1.ResourceAttributes{Verb: p.verbo, Group: p.grupo, Resource: p.recurso, Subresource: p.sub})
-		nome := p.recurso
+	for _, p := range permissions {
+		ok, err := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: p.verb, Group: p.group, Resource: p.resource, Subresource: p.sub})
+		name := p.resource
 		if p.sub != "" {
-			nome += "/" + p.sub
+			name += "/" + p.sub
 		}
 		switch {
 		case err != nil:
-			add(Falha, DicaAutenticacao(err), "%s %s: verificação falhou (%v)", p.verbo, nome, err)
-		case ok == p.deve && p.deve:
-			add(OK, "", "%s pode %s %s", quem, p.verbo, nome)
-		case ok == p.deve:
-			add(OK, "", "%s não pode %s %s", quem, p.verbo, nome)
-		case p.deve && e.Impersonar:
-			add(Falha, "peça ao admin do cluster para aplicar deploy/rbac-leitura.yaml", "%s não pode %s %s, que a coleta usa", quem, p.verbo, nome)
-		case p.deve && p.falta == "":
-			add(Falha, "peça acesso de leitura a esse cluster", "%s não pode %s %s: a coleta não funciona", quem, p.verbo, nome)
-		case p.deve:
-			add(Aviso, "", "%s não pode %s %s: %s", quem, p.verbo, nome, p.falta)
-		case !e.Impersonar:
-			add(OK, "", "%s pode %s %s, mas a trava do cliente bloqueia", quem, p.verbo, nome)
+			add(Fail, AuthHint(err), "%s %s: verificação falhou (%v)", p.verb, name, err)
+		case ok == p.want && p.want:
+			add(OK, "", "%s pode %s %s", who, p.verb, name)
+		case ok == p.want:
+			add(OK, "", "%s não pode %s %s", who, p.verb, name)
+		case p.want && e.Impersonate:
+			add(Fail, "peça ao admin do cluster para aplicar deploy/rbac-leitura.yaml", "%s não pode %s %s, que a coleta usa", who, p.verb, name)
+		case p.want && p.missingEffect == "":
+			add(Fail, "peça acesso de leitura a esse cluster", "%s não pode %s %s: a coleta não funciona", who, p.verb, name)
+		case p.want:
+			add(Warn, "", "%s não pode %s %s: %s", who, p.verb, name, p.missingEffect)
+		case !e.Impersonate:
+			add(OK, "", "%s pode %s %s, mas a trava do cliente bloqueia", who, p.verb, name)
 		default:
-			add(Falha, "a identidade de leitura tem permissão demais; revise os bindings do grupo "+kube.GrupoLeitura,
-				"%s pode %s %s", quem, p.verbo, nome)
+			add(Fail, "a identidade de leitura tem permissão demais; revise os bindings do grupo "+kube.ReadGroup,
+				"%s pode %s %s", who, p.verb, name)
 		}
 	}
 
-	grupos, err := e.Proprio.Discovery().ServerGroups()
+	groups, err := e.Own.Discovery().ServerGroups()
 	metrics := false
 	if err == nil {
-		for _, g := range grupos.Groups {
+		for _, g := range groups.Groups {
 			metrics = metrics || g.Name == "metrics.k8s.io"
 		}
 	}
 	if metrics {
-		ok, _ := permitido(ctx, e.Efetivo, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods"})
+		ok, _ := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods"})
 		if ok {
 			add(OK, "", "metrics.k8s.io disponível e permitido: o pacote terá uso real de CPU e memória")
 		} else {
-			add(Aviso, "opcional: deploy/rbac-metricas.yaml", "metrics.k8s.io disponível, mas sem permissão: o pacote terá só requests e limits")
+			add(Warn, "opcional: deploy/rbac-metricas.yaml", "metrics.k8s.io disponível, mas sem permissão: o pacote terá só requests e limits")
 		}
 	} else {
-		add(Aviso, "", "metrics.k8s.io ausente no cluster: o pacote terá só requests e limits")
+		add(Warn, "", "metrics.k8s.io ausente no cluster: o pacote terá só requests e limits")
 	}
-	return itens
+	return items
 }
 
-func permitido(ctx context.Context, cs kubernetes.Interface, attr authv1.ResourceAttributes) (bool, error) {
+func allowed(ctx context.Context, cs kubernetes.Interface, attr authv1.ResourceAttributes) (bool, error) {
 	r, err := cs.AuthorizationV1().SelfSubjectAccessReviews().Create(ctx,
 		&authv1.SelfSubjectAccessReview{Spec: authv1.SelfSubjectAccessReviewSpec{ResourceAttributes: &attr}},
 		metav1.CreateOptions{})
@@ -158,15 +158,15 @@ func permitido(ctx context.Context, cs kubernetes.Interface, attr authv1.Resourc
 	return r.Status.Allowed, nil
 }
 
-// Imprimir escreve os itens e devolve true se não houve falha.
-func Imprimir(w io.Writer, itens []Item) bool {
-	sem := true
-	for _, it := range itens {
-		fmt.Fprintf(w, "[%-5s] %s\n", it.Status, it.Texto)
-		if it.Dica != "" {
-			fmt.Fprintf(w, "        -> %s\n", it.Dica)
+// Print escreve os itens e devolve true se não houve falha.
+func Print(w io.Writer, items []Item) bool {
+	without := true
+	for _, it := range items {
+		fmt.Fprintf(w, "[%-5s] %s\n", it.Status, it.Text)
+		if it.Hint != "" {
+			fmt.Fprintf(w, "        -> %s\n", it.Hint)
 		}
-		sem = sem && it.Status != Falha
+		without = without && it.Status != Fail
 	}
-	return sem
+	return without
 }

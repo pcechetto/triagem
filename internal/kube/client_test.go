@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const kubeconfigTeste = `apiVersion: v1
+const testKubeconfig = `apiVersion: v1
 kind: Config
 current-context: com-ns
 clusters:
@@ -29,20 +29,20 @@ contexts:
     user: u
 `
 
-func TestNamespaceDoContexto(t *testing.T) {
-	caminho := filepath.Join(t.TempDir(), "config")
-	if err := os.WriteFile(caminho, []byte(kubeconfigTeste), 0o600); err != nil {
+func TestContextNamespace(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	if err := os.WriteFile(path, []byte(testKubeconfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	casos := map[string]string{
+	cases := map[string]string{
 		"":            "loja", // current-context
 		"com-ns":      "loja",
 		"sem-ns":      "",
 		"inexistente": "",
 	}
-	for contexto, esperado := range casos {
-		if obtido := NamespaceDoContexto(Opcoes{Kubeconfig: caminho, Contexto: contexto}); obtido != esperado {
-			t.Errorf("contexto %q: obtido %q, esperado %q", contexto, obtido, esperado)
+	for kubeContext, want := range cases {
+		if got := ContextNamespace(Options{Kubeconfig: path, Context: kubeContext}); got != want {
+			t.Errorf("contexto %q: obtido %q, esperado %q", kubeContext, got, want)
 		}
 	}
 }

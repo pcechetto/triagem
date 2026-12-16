@@ -45,7 +45,7 @@ for plat in $PLATAFORMAS; do
   mkdir -p "$pasta"
   bin="triagem"; [[ "$os" == windows ]] && bin="triagem.exe"
   ( cd "$RAIZ" && CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
-      go build -trimpath -ldflags "-s -w -X main.versao=$VERSAO" -o "$pasta/$bin" ./cmd/triagem )
+      go build -trimpath -ldflags "-s -w -X main.version=$VERSAO" -o "$pasta/$bin" ./cmd/triagem )
   cp "$RAIZ/README.md" "$RAIZ/docs/instalacao.md" "$pasta/"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$pasta/"

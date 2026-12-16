@@ -13,11 +13,11 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-var atualizar = flag.Bool("update", false, "regrava os golden files em testdata/")
+var update = flag.Bool("update", false, "regrava os golden files em testdata/")
 
 func tp(t time.Time) *time.Time { return &t }
 
-func pacoteOOM() *evidence.Package {
+func oomPackage() *evidence.Package {
 	t0 := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
 	p := evidence.NewPackage("pod", "lab/oomkill-abc", t0.Add(10*time.Minute))
 	p.Context, p.ClusterVersion, p.CLIVersion = "kind-triagem", "v1.35.0", "teste"
@@ -81,36 +81,36 @@ func saoPaulo(t *testing.T) *time.Location {
 }
 
 func TestMarkdownGolden(t *testing.T) {
-	obtido := Markdown(pacoteOOM(), saoPaulo(t))
+	got := Markdown(oomPackage(), saoPaulo(t))
 	golden := filepath.Join("testdata", "summary_oom.golden.md")
-	if *atualizar {
-		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+	if *update {
+		if err := os.WriteFile(golden, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	esperado, err := os.ReadFile(golden)
+	want, err := os.ReadFile(golden)
 	if err != nil {
 		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
 	}
-	if string(obtido) != string(esperado) {
-		t.Errorf("summary.md difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", obtido)
+	if string(got) != string(want) {
+		t.Errorf("summary.md difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", got)
 	}
 }
 
-func TestMarkdownFusoEEscape(t *testing.T) {
-	s := string(Markdown(pacoteOOM(), saoPaulo(t)))
+func TestMarkdownTimezoneAndEscape(t *testing.T) {
+	s := string(Markdown(oomPackage(), saoPaulo(t)))
 	// 15:02:03 UTC = 12:02:03 em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019).
-	for _, esperado := range []string{"UTC-03:00", "OOMKilled, exit 137, fim 2026-12-14 12:02:03", `app \| pipe`, "Deployment/oomkill"} {
-		if !strings.Contains(s, esperado) {
-			t.Errorf("resumo deveria conter %q", esperado)
+	for _, want := range []string{"UTC-03:00", "OOMKilled, exit 137, fim 2026-12-14 12:02:03", `app \| pipe`, "Deployment/oomkill"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("resumo deveria conter %q", want)
 		}
 	}
 }
 
-func TestEscrever(t *testing.T) {
+func TestWrite(t *testing.T) {
 	base := t.TempDir()
-	p := pacoteOOM()
-	dir, err := Escrever(base, p, saoPaulo(t))
+	p := oomPackage()
+	dir, err := Write(base, p, saoPaulo(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,25 +123,25 @@ func TestEscrever(t *testing.T) {
 		}
 	}
 	var js map[string]any
-	dados, _ := os.ReadFile(filepath.Join(dir, "evidence.json"))
-	if err := json.Unmarshal(dados, &js); err != nil {
+	data, _ := os.ReadFile(filepath.Join(dir, "evidence.json"))
+	if err := json.Unmarshal(data, &js); err != nil {
 		t.Fatal(err)
 	}
 	if js["schemaVersion"] != float64(3) || js["collectedAt"] != "2026-12-14T15:10:00Z" {
 		t.Errorf("json inesperado: schemaVersion=%v collectedAt=%v", js["schemaVersion"], js["collectedAt"])
 	}
-	entradas, _ := os.ReadDir(base)
-	if len(entradas) != 1 {
-		t.Errorf("diretório temporário ficou para trás: %v", entradas)
+	entries, _ := os.ReadDir(base)
+	if len(entries) != 1 {
+		t.Errorf("diretório temporário ficou para trás: %v", entries)
 	}
-	// EscreverEm grava num caminho exato e não sobrescreve (Escrever escolhe um
-	// nome livre; ver TestEscreverColisao).
-	if err := EscreverEm(dir, p, saoPaulo(t)); err == nil {
-		t.Error("EscreverEm num diretório existente deveria falhar")
+	// WriteAt grava num caminho exato e não sobrescreve (Write escolhe um
+	// nome livre; ver TestWriteCollision).
+	if err := WriteAt(dir, p, saoPaulo(t)); err == nil {
+		t.Error("WriteAt num diretório existente deveria falhar")
 	}
 }
 
-func pacoteDeploy() *evidence.Package {
+func deployPackage() *evidence.Package {
 	t0 := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
 	p := evidence.NewPackage("deploy", "lab/crashloop", t0.Add(10*time.Minute))
 	p.Context, p.CLIVersion = "kind-triagem", "teste"
@@ -170,24 +170,24 @@ func pacoteDeploy() *evidence.Package {
 }
 
 func TestMarkdownDeployGolden(t *testing.T) {
-	obtido := Markdown(pacoteDeploy(), saoPaulo(t))
+	got := Markdown(deployPackage(), saoPaulo(t))
 	golden := filepath.Join("testdata", "summary_deploy.golden.md")
-	if *atualizar {
-		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+	if *update {
+		if err := os.WriteFile(golden, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	esperado, err := os.ReadFile(golden)
+	want, err := os.ReadFile(golden)
 	if err != nil {
 		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
 	}
-	if string(obtido) != string(esperado) {
-		t.Errorf("summary.md de deployment difere do golden\n--- obtido ---\n%s", obtido)
+	if string(got) != string(want) {
+		t.Errorf("summary.md de deployment difere do golden\n--- obtido ---\n%s", got)
 	}
 }
 
-func TestEscreverSubpacotes(t *testing.T) {
-	dir, err := Escrever(t.TempDir(), pacoteDeploy(), saoPaulo(t))
+func TestWriteSubpackages(t *testing.T) {
+	dir, err := Write(t.TempDir(), deployPackage(), saoPaulo(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,63 +198,63 @@ func TestEscreverSubpacotes(t *testing.T) {
 		}
 	}
 
-	p := pacoteDeploy()
+	p := deployPackage()
 	p.Subpackages[0].Dir = "../fuga"
 	base := t.TempDir()
-	if _, err := Escrever(base, p, saoPaulo(t)); err == nil {
+	if _, err := Write(base, p, saoPaulo(t)); err == nil {
 		t.Error("subpacote fora do diretório do pacote deveria falhar")
 	}
-	if entradas, _ := os.ReadDir(base); len(entradas) != 0 {
-		t.Errorf("escrita com erro deixou resíduo: %v", entradas)
+	if entries, _ := os.ReadDir(base); len(entries) != 0 {
+		t.Errorf("escrita com erro deixou resíduo: %v", entries)
 	}
 }
 
 // Duas coletas do mesmo alvo no mesmo segundo geram o mesmo nome: a segunda não
 // pode falhar depois de coletar, nem sobrescrever a primeira.
-func TestEscreverColisao(t *testing.T) {
+func TestWriteCollision(t *testing.T) {
 	base := t.TempDir()
 	loc := saoPaulo(t)
 	var dirs []string
 	for i := 0; i < 3; i++ {
-		dir, err := Escrever(base, pacoteOOM(), loc)
+		dir, err := Write(base, oomPackage(), loc)
 		if err != nil {
 			t.Fatalf("coleta %d: %v", i+1, err)
 		}
 		dirs = append(dirs, filepath.Base(dir))
 	}
-	esperado := []string{"20261214T151000Z_pod_lab_oomkill-abc", "20261214T151000Z_pod_lab_oomkill-abc-2", "20261214T151000Z_pod_lab_oomkill-abc-3"}
-	for i := range esperado {
-		if dirs[i] != esperado[i] {
-			t.Errorf("coleta %d em %s, esperado %s", i+1, dirs[i], esperado[i])
+	want := []string{"20261214T151000Z_pod_lab_oomkill-abc", "20261214T151000Z_pod_lab_oomkill-abc-2", "20261214T151000Z_pod_lab_oomkill-abc-3"}
+	for i := range want {
+		if dirs[i] != want[i] {
+			t.Errorf("coleta %d em %s, esperado %s", i+1, dirs[i], want[i])
 		}
-		if _, err := os.Stat(filepath.Join(base, esperado[i], "summary.md")); err != nil {
-			t.Errorf("pacote %s incompleto: %v", esperado[i], err)
+		if _, err := os.Stat(filepath.Join(base, want[i], "summary.md")); err != nil {
+			t.Errorf("pacote %s incompleto: %v", want[i], err)
 		}
 	}
-	sobras, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
-	if len(sobras) > 0 {
-		t.Errorf("diretórios temporários sobraram: %v", sobras)
+	leftovers, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
+	if len(leftovers) > 0 {
+		t.Errorf("diretórios temporários sobraram: %v", leftovers)
 	}
 }
 
 // O golden do JSON é o teste do contrato: qualquer mudança de chave, de valor de
 // enum ou de código aparece no diff e pede nota no CHANGELOG.
 func TestJSONGolden(t *testing.T) {
-	obtido, err := JSON(pacoteOOM())
+	got, err := JSON(oomPackage())
 	if err != nil {
 		t.Fatal(err)
 	}
 	golden := filepath.Join("testdata", "evidence_oom.golden.json")
-	if *atualizar {
-		if err := os.WriteFile(golden, obtido, 0o644); err != nil {
+	if *update {
+		if err := os.WriteFile(golden, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	esperado, err := os.ReadFile(golden)
+	want, err := os.ReadFile(golden)
 	if err != nil {
 		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
 	}
-	if string(obtido) != string(esperado) {
-		t.Errorf("evidence.json difere do golden (mudança de contrato? rode com -update e registre no CHANGELOG)\n--- obtido ---\n%s", obtido)
+	if string(got) != string(want) {
+		t.Errorf("evidence.json difere do golden (mudança de contrato? rode com -update e registre no CHANGELOG)\n--- obtido ---\n%s", got)
 	}
 }

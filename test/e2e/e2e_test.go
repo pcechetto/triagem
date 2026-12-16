@@ -29,12 +29,12 @@ import (
 
 const ns = "triagem-lab"
 
-type cenario struct {
+type scenario struct {
 	app   string
-	prova func(p *evidence.Package) bool
+	check func(p *evidence.Package) bool
 }
 
-var cenarios = []cenario{
+var scenarios = []scenario{
 	{"oomkill", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Containers {
 			if t := c.LastTermination; t != nil && t.Reason == "OOMKilled" && t.ExitCode == 137 {
@@ -50,7 +50,7 @@ var cenarios = []cenario{
 				probeOK = probeOK || (pr.Type == "liveness" && strings.HasSuffix(pr.Action, "/nao-existe"))
 			}
 		}
-		return probeOK && temEvento(p, "Unhealthy", "Liveness probe failed")
+		return probeOK && hasEvent(p, "Unhealthy", "Liveness probe failed")
 	}},
 	{"readiness", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Conditions {
@@ -69,7 +69,7 @@ var cenarios = []cenario{
 		return false
 	}},
 	{"crashloop", func(p *evidence.Package) bool {
-		var exit1, linha bool
+		var exit1, line bool
 		for _, c := range p.Pod.Containers {
 			if t := c.LastTermination; t != nil && t.ExitCode == 1 {
 				exit1 = true
@@ -77,72 +77,72 @@ var cenarios = []cenario{
 		}
 		for _, l := range p.Logs {
 			if l.Previous && strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL ausente") {
-				linha = true
+				line = true
 			}
 		}
-		return exit1 && linha
+		return exit1 && line
 	}},
 	{"pending", func(p *evidence.Package) bool {
-		return temEvento(p, "FailedScheduling", "Insufficient memory")
+		return hasEvent(p, "FailedScheduling", "Insufficient memory")
 	}},
 }
 
-func temEvento(p *evidence.Package, reason, trecho string) bool {
+func hasEvent(p *evidence.Package, reason, excerpt string) bool {
 	for _, e := range p.Events {
-		if e.Reason == reason && strings.Contains(e.Message, trecho) {
+		if e.Reason == reason && strings.Contains(e.Message, excerpt) {
 			return true
 		}
 	}
 	return false
 }
 
-func TestCenarios(t *testing.T) {
+func TestScenarios(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
 		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
 	}
-	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonar: true})
+	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonate: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
-	saida := t.TempDir()
+	output := t.TempDir()
 
-	for _, c := range cenarios {
+	for _, c := range scenarios {
 		t.Run(c.app, func(t *testing.T) {
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 			defer cancel()
 
-			var ultimo *evidence.Package
+			var last *evidence.Package
 			var err error
 			for {
 				var p *evidence.Package
-				p, err = coletarPorApp(ctx, cs, c.app)
+				p, err = collectByApp(ctx, cs, c.app)
 				if err == nil {
-					ultimo = p
-					if c.prova(p) {
+					last = p
+					if c.check(p) {
 						break
 					}
 				}
 				select {
 				case <-ctx.Done():
-					t.Fatalf("evidência de %s não apareceu a tempo; último pacote: %+v, erro: %v", c.app, ultimo, err)
+					t.Fatalf("evidência de %s não apareceu a tempo; último pacote: %+v, erro: %v", c.app, last, err)
 				case <-time.After(10 * time.Second):
 				}
 			}
 
-			dir, err := report.Escrever(saida, ultimo, loc)
+			dir, err := report.Write(output, last, loc)
 			if err != nil {
 				t.Fatal(err)
 			}
-			verificarSemVazamento(t, dir)
-			t.Logf("pacote de %s: %s (%d lacunas)", c.app, dir, len(ultimo.Gaps))
+			checkNoLeak(t, dir)
+			t.Logf("pacote de %s: %s (%d lacunas)", c.app, dir, len(last.Gaps))
 		})
 	}
 }
 
-func coletarPorApp(ctx context.Context, cs kubernetes.Interface, app string) (*evidence.Package, error) {
+func collectByApp(ctx context.Context, cs kubernetes.Interface, app string) (*evidence.Package, error) {
 	pods, err := cs.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{LabelSelector: "app=" + app})
 	if err != nil {
 		return nil, err
@@ -153,30 +153,30 @@ func coletarPorApp(ctx context.Context, cs kubernetes.Interface, app string) (*e
 	return collect.New(cs).CollectPod(ctx, ns, pods.Items[0].Name)
 }
 
-func verificarSemVazamento(t *testing.T, dir string) {
+func checkNoLeak(t *testing.T, dir string) {
 	t.Helper()
-	filepath.WalkDir(dir, func(caminho string, d os.DirEntry, err error) error {
+	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		dados, _ := os.ReadFile(caminho)
-		for _, proibido := range []string{"valor-que-nao-pode-vazar", "senha-falsa-123", "tokenfalso1234567890"} {
-			if strings.Contains(string(dados), proibido) {
-				t.Errorf("credencial %q vazou em %s", proibido, caminho)
+		data, _ := os.ReadFile(path)
+		for _, forbidden := range []string{"valor-que-nao-pode-vazar", "senha-falsa-123", "tokenfalso1234567890"} {
+			if strings.Contains(string(data), forbidden) {
+				t.Errorf("credencial %q vazou em %s", forbidden, path)
 			}
 		}
 		return nil
 	})
 }
 
-// TestSemImpersonacaoNaoLe prova que a leitura vem da identidade impersonada:
+// TestNoImpersonationCannotRead prova que a leitura vem da identidade impersonada:
 // a mesma credencial, sem impersonation, não lê nada.
-func TestSemImpersonacaoNaoLe(t *testing.T) {
+func TestNoImpersonationCannotRead(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
 		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
 	}
-	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e"})
+	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,13 +186,13 @@ func TestSemImpersonacaoNaoLe(t *testing.T) {
 	}
 }
 
-// TestColetar cobre as quatro formas em que o alvo chega da trigger do Zabbix.
-func TestColetar(t *testing.T) {
+// TestCollect cobre as quatro formas em que o alvo chega da trigger do Zabbix.
+func TestCollect(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
 		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
 	}
-	cs, _, err := kube.NovoCliente(kube.Opcoes{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonar: true})
+	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonate: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,8 +205,8 @@ func TestColetar(t *testing.T) {
 	}
 	podCrash := pods.Items[0].Name
 
-	casos := []struct {
-		entrada, tipo, resolvido string
+	cases := []struct {
+		input, kind, resolved string
 	}{
 		{"crashloop", "deploy", "Deployment " + ns + "/crashloop"},
 		{ns + "/oomkill", "deploy", "Deployment " + ns + "/oomkill"},
@@ -214,23 +214,23 @@ func TestColetar(t *testing.T) {
 		{"crashloop-aaaaaaaaaa-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derivado do pod crashloop-aaaaaaaaaa-zzzzz)"},
 	}
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
-	for _, c := range casos {
-		t.Run(c.entrada, func(t *testing.T) {
-			p, err := collect.New(cs).Collect(ctx, collect.Request{Input: c.entrada, MaxPods: 5})
+	for _, c := range cases {
+		t.Run(c.input, func(t *testing.T) {
+			p, err := collect.New(cs).Collect(ctx, collect.Request{Input: c.input, MaxPods: 5})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if p.Kind != c.tipo || p.Resolution.Resolved != c.resolvido {
+			if p.Kind != c.kind || p.Resolution.Resolved != c.resolved {
 				t.Fatalf("tipo %s, resolvido %q", p.Kind, p.Resolution.Resolved)
 			}
 			if p.Kind == "deploy" && len(p.Subpackages) == 0 {
 				t.Error("deployment com pods problemáticos deveria ter subpacotes")
 			}
-			dir, err := report.Escrever(t.TempDir(), p, loc)
+			dir, err := report.Write(t.TempDir(), p, loc)
 			if err != nil {
 				t.Fatal(err)
 			}
-			verificarSemVazamento(t, dir)
+			checkNoLeak(t, dir)
 		})
 	}
 }

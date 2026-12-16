@@ -79,7 +79,7 @@ Referência dos campos, dos códigos e de como interpretar ausências: [`docs/ev
 
 ## Segurança
 
-- **Somente leitura no cliente** (`internal/kube/somenteleitura.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
+- **Somente leitura no cliente** (`internal/kube/readonly.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita. Tem teste próprio.
 - **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parametros.acesso` do pacote registra o modo usado.
 - **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDIGIDO]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
 - **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
