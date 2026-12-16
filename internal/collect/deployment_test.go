@@ -11,7 +11,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // Fixture: Deployment prod/api na revisão 2, com ReplicaSet antigo (rev 1) e
@@ -81,36 +81,36 @@ func TestColetarDeployment(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := p.Deployment
-	if d.Desejadas != 3 || d.Prontas != 1 || d.Revisao != "2" {
+	if d.Desired != 3 || d.Ready != 1 || d.Revision != "2" {
 		t.Errorf("status do deployment incorreto: %+v", d)
 	}
-	if len(d.ReplicaSets) != 2 || d.ReplicaSets[0].Revisao != "2" || !d.ReplicaSets[0].Atual || d.ReplicaSets[1].Atual {
+	if len(d.ReplicaSets) != 2 || d.ReplicaSets[0].Revision != "2" || !d.ReplicaSets[0].Current || d.ReplicaSets[1].Current {
 		t.Errorf("ReplicaSets fora de ordem ou sem marca de atual: %+v", d.ReplicaSets)
 	}
 	if d.PodsTotal != 3 {
 		t.Errorf("pod sem owner não deveria contar: total %d", d.PodsTotal)
 	}
-	if len(p.Subpacotes) != 2 || p.Subpacotes[0].Dir != "pods/api-7c9f8d6b5-aaaaa" || p.Subpacotes[1].Dir != "pods/api-7c9f8d6b5-ccccc" {
-		t.Errorf("subpacotes esperados aaaaa (waiting) e ccccc (não pronto): %v", p.SubpacotesDirs)
+	if len(p.Subpackages) != 2 || p.Subpackages[0].Dir != "pods/api-7c9f8d6b5-aaaaa" || p.Subpackages[1].Dir != "pods/api-7c9f8d6b5-ccccc" {
+		t.Errorf("subpacotes esperados aaaaa (waiting) e ccccc (não pronto): %v", p.SubpackageDirs)
 	}
 	subiu := false
-	for _, f := range p.FatosPrincipais {
-		subiu = subiu || (f.Code == evidencia.FatoContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
+	for _, f := range p.KeyFacts {
+		subiu = subiu || (f.Code == evidence.FactContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
 			f.Container == "app" && f.Reason == "CrashLoopBackOff" &&
-			strings.HasPrefix(f.Texto, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff"))
+			strings.HasPrefix(f.Text, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff"))
 	}
 	if !subiu {
-		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.FatosPrincipais)
+		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.KeyFacts)
 	}
-	if !strings.Contains(d.CriterioPods, "2 de 3") {
-		t.Errorf("critério inesperado: %s", d.CriterioPods)
+	if !strings.Contains(d.PodSelection, "2 de 3") {
+		t.Errorf("critério inesperado: %s", d.PodSelection)
 	}
-	for _, a := range p.Arquivos {
-		if strings.Contains(string(a.Conteudo), "segredo-do-template") {
-			t.Errorf("valor de env do template vazou em %s", a.Nome)
+	for _, a := range p.Files {
+		if strings.Contains(string(a.Content), "segredo-do-template") {
+			t.Errorf("valor de env do template vazou em %s", a.Name)
 		}
 	}
-	if !strings.Contains(strings.Join(p.ArquivosBrutos, ","), "raw/deployment.yaml") {
+	if !strings.Contains(strings.Join(p.RawFiles, ","), "raw/deployment.yaml") {
 		t.Error("deployment.yaml ausente")
 	}
 }
@@ -121,8 +121,8 @@ func TestColetarDeploymentLimiteEReferencia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Subpacotes) != 1 || !strings.Contains(p.Deployment.CriterioPods, "--max-pods") {
-		t.Errorf("limite de pods não aplicado: %v / %s", p.SubpacotesDirs, p.Deployment.CriterioPods)
+	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "--max-pods") {
+		t.Errorf("limite de pods não aplicado: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 
 	saudavel := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa e bbbbb
@@ -132,7 +132,7 @@ func TestColetarDeploymentLimiteEReferencia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Subpacotes) != 1 || !strings.Contains(p.Deployment.CriterioPods, "referência") {
-		t.Errorf("esperava 1 pod de referência: %v / %s", p.SubpacotesDirs, p.Deployment.CriterioPods)
+	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "referência") {
+		t.Errorf("esperava 1 pod de referência: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 }

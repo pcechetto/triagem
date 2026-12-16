@@ -10,7 +10,7 @@ import (
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // Eventos do Kubernetes expiram (kube-apiserver --event-ttl, padrão 1h).
@@ -61,34 +61,34 @@ func (c *Coletor) eventosDoNo(ctx context.Context, nome string) ([]corev1.Event,
 
 // eventoDe trata os dois formatos: eventos antigos (firstTimestamp, lastTimestamp,
 // count) e os novos (eventTime e series), que o kube-scheduler usa, por exemplo.
-func eventoDe(ev corev1.Event) evidencia.Evento {
-	e := evidencia.Evento{
-		Objeto:   ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,
-		Tipo:     ev.Type,
-		Reason:   ev.Reason,
-		Message:  ev.Message,
-		Origem:   origemDe(ev),
-		Contagem: ev.Count,
+func eventoDe(ev corev1.Event) evidence.Event {
+	e := evidence.Event{
+		Object:  ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,
+		Type:    ev.Type,
+		Reason:  ev.Reason,
+		Message: ev.Message,
+		Source:  origemDe(ev),
+		Count:   ev.Count,
 	}
 	switch {
 	case !ev.FirstTimestamp.IsZero():
-		e.Primeiro = utc(ev.FirstTimestamp.Time)
+		e.FirstSeen = utc(ev.FirstTimestamp.Time)
 	case !ev.EventTime.IsZero():
-		e.Primeiro = utc(ev.EventTime.Time)
+		e.FirstSeen = utc(ev.EventTime.Time)
 	}
 	switch {
 	case !ev.LastTimestamp.IsZero():
-		e.Ultimo = utc(ev.LastTimestamp.Time)
+		e.LastSeen = utc(ev.LastTimestamp.Time)
 	case ev.Series != nil && !ev.Series.LastObservedTime.IsZero():
-		e.Ultimo = utc(ev.Series.LastObservedTime.Time)
+		e.LastSeen = utc(ev.Series.LastObservedTime.Time)
 	default:
-		e.Ultimo = e.Primeiro
+		e.LastSeen = e.FirstSeen
 	}
-	if ev.Series != nil && ev.Series.Count > e.Contagem {
-		e.Contagem = ev.Series.Count
+	if ev.Series != nil && ev.Series.Count > e.Count {
+		e.Count = ev.Series.Count
 	}
-	if e.Contagem == 0 {
-		e.Contagem = 1
+	if e.Count == 0 {
+		e.Count = 1
 	}
 	return e
 }
@@ -100,8 +100,8 @@ func origemDe(ev corev1.Event) string {
 	return ev.Source.Component
 }
 
-func ordenarEventos(evs []evidencia.Evento) {
-	sort.SliceStable(evs, func(i, j int) bool { return evs[i].Quando().Before(evs[j].Quando()) })
+func ordenarEventos(evs []evidence.Event) {
+	sort.SliceStable(evs, func(i, j int) bool { return evs[i].At().Before(evs[j].At()) })
 }
 
 func utc(t time.Time) *time.Time {

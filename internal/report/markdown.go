@@ -8,28 +8,28 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // Markdown gera o summary.md legível. Horários no fuso loc (America/Sao_Paulo por
 // padrão), com o offset explícito no cabeçalho. Só fatos; nenhuma interpretação.
-func Markdown(p *evidencia.Pacote, loc *time.Location) []byte {
+func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := &md{loc: loc}
 	m.cabecalho(p)
-	m.fatos(p.FatosPrincipais)
+	m.fatos(p.KeyFacts)
 	if p.Pod != nil {
 		m.pod(p.Pod)
 	}
 	if p.Deployment != nil {
-		m.deployment(p.Deployment, p.SubpacotesDirs)
+		m.deployment(p.Deployment, p.SubpackageDirs)
 	}
-	if p.No != nil {
-		m.no(p.No, p.Tipo == "pod")
+	if p.Node != nil {
+		m.no(p.Node, p.Kind == "pod")
 	}
 	m.linhaDoTempo(p)
 	m.logs(p.Logs)
-	m.lacunas(p.Lacunas)
-	m.notas(p.Notas)
+	m.lacunas(p.Gaps)
+	m.notas(p.Notes)
 	return []byte(m.b.String())
 }
 
@@ -47,52 +47,52 @@ func (m *md) hora(t *time.Time) string {
 	return t.In(m.loc).Format("2006-01-02 15:04:05")
 }
 
-func (m *md) cabecalho(p *evidencia.Pacote) {
-	m.f("# Evidências: %s %s\n\n", p.Tipo, p.Alvo)
+func (m *md) cabecalho(p *evidence.Package) {
+	m.f("# Evidências: %s %s\n\n", p.Kind, p.Target)
 	m.f("> Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.\n\n")
-	offset := p.ColetadoEm.In(m.loc).Format("-07:00")
-	m.f("- Coletado em: %s\n", m.hora(&p.ColetadoEm))
+	offset := p.CollectedAt.In(m.loc).Format("-07:00")
+	m.f("- Coletado em: %s\n", m.hora(&p.CollectedAt))
 	m.f("- Fuso dos horários: %s (UTC%s)\n", m.loc.String(), offset)
-	if p.Contexto != "" {
-		m.f("- Contexto: `%s`\n", p.Contexto)
+	if p.Context != "" {
+		m.f("- Contexto: `%s`\n", p.Context)
 	}
-	if p.VersaoCluster != "" {
-		m.f("- Versão do cluster: %s\n", p.VersaoCluster)
+	if p.ClusterVersion != "" {
+		m.f("- Versão do cluster: %s\n", p.ClusterVersion)
 	}
-	if p.VersaoCLI != "" {
-		m.f("- Versão do triagem: %s\n", p.VersaoCLI)
+	if p.CLIVersion != "" {
+		m.f("- Versão do triagem: %s\n", p.CLIVersion)
 	}
-	if r := p.Resolucao; r != nil {
-		m.f("- Alvo recebido: `%s`, resolvido como %s\n", r.Entrada, r.Resolvido)
-		for _, passo := range r.Caminho {
+	if r := p.Resolution; r != nil {
+		m.f("- Alvo recebido: `%s`, resolvido como %s\n", r.Input, r.Resolved)
+		for _, passo := range r.Steps {
 			m.f("  - %s\n", passo)
 		}
 	}
 	m.f("\n")
 }
 
-func (m *md) deployment(d *evidencia.Deployment, subdirs []string) {
+func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 	m.f("## Deployment\n\n")
 	m.f("- Réplicas: desejadas %d, prontas %d, atualizadas %d, disponíveis %d, indisponíveis %d\n",
-		d.Desejadas, d.Prontas, d.Atualizadas, d.Disponiveis, d.Indisponiveis)
-	m.f("- Revisão atual: %s\n", vazio(d.Revisao, "-"))
-	if d.Estrategia != "" {
-		m.f("- Estratégia: %s\n", d.Estrategia)
+		d.Desired, d.Ready, d.Updated, d.Available, d.Unavailable)
+	m.f("- Revisão atual: %s\n", vazio(d.Revision, "-"))
+	if d.Strategy != "" {
+		m.f("- Estratégia: %s\n", d.Strategy)
 	}
-	m.f("- Criado em: %s\n\n", m.hora(&d.CriadoEm))
-	m.condicoes("Condições do deployment", d.Condicoes)
+	m.f("- Criado em: %s\n\n", m.hora(&d.CreatedAt))
+	m.condicoes("Condições do deployment", d.Conditions)
 
 	if len(d.ReplicaSets) > 0 {
 		m.f("### ReplicaSets (revisão mais recente primeiro)\n\n| ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |\n|---|---|---|---|---|---|\n")
 		for _, rs := range d.ReplicaSets {
-			m.f("| %s | %s | %t | %d/%d | %s | %s |\n", rs.Nome, vazio(rs.Revisao, "-"), rs.Atual,
-				rs.Prontas, rs.Desejadas, celula(strings.Join(rs.Imagens, ", ")), m.hora(&rs.CriadoEm))
+			m.f("| %s | %s | %t | %d/%d | %s | %s |\n", rs.Name, vazio(rs.Revision, "-"), rs.Current,
+				rs.Ready, rs.Desired, celula(strings.Join(rs.Images, ", ")), m.hora(&rs.CreatedAt))
 		}
 		m.f("\n")
 	}
 
-	m.f("### Pods coletados\n\n%s.\n\n", d.CriterioPods)
-	if len(d.PodsSelecionados) == 0 {
+	m.f("### Pods coletados\n\n%s.\n\n", d.PodSelection)
+	if len(d.SelectedPods) == 0 {
 		return
 	}
 	pacotes := map[string]bool{}
@@ -100,42 +100,42 @@ func (m *md) deployment(d *evidencia.Deployment, subdirs []string) {
 		pacotes[dir] = true
 	}
 	m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Pacote |\n|---|---|---|---|---|---|\n")
-	for _, pd := range d.PodsSelecionados {
+	for _, pd := range d.SelectedPods {
 		link := "não coletado"
-		if dir := "pods/" + pd.Nome; pacotes[dir] {
-			link = "[" + dir + "/" + evidencia.ArquivoResumo + "](" + dir + "/" + evidencia.ArquivoResumo + ")"
+		if dir := "pods/" + pd.Name; pacotes[dir] {
+			link = "[" + dir + "/" + evidence.SummaryFile + "](" + dir + "/" + evidence.SummaryFile + ")"
 		}
-		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Nome, pd.Fase, pd.Prontos, pd.Restarts, vazio(pd.ReasonRecente, "-"), link)
+		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Name, pd.Phase, pd.Ready, pd.Restarts, vazio(pd.LastReason, "-"), link)
 	}
 	m.f("\n")
 }
 
-func (m *md) pod(pod *evidencia.Pod) {
+func (m *md) pod(pod *evidence.Pod) {
 	m.f("## Pod\n\n")
-	m.f("- Fase: %s", pod.Fase)
+	m.f("- Fase: %s", pod.Phase)
 	if pod.Reason != "" {
 		m.f(" (%s)", pod.Reason)
 	}
-	m.f("\n- Containers prontos: %s\n", pod.Prontos)
-	m.f("- Nó: %s\n", vazio(pod.NomeNo, "não agendado"))
+	m.f("\n- Containers prontos: %s\n", pod.Ready)
+	m.f("- Nó: %s\n", vazio(pod.NodeName, "não agendado"))
 	if pod.QoS != "" {
 		m.f("- QoS: %s\n", pod.QoS)
 	}
-	m.f("- Criado em: %s\n", m.hora(&pod.CriadoEm))
+	m.f("- Criado em: %s\n", m.hora(&pod.CreatedAt))
 	if len(pod.Owners) > 0 {
 		var cadeia []string
 		for i := len(pod.Owners) - 1; i >= 0; i-- {
 			o := pod.Owners[i]
-			s := o.Tipo + "/" + o.Nome
+			s := o.Kind + "/" + o.Name
 			var det []string
-			if o.Revisao != "" {
-				det = append(det, "revisão "+o.Revisao)
+			if o.Revision != "" {
+				det = append(det, "revisão "+o.Revision)
 			}
-			if o.CriadoEm != nil {
-				det = append(det, "criado em "+m.hora(o.CriadoEm))
+			if o.CreatedAt != nil {
+				det = append(det, "criado em "+m.hora(o.CreatedAt))
 			}
-			if o.Detalhe != "" {
-				det = append(det, o.Detalhe)
+			if o.Detail != "" {
+				det = append(det, o.Detail)
 			}
 			if len(det) > 0 {
 				s += " (" + strings.Join(det, ", ") + ")"
@@ -151,53 +151,53 @@ func (m *md) pod(pod *evidencia.Pod) {
 	m.f("| Container | Estado | Ready | Restarts | Último término | Requests | Limits |\n")
 	m.f("|---|---|---|---|---|---|---|\n")
 	for _, c := range pod.Containers {
-		nome := c.Nome
+		nome := c.Name
 		if c.Init {
 			nome += " (init)"
 		}
 		m.f("| %s | %s | %t | %d | %s | %s | %s |\n",
-			celula(nome), celula(m.estado(c.Estado)), c.Ready, c.RestartCount,
-			celula(m.termino(c.UltimoTermino)), mapa(c.Requests), mapa(c.Limits))
+			celula(nome), celula(m.estado(c.State)), c.Ready, c.RestartCount,
+			celula(m.termino(c.LastTermination)), mapa(c.Requests), mapa(c.Limits))
 	}
 	m.f("\n")
 	m.configContainers(pod.Containers)
-	m.condicoes("Condições do pod", pod.Condicoes)
-	if pod.Metricas != nil {
-		m.f("### Uso atual (metrics-server, %s)\n\n", m.hora(&pod.Metricas.Timestamp))
-		for _, nome := range chaves(pod.Metricas.Containers) {
-			m.f("- %s: %s\n", nome, mapa(pod.Metricas.Containers[nome]))
+	m.condicoes("Condições do pod", pod.Conditions)
+	if pod.Metrics != nil {
+		m.f("### Uso atual (metrics-server, %s)\n\n", m.hora(&pod.Metrics.Timestamp))
+		for _, nome := range chaves(pod.Metrics.Containers) {
+			m.f("- %s: %s\n", nome, mapa(pod.Metrics.Containers[nome]))
 		}
 		m.f("\n")
 	}
 }
 
-func (m *md) fatos(fs []evidencia.Fato) {
+func (m *md) fatos(fs []evidence.Fact) {
 	m.f("## Fatos principais\n\n")
 	if len(fs) == 0 {
 		m.f("Nenhum término anormal, condição ruim ou evento Warning registrado.\n\n")
 		return
 	}
 	for _, f := range fs {
-		if f.Quando != nil {
-			m.f("- %s: %s\n", m.hora(f.Quando), f.Texto)
+		if f.At != nil {
+			m.f("- %s: %s\n", m.hora(f.At), f.Text)
 		} else {
-			m.f("- %s\n", f.Texto)
+			m.f("- %s\n", f.Text)
 		}
 	}
 	m.f("\n")
 }
 
-func (m *md) configContainers(cs []evidencia.Container) {
+func (m *md) configContainers(cs []evidence.Container) {
 	m.f("### Configuração dos containers\n\n")
 	for _, c := range cs {
-		m.f("- **%s**: imagem `%s`", c.Nome, c.Imagem)
-		if c.ImagemID != "" {
-			m.f(" (digest `%s`)", digestCurto(c.ImagemID))
+		m.f("- **%s**: imagem `%s`", c.Name, c.Image)
+		if c.ImageID != "" {
+			m.f(" (digest `%s`)", digestCurto(c.ImageID))
 		}
 		m.f("\n")
 		for _, pr := range c.Probes {
 			m.f("  - %s: %s (início %ds, período %ds, timeout %ds, falhas %d)\n",
-				pr.Tipo, pr.Acao, pr.InitialDelay, pr.Periodo, pr.Timeout, pr.FailureThreshold)
+				pr.Type, pr.Action, pr.InitialDelay, pr.Period, pr.Timeout, pr.FailureThreshold)
 		}
 		if len(c.Probes) == 0 && !c.Init {
 			m.f("  - sem probes\n")
@@ -205,12 +205,12 @@ func (m *md) configContainers(cs []evidencia.Container) {
 		if len(c.Env) > 0 {
 			var es []string
 			for _, e := range c.Env {
-				es = append(es, "`"+e.Nome+"` ("+e.Fonte+")")
+				es = append(es, "`"+e.Name+"` ("+e.Source+")")
 			}
 			m.f("  - env: %s\n", strings.Join(es, ", "))
 		}
-		if c.ObsLogs != "" {
-			m.f("  - logs: %s\n", c.ObsLogs)
+		if c.LogNote != "" {
+			m.f("  - logs: %s\n", c.LogNote)
 		}
 	}
 	m.f("\n")
@@ -224,19 +224,19 @@ func digestCurto(id string) string {
 	return id
 }
 
-func (m *md) estado(e evidencia.Estado) string {
-	switch e.Tipo {
+func (m *md) estado(e evidence.State) string {
+	switch e.Type {
 	case "running":
-		return "running desde " + m.hora(e.IniciadoEm)
+		return "running desde " + m.hora(e.StartedAt)
 	case "waiting":
 		return "waiting (" + vazio(e.Reason, "sem reason") + ")"
 	case "terminated":
-		return "terminated: " + m.termino(e.Termino)
+		return "terminated: " + m.termino(e.Termination)
 	}
-	return e.Tipo
+	return e.Type
 }
 
-func (m *md) termino(t *evidencia.Termino) string {
+func (m *md) termino(t *evidence.Termination) string {
 	if t == nil {
 		return "-"
 	}
@@ -244,25 +244,25 @@ func (m *md) termino(t *evidencia.Termino) string {
 	if t.Signal != 0 {
 		s += fmt.Sprintf(", sinal %d", t.Signal)
 	}
-	return s + ", fim " + m.hora(t.FinalizadoEm)
+	return s + ", fim " + m.hora(t.FinishedAt)
 }
 
-func (m *md) condicoes(titulo string, cs []evidencia.Condicao) {
+func (m *md) condicoes(titulo string, cs []evidence.Condition) {
 	if len(cs) == 0 {
 		return
 	}
 	m.f("### %s\n\n| Condição | Status | Reason | Desde | Mensagem |\n|---|---|---|---|---|\n", titulo)
 	for _, c := range cs {
-		m.f("| %s | %s | %s | %s | %s |\n", c.Tipo, c.Status, celula(c.Reason), m.hora(c.UltimaTransicao), celula(c.Message))
+		m.f("| %s | %s | %s | %s | %s |\n", c.Type, c.Status, celula(c.Reason), m.hora(c.LastTransition), celula(c.Message))
 	}
 	m.f("\n")
 }
 
-func (m *md) no(no *evidencia.No, doPod bool) {
+func (m *md) no(no *evidence.Node, doPod bool) {
 	if doPod {
-		m.f("## Nó do pod: %s\n\n", no.Nome)
+		m.f("## Nó do pod: %s\n\n", no.Name)
 	} else {
-		m.f("## Nó %s\n\n", no.Nome)
+		m.f("## Nó %s\n\n", no.Name)
 	}
 	if no.Unschedulable {
 		m.f("- Unschedulable: true (cordon)\n")
@@ -274,33 +274,33 @@ func (m *md) no(no *evidencia.No, doPod bool) {
 		m.f("\n")
 	}
 	if i := no.Info; i != nil {
-		m.f("- Kubelet %s, runtime %s, kernel %s, %s (%s)\n\n", i.Kubelet, i.Runtime, i.Kernel, i.OS, i.Arquitetura)
+		m.f("- Kubelet %s, runtime %s, kernel %s, %s (%s)\n\n", i.Kubelet, i.Runtime, i.Kernel, i.OS, i.Architecture)
 	}
-	m.condicoes("Condições do nó", no.Condicoes)
-	if len(no.Alocacao) > 0 {
+	m.condicoes("Condições do nó", no.Conditions)
+	if len(no.Allocation) > 0 {
 		m.f("### Alocação (soma dos pods não terminados contra allocatable)\n\n")
 		m.f("| Recurso | Allocatable | Requests | %% | Limits | %% |\n|---|---|---|---|---|---|\n")
-		for _, a := range no.Alocacao {
+		for _, a := range no.Allocation {
 			lim, pctLim := "-", "-"
 			if a.Limits != "" {
-				lim, pctLim = legivel(a.Recurso, a.Limits), fmt.Sprintf("%.1f%%", a.PctLimits)
+				lim, pctLim = legivel(a.Resource, a.Limits), fmt.Sprintf("%.1f%%", a.PctLimits)
 			}
-			m.f("| %s | %s | %s | %.1f%% | %s | %s |\n", a.Recurso, legivel(a.Recurso, a.Alocavel), legivel(a.Recurso, a.Requests), a.PctRequests, lim, pctLim)
+			m.f("| %s | %s | %s | %.1f%% | %s | %s |\n", a.Resource, legivel(a.Resource, a.Allocatable), legivel(a.Resource, a.Requests), a.PctRequests, lim, pctLim)
 		}
 		m.f("\n")
 	}
-	if no.Metricas != nil {
-		m.f("- Uso atual (metrics-server, %s): %s\n\n", m.hora(&no.Metricas.Timestamp), mapa(no.Metricas.Uso))
+	if no.Metrics != nil {
+		m.f("- Uso atual (metrics-server, %s): %s\n\n", m.hora(&no.Metrics.Timestamp), mapa(no.Metrics.Usage))
 	}
 	if len(no.Pods) > 0 {
 		m.f("### Pods do nó (por restarts)\n\n")
-		if no.CriterioPods != "" {
-			m.f("Listados: %s. Omitidos: %d.\n\n", no.CriterioPods, no.PodsOmitidos)
+		if no.PodSelection != "" {
+			m.f("Listados: %s. Omitidos: %d.\n\n", no.PodSelection, no.PodsOmitted)
 		}
 		m.f("| Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |\n|---|---|---|---|---|---|\n")
 		for _, pd := range no.Pods {
-			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Nome, pd.Fase, pd.Prontos, pd.Restarts,
-				vazio(pd.ReasonRecente, "-"), legivel("memory", vazio(pd.ReqMemoria, "0")))
+			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Name, pd.Phase, pd.Ready, pd.Restarts,
+				vazio(pd.LastReason, "-"), legivel("memory", vazio(pd.MemoryRequest, "0")))
 		}
 		m.f("\n")
 	}
@@ -312,7 +312,7 @@ type fato struct {
 	texto  string
 }
 
-func (m *md) linhaDoTempo(p *evidencia.Pacote) {
+func (m *md) linhaDoTempo(p *evidence.Package) {
 	var fatos []fato
 	add := func(t *time.Time, origem, texto string) {
 		if t != nil && !t.IsZero() {
@@ -320,34 +320,34 @@ func (m *md) linhaDoTempo(p *evidencia.Pacote) {
 		}
 	}
 	if p.Pod != nil {
-		add(&p.Pod.CriadoEm, "Pod/"+p.Pod.Nome, "pod criado")
+		add(&p.Pod.CreatedAt, "Pod/"+p.Pod.Name, "pod criado")
 		for _, c := range p.Pod.Containers {
-			o := "container/" + c.Nome
-			if t := c.UltimoTermino; t != nil {
-				add(t.IniciadoEm, o, "execução anterior iniciou")
-				add(t.FinalizadoEm, o, "execução anterior terminou: "+m.termino(t))
+			o := "container/" + c.Name
+			if t := c.LastTermination; t != nil {
+				add(t.StartedAt, o, "execução anterior iniciou")
+				add(t.FinishedAt, o, "execução anterior terminou: "+m.termino(t))
 			}
-			add(c.Estado.IniciadoEm, o, "execução atual iniciou")
-			if t := c.Estado.Termino; t != nil {
-				add(t.FinalizadoEm, o, "terminou: "+m.termino(t))
+			add(c.State.StartedAt, o, "execução atual iniciou")
+			if t := c.State.Termination; t != nil {
+				add(t.FinishedAt, o, "terminou: "+m.termino(t))
 			}
 		}
 	}
 	if d := p.Deployment; d != nil {
 		for _, rs := range d.ReplicaSets {
-			add(&rs.CriadoEm, "ReplicaSet/"+rs.Nome, fmt.Sprintf("ReplicaSet criado (revisão %s: %s)", vazio(rs.Revisao, "-"), strings.Join(rs.Imagens, ", ")))
+			add(&rs.CreatedAt, "ReplicaSet/"+rs.Name, fmt.Sprintf("ReplicaSet criado (revisão %s: %s)", vazio(rs.Revision, "-"), strings.Join(rs.Images, ", ")))
 		}
-		for _, cnd := range d.Condicoes {
-			add(cnd.UltimaTransicao, "Deployment/"+d.Nome, fmt.Sprintf("condição %s=%s (%s)", cnd.Tipo, cnd.Status, vazio(cnd.Reason, "sem reason")))
+		for _, cnd := range d.Conditions {
+			add(cnd.LastTransition, "Deployment/"+d.Name, fmt.Sprintf("condição %s=%s (%s)", cnd.Type, cnd.Status, vazio(cnd.Reason, "sem reason")))
 		}
 	}
-	for _, e := range p.Eventos {
-		texto := fmt.Sprintf("[%s] %s: %s", e.Tipo, e.Reason, e.Message)
-		if e.Contagem > 1 {
-			texto += fmt.Sprintf(" (%dx, primeiro em %s)", e.Contagem, m.hora(e.Primeiro))
+	for _, e := range p.Events {
+		texto := fmt.Sprintf("[%s] %s: %s", e.Type, e.Reason, e.Message)
+		if e.Count > 1 {
+			texto += fmt.Sprintf(" (%dx, primeiro em %s)", e.Count, m.hora(e.FirstSeen))
 		}
-		q := e.Quando()
-		add(&q, e.Objeto, texto)
+		q := e.At()
+		add(&q, e.Object, texto)
 	}
 	sort.SliceStable(fatos, func(i, j int) bool { return fatos[i].t.Before(fatos[j].t) })
 
@@ -363,7 +363,7 @@ func (m *md) linhaDoTempo(p *evidencia.Pacote) {
 	m.f("\n")
 }
 
-func (m *md) logs(logs []evidencia.Log) {
+func (m *md) logs(logs []evidence.Log) {
 	if len(logs) == 0 {
 		return
 	}
@@ -373,12 +373,12 @@ func (m *md) logs(logs []evidencia.Log) {
 		if l.Previous {
 			tipo = "execução anterior (previous)"
 		}
-		if l.IgualAoAnterior {
-			m.f("### %s, %s\n\nMesmo conteúdo da execução anterior, ignorando horários. Completo em `%s` (%d bytes).\n\n", l.Container, tipo, l.Arquivo, l.Bytes)
+		if l.SameAsPrevious {
+			m.f("### %s, %s\n\nMesmo conteúdo da execução anterior, ignorando horários. Completo em `%s` (%d bytes).\n\n", l.Container, tipo, l.File, l.Bytes)
 			continue
 		}
 		m.f("### %s, %s\n\n%d linhas no total; abaixo as últimas %d distintas (repetidas condensadas). Completo em `%s` (%d bytes).\n\n",
-			l.Container, tipo, l.Linhas, len(l.Trecho), l.Arquivo, l.Bytes)
+			l.Container, tipo, l.Lines, len(l.Excerpt), l.File, l.Bytes)
 		bloco := func(linhas []string) {
 			m.f("````\n")
 			for _, linha := range linhas {
@@ -386,32 +386,32 @@ func (m *md) logs(logs []evidencia.Log) {
 			}
 			m.f("````\n\n")
 		}
-		if len(l.Erros) > 0 {
+		if len(l.ErrorLines) > 0 {
 			m.f("Linhas de erro antes desse trecho:\n\n")
-			bloco(l.Erros)
+			bloco(l.ErrorLines)
 		}
-		bloco(l.Trecho)
+		bloco(l.Excerpt)
 	}
 }
 
-func (m *md) lacunas(ls []evidencia.Item) {
+func (m *md) lacunas(ls []evidence.Item) {
 	m.f("## Lacunas da coleta\n\n")
 	if len(ls) == 0 {
 		m.f("Nenhuma.\n")
 		return
 	}
 	for _, l := range ls {
-		m.f("- %s\n", l.Texto)
+		m.f("- %s\n", l.Text)
 	}
 }
 
-func (m *md) notas(ns []evidencia.Item) {
+func (m *md) notas(ns []evidence.Item) {
 	if len(ns) == 0 {
 		return
 	}
 	m.f("\n## Notas\n\n")
 	for _, n := range ns {
-		m.f("- %s\n", n.Texto)
+		m.f("- %s\n", n.Text)
 	}
 }
 

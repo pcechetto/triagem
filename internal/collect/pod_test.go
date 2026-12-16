@@ -15,7 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 var t0 = time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
@@ -109,8 +109,8 @@ func coletorTeste(objs ...runtimeObject) (*Coletor, *[]corev1.PodLogOptions) {
 		}
 		return nil, errors.New(`container "app" in pod "oomkill-abc" is waiting to start: CrashLoopBackOff`)
 	}
-	c.MetricasPod = func(context.Context, string, string) (*evidencia.MetricasPod, error) { return nil, semMetricas }
-	c.MetricasNo = func(context.Context, string) (*evidencia.MetricasNo, error) { return nil, semMetricas }
+	c.MetricasPod = func(context.Context, string, string) (*evidence.PodMetrics, error) { return nil, semMetricas }
+	c.MetricasNo = func(context.Context, string) (*evidence.NodeMetrics, error) { return nil, semMetricas }
 	return c, &pedidos
 }
 
@@ -128,29 +128,29 @@ func TestColetarPodOOM(t *testing.T) {
 	}
 
 	ct := p.Pod.Containers[0]
-	if ct.UltimoTermino == nil || ct.UltimoTermino.Reason != "OOMKilled" || ct.UltimoTermino.ExitCode != 137 {
-		t.Fatalf("último término esperado OOMKilled/137, obtido %+v", ct.UltimoTermino)
+	if ct.LastTermination == nil || ct.LastTermination.Reason != "OOMKilled" || ct.LastTermination.ExitCode != 137 {
+		t.Fatalf("último término esperado OOMKilled/137, obtido %+v", ct.LastTermination)
 	}
-	if ct.RestartCount != 3 || ct.Estado.Reason != "CrashLoopBackOff" || ct.Limits["memory"] != "64Mi" {
+	if ct.RestartCount != 3 || ct.State.Reason != "CrashLoopBackOff" || ct.Limits["memory"] != "64Mi" {
 		t.Errorf("container resumido incorreto: %+v", ct)
 	}
-	if p.Pod.Prontos != "0/1" {
-		t.Errorf("prontos = %s, esperado 0/1", p.Pod.Prontos)
+	if p.Pod.Ready != "0/1" {
+		t.Errorf("prontos = %s, esperado 0/1", p.Pod.Ready)
 	}
 
-	if len(p.Pod.Owners) != 2 || p.Pod.Owners[0].Tipo != "ReplicaSet" || p.Pod.Owners[1].Tipo != "Deployment" {
+	if len(p.Pod.Owners) != 2 || p.Pod.Owners[0].Kind != "ReplicaSet" || p.Pod.Owners[1].Kind != "Deployment" {
 		t.Errorf("cadeia de owners incorreta: %+v", p.Pod.Owners)
 	}
 
 	reasons := map[string]bool{}
-	for _, e := range p.Eventos {
+	for _, e := range p.Events {
 		reasons[e.Reason] = true
 	}
 	if !reasons["BackOff"] || !reasons["FailedCreate"] || reasons["Killing"] {
 		t.Errorf("eventos filtrados incorretamente: %v", reasons)
 	}
-	for i := 1; i < len(p.Eventos); i++ {
-		if p.Eventos[i].Quando().Before(p.Eventos[i-1].Quando()) {
+	for i := 1; i < len(p.Events); i++ {
+		if p.Events[i].At().Before(p.Events[i-1].At()) {
 			t.Error("eventos fora de ordem cronológica")
 		}
 	}
@@ -159,7 +159,7 @@ func TestColetarPodOOM(t *testing.T) {
 	if len(*pedidos) != 2 {
 		t.Errorf("esperava 2 pedidos de log (atual e previous), obtido %d", len(*pedidos))
 	}
-	if len(p.Logs) != 1 || !p.Logs[0].Previous || !strings.Contains(strings.Join(p.Logs[0].Trecho, "\n"), "alocando memória") {
+	if len(p.Logs) != 1 || !p.Logs[0].Previous || !strings.Contains(strings.Join(p.Logs[0].Excerpt, "\n"), "alocando memória") {
 		t.Errorf("log previous ausente: %+v", p.Logs)
 	}
 	for _, o := range *pedidos {
@@ -168,14 +168,14 @@ func TestColetarPodOOM(t *testing.T) {
 		}
 	}
 
-	if !p.TemLacuna(evidencia.LacunaLogUnavailable) || !p.TemLacuna(evidencia.LacunaMetricsUnavailable) {
-		t.Errorf("lacunas esperadas ausentes: %v", p.Lacunas)
+	if !p.HasGap(evidence.GapLogUnavailable) || !p.HasGap(evidence.GapMetricsUnavailable) {
+		t.Errorf("lacunas esperadas ausentes: %v", p.Gaps)
 	}
-	if p.No == nil || p.No.Nome != "worker-1" {
+	if p.Node == nil || p.Node.Name != "worker-1" {
 		t.Error("dados do nó do pod ausentes")
 	}
 
-	nomes := strings.Join(p.ArquivosBrutos, ",")
+	nomes := strings.Join(p.RawFiles, ",")
 	for _, esperado := range []string{"raw/pod.yaml", "raw/logs/app.previous.log"} {
 		if !strings.Contains(nomes, esperado) {
 			t.Errorf("arquivo bruto %s ausente em %s", esperado, nomes)
@@ -187,24 +187,24 @@ func TestColetarPodOOM(t *testing.T) {
 			t.Errorf("%s não deveria estar no pacote de pod: %s", ausente, nomes)
 		}
 	}
-	if len(p.Lacunas) != 2 {
-		t.Errorf("métricas de pod e nó devem virar uma lacuna só: %v", p.Lacunas)
+	if len(p.Gaps) != 2 {
+		t.Errorf("métricas de pod e nó devem virar uma lacuna só: %v", p.Gaps)
 	}
 	achou := false
-	for _, f := range p.FatosPrincipais {
-		achou = achou || (f.Code == evidencia.FatoContainerAbnormalTermination && f.Reason == "OOMKilled" &&
-			f.Container == "app" && f.Object == "Pod/oomkill-abc" && f.Categoria == "container" &&
-			strings.Contains(f.Texto, "último término OOMKilled, exit 137; 3 restart(s)"))
+	for _, f := range p.KeyFacts {
+		achou = achou || (f.Code == evidence.FactContainerAbnormalTermination && f.Reason == "OOMKilled" &&
+			f.Container == "app" && f.Object == "Pod/oomkill-abc" && f.Category == "container" &&
+			strings.Contains(f.Text, "último término OOMKilled, exit 137; 3 restart(s)"))
 	}
 	if !achou {
-		t.Errorf("fato principal do OOMKilled ausente: %+v", p.FatosPrincipais)
+		t.Errorf("fato principal do OOMKilled ausente: %+v", p.KeyFacts)
 	}
-	if p.SchemaVersion != 3 || p.Parametros == nil || p.Parametros.TailLinhas != 500 || len(p.Notas) == 0 || p.Notas[0].Code == "" {
-		t.Errorf("parâmetros e notas ausentes: %+v %v", p.Parametros, p.Notas)
+	if p.SchemaVersion != 3 || p.Parameters == nil || p.Parameters.TailLines != 500 || len(p.Notes) == 0 || p.Notes[0].Code == "" {
+		t.Errorf("parâmetros e notas ausentes: %+v %v", p.Parameters, p.Notes)
 	}
-	for _, a := range p.Arquivos {
-		if strings.Contains(string(a.Conteudo), "segredo") {
-			t.Errorf("valor de env vazou em %s", a.Nome)
+	for _, a := range p.Files {
+		if strings.Contains(string(a.Content), "segredo") {
+			t.Errorf("valor de env vazou em %s", a.Name)
 		}
 	}
 }
@@ -226,18 +226,18 @@ func TestColetarPodPending(t *testing.T) {
 		t.Error("não deveria pedir logs de container que nunca iniciou")
 	}
 	// Pod sem nó e container que nunca iniciou são fatos, não lacunas.
-	if p.No != nil || temLacunaTexto(p, "não agendado") || temLacunaTexto(p, "nunca iniciou") {
-		t.Errorf("fatos registrados como lacuna: %v", p.Lacunas)
+	if p.Node != nil || temLacunaTexto(p, "não agendado") || temLacunaTexto(p, "nunca iniciou") {
+		t.Errorf("fatos registrados como lacuna: %v", p.Gaps)
 	}
-	if !strings.Contains(p.Pod.Containers[0].ObsLogs, "nunca iniciou") {
+	if !strings.Contains(p.Pod.Containers[0].LogNote, "nunca iniciou") {
 		t.Errorf("observação de logs ausente: %+v", p.Pod.Containers[0])
 	}
-	if len(p.FatosPrincipais) == 0 || p.FatosPrincipais[0].Code != evidencia.FatoPodUnscheduled ||
-		!strings.Contains(p.FatosPrincipais[0].Texto, "pod sem nó") {
-		t.Errorf("fato de pod sem nó ausente: %+v", p.FatosPrincipais)
+	if len(p.KeyFacts) == 0 || p.KeyFacts[0].Code != evidence.FactPodUnscheduled ||
+		!strings.Contains(p.KeyFacts[0].Text, "pod sem nó") {
+		t.Errorf("fato de pod sem nó ausente: %+v", p.KeyFacts)
 	}
-	if len(p.Eventos) != 1 || p.Eventos[0].Reason != "FailedScheduling" {
-		t.Errorf("evento FailedScheduling ausente: %+v", p.Eventos)
+	if len(p.Events) != 1 || p.Events[0].Reason != "FailedScheduling" {
+		t.Errorf("evento FailedScheduling ausente: %+v", p.Events)
 	}
 }
 
@@ -249,9 +249,9 @@ func TestColetarPodInexistente(t *testing.T) {
 	}
 }
 
-func temLacunaTexto(p *evidencia.Pacote, trecho string) bool {
-	for _, l := range p.Lacunas {
-		if strings.Contains(l.Texto, trecho) {
+func temLacunaTexto(p *evidence.Package, trecho string) bool {
+	for _, l := range p.Gaps {
+		if strings.Contains(l.Text, trecho) {
 			return true
 		}
 	}

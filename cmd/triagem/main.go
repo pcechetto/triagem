@@ -16,7 +16,7 @@ import (
 
 	"github.com/pcechetto/triagem/internal/collect"
 	"github.com/pcechetto/triagem/internal/doctor"
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/kube"
 	"github.com/pcechetto/triagem/internal/report"
 )
@@ -162,7 +162,7 @@ func cmdDeploy(o *opcoes) *cobra.Command {
 // (alvo, -n, contexto, todos) e registra a resolução no pacote.
 func coletarAlvo(cmd *cobra.Command, o *opcoes, alvo, namespace, tipo string) error {
 	nsContexto := kube.NamespaceDoContexto(o.kubeOpcoes(false))
-	return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
+	return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidence.Package, error) {
 		return c.Coletar(ctx, collect.Pedido{Entrada: alvo, Namespace: namespace, NamespaceContexto: nsContexto, Tipo: tipo, MaxPods: o.maxPods})
 	})
 }
@@ -174,7 +174,7 @@ func cmdNode(o *opcoes) *cobra.Command {
 		Example: "  triagem node worker-03",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidencia.Pacote, error) {
+			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidence.Package, error) {
 				return c.ColetarNo(ctx, args[0])
 			})
 		},
@@ -219,7 +219,7 @@ nada é gravado no cluster.`,
 	}
 }
 
-func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *collect.Coletor) (*evidencia.Pacote, error)) error {
+func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *collect.Coletor) (*evidence.Package, error)) error {
 	loc, err := time.LoadLocation(o.fuso)
 	if err != nil {
 		return fmt.Errorf("fuso inválido %q: %w", o.fuso, err)
@@ -241,12 +241,12 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 	if err != nil {
 		return comDica(err)
 	}
-	p.Contexto = contexto
-	p.VersaoCLI = versao
+	p.Context = contexto
+	p.CLIVersion = versao
 	if v, err := cs.Discovery().ServerVersion(); err == nil {
-		p.VersaoCluster = v.GitVersion
+		p.ClusterVersion = v.GitVersion
 	} else {
-		p.Lacuna(evidencia.LacunaClusterVersionUnavailable, "versão do cluster não obtida: %v", err)
+		p.Gap(evidence.GapClusterVersionUnavailable, "versão do cluster não obtida: %v", err)
 	}
 
 	if v, err := os.ReadFile("/proc/version"); err == nil {
@@ -262,7 +262,7 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 		dir = abs
 	}
 	fmt.Fprintf(cmd.OutOrStdout(), "pacote gerado: %s\n", dir)
-	if n := len(p.Lacunas); n > 0 {
+	if n := len(p.Gaps); n > 0 {
 		fmt.Fprintf(cmd.ErrOrStderr(), "%d lacuna(s) registrada(s); veja a seção \"Lacunas da coleta\" em summary.md\n", n)
 	}
 	return nil

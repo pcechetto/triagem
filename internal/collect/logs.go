@@ -11,7 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 const maxLinhasErro = 20
@@ -61,7 +61,7 @@ func (c *Coletor) coletarLogs(ctx context.Context, pod *corev1.Pod, ex *execucao
 
 // omitirTrechoRepetido tira do pacote o trecho atual quando ele repete o da
 // execução anterior; o arquivo bruto continua íntegro.
-func omitirTrechoRepetido(logs []evidencia.Log, container string) {
+func omitirTrechoRepetido(logs []evidence.Log, container string) {
 	atual, anterior := -1, -1
 	for i, l := range logs {
 		if l.Container == container {
@@ -76,15 +76,15 @@ func omitirTrechoRepetido(logs []evidencia.Log, container string) {
 		return
 	}
 	a, b := logs[atual], logs[anterior]
-	if len(a.Trecho) != len(b.Trecho) || len(a.Erros) != len(b.Erros) {
+	if len(a.Excerpt) != len(b.Excerpt) || len(a.ErrorLines) != len(b.ErrorLines) {
 		return
 	}
-	for i := range a.Trecho {
-		if chaveRepeticao(a.Trecho[i]) != chaveRepeticao(b.Trecho[i]) {
+	for i := range a.Excerpt {
+		if chaveRepeticao(a.Excerpt[i]) != chaveRepeticao(b.Excerpt[i]) {
 			return
 		}
 	}
-	logs[atual].Trecho, logs[atual].Erros, logs[atual].IgualAoAnterior = []string{}, nil, true
+	logs[atual].Excerpt, logs[atual].ErrorLines, logs[atual].SameAsPrevious = []string{}, nil, true
 }
 
 func nuncaIniciou(st *corev1.ContainerStatus) bool {
@@ -110,7 +110,7 @@ func (c *Coletor) buscarLog(ctx context.Context, pod *corev1.Pod, container stri
 	dados, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if err != nil {
 		// Ex.: 400 "previous terminated container not found" ou container em waiting.
-		ex.p.Lacuna(evidencia.LacunaLogUnavailable, "log %s do container %s indisponível: %v", tipo, container, err)
+		ex.p.Gap(evidence.GapLogUnavailable, "log %s do container %s indisponível: %v", tipo, container, err)
 		return
 	}
 	if len(bytes.TrimSpace(dados)) == 0 {
@@ -118,18 +118,18 @@ func (c *Coletor) buscarLog(ctx context.Context, pod *corev1.Pod, container stri
 		return
 	}
 	dados = MascararCredenciais(dados)
-	ex.p.AdicionarArquivo(arquivo, dados)
+	ex.p.AddFile(arquivo, dados)
 
 	linhas := dividirLinhas(dados)
 	trecho, inicio := condensarFinal(linhas, c.LinhasTrecho)
-	ex.p.Logs = append(ex.p.Logs, evidencia.Log{
-		Container: container,
-		Previous:  previous,
-		Arquivo:   evidencia.DirBruto + "/" + arquivo,
-		Bytes:     len(dados),
-		Linhas:    len(linhas),
-		Trecho:    trecho,
-		Erros:     linhasDeErro(linhas[:inicio]),
+	ex.p.Logs = append(ex.p.Logs, evidence.Log{
+		Container:  container,
+		Previous:   previous,
+		File:       evidence.RawDir + "/" + arquivo,
+		Bytes:      len(dados),
+		Lines:      len(linhas),
+		Excerpt:    trecho,
+		ErrorLines: linhasDeErro(linhas[:inicio]),
 	})
 }
 

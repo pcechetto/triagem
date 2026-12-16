@@ -7,7 +7,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 func TestDeploymentDoPod(t *testing.T) {
@@ -38,7 +38,7 @@ func TestColetarResolucao(t *testing.T) {
 		{"api-7c9f8d6b5-aaaaa", "pod", "Pod prod/api-7c9f8d6b5-aaaaa", ""},
 		{"prod/api", "deploy", "Deployment prod/api", ""},
 		{"api", "deploy", "Deployment prod/api", ""},
-		{"api-7c9f8d6b5-zzzzz", "deploy", "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)", evidencia.LacunaPodGone},
+		{"api-7c9f8d6b5-zzzzz", "deploy", "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)", evidence.GapPodGone},
 	}
 	for _, cs := range casos {
 		t.Run(cs.entrada, func(t *testing.T) {
@@ -47,19 +47,19 @@ func TestColetarResolucao(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if p.Tipo != cs.tipoPacote || p.Resolucao == nil || p.Resolucao.Resolvido != cs.resolvido {
-				t.Fatalf("tipo %s, resolução %+v", p.Tipo, p.Resolucao)
+			if p.Kind != cs.tipoPacote || p.Resolution == nil || p.Resolution.Resolved != cs.resolvido {
+				t.Fatalf("tipo %s, resolução %+v", p.Kind, p.Resolution)
 			}
-			if p.Resolucao.Entrada != cs.entrada || len(p.Resolucao.Caminho) == 0 {
-				t.Errorf("resolução sem entrada ou caminho: %+v", p.Resolucao)
+			if p.Resolution.Input != cs.entrada || len(p.Resolution.Steps) == 0 {
+				t.Errorf("resolução sem entrada ou caminho: %+v", p.Resolution)
 			}
 			if cs.lacuna != "" {
-				if !p.TemLacuna(cs.lacuna) || !p.TemLacuna(evidencia.LacunaLogsLostWithPod) {
-					t.Errorf("lacuna %q ausente: %v", cs.lacuna, p.Lacunas)
+				if !p.HasGap(cs.lacuna) || !p.HasGap(evidence.GapLogsLostWithPod) {
+					t.Errorf("lacuna %q ausente: %v", cs.lacuna, p.Gaps)
 				}
 				achou := false
-				for _, e := range p.Eventos {
-					achou = achou || (e.Objeto == "Pod/api-7c9f8d6b5-zzzzz" && e.Reason == "OOMKilling")
+				for _, e := range p.Events {
+					achou = achou || (e.Object == "Pod/api-7c9f8d6b5-zzzzz" && e.Reason == "OOMKilling")
 				}
 				if !achou {
 					t.Error("eventos do pod substituído deveriam ser buscados por nome")
@@ -122,7 +122,7 @@ func TestColetarNamespaceDoContexto(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			caminho := strings.Join(p.Resolucao.Caminho, "; ")
+			caminho := strings.Join(p.Resolution.Steps, "; ")
 			if p.Deployment.Namespace != cs.nsEsperado || !strings.Contains(caminho, cs.passo) || strings.Contains(caminho, cs.semPasso) {
 				t.Fatalf("namespace %s, caminho %q", p.Deployment.Namespace, caminho)
 			}
@@ -135,17 +135,17 @@ func TestColetarNamespaceDoContexto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	caminho := strings.Join(p.Resolucao.Caminho, "; ")
-	if p.Resolucao.Resolvido != "Pod prod/api-7c9f8d6b5-aaaaa" ||
+	caminho := strings.Join(p.Resolution.Steps, "; ")
+	if p.Resolution.Resolved != "Pod prod/api-7c9f8d6b5-aaaaa" ||
 		!strings.Contains(caminho, "não encontrado no namespace default do contexto") ||
 		!strings.Contains(caminho, "namespace prod encontrado buscando") {
-		t.Fatalf("resolução %q, caminho %q", p.Resolucao.Resolvido, caminho)
+		t.Fatalf("resolução %q, caminho %q", p.Resolution.Resolved, caminho)
 	}
 
 	// Pod substituído pedido como pod: cai no deployment derivado, também via contexto.
 	c, _ = coletorTeste(fixtureDeploy("prod")...)
 	p, err = c.Coletar(context.Background(), Pedido{Entrada: "api-7c9f8d6b5-zzzzz", Tipo: TipoPod, NamespaceContexto: "prod"})
-	if err != nil || p.Resolucao.Resolvido != "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)" {
+	if err != nil || p.Resolution.Resolved != "Deployment prod/api (derivado do pod api-7c9f8d6b5-zzzzz)" {
 		t.Fatalf("esperava deployment derivado: %v %+v", err, p)
 	}
 

@@ -9,7 +9,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 func TestMascararCredenciais(t *testing.T) {
@@ -74,25 +74,25 @@ func TestLogVazioEMascaradoNoPacote(t *testing.T) {
 		t.Fatal(err)
 	}
 	ct := p.Pod.Containers[0]
-	if !strings.Contains(ct.ObsLogs, "log atual vazio") || len(p.Logs) != 1 || !p.Logs[0].Previous {
-		t.Errorf("log vazio deveria virar observação, sem arquivo: obs=%q logs=%+v", ct.ObsLogs, p.Logs)
+	if !strings.Contains(ct.LogNote, "log atual vazio") || len(p.Logs) != 1 || !p.Logs[0].Previous {
+		t.Errorf("log vazio deveria virar observação, sem arquivo: obs=%q logs=%+v", ct.LogNote, p.Logs)
 	}
-	for _, a := range p.Arquivos {
-		if strings.Contains(string(a.Conteudo), "hunter2") {
-			t.Errorf("credencial em claro em %s", a.Nome)
+	for _, a := range p.Files {
+		if strings.Contains(string(a.Content), "hunter2") {
+			t.Errorf("credencial em claro em %s", a.Name)
 		}
 	}
-	if len(ct.Probes) != 1 || ct.Probes[0].Acao != "httpGet http :80/nao-existe" || ct.Probes[0].FailureThreshold != 2 {
+	if len(ct.Probes) != 1 || ct.Probes[0].Action != "httpGet http :80/nao-existe" || ct.Probes[0].FailureThreshold != 2 {
 		t.Errorf("probe não resumida: %+v", ct.Probes)
 	}
 	env := map[string]string{}
 	for _, e := range ct.Env {
-		env[e.Nome] = e.Fonte
+		env[e.Name] = e.Source
 	}
 	if env["SENHA_FAKE"] != "literal, valor redigido" || env["DB"] != "secret db/senha" {
 		t.Errorf("fontes de env incorretas: %v", env)
 	}
-	if ct.ImagemID == "" {
+	if ct.ImageID == "" {
 		t.Error("digest da imagem ausente")
 	}
 }
@@ -115,16 +115,16 @@ func TestEventosENodePodsNoPacoteDePod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range p.Eventos {
+	for _, e := range p.Events {
 		if e.Reason == "NodeHasSufficientMemory" {
 			t.Error("evento de rotina do nó não deveria entrar no pacote de pod")
 		}
 	}
 	// 1 do namespace lab + 5 maiores em memória de 7 vizinhos saudáveis.
-	if len(p.No.Pods) != 6 || p.No.PodsOmitidos != 2 || p.No.Pods[0].Nome != "oomkill-abc" {
-		t.Errorf("seleção de pods do nó inesperada: %d listados, %d omitidos: %+v", len(p.No.Pods), p.No.PodsOmitidos, p.No.Pods)
+	if len(p.Node.Pods) != 6 || p.Node.PodsOmitted != 2 || p.Node.Pods[0].Name != "oomkill-abc" {
+		t.Errorf("seleção de pods do nó inesperada: %d listados, %d omitidos: %+v", len(p.Node.Pods), p.Node.PodsOmitted, p.Node.Pods)
 	}
-	if p.No.Info == nil {
+	if p.Node.Info == nil {
 		t.Error("nodeInfo ausente")
 	}
 
@@ -133,25 +133,25 @@ func TestEventosENodePodsNoPacoteDePod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(pn.Eventos) != 2 || len(pn.No.Pods) != 8 {
-		t.Errorf("pacote do nó deve manter todos os eventos e pods: %d eventos, %d pods", len(pn.Eventos), len(pn.No.Pods))
+	if len(pn.Events) != 2 || len(pn.Node.Pods) != 8 {
+		t.Errorf("pacote do nó deve manter todos os eventos e pods: %d eventos, %d pods", len(pn.Events), len(pn.Node.Pods))
 	}
 }
 
 func TestOmitirTrechoRepetido(t *testing.T) {
-	logs := []evidencia.Log{
-		{Container: "app", Trecho: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}},
-		{Container: "app", Previous: true, Trecho: []string{"2026-12-14T14:59:10Z iniciando", "2026-12-14T14:59:11Z erro X"}},
-		{Container: "side", Trecho: []string{"a"}},
+	logs := []evidence.Log{
+		{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}},
+		{Container: "app", Previous: true, Excerpt: []string{"2026-12-14T14:59:10Z iniciando", "2026-12-14T14:59:11Z erro X"}},
+		{Container: "side", Excerpt: []string{"a"}},
 	}
 	omitirTrechoRepetido(logs, "app")
-	if !logs[0].IgualAoAnterior || len(logs[0].Trecho) != 0 || len(logs[1].Trecho) != 2 {
+	if !logs[0].SameAsPrevious || len(logs[0].Excerpt) != 0 || len(logs[1].Excerpt) != 2 {
 		t.Errorf("trecho atual idêntico ao anterior deveria ser omitido: %+v", logs[:2])
 	}
-	logs[1].Trecho[1] = "2026-12-14T14:59:11Z erro Y"
-	logs[0] = evidencia.Log{Container: "app", Trecho: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}}
+	logs[1].Excerpt[1] = "2026-12-14T14:59:11Z erro Y"
+	logs[0] = evidence.Log{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}}
 	omitirTrechoRepetido(logs, "app")
-	if logs[0].IgualAoAnterior {
+	if logs[0].SameAsPrevious {
 		t.Error("trechos diferentes não podem ser omitidos")
 	}
 }

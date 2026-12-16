@@ -8,15 +8,15 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // Fontes injetáveis: logs e metrics.k8s.io não passam pelos reactors do
 // clientset fake, então os testes substituem estas funções.
 type (
 	FonteLogs        func(ctx context.Context, ns, pod string, opts *corev1.PodLogOptions) ([]byte, error)
-	FonteMetricasPod func(ctx context.Context, ns, pod string) (*evidencia.MetricasPod, error)
-	FonteMetricasNo  func(ctx context.Context, no string) (*evidencia.MetricasNo, error)
+	FonteMetricasPod func(ctx context.Context, ns, pod string) (*evidence.PodMetrics, error)
+	FonteMetricasNo  func(ctx context.Context, no string) (*evidence.NodeMetrics, error)
 )
 
 type Coletor struct {
@@ -49,12 +49,12 @@ func Novo(cs kubernetes.Interface) *Coletor {
 }
 
 // Notas fixas para quem lê o pacote, em especial uma IA: o que a ausência de dado significa.
-var notasPacote = []evidencia.Item{
-	{Code: evidencia.NotaTimestampsUTC, Texto: "Horários do JSON em UTC."},
-	{Code: evidencia.NotaEventsExpire, Texto: "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."},
-	{Code: evidencia.NotaLastTerminationOnly, Texto: "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."},
-	{Code: evidencia.NotaValuesRedacted, Texto: "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."},
-	{Code: evidencia.NotaReadOnlyNoDiagnosis, Texto: "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."},
+var notasPacote = []evidence.Item{
+	{Code: evidence.NoteTimestampsUTC, Text: "Horários do JSON em UTC."},
+	{Code: evidence.NoteEventsExpire, Text: "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."},
+	{Code: evidence.NoteLastTerminationOnly, Text: "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."},
+	{Code: evidence.NoteValuesRedacted, Text: "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."},
+	{Code: evidence.NoteReadOnlyNoDiagnosis, Text: "Coleta somente leitura e sem diagnóstico: o pacote registra fatos observados e lacunas da coleta."},
 }
 
 // execucao acumula o que é coletado em uma chamada de ColetarPod, ColetarDeployment ou ColetarNo.
@@ -65,27 +65,27 @@ const (
 )
 
 type execucao struct {
-	p *evidencia.Pacote
+	p *evidence.Package
 }
 
 func (c *Coletor) novaExecucao(tipo, alvo string) *execucao {
-	p := evidencia.NovoPacote(tipo, alvo, c.Agora())
-	p.Parametros = &evidencia.Parametros{
-		TailLinhas:   c.TailLinhas,
-		LimiteBytes:  c.LimiteBytes,
-		LinhasTrecho: c.LinhasTrecho,
-		Acesso:       c.Acesso,
+	p := evidence.NewPackage(tipo, alvo, c.Agora())
+	p.Parameters = &evidence.Parameters{
+		TailLines:    c.TailLinhas,
+		LogByteLimit: c.LimiteBytes,
+		ExcerptLines: c.LinhasTrecho,
+		Access:       c.Acesso,
 	}
-	if p.Parametros.Acesso == "" {
-		p.Parametros.Acesso = AcessoPessoal
+	if p.Parameters.Access == "" {
+		p.Parameters.Access = AcessoPessoal
 	}
-	p.Notas = notasPacote
+	p.Notes = notasPacote
 	return &execucao{p: p}
 }
 
 func (e *execucao) adicionarEventos(evs []corev1.Event) {
 	for _, ev := range evs {
-		e.p.Eventos = append(e.p.Eventos, eventoDe(ev))
+		e.p.Events = append(e.p.Events, eventoDe(ev))
 	}
 }
 
@@ -95,19 +95,19 @@ func (e *execucao) obsLogs(container, obs string) {
 		return
 	}
 	for i := range e.p.Pod.Containers {
-		if e.p.Pod.Containers[i].Nome == container {
-			if e.p.Pod.Containers[i].ObsLogs != "" {
-				obs = e.p.Pod.Containers[i].ObsLogs + "; " + obs
+		if e.p.Pod.Containers[i].Name == container {
+			if e.p.Pod.Containers[i].LogNote != "" {
+				obs = e.p.Pod.Containers[i].LogNote + "; " + obs
 			}
-			e.p.Pod.Containers[i].ObsLogs = obs
+			e.p.Pod.Containers[i].LogNote = obs
 		}
 	}
 }
 
 // finalizar ordena os eventos e seleciona os fatos principais.
 func (e *execucao) finalizar() {
-	ordenarEventos(e.p.Eventos)
-	e.p.FatosPrincipais = fatosPrincipais(e.p)
+	ordenarEventos(e.p.Events)
+	e.p.KeyFacts = fatosPrincipais(e.p)
 }
 
 func ptr[T any](v T) *T { return &v }

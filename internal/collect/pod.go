@@ -9,12 +9,12 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // ColetarPod monta o pacote de um pod. Só retorna erro quando o próprio pod não
 // pode ser lido; qualquer outra falha vira lacuna no pacote.
-func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.Pacote, error) {
+func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidence.Package, error) {
 	pod, err := c.CS.CoreV1().Pods(ns).Get(ctx, nome, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
@@ -28,22 +28,22 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 	p.Pod = resumirPod(pod)
 
 	if dados, err := PodYAML(pod); err == nil {
-		p.AdicionarArquivo("pod.yaml", dados)
+		p.AddFile("pod.yaml", dados)
 	} else {
-		p.Lacuna(evidencia.LacunaRawManifestFailed, "pod.yaml não gerado: %v", err)
+		p.Gap(evidence.GapRawManifestFailed, "pod.yaml não gerado: %v", err)
 	}
 
 	if evs, err := c.eventosPorUID(ctx, ns, pod.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do pod não listados: %v", err)
+		p.Gap(evidence.GapEventsNotListed, "eventos do pod não listados: %v", err)
 	}
 
 	c.coletarOwners(ctx, pod, ex)
 	c.coletarLogs(ctx, pod, ex)
 
 	if m, err := c.MetricasPod(ctx, ns, nome); err == nil {
-		p.Pod.Metricas = m
+		p.Pod.Metrics = m
 	} else {
 		lacunaMetricas(p, "Pod/"+nome, err)
 	}
@@ -51,7 +51,7 @@ func (c *Coletor) ColetarPod(ctx context.Context, ns, nome string) (*evidencia.P
 	// Pod sem nó (Pending) não é lacuna: o fato já aparece em fatosPrincipais.
 	if pod.Spec.NodeName != "" {
 		if err := c.coletarNo(ctx, pod.Spec.NodeName, ns, ex); err != nil {
-			p.Lacuna(evidencia.LacunaNodeNotRead, "nó %s não lido: %v", pod.Spec.NodeName, err)
+			p.Gap(evidence.GapNodeNotRead, "nó %s não lido: %v", pod.Spec.NodeName, err)
 		}
 	}
 
@@ -69,14 +69,14 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	}
 	p := ex.p
 	if ref.Kind != "ReplicaSet" {
-		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: ref.Kind, Nome: ref.Name})
+		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
 		return
 	}
 
 	rs, err := c.CS.AppsV1().ReplicaSets(pod.Namespace).Get(ctx, ref.Name, metav1.GetOptions{})
 	if err != nil {
-		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: ref.Kind, Nome: ref.Name})
-		p.Lacuna(evidencia.LacunaOwnerNotRead, "ReplicaSet %s não lido: %v", ref.Name, err)
+		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
+		p.Gap(evidence.GapOwnerNotRead, "ReplicaSet %s não lido: %v", ref.Name, err)
 		return
 	}
 	desejadas := int32(1)
@@ -85,18 +85,18 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 	}
 	// Revisão, imagem e criação do ReplicaSet: mostram se o pod é de um rollout recente.
 	resumo := resumirRS(rs, "")
-	p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{
-		Tipo: "ReplicaSet", Nome: rs.Name,
-		Detalhe:  fmt.Sprintf("réplicas prontas %d/%d", rs.Status.ReadyReplicas, desejadas),
-		Revisao:  resumo.Revisao,
-		Imagens:  resumo.Imagens,
-		CriadoEm: utc(rs.CreationTimestamp.Time),
+	p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{
+		Kind: "ReplicaSet", Name: rs.Name,
+		Detail:    fmt.Sprintf("réplicas prontas %d/%d", rs.Status.ReadyReplicas, desejadas),
+		Revision:  resumo.Revision,
+		Images:    resumo.Images,
+		CreatedAt: utc(rs.CreationTimestamp.Time),
 	})
 	// Eventos do ReplicaSet mostram, por exemplo, FailedCreate por quota.
 	if evs, err := c.eventosPorUID(ctx, pod.Namespace, rs.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
+		p.Gap(evidence.GapEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
 	}
 
 	dref := metav1.GetControllerOf(rs)
@@ -104,43 +104,43 @@ func (c *Coletor) coletarOwners(ctx context.Context, pod *corev1.Pod, ex *execuc
 		return
 	}
 	if dref.Kind != "Deployment" {
-		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: dref.Kind, Nome: dref.Name})
+		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
 		return
 	}
 	d, err := c.CS.AppsV1().Deployments(pod.Namespace).Get(ctx, dref.Name, metav1.GetOptions{})
 	if err != nil {
-		p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{Tipo: dref.Kind, Nome: dref.Name})
-		p.Lacuna(evidencia.LacunaOwnerNotRead, "Deployment %s não lido: %v", dref.Name, err)
+		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
+		p.Gap(evidence.GapOwnerNotRead, "Deployment %s não lido: %v", dref.Name, err)
 		return
 	}
 	desejadas = 1
 	if d.Spec.Replicas != nil {
 		desejadas = *d.Spec.Replicas
 	}
-	p.Pod.Owners = append(p.Pod.Owners, evidencia.Owner{
-		Tipo: "Deployment", Nome: d.Name,
-		Detalhe: fmt.Sprintf("réplicas prontas %d/%d, atualizadas %d", d.Status.ReadyReplicas, desejadas, d.Status.UpdatedReplicas),
-		Revisao: d.Annotations[anotacaoRevisao],
+	p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{
+		Kind: "Deployment", Name: d.Name,
+		Detail:   fmt.Sprintf("réplicas prontas %d/%d, atualizadas %d", d.Status.ReadyReplicas, desejadas, d.Status.UpdatedReplicas),
+		Revision: d.Annotations[anotacaoRevisao],
 	})
 }
 
-func resumirPod(pod *corev1.Pod) *evidencia.Pod {
-	r := &evidencia.Pod{
+func resumirPod(pod *corev1.Pod) *evidence.Pod {
+	r := &evidence.Pod{
 		Namespace: pod.Namespace,
-		Nome:      pod.Name,
+		Name:      pod.Name,
 		UID:       string(pod.UID),
-		Fase:      string(pod.Status.Phase),
+		Phase:     string(pod.Status.Phase),
 		Reason:    pod.Status.Reason,
 		Message:   pod.Status.Message,
-		NomeNo:    pod.Spec.NodeName,
+		NodeName:  pod.Spec.NodeName,
 		QoS:       string(pod.Status.QOSClass),
-		CriadoEm:  pod.CreationTimestamp.Time.UTC(),
+		CreatedAt: pod.CreationTimestamp.Time.UTC(),
 	}
 	for _, cnd := range pod.Status.Conditions {
-		r.Condicoes = append(r.Condicoes, evidencia.Condicao{
-			Tipo: string(cnd.Type), Status: string(cnd.Status),
+		r.Conditions = append(r.Conditions, evidence.Condition{
+			Type: string(cnd.Type), Status: string(cnd.Status),
 			Reason: cnd.Reason, Message: cnd.Message,
-			UltimaTransicao: utc(cnd.LastTransitionTime.Time),
+			LastTransition: utc(cnd.LastTransitionTime.Time),
 		})
 	}
 
@@ -162,55 +162,55 @@ func resumirPod(pod *corev1.Pod) *evidencia.Pod {
 		}
 		r.Containers = append(r.Containers, rc)
 	}
-	r.Prontos = fmt.Sprintf("%d/%d", prontos, len(pod.Spec.Containers))
+	r.Ready = fmt.Sprintf("%d/%d", prontos, len(pod.Spec.Containers))
 	return r
 }
 
-func resumirContainer(ct corev1.Container, st *corev1.ContainerStatus, init bool) evidencia.Container {
-	c := evidencia.Container{
-		Nome:     ct.Name,
+func resumirContainer(ct corev1.Container, st *corev1.ContainerStatus, init bool) evidence.Container {
+	c := evidence.Container{
+		Name:     ct.Name,
 		Init:     init,
-		Imagem:   ct.Image,
+		Image:    ct.Image,
 		Requests: recursos(ct.Resources.Requests),
 		Limits:   recursos(ct.Resources.Limits),
 		Probes:   probes(ct),
 		Env:      envRefs(ct),
 	}
 	if st == nil {
-		c.Estado = evidencia.Estado{Tipo: "unknown"}
+		c.State = evidence.State{Type: "unknown"}
 		return c
 	}
-	c.ImagemID = st.ImageID
+	c.ImageID = st.ImageID
 	c.Ready = st.Ready
 	c.RestartCount = st.RestartCount
-	c.Estado = estadoDe(st.State)
+	c.State = estadoDe(st.State)
 	if t := st.LastTerminationState.Terminated; t != nil {
-		c.UltimoTermino = terminoDe(t)
+		c.LastTermination = terminoDe(t)
 	}
 	return c
 }
 
-func estadoDe(s corev1.ContainerState) evidencia.Estado {
+func estadoDe(s corev1.ContainerState) evidence.State {
 	switch {
 	case s.Running != nil:
-		return evidencia.Estado{Tipo: "running", IniciadoEm: utc(s.Running.StartedAt.Time)}
+		return evidence.State{Type: "running", StartedAt: utc(s.Running.StartedAt.Time)}
 	case s.Waiting != nil:
-		return evidencia.Estado{Tipo: "waiting", Reason: s.Waiting.Reason, Message: s.Waiting.Message}
+		return evidence.State{Type: "waiting", Reason: s.Waiting.Reason, Message: s.Waiting.Message}
 	case s.Terminated != nil:
 		t := terminoDe(s.Terminated)
-		return evidencia.Estado{Tipo: "terminated", Reason: t.Reason, Message: t.Message, Termino: t}
+		return evidence.State{Type: "terminated", Reason: t.Reason, Message: t.Message, Termination: t}
 	}
-	return evidencia.Estado{Tipo: "unknown"}
+	return evidence.State{Type: "unknown"}
 }
 
-func terminoDe(t *corev1.ContainerStateTerminated) *evidencia.Termino {
-	return &evidencia.Termino{
-		Reason:       t.Reason,
-		Message:      t.Message,
-		ExitCode:     t.ExitCode,
-		Signal:       t.Signal,
-		IniciadoEm:   utc(t.StartedAt.Time),
-		FinalizadoEm: utc(t.FinishedAt.Time),
+func terminoDe(t *corev1.ContainerStateTerminated) *evidence.Termination {
+	return &evidence.Termination{
+		Reason:     t.Reason,
+		Message:    t.Message,
+		ExitCode:   t.ExitCode,
+		Signal:     t.Signal,
+		StartedAt:  utc(t.StartedAt.Time),
+		FinishedAt: utc(t.FinishedAt.Time),
 	}
 }
 
@@ -225,8 +225,8 @@ func recursos(l corev1.ResourceList) map[string]string {
 	return m
 }
 
-func probes(ct corev1.Container) []evidencia.Probe {
-	var out []evidencia.Probe
+func probes(ct corev1.Container) []evidence.Probe {
+	var out []evidence.Probe
 	for _, p := range []struct {
 		tipo string
 		pr   *corev1.Probe
@@ -234,9 +234,9 @@ func probes(ct corev1.Container) []evidencia.Probe {
 		if p.pr == nil {
 			continue
 		}
-		out = append(out, evidencia.Probe{
-			Tipo: p.tipo, Acao: acaoProbe(p.pr.ProbeHandler),
-			InitialDelay: p.pr.InitialDelaySeconds, Periodo: p.pr.PeriodSeconds, Timeout: p.pr.TimeoutSeconds,
+		out = append(out, evidence.Probe{
+			Type: p.tipo, Action: acaoProbe(p.pr.ProbeHandler),
+			InitialDelay: p.pr.InitialDelaySeconds, Period: p.pr.PeriodSeconds, Timeout: p.pr.TimeoutSeconds,
 			SuccessThreshold: p.pr.SuccessThreshold, FailureThreshold: p.pr.FailureThreshold,
 		})
 	}
@@ -262,15 +262,15 @@ func acaoProbe(h corev1.ProbeHandler) string {
 }
 
 // envRefs lista nomes e fontes das variáveis; o valor nunca sai do cluster.
-func envRefs(ct corev1.Container) []evidencia.EnvRef {
-	var out []evidencia.EnvRef
+func envRefs(ct corev1.Container) []evidence.EnvRef {
+	var out []evidence.EnvRef
 	for _, ef := range ct.EnvFrom {
 		nome := ef.Prefix + "*"
 		switch {
 		case ef.SecretRef != nil:
-			out = append(out, evidencia.EnvRef{Nome: nome, Fonte: "envFrom secret " + ef.SecretRef.Name})
+			out = append(out, evidence.EnvRef{Name: nome, Source: "envFrom secret " + ef.SecretRef.Name})
 		case ef.ConfigMapRef != nil:
-			out = append(out, evidencia.EnvRef{Nome: nome, Fonte: "envFrom configMap " + ef.ConfigMapRef.Name})
+			out = append(out, evidence.EnvRef{Name: nome, Source: "envFrom configMap " + ef.ConfigMapRef.Name})
 		}
 	}
 	for _, e := range ct.Env {
@@ -290,7 +290,7 @@ func envRefs(ct corev1.Container) []evidencia.EnvRef {
 				fonte = "resourceFieldRef " + v.ResourceFieldRef.Resource
 			}
 		}
-		out = append(out, evidencia.EnvRef{Nome: e.Name, Fonte: fonte})
+		out = append(out, evidence.EnvRef{Name: e.Name, Source: fonte})
 	}
 	return out
 }

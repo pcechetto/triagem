@@ -47,14 +47,14 @@ func TestColetarNo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := p.No
+	r := p.Node
 
 	aloc := map[string]struct {
 		req string
 		pct float64
 	}{}
-	for _, a := range r.Alocacao {
-		aloc[a.Recurso] = struct {
+	for _, a := range r.Allocation {
+		aloc[a.Resource] = struct {
 			req string
 			pct float64
 		}{a.Requests, a.PctRequests}
@@ -69,17 +69,17 @@ func TestColetarNo(t *testing.T) {
 		t.Errorf("pods: esperado 2 ativos, obtido %+v", aloc["pods"])
 	}
 
-	if len(r.Pods) != 3 || r.Pods[0].Nome != "b" || r.Pods[0].Restarts != 7 {
+	if len(r.Pods) != 3 || r.Pods[0].Name != "b" || r.Pods[0].Restarts != 7 {
 		t.Errorf("pods do nó devem excluir outro nó e vir ordenados por restarts: %+v", r.Pods)
 	}
 	if len(r.Taints) != 1 || r.Taints[0] != "node.kubernetes.io/memory-pressure:NoSchedule" {
 		t.Errorf("taints incorretos: %v", r.Taints)
 	}
-	if len(p.Eventos) != 1 || p.Eventos[0].Reason != "EvictionThresholdMet" {
-		t.Errorf("evento do nó ausente: %+v", p.Eventos)
+	if len(p.Events) != 1 || p.Events[0].Reason != "EvictionThresholdMet" {
+		t.Errorf("evento do nó ausente: %+v", p.Events)
 	}
-	if p.Eventos[0].Ultimo == nil || !p.Eventos[0].Ultimo.Equal(t0.Add(time.Minute)) {
-		t.Errorf("horário do último evento incorreto: %v", p.Eventos[0].Ultimo)
+	if p.Events[0].LastSeen == nil || !p.Events[0].LastSeen.Equal(t0.Add(time.Minute)) {
+		t.Errorf("horário do último evento incorreto: %v", p.Events[0].LastSeen)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestEventoFormatoNovo(t *testing.T) {
 		ReportingController: "default-scheduler",
 	}
 	e := eventoDe(ev)
-	if e.Contagem != 4 || e.Origem != "default-scheduler" || !e.Primeiro.Equal(t0) || !e.Ultimo.Equal(t0.Add(5*time.Minute)) {
+	if e.Count != 4 || e.Source != "default-scheduler" || !e.FirstSeen.Equal(t0) || !e.LastSeen.Equal(t0.Add(5*time.Minute)) {
 		t.Errorf("evento no formato novo convertido incorretamente: %+v", e)
 	}
 }

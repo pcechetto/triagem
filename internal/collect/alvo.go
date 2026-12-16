@@ -11,7 +11,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 const (
@@ -49,7 +49,7 @@ func DeploymentDoPod(nome string) (string, bool) {
 // namespace do contexto, um alvo que não esteja lá também é procurado em todos.
 // Em cada namespace, a ordem é: pod existente, deployment existente, deployment
 // derivado do nome de um pod que já não existe.
-func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidencia.Pacote, error) {
+func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidence.Package, error) {
 	if ped.Tipo == "" {
 		ped.Tipo = TipoAuto
 	}
@@ -67,11 +67,11 @@ func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidencia.Pacote, e
 		return nil, fmt.Errorf("alvo vazio")
 	}
 
-	res := &evidencia.Resolucao{Entrada: ped.Entrada}
-	passo := func(formato string, args ...any) { res.Caminho = append(res.Caminho, fmt.Sprintf(formato, args...)) }
+	res := &evidence.Resolution{Input: ped.Entrada}
+	passo := func(formato string, args ...any) { res.Steps = append(res.Steps, fmt.Sprintf(formato, args...)) }
 	nsContexto := strings.TrimSpace(ped.NamespaceContexto)
 
-	buscarEmTodos := func() (*evidencia.Pacote, error) {
+	buscarEmTodos := func() (*evidence.Package, error) {
 		achado, err := c.descobrirNamespace(ctx, nome, ped.Tipo)
 		if err != nil {
 			if nsContexto != "" {
@@ -82,7 +82,7 @@ func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidencia.Pacote, e
 		passo("namespace %s encontrado buscando %q em todos os namespaces", achado, nome)
 		p, ok, err := c.resolverNo(ctx, achado, nome, ped, res, passo)
 		if err == nil && !ok {
-			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", ped.Entrada, achado, strings.Join(res.Caminho, "; "))
+			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", ped.Entrada, achado, strings.Join(res.Steps, "; "))
 		}
 		return p, err
 	}
@@ -91,7 +91,7 @@ func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidencia.Pacote, e
 	case ns != "":
 		p, ok, err := c.resolverNo(ctx, ns, nome, ped, res, passo)
 		if err == nil && !ok {
-			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", ped.Entrada, ns, strings.Join(res.Caminho, "; "))
+			err = fmt.Errorf("alvo %q não encontrado no namespace %s (%s)", ped.Entrada, ns, strings.Join(res.Steps, "; "))
 		}
 		return p, err
 	case nsContexto != "":
@@ -109,14 +109,14 @@ func (c *Coletor) Coletar(ctx context.Context, ped Pedido) (*evidencia.Pacote, e
 
 // resolverNo tenta o alvo num namespace. Devolve achou=false, sem erro, quando
 // nenhum dos candidatos existe ali.
-func (c *Coletor) resolverNo(ctx context.Context, ns, nome string, ped Pedido, res *evidencia.Resolucao,
-	passo func(string, ...any)) (*evidencia.Pacote, bool, error) {
-	concluir := func(p *evidencia.Pacote, err error, resolvido string) (*evidencia.Pacote, bool, error) {
+func (c *Coletor) resolverNo(ctx context.Context, ns, nome string, ped Pedido, res *evidence.Resolution,
+	passo func(string, ...any)) (*evidence.Package, bool, error) {
+	concluir := func(p *evidence.Package, err error, resolvido string) (*evidence.Package, bool, error) {
 		if err != nil {
 			return nil, true, err
 		}
-		res.Resolvido = resolvido
-		p.Resolucao = res
+		res.Resolved = resolvido
+		p.Resolution = res
 		return p, true, nil
 	}
 
@@ -153,8 +153,8 @@ func (c *Coletor) resolverNo(ctx context.Context, ns, nome string, ped Pedido, r
 			passo("nome casa com <deployment>-<hash>-<sufixo>; Deployment %s/%s derivado existe", ns, dep)
 			p, err := c.coletarDeployment(ctx, ns, dep, ped.MaxPods, nome)
 			if err == nil {
-				p.Lacuna(evidencia.LacunaPodGone, "pod %s/%s não existe mais no cluster; coletado o Deployment %s derivado do nome", ns, nome, dep)
-				p.Lacuna(evidencia.LacunaLogsLostWithPod, "logs do pod %s se perderam com a remoção do pod", nome)
+				p.Gap(evidence.GapPodGone, "pod %s/%s não existe mais no cluster; coletado o Deployment %s derivado do nome", ns, nome, dep)
+				p.Gap(evidence.GapLogsLostWithPod, "logs do pod %s se perderam com a remoção do pod", nome)
 			}
 			return concluir(p, err, "Deployment "+ns+"/"+dep+" (derivado do pod "+nome+")")
 		case !apierrors.IsNotFound(err):

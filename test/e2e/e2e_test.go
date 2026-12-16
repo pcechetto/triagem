@@ -22,7 +22,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/collect"
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/kube"
 	"github.com/pcechetto/triagem/internal/report"
 )
@@ -31,64 +31,64 @@ const ns = "triagem-lab"
 
 type cenario struct {
 	app   string
-	prova func(p *evidencia.Pacote) bool
+	prova func(p *evidence.Package) bool
 }
 
 var cenarios = []cenario{
-	{"oomkill", func(p *evidencia.Pacote) bool {
+	{"oomkill", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Containers {
-			if t := c.UltimoTermino; t != nil && t.Reason == "OOMKilled" && t.ExitCode == 137 {
+			if t := c.LastTermination; t != nil && t.Reason == "OOMKilled" && t.ExitCode == 137 {
 				return true
 			}
 		}
 		return false
 	}},
-	{"liveness", func(p *evidencia.Pacote) bool {
+	{"liveness", func(p *evidence.Package) bool {
 		probeOK := false
 		for _, c := range p.Pod.Containers {
 			for _, pr := range c.Probes {
-				probeOK = probeOK || (pr.Tipo == "liveness" && strings.HasSuffix(pr.Acao, "/nao-existe"))
+				probeOK = probeOK || (pr.Type == "liveness" && strings.HasSuffix(pr.Action, "/nao-existe"))
 			}
 		}
 		return probeOK && temEvento(p, "Unhealthy", "Liveness probe failed")
 	}},
-	{"readiness", func(p *evidencia.Pacote) bool {
-		for _, c := range p.Pod.Condicoes {
-			if c.Tipo == "ContainersReady" && c.Status == "False" {
-				return p.Pod.Prontos == "1/2"
+	{"readiness", func(p *evidence.Package) bool {
+		for _, c := range p.Pod.Conditions {
+			if c.Type == "ContainersReady" && c.Status == "False" {
+				return p.Pod.Ready == "1/2"
 			}
 		}
 		return false
 	}},
-	{"imagepull", func(p *evidencia.Pacote) bool {
+	{"imagepull", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Containers {
-			if c.Estado.Reason == "ImagePullBackOff" || c.Estado.Reason == "ErrImagePull" {
+			if c.State.Reason == "ImagePullBackOff" || c.State.Reason == "ErrImagePull" {
 				return true
 			}
 		}
 		return false
 	}},
-	{"crashloop", func(p *evidencia.Pacote) bool {
+	{"crashloop", func(p *evidence.Package) bool {
 		var exit1, linha bool
 		for _, c := range p.Pod.Containers {
-			if t := c.UltimoTermino; t != nil && t.ExitCode == 1 {
+			if t := c.LastTermination; t != nil && t.ExitCode == 1 {
 				exit1 = true
 			}
 		}
 		for _, l := range p.Logs {
-			if l.Previous && strings.Contains(strings.Join(l.Trecho, "\n"), "DB_URL ausente") {
+			if l.Previous && strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL ausente") {
 				linha = true
 			}
 		}
 		return exit1 && linha
 	}},
-	{"pending", func(p *evidencia.Pacote) bool {
+	{"pending", func(p *evidence.Package) bool {
 		return temEvento(p, "FailedScheduling", "Insufficient memory")
 	}},
 }
 
-func temEvento(p *evidencia.Pacote, reason, trecho string) bool {
-	for _, e := range p.Eventos {
+func temEvento(p *evidence.Package, reason, trecho string) bool {
+	for _, e := range p.Events {
 		if e.Reason == reason && strings.Contains(e.Message, trecho) {
 			return true
 		}
@@ -114,10 +114,10 @@ func TestCenarios(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 			defer cancel()
 
-			var ultimo *evidencia.Pacote
+			var ultimo *evidence.Package
 			var err error
 			for {
-				var p *evidencia.Pacote
+				var p *evidence.Package
 				p, err = coletarPorApp(ctx, cs, c.app)
 				if err == nil {
 					ultimo = p
@@ -137,12 +137,12 @@ func TestCenarios(t *testing.T) {
 				t.Fatal(err)
 			}
 			verificarSemVazamento(t, dir)
-			t.Logf("pacote de %s: %s (%d lacunas)", c.app, dir, len(ultimo.Lacunas))
+			t.Logf("pacote de %s: %s (%d lacunas)", c.app, dir, len(ultimo.Gaps))
 		})
 	}
 }
 
-func coletarPorApp(ctx context.Context, cs kubernetes.Interface, app string) (*evidencia.Pacote, error) {
+func coletarPorApp(ctx context.Context, cs kubernetes.Interface, app string) (*evidence.Package, error) {
 	pods, err := cs.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{LabelSelector: "app=" + app})
 	if err != nil {
 		return nil, err
@@ -220,10 +220,10 @@ func TestColetar(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if p.Tipo != c.tipo || p.Resolucao.Resolvido != c.resolvido {
-				t.Fatalf("tipo %s, resolvido %q", p.Tipo, p.Resolucao.Resolvido)
+			if p.Kind != c.tipo || p.Resolution.Resolved != c.resolvido {
+				t.Fatalf("tipo %s, resolvido %q", p.Kind, p.Resolution.Resolved)
 			}
-			if p.Tipo == "deploy" && len(p.Subpacotes) == 0 {
+			if p.Kind == "deploy" && len(p.Subpackages) == 0 {
 				t.Error("deployment com pods problemáticos deveria ter subpacotes")
 			}
 			dir, err := report.Escrever(t.TempDir(), p, loc)

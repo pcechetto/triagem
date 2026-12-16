@@ -1,4 +1,4 @@
-package evidencia
+package evidence
 
 import (
 	"os"
@@ -15,7 +15,7 @@ func TestCodigosDocumentados(t *testing.T) {
 		t.Fatal(err)
 	}
 	vistos := map[string]string{}
-	for grupo, codigos := range Codigos {
+	for grupo, codigos := range Codes {
 		for _, c := range codigos {
 			if g, ok := vistos[c]; ok {
 				t.Errorf("código %s repetido em %s e %s", c, g, grupo)

@@ -9,14 +9,14 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 // metrics.k8s.io é uma API agregada servida pelo metrics-server. Não existe em
 // cluster kind recém-criado; nesse caso a coleta segue e registra a lacuna.
 
 func metricasPodViaAPI(cs kubernetes.Interface) FonteMetricasPod {
-	return func(ctx context.Context, ns, pod string) (*evidencia.MetricasPod, error) {
+	return func(ctx context.Context, ns, pod string) (*evidence.PodMetrics, error) {
 		raw, err := cs.CoreV1().RESTClient().Get().
 			AbsPath("/apis/metrics.k8s.io/v1beta1/namespaces", ns, "pods", pod).DoRaw(ctx)
 		if err != nil {
@@ -33,7 +33,7 @@ func metricasPodViaAPI(cs kubernetes.Interface) FonteMetricasPod {
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return nil, fmt.Errorf("resposta de metrics.k8s.io inválida: %w", err)
 		}
-		out := &evidencia.MetricasPod{Timestamp: m.Timestamp.UTC(), Janela: m.Window, Containers: map[string]map[string]string{}}
+		out := &evidence.PodMetrics{Timestamp: m.Timestamp.UTC(), Window: m.Window, Containers: map[string]map[string]string{}}
 		for _, ct := range m.Containers {
 			out.Containers[ct.Name] = ct.Usage
 		}
@@ -42,7 +42,7 @@ func metricasPodViaAPI(cs kubernetes.Interface) FonteMetricasPod {
 }
 
 func metricasNoViaAPI(cs kubernetes.Interface) FonteMetricasNo {
-	return func(ctx context.Context, no string) (*evidencia.MetricasNo, error) {
+	return func(ctx context.Context, no string) (*evidence.NodeMetrics, error) {
 		raw, err := cs.CoreV1().RESTClient().Get().
 			AbsPath("/apis/metrics.k8s.io/v1beta1/nodes", no).DoRaw(ctx)
 		if err != nil {
@@ -56,13 +56,13 @@ func metricasNoViaAPI(cs kubernetes.Interface) FonteMetricasNo {
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return nil, fmt.Errorf("resposta de metrics.k8s.io inválida: %w", err)
 		}
-		return &evidencia.MetricasNo{Timestamp: m.Timestamp.UTC(), Janela: m.Window, Uso: m.Usage}, nil
+		return &evidence.NodeMetrics{Timestamp: m.Timestamp.UTC(), Window: m.Window, Usage: m.Usage}, nil
 	}
 }
 
 // lacunaMetricas registra uma única lacuna por pacote, mesmo que pod e nó falhem.
-func lacunaMetricas(p *evidencia.Pacote, _ string, err error) {
-	if p.TemLacuna(evidencia.LacunaMetricsUnavailable) {
+func lacunaMetricas(p *evidence.Package, _ string, err error) {
+	if p.HasGap(evidence.GapMetricsUnavailable) {
 		return
 	}
 	motivo := "falha ao consultar metrics.k8s.io"
@@ -72,5 +72,5 @@ func lacunaMetricas(p *evidencia.Pacote, _ string, err error) {
 	case apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
 		motivo = "metrics-server ausente ou sem dados"
 	}
-	p.Lacuna(evidencia.LacunaMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", motivo)
+	p.Gap(evidence.GapMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", motivo)
 }

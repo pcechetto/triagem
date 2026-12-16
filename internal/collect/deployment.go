@@ -12,19 +12,19 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 const anotacaoRevisao = "deployment.kubernetes.io/revision"
 
 // ColetarDeployment monta o pacote de um Deployment: status do rollout,
 // ReplicaSets, eventos e um subpacote por pod problemático (até maxPods).
-func (c *Coletor) ColetarDeployment(ctx context.Context, ns, nome string, maxPods int) (*evidencia.Pacote, error) {
+func (c *Coletor) ColetarDeployment(ctx context.Context, ns, nome string, maxPods int) (*evidence.Package, error) {
 	return c.coletarDeployment(ctx, ns, nome, maxPods, "")
 }
 
 // podAntigo: nome de um pod que já não existe; seus eventos ainda são buscados por nome.
-func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPods int, podAntigo string) (*evidencia.Pacote, error) {
+func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPods int, podAntigo string) (*evidence.Package, error) {
 	d, err := c.CS.AppsV1().Deployments(ns).Get(ctx, nome, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
@@ -34,47 +34,47 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	}
 
 	ex := c.novaExecucao("deploy", ns+"/"+nome)
-	ex.p.Parametros.MaxPods = maxPods
+	ex.p.Parameters.MaxPods = maxPods
 	p := ex.p
-	r := &evidencia.Deployment{
-		Namespace:     d.Namespace,
-		Nome:          d.Name,
-		UID:           string(d.UID),
-		Revisao:       d.Annotations[anotacaoRevisao],
-		Estrategia:    string(d.Spec.Strategy.Type),
-		CriadoEm:      d.CreationTimestamp.Time.UTC(),
-		Desejadas:     1,
-		Prontas:       d.Status.ReadyReplicas,
-		Atualizadas:   d.Status.UpdatedReplicas,
-		Disponiveis:   d.Status.AvailableReplicas,
-		Indisponiveis: d.Status.UnavailableReplicas,
+	r := &evidence.Deployment{
+		Namespace:   d.Namespace,
+		Name:        d.Name,
+		UID:         string(d.UID),
+		Revision:    d.Annotations[anotacaoRevisao],
+		Strategy:    string(d.Spec.Strategy.Type),
+		CreatedAt:   d.CreationTimestamp.Time.UTC(),
+		Desired:     1,
+		Ready:       d.Status.ReadyReplicas,
+		Updated:     d.Status.UpdatedReplicas,
+		Available:   d.Status.AvailableReplicas,
+		Unavailable: d.Status.UnavailableReplicas,
 	}
 	if d.Spec.Replicas != nil {
-		r.Desejadas = *d.Spec.Replicas
+		r.Desired = *d.Spec.Replicas
 	}
 	for _, cnd := range d.Status.Conditions {
-		r.Condicoes = append(r.Condicoes, evidencia.Condicao{
-			Tipo: string(cnd.Type), Status: string(cnd.Status),
+		r.Conditions = append(r.Conditions, evidence.Condition{
+			Type: string(cnd.Type), Status: string(cnd.Status),
 			Reason: cnd.Reason, Message: cnd.Message,
-			UltimaTransicao: utc(cnd.LastTransitionTime.Time),
+			LastTransition: utc(cnd.LastTransitionTime.Time),
 		})
 	}
 	p.Deployment = r
 
 	if dados, err := DeploymentYAML(d); err == nil {
-		p.AdicionarArquivo("deployment.yaml", dados)
+		p.AddFile("deployment.yaml", dados)
 	} else {
-		p.Lacuna(evidencia.LacunaRawManifestFailed, "deployment.yaml não gerado: %v", err)
+		p.Gap(evidence.GapRawManifestFailed, "deployment.yaml não gerado: %v", err)
 	}
 	if evs, err := c.eventosPorUID(ctx, ns, d.UID); err == nil {
 		ex.adicionarEventos(evs)
 	} else {
-		p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do deployment não listados: %v", err)
+		p.Gap(evidence.GapEventsNotListed, "eventos do deployment não listados: %v", err)
 	}
 
 	seletor, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
 	if err != nil {
-		p.Lacuna(evidencia.LacunaInvalidSelector, "selector do deployment inválido: %v", err)
+		p.Gap(evidence.GapInvalidSelector, "selector do deployment inválido: %v", err)
 		ex.finalizar()
 		return p, nil
 	}
@@ -84,7 +84,7 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	// controlador poderia usar labels iguais).
 	donos := map[types.UID]bool{}
 	if lista, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, opcoes); err != nil {
-		p.Lacuna(evidencia.LacunaReplicaSetsNotListed, "ReplicaSets não listados: %v", err)
+		p.Gap(evidence.GapReplicaSetsNotListed, "ReplicaSets não listados: %v", err)
 	} else {
 		for i := range lista.Items {
 			rs := &lista.Items[i]
@@ -92,22 +92,22 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 				continue
 			}
 			donos[rs.UID] = true
-			r.ReplicaSets = append(r.ReplicaSets, resumirRS(rs, r.Revisao))
+			r.ReplicaSets = append(r.ReplicaSets, resumirRS(rs, r.Revision))
 			if evs, err := c.eventosPorUID(ctx, ns, rs.UID); err == nil {
 				ex.adicionarEventos(evs)
 			} else {
-				p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
+				p.Gap(evidence.GapEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
 			}
 		}
 		sort.SliceStable(r.ReplicaSets, func(i, j int) bool {
-			a, _ := strconv.Atoi(r.ReplicaSets[i].Revisao)
-			b, _ := strconv.Atoi(r.ReplicaSets[j].Revisao)
+			a, _ := strconv.Atoi(r.ReplicaSets[i].Revision)
+			b, _ := strconv.Atoi(r.ReplicaSets[j].Revision)
 			return a > b
 		})
 	}
 
 	if lista, err := c.CS.CoreV1().Pods(ns).List(ctx, opcoes); err != nil {
-		p.Lacuna(evidencia.LacunaPodsNotListed, "pods do deployment não listados: %v", err)
+		p.Gap(evidence.GapPodsNotListed, "pods do deployment não listados: %v", err)
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range lista.Items {
@@ -117,15 +117,15 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		}
 		r.PodsTotal = len(pods)
 		escolhidos, criterio := escolherPods(pods, maxPods)
-		r.CriterioPods = criterio
-		r.PodsSelecionados = podsDoNo(escolhidos, 0)
+		r.PodSelection = criterio
+		r.SelectedPods = podsDoNo(escolhidos, 0)
 		for _, pod := range escolhidos {
 			sp, err := c.ColetarPod(ctx, ns, pod.Name)
 			if err != nil {
-				p.Lacuna(evidencia.LacunaPodNotCollected, "pod %s não coletado: %v", pod.Name, err)
+				p.Gap(evidence.GapPodNotCollected, "pod %s não coletado: %v", pod.Name, err)
 				continue
 			}
-			p.AdicionarSubpacote("pods/"+pod.Name, sp)
+			p.AddSubpackage("pods/"+pod.Name, sp)
 		}
 	}
 
@@ -133,41 +133,41 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		if evs, err := c.eventosPorNome(ctx, ns, "Pod", podAntigo); err == nil {
 			ex.adicionarEventos(evs)
 			if len(evs) == 0 {
-				p.Lacuna(evidencia.LacunaEventsExpired, "nenhum evento restante do pod %s (eventos expiram, padrão 1h)", podAntigo)
+				p.Gap(evidence.GapEventsExpired, "nenhum evento restante do pod %s (eventos expiram, padrão 1h)", podAntigo)
 			}
 		} else {
-			p.Lacuna(evidencia.LacunaEventsNotListed, "eventos do pod %s não listados: %v", podAntigo, err)
+			p.Gap(evidence.GapEventsNotListed, "eventos do pod %s não listados: %v", podAntigo, err)
 		}
 	}
 
 	ex.finalizar()
 	// Sobe para o topo os fatos de container e de log dos pods coletados: quem lê
 	// só o resumo do deployment (pessoa ou IA) não pode perder o OOMKilled do pod.
-	for _, sp := range p.Subpacotes {
-		for _, f := range sp.Pacote.FatosPrincipais {
-			if f.Categoria == "container" || f.Categoria == "log" {
-				f.Texto = "pod " + sp.Pacote.Pod.Nome + ": " + f.Texto
-				p.FatosPrincipais = append(p.FatosPrincipais, f)
+	for _, sp := range p.Subpackages {
+		for _, f := range sp.Package.KeyFacts {
+			if f.Category == "container" || f.Category == "log" {
+				f.Text = "pod " + sp.Package.Pod.Name + ": " + f.Text
+				p.KeyFacts = append(p.KeyFacts, f)
 			}
 		}
 	}
 	return p, nil
 }
 
-func resumirRS(rs *appsv1.ReplicaSet, revisaoAtual string) evidencia.ReplicaSetResumo {
-	r := evidencia.ReplicaSetResumo{
-		Nome:     rs.Name,
-		Revisao:  rs.Annotations[anotacaoRevisao],
-		Prontas:  rs.Status.ReadyReplicas,
-		CriadoEm: rs.CreationTimestamp.Time.UTC(),
-		Imagens:  []string{},
+func resumirRS(rs *appsv1.ReplicaSet, revisaoAtual string) evidence.ReplicaSetSummary {
+	r := evidence.ReplicaSetSummary{
+		Name:      rs.Name,
+		Revision:  rs.Annotations[anotacaoRevisao],
+		Ready:     rs.Status.ReadyReplicas,
+		CreatedAt: rs.CreationTimestamp.Time.UTC(),
+		Images:    []string{},
 	}
-	r.Atual = r.Revisao != "" && r.Revisao == revisaoAtual
+	r.Current = r.Revision != "" && r.Revision == revisaoAtual
 	if rs.Spec.Replicas != nil {
-		r.Desejadas = *rs.Spec.Replicas
+		r.Desired = *rs.Spec.Replicas
 	}
 	for _, ct := range rs.Spec.Template.Spec.Containers {
-		r.Imagens = append(r.Imagens, ct.Name+"="+ct.Image)
+		r.Images = append(r.Images, ct.Name+"="+ct.Image)
 	}
 	return r
 }

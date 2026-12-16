@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pcechetto/triagem/internal/evidencia"
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 var inseguro = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 
 // NomeDiretorio: <UTC>_<tipo>_<alvo>, ex.: 20261214T153000Z_pod_ns_nome.
 // UTC no nome para ordenar sem ambiguidade de fuso.
-func NomeDiretorio(p *evidencia.Pacote) string {
-	alvo := inseguro.ReplaceAllString(strings.ReplaceAll(p.Alvo, "/", "_"), "-")
-	return p.ColetadoEm.UTC().Format("20060102T150405Z") + "_" + p.Tipo + "_" + alvo
+func NomeDiretorio(p *evidence.Package) string {
+	alvo := inseguro.ReplaceAllString(strings.ReplaceAll(p.Target, "/", "_"), "-")
+	return p.CollectedAt.UTC().Format("20060102T150405Z") + "_" + p.Kind + "_" + alvo
 }
 
 // maxColisoes limita a procura por um nome livre quando várias coletas do mesmo
@@ -29,7 +29,7 @@ const maxColisoes = 100
 // Escrever grava o pacote em base/<NomeDiretorio>. Se esse diretório já
 // existir (outra coleta do mesmo alvo no mesmo segundo), usa <nome>-2, <nome>-3
 // e assim por diante, em vez de perder a coleta. Devolve o diretório usado.
-func Escrever(base string, p *evidencia.Pacote, loc *time.Location) (string, error) {
+func Escrever(base string, p *evidence.Package, loc *time.Location) (string, error) {
 	if err := os.MkdirAll(base, 0o755); err != nil {
 		return "", err
 	}
@@ -63,7 +63,7 @@ func Escrever(base string, p *evidencia.Pacote, loc *time.Location) (string, err
 }
 
 // EscreverEm grava o pacote exatamente em final (que não pode existir).
-func EscreverEm(final string, p *evidencia.Pacote, loc *time.Location) error {
+func EscreverEm(final string, p *evidence.Package, loc *time.Location) error {
 	if _, err := os.Stat(final); err == nil {
 		return fmt.Errorf("diretório já existe: %s", final)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -83,7 +83,7 @@ func EscreverEm(final string, p *evidencia.Pacote, loc *time.Location) error {
 // prepararTemporario grava o pacote num diretório temporário dentro de dir, para
 // depois ser renomeado: nunca fica um pacote pela metade com o nome final.
 // Permissões 0700/0600: logs podem conter dados sensíveis.
-func prepararTemporario(dir string, p *evidencia.Pacote, loc *time.Location) (string, error) {
+func prepararTemporario(dir string, p *evidence.Package, loc *time.Location) (string, error) {
 	tmp, err := os.MkdirTemp(dir, ".parcial-")
 	if err != nil {
 		return "", err
@@ -95,9 +95,9 @@ func prepararTemporario(dir string, p *evidencia.Pacote, loc *time.Location) (st
 	return tmp, nil
 }
 
-func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {
-	for _, a := range p.Arquivos {
-		if err := gravarArquivo(dir, filepath.Join(evidencia.DirBruto, filepath.FromSlash(a.Nome)), a.Conteudo); err != nil {
+func gravar(dir string, p *evidence.Package, loc *time.Location) error {
+	for _, a := range p.Files {
+		if err := gravarArquivo(dir, filepath.Join(evidence.RawDir, filepath.FromSlash(a.Name)), a.Content); err != nil {
 			return err
 		}
 	}
@@ -105,13 +105,13 @@ func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {
 	if err != nil {
 		return err
 	}
-	if err := gravarArquivo(dir, evidencia.ArquivoEvidencias, js); err != nil {
+	if err := gravarArquivo(dir, evidence.EvidenceFile, js); err != nil {
 		return err
 	}
-	if err := gravarArquivo(dir, evidencia.ArquivoResumo, Markdown(p, loc)); err != nil {
+	if err := gravarArquivo(dir, evidence.SummaryFile, Markdown(p, loc)); err != nil {
 		return err
 	}
-	for _, sp := range p.Subpacotes {
+	for _, sp := range p.Subpackages {
 		sub, err := dentro(dir, filepath.FromSlash(sp.Dir))
 		if err != nil {
 			return err
@@ -119,7 +119,7 @@ func gravar(dir string, p *evidencia.Pacote, loc *time.Location) error {
 		if err := os.MkdirAll(sub, 0o700); err != nil {
 			return err
 		}
-		if err := gravar(sub, sp.Pacote, loc); err != nil {
+		if err := gravar(sub, sp.Package, loc); err != nil {
 			return err
 		}
 	}
