@@ -150,7 +150,7 @@ func coletarPorApp(ctx context.Context, cs kubernetes.Interface, app string) (*e
 	if len(pods.Items) == 0 {
 		return nil, os.ErrNotExist
 	}
-	return collect.Novo(cs).ColetarPod(ctx, ns, pods.Items[0].Name)
+	return collect.New(cs).CollectPod(ctx, ns, pods.Items[0].Name)
 }
 
 func verificarSemVazamento(t *testing.T, dir string) {
@@ -180,7 +180,7 @@ func TestSemImpersonacaoNaoLe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = collect.Novo(cs).Coletar(context.Background(), collect.Pedido{Entrada: ns + "/crashloop", MaxPods: 1})
+	_, err = collect.New(cs).Collect(context.Background(), collect.Request{Input: ns + "/crashloop", MaxPods: 1})
 	if err == nil || !strings.Contains(err.Error(), "forbidden") {
 		t.Fatalf("sem impersonation a SA não deveria ler; erro: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestColetar(t *testing.T) {
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
 	for _, c := range casos {
 		t.Run(c.entrada, func(t *testing.T) {
-			p, err := collect.Novo(cs).Coletar(ctx, collect.Pedido{Entrada: c.entrada, MaxPods: 5})
+			p, err := collect.New(cs).Collect(ctx, collect.Request{Input: c.entrada, MaxPods: 5})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -19,41 +19,41 @@ import (
 // Eventos de nó que entram no pacote de um pod: ciclo de vida e pressão. Os de
 // rotina (NodeHasSufficientMemory, RegisteredNode, NodeAllocatableEnforced...)
 // só confirmam estado normal e ficam só no pacote do nó.
-var eventosNoRelevantesParaPod = map[string]bool{
+var nodeEventsRelevantToPod = map[string]bool{
 	"Starting": true, "Rebooted": true, "NodeNotReady": true, "NodeReady": true,
 	"NodeNotSchedulable": true, "EvictionThresholdMet": true, "SystemOOM": true,
 	"NodeHasInsufficientMemory": true, "NodeHasDiskPressure": true, "NodeHasInsufficientPID": true,
 	"ContainerGCFailed": true, "ImageGCFailed": true, "FreeDiskSpaceFailed": true,
 }
 
-// ColetarNo monta o pacote de um nó.
-func (c *Coletor) ColetarNo(ctx context.Context, nome string) (*evidence.Package, error) {
-	ex := c.novaExecucao("node", nome)
-	if err := c.coletarNo(ctx, nome, "", ex); err != nil {
+// CollectNode monta o pacote de um nó.
+func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Package, error) {
+	run := c.newRun("node", name)
+	if err := c.collectNode(ctx, name, "", run); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf("nó %s não encontrado (confira o nome e o contexto)", nome)
+			return nil, fmt.Errorf("nó %s não encontrado (confira o nome e o contexto)", name)
 		}
-		return nil, fmt.Errorf("lendo nó %s: %w", nome, err)
+		return nil, fmt.Errorf("lendo nó %s: %w", name, err)
 	}
-	ex.finalizar()
-	return ex.p, nil
+	run.finish()
+	return run.p, nil
 }
 
-// coletarNo preenche p.No. nsDoPod vazio = pacote do próprio nó (completo); com
+// collectNode preenche p.Node. podNS vazio = pacote do próprio nó (completo); com
 // namespace = nó visto a partir de um pod desse namespace (reduzido ao que
 // ajuda a entender o pod). Só retorna erro se o Node não puder ser lido.
-func (c *Coletor) coletarNo(ctx context.Context, nome, nsDoPod string, ex *execucao) error {
-	node, err := c.CS.CoreV1().Nodes().Get(ctx, nome, metav1.GetOptions{})
+func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *collectRun) error {
+	node, err := c.CS.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
 		return err
 	}
-	p := ex.p
+	p := run.p
 	ni := node.Status.NodeInfo
 	r := &evidence.Node{
 		Name:          node.Name,
 		Unschedulable: node.Spec.Unschedulable,
-		Capacity:      recursos(node.Status.Capacity),
-		Allocatable:   recursos(node.Status.Allocatable),
+		Capacity:      resources(node.Status.Capacity),
+		Allocatable:   resources(node.Status.Allocatable),
 		Info: &evidence.NodeInfo{
 			Kernel: ni.KernelVersion, OS: ni.OSImage, Kubelet: ni.KubeletVersion,
 			Runtime: ni.ContainerRuntimeVersion, Architecture: ni.Architecture,
@@ -75,132 +75,132 @@ func (c *Coletor) coletarNo(ctx context.Context, nome, nsDoPod string, ex *execu
 	}
 	p.Node = r
 
-	if nsDoPod == "" {
-		if dados, err := NoYAML(node); err == nil {
-			p.AddFile("node.yaml", dados)
+	if podNS == "" {
+		if data, err := NodeYAML(node); err == nil {
+			p.AddFile("node.yaml", data)
 		} else {
 			p.Gap(evidence.GapRawManifestFailed, "node.yaml não gerado: %v", err)
 		}
 	}
 
-	lista, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, metav1.ListOptions{
-		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", nome).String(),
+	list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, metav1.ListOptions{
+		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", name).String(),
 	})
 	if err != nil {
-		p.Gap(evidence.GapPodsNotListed, "pods do nó %s não listados: %v", nome, err)
+		p.Gap(evidence.GapPodsNotListed, "pods do nó %s não listados: %v", name, err)
 	} else {
 		var pods []corev1.Pod
-		for _, pod := range lista.Items {
-			if pod.Spec.NodeName == nome { // o fake ignora field selector
+		for _, pod := range list.Items {
+			if pod.Spec.NodeName == name { // o fake ignora field selector
 				pods = append(pods, pod)
 			}
 		}
-		r.Allocation = alocacao(node.Status.Allocatable, pods)
-		todos := podsDoNo(pods, 0)
-		if nsDoPod == "" {
-			r.Pods = todos
+		r.Allocation = allocation(node.Status.Allocatable, pods)
+		all := nodePods(pods, 0)
+		if podNS == "" {
+			r.Pods = all
 		} else {
-			r.Pods, r.PodSelection = selecionarPodsDoNo(todos, nsDoPod, c.MaxPodsNo)
-			r.PodsOmitted = len(todos) - len(r.Pods)
+			r.Pods, r.PodSelection = selectNodePods(all, podNS, c.MaxNodePods)
+			r.PodsOmitted = len(all) - len(r.Pods)
 		}
 	}
 
-	if evs, err := c.eventosDoNo(ctx, nome); err == nil {
-		if nsDoPod != "" {
+	if evs, err := c.nodeEvents(ctx, name); err == nil {
+		if podNS != "" {
 			var rel []corev1.Event
 			for _, ev := range evs {
-				if ev.Type == corev1.EventTypeWarning || eventosNoRelevantesParaPod[ev.Reason] {
+				if ev.Type == corev1.EventTypeWarning || nodeEventsRelevantToPod[ev.Reason] {
 					rel = append(rel, ev)
 				}
 			}
 			evs = rel
 		}
-		ex.adicionarEventos(evs)
+		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, "eventos do nó %s não listados: %v", nome, err)
+		p.Gap(evidence.GapEventsNotListed, "eventos do nó %s não listados: %v", name, err)
 	}
 
-	if m, err := c.MetricasNo(ctx, nome); err == nil {
+	if m, err := c.NodeMetrics(ctx, name); err == nil {
 		r.Metrics = m
 	} else {
-		lacunaMetricas(p, "Node/"+nome, err)
+		metricsGap(p, "Node/"+name, err)
 	}
 	return nil
 }
 
-// selecionarPodsDoNo mantém, no pacote de um pod: os do mesmo namespace, os de
+// selectNodePods mantém, no pacote de um pod: os do mesmo namespace, os de
 // qualquer namespace com restarts ou não prontos, e os max maiores em request
 // de memória (vizinhos que mais reservam). O resto vira contagem.
-func selecionarPodsDoNo(todos []evidence.PodSummary, ns string, max int) ([]evidence.PodSummary, string) {
-	manter := map[int]bool{}
-	for i, pd := range todos {
-		if pd.Namespace == ns || pd.Restarts > 0 || (pd.Phase == "Running" && prontosIncompletos(pd.Ready)) {
-			manter[i] = true
+func selectNodePods(all []evidence.PodSummary, ns string, max int) ([]evidence.PodSummary, string) {
+	keep := map[int]bool{}
+	for i, pd := range all {
+		if pd.Namespace == ns || pd.Restarts > 0 || (pd.Phase == "Running" && notAllReady(pd.Ready)) {
+			keep[i] = true
 		}
 	}
-	idx := make([]int, len(todos))
+	idx := make([]int, len(all))
 	for i := range idx {
 		idx[i] = i
 	}
 	sort.SliceStable(idx, func(a, b int) bool {
-		qa, _ := resource.ParseQuantity(vazio(todos[idx[a]].MemoryRequest, "0"))
-		qb, _ := resource.ParseQuantity(vazio(todos[idx[b]].MemoryRequest, "0"))
+		qa, _ := resource.ParseQuantity(orDefault(all[idx[a]].MemoryRequest, "0"))
+		qb, _ := resource.ParseQuantity(orDefault(all[idx[b]].MemoryRequest, "0"))
 		return qa.Cmp(qb) > 0
 	})
 	for n, i := range idx {
 		if n >= max {
 			break
 		}
-		manter[i] = true
+		keep[i] = true
 	}
 	var out []evidence.PodSummary
-	for i, pd := range todos {
-		if manter[i] {
+	for i, pd := range all {
+		if keep[i] {
 			out = append(out, pd)
 		}
 	}
 	return out, fmt.Sprintf("pods do namespace %s, pods com restarts ou não prontos e os %d maiores em request de memória", ns, max)
 }
 
-func prontosIncompletos(prontos string) bool {
+func notAllReady(ready string) bool {
 	var a, b int
-	if _, err := fmt.Sscanf(prontos, "%d/%d", &a, &b); err != nil {
+	if _, err := fmt.Sscanf(ready, "%d/%d", &a, &b); err != nil {
 		return false
 	}
 	return a < b
 }
 
-func terminado(pod corev1.Pod) bool {
+func terminated(pod corev1.Pod) bool {
 	return pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed
 }
 
-// alocacao soma requests e limits dos pods não terminados, como o
+// allocation soma requests e limits dos pods não terminados, como o
 // "kubectl describe node". É essa soma de requests, e não o uso real, que o
 // scheduler compara com o allocatable.
-func alocacao(alocavel corev1.ResourceList, pods []corev1.Pod) []evidence.Allocation {
+func allocation(allocatable corev1.ResourceList, pods []corev1.Pod) []evidence.Allocation {
 	req, lim := corev1.ResourceList{}, corev1.ResourceList{}
-	ativos := 0
+	active := 0
 	for i := range pods {
-		if terminado(pods[i]) {
+		if terminated(pods[i]) {
 			continue
 		}
-		ativos++
-		somar(req, resourcehelper.PodRequests(&pods[i], resourcehelper.PodResourcesOptions{}))
-		somar(lim, resourcehelper.PodLimits(&pods[i], resourcehelper.PodResourcesOptions{}))
+		active++
+		sum(req, resourcehelper.PodRequests(&pods[i], resourcehelper.PodResourcesOptions{}))
+		sum(lim, resourcehelper.PodLimits(&pods[i], resourcehelper.PodResourcesOptions{}))
 	}
 
 	var out []evidence.Allocation
-	for _, nome := range []corev1.ResourceName{corev1.ResourceCPU, corev1.ResourceMemory, corev1.ResourceEphemeralStorage, corev1.ResourcePods} {
-		total, ok := alocavel[nome]
+	for _, name := range []corev1.ResourceName{corev1.ResourceCPU, corev1.ResourceMemory, corev1.ResourceEphemeralStorage, corev1.ResourcePods} {
+		total, ok := allocatable[name]
 		if !ok {
 			continue
 		}
-		a := evidence.Allocation{Resource: string(nome), Allocatable: total.String()}
-		if nome == corev1.ResourcePods {
-			q := resource.NewQuantity(int64(ativos), resource.DecimalSI)
+		a := evidence.Allocation{Resource: string(name), Allocatable: total.String()}
+		if name == corev1.ResourcePods {
+			q := resource.NewQuantity(int64(active), resource.DecimalSI)
 			a.Requests, a.PctRequests = q.String(), pct(*q, total)
 		} else {
-			rq, lm := req[nome], lim[nome]
+			rq, lm := req[name], lim[name]
 			a.Requests, a.PctRequests = rq.String(), pct(rq, total)
 			a.Limits, a.PctLimits = lm.String(), pct(lm, total)
 		}
@@ -209,11 +209,11 @@ func alocacao(alocavel corev1.ResourceList, pods []corev1.Pod) []evidence.Alloca
 	return out
 }
 
-func somar(dst, src corev1.ResourceList) {
+func sum(dst, src corev1.ResourceList) {
 	for k, v := range src {
-		atual := dst[k]
-		atual.Add(v)
-		dst[k] = atual
+		current := dst[k]
+		current.Add(v)
+		dst[k] = current
 	}
 }
 
@@ -225,23 +225,23 @@ func pct(v, total resource.Quantity) float64 {
 	return math.Round(v.AsApproximateFloat64()/t*1000) / 10
 }
 
-func podsDoNo(pods []corev1.Pod, max int) []evidence.PodSummary {
+func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 	out := make([]evidence.PodSummary, 0, len(pods))
 	for _, pod := range pods {
 		var restarts int32
-		prontos := 0
+		ready := 0
 		var reason string
-		var maisRecente metav1.Time
-		todos := append(append([]corev1.ContainerStatus{}, pod.Status.InitContainerStatuses...), pod.Status.ContainerStatuses...)
-		for _, st := range todos {
+		var latest metav1.Time
+		all := append(append([]corev1.ContainerStatus{}, pod.Status.InitContainerStatuses...), pod.Status.ContainerStatuses...)
+		for _, st := range all {
 			restarts += st.RestartCount
-			if t := st.LastTerminationState.Terminated; t != nil && !t.FinishedAt.Before(&maisRecente) {
-				maisRecente, reason = t.FinishedAt, t.Reason
+			if t := st.LastTerminationState.Terminated; t != nil && !t.FinishedAt.Before(&latest) {
+				latest, reason = t.FinishedAt, t.Reason
 			}
 		}
 		for _, st := range pod.Status.ContainerStatuses {
 			if st.Ready {
-				prontos++
+				ready++
 			}
 			if reason == "" && st.State.Waiting != nil {
 				reason = st.State.Waiting.Reason
@@ -249,7 +249,7 @@ func podsDoNo(pods []corev1.Pod, max int) []evidence.PodSummary {
 		}
 		pd := evidence.PodSummary{
 			Namespace: pod.Namespace, Name: pod.Name, Phase: string(pod.Status.Phase),
-			Ready:    fmt.Sprintf("%d/%d", prontos, len(pod.Spec.Containers)),
+			Ready:    fmt.Sprintf("%d/%d", ready, len(pod.Spec.Containers)),
 			Restarts: restarts, LastReason: reason,
 		}
 		if q, ok := resourcehelper.PodRequests(&pod, resourcehelper.PodResourcesOptions{})[corev1.ResourceMemory]; ok {

@@ -14,17 +14,17 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-const maxLinhasErro = 20
+const maxErrorLines = 20
 
-func logsViaAPI(cs kubernetes.Interface) FonteLogs {
+func logsViaAPI(cs kubernetes.Interface) LogSource {
 	return func(ctx context.Context, ns, pod string, opts *corev1.PodLogOptions) ([]byte, error) {
 		return cs.CoreV1().Pods(ns).GetLogs(pod, opts).DoRaw(ctx)
 	}
 }
 
-// coletarLogs busca, por container, o log atual e o da execução anterior
+// collectLogs busca, por container, o log atual e o da execução anterior
 // (previous). Logs vêm do kubelet via subrecurso pods/log.
-func (c *Coletor) coletarLogs(ctx context.Context, pod *corev1.Pod, ex *execucao) {
+func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *collectRun) {
 	status := map[string]*corev1.ContainerStatus{}
 	for i := range pod.Status.InitContainerStatuses {
 		status[pod.Status.InitContainerStatuses[i].Name] = &pod.Status.InitContainerStatuses[i]
@@ -32,200 +32,200 @@ func (c *Coletor) coletarLogs(ctx context.Context, pod *corev1.Pod, ex *execucao
 	for i := range pod.Status.ContainerStatuses {
 		status[pod.Status.ContainerStatuses[i].Name] = &pod.Status.ContainerStatuses[i]
 	}
-	var nomes []string
+	var names []string
 	for _, ct := range pod.Spec.InitContainers {
-		nomes = append(nomes, ct.Name)
+		names = append(names, ct.Name)
 	}
 	for _, ct := range pod.Spec.Containers {
-		nomes = append(nomes, ct.Name)
+		names = append(names, ct.Name)
 	}
 
-	for _, nome := range nomes {
-		st := status[nome]
-		if nuncaIniciou(st) {
+	for _, name := range names {
+		st := status[name]
+		if neverStarted(st) {
 			// Fato do container, não lacuna: não havia log a coletar.
-			motivo := "sem status"
+			cause := "sem status"
 			if st != nil && st.State.Waiting != nil {
-				motivo = st.State.Waiting.Reason
+				cause = st.State.Waiting.Reason
 			}
-			ex.obsLogs(nome, "nunca iniciou ("+motivo+"); sem logs")
+			run.addLogNote(name, "nunca iniciou ("+cause+"); sem logs")
 			continue
 		}
-		c.buscarLog(ctx, pod, nome, false, ex)
+		c.fetchLog(ctx, pod, name, false, run)
 		if st.LastTerminationState.Terminated != nil {
-			c.buscarLog(ctx, pod, nome, true, ex)
+			c.fetchLog(ctx, pod, name, true, run)
 		}
-		omitirTrechoRepetido(ex.p.Logs, nome)
+		omitRepeatedExcerpt(run.p.Logs, name)
 	}
 }
 
-// omitirTrechoRepetido tira do pacote o trecho atual quando ele repete o da
+// omitRepeatedExcerpt tira do pacote o trecho atual quando ele repete o da
 // execução anterior; o arquivo bruto continua íntegro.
-func omitirTrechoRepetido(logs []evidence.Log, container string) {
-	atual, anterior := -1, -1
+func omitRepeatedExcerpt(logs []evidence.Log, container string) {
+	current, previous := -1, -1
 	for i, l := range logs {
 		if l.Container == container {
 			if l.Previous {
-				anterior = i
+				previous = i
 			} else {
-				atual = i
+				current = i
 			}
 		}
 	}
-	if atual < 0 || anterior < 0 {
+	if current < 0 || previous < 0 {
 		return
 	}
-	a, b := logs[atual], logs[anterior]
+	a, b := logs[current], logs[previous]
 	if len(a.Excerpt) != len(b.Excerpt) || len(a.ErrorLines) != len(b.ErrorLines) {
 		return
 	}
 	for i := range a.Excerpt {
-		if chaveRepeticao(a.Excerpt[i]) != chaveRepeticao(b.Excerpt[i]) {
+		if repeatKey(a.Excerpt[i]) != repeatKey(b.Excerpt[i]) {
 			return
 		}
 	}
-	logs[atual].Excerpt, logs[atual].ErrorLines, logs[atual].SameAsPrevious = []string{}, nil, true
+	logs[current].Excerpt, logs[current].ErrorLines, logs[current].SameAsPrevious = []string{}, nil, true
 }
 
-func nuncaIniciou(st *corev1.ContainerStatus) bool {
+func neverStarted(st *corev1.ContainerStatus) bool {
 	if st == nil {
 		return true
 	}
 	return st.State.Waiting != nil && st.RestartCount == 0 && st.LastTerminationState.Terminated == nil
 }
 
-func (c *Coletor) buscarLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, ex *execucao) {
+func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) {
 	opts := &corev1.PodLogOptions{
 		Container:  container,
 		Previous:   previous,
 		Timestamps: true,
-		TailLines:  ptr(c.TailLinhas),
-		LimitBytes: ptr(c.LimiteBytes),
+		TailLines:  ptr(c.TailLines),
+		LimitBytes: ptr(c.LogByteLimit),
 	}
-	tipo, arquivo := "atual", "logs/"+container+".log"
+	kind, file := "atual", "logs/"+container+".log"
 	if previous {
-		tipo, arquivo = "anterior", "logs/"+container+".previous.log"
+		kind, file = "anterior", "logs/"+container+".previous.log"
 	}
 
-	dados, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
+	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if err != nil {
 		// Ex.: 400 "previous terminated container not found" ou container em waiting.
-		ex.p.Gap(evidence.GapLogUnavailable, "log %s do container %s indisponível: %v", tipo, container, err)
+		run.p.Gap(evidence.GapLogUnavailable, "log %s do container %s indisponível: %v", kind, container, err)
 		return
 	}
-	if len(bytes.TrimSpace(dados)) == 0 {
-		ex.obsLogs(container, "log "+tipo+" vazio")
+	if len(bytes.TrimSpace(data)) == 0 {
+		run.addLogNote(container, "log "+kind+" vazio")
 		return
 	}
-	dados = MascararCredenciais(dados)
-	ex.p.AddFile(arquivo, dados)
+	data = MaskCredentials(data)
+	run.p.AddFile(file, data)
 
-	linhas := dividirLinhas(dados)
-	trecho, inicio := condensarFinal(linhas, c.LinhasTrecho)
-	ex.p.Logs = append(ex.p.Logs, evidence.Log{
+	lines := splitLines(data)
+	excerpt, start := condenseTail(lines, c.ExcerptLines)
+	run.p.Logs = append(run.p.Logs, evidence.Log{
 		Container:  container,
 		Previous:   previous,
-		File:       evidence.RawDir + "/" + arquivo,
-		Bytes:      len(dados),
-		Lines:      len(linhas),
-		Excerpt:    trecho,
-		ErrorLines: linhasDeErro(linhas[:inicio]),
+		File:       evidence.RawDir + "/" + file,
+		Bytes:      len(data),
+		Lines:      len(lines),
+		Excerpt:    excerpt,
+		ErrorLines: errorLines(lines[:start]),
 	})
 }
 
-func dividirLinhas(dados []byte) []string {
-	texto := strings.TrimRight(string(bytes.ToValidUTF8(dados, []byte("?"))), "\n")
-	if texto == "" {
+func splitLines(data []byte) []string {
+	text := strings.TrimRight(string(bytes.ToValidUTF8(data, []byte("?"))), "\n")
+	if text == "" {
 		return nil
 	}
-	return strings.Split(texto, "\n")
+	return strings.Split(text, "\n")
 }
 
 var (
 	// Timestamp que o kubelet prefixa (Timestamps: true) e formatos comuns de app.
 	reTimestampKubelet = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 	reTimestampApp     = regexp.MustCompile(`\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}:\d{2}([.,]\d+)?Z?|\[\d{2}/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\]`)
-	reErro             = regexp.MustCompile(`(?i)\b(error|erro|fatal|panic|exception|caused by|traceback)\b`)
+	reError            = regexp.MustCompile(`(?i)\b(error|erro|fatal|panic|exception|caused by|traceback)\b`)
 )
 
-// chaveRepeticao ignora horários para que a mesma mensagem repetida conte como uma.
-func chaveRepeticao(linha string) string {
-	return reTimestampApp.ReplaceAllString(reTimestampKubelet.ReplaceAllString(linha, ""), "")
+// repeatKey ignora horários para que a mesma mensagem repetida conte como uma.
+func repeatKey(line string) string {
+	return reTimestampApp.ReplaceAllString(reTimestampKubelet.ReplaceAllString(line, ""), "")
 }
 
-type linhaCondensada struct {
-	texto  string
-	n      int
-	ultima int // índice da última ocorrência
+type condensedLine struct {
+	text string
+	n    int
+	last int // índice da última ocorrência
 }
 
-// condensar agrupa linhas iguais (ignorando horários), mantendo a última
+// condense agrupa linhas iguais (ignorando horários), mantendo a última
 // ocorrência de cada uma, na ordem em que essas últimas ocorrências aparecem.
-func condensar(linhas []string, base int) []linhaCondensada {
-	idx := map[string]*linhaCondensada{}
-	var todas []*linhaCondensada
-	for i, l := range linhas {
-		k := chaveRepeticao(l)
+func condense(lines []string, base int) []condensedLine {
+	idx := map[string]*condensedLine{}
+	var all []*condensedLine
+	for i, l := range lines {
+		k := repeatKey(l)
 		lc := idx[k]
 		if lc == nil {
-			lc = &linhaCondensada{}
+			lc = &condensedLine{}
 			idx[k] = lc
-			todas = append(todas, lc)
+			all = append(all, lc)
 		}
-		lc.texto, lc.n, lc.ultima = l, lc.n+1, base+i
+		lc.text, lc.n, lc.last = l, lc.n+1, base+i
 	}
-	sort.SliceStable(todas, func(i, j int) bool { return todas[i].ultima < todas[j].ultima })
-	out := make([]linhaCondensada, len(todas))
-	for i, lc := range todas {
+	sort.SliceStable(all, func(i, j int) bool { return all[i].last < all[j].last })
+	out := make([]condensedLine, len(all))
+	for i, lc := range all {
 		out[i] = *lc
 	}
 	return out
 }
 
-func (l linhaCondensada) String() string {
+func (l condensedLine) String() string {
 	if l.n > 1 {
-		return fmt.Sprintf("%s  [repetida %d vezes]", l.texto, l.n)
+		return fmt.Sprintf("%s  [repetida %d vezes]", l.text, l.n)
 	}
-	return l.texto
+	return l.text
 }
 
-// condensarFinal devolve as últimas n linhas distintas do log e o índice da
-// linha original a partir do qual elas começam (o que vem antes fica para linhasDeErro).
-func condensarFinal(linhas []string, n int) ([]string, int) {
-	if len(linhas) == 0 {
+// condenseTail devolve as últimas n linhas distintas do log e o índice da
+// linha original a partir do qual elas começam (o que vem antes fica para errorLines).
+func condenseTail(lines []string, n int) ([]string, int) {
+	if len(lines) == 0 {
 		return []string{}, 0
 	}
-	// Janela: cresce para trás até juntar n linhas distintas.
-	inicio, distintas := len(linhas), map[string]bool{}
-	for inicio > 0 && (n <= 0 || len(distintas) < n || distintas[chaveRepeticao(linhas[inicio-1])]) {
-		inicio--
-		distintas[chaveRepeticao(linhas[inicio])] = true
+	// Janela: cresce para trás até juntar n linhas distinct.
+	start, distinct := len(lines), map[string]bool{}
+	for start > 0 && (n <= 0 || len(distinct) < n || distinct[repeatKey(lines[start-1])]) {
+		start--
+		distinct[repeatKey(lines[start])] = true
 	}
-	cs := condensar(linhas[inicio:], inicio)
+	cs := condense(lines[start:], start)
 	out := make([]string, len(cs))
 	for i, lc := range cs {
 		out[i] = lc.String()
 	}
-	return out, inicio
+	return out, start
 }
 
-// linhasDeErro seleciona, antes do trecho final, linhas com padrão de erro
+// errorLines seleciona, antes do trecho final, linhas com padrão de erro
 // (seleção textual, sem interpretação), condensadas e limitadas.
-func linhasDeErro(linhas []string) []string {
+func errorLines(lines []string) []string {
 	var sel []string
 	var pos []int
-	for i, l := range linhas {
-		if reErro.MatchString(l) {
+	for i, l := range lines {
+		if reError.MatchString(l) {
 			sel, pos = append(sel, l), append(pos, i)
 		}
 	}
-	cs := condensar(sel, 0)
-	if len(cs) > maxLinhasErro {
-		cs = cs[len(cs)-maxLinhasErro:]
+	cs := condense(sel, 0)
+	if len(cs) > maxErrorLines {
+		cs = cs[len(cs)-maxErrorLines:]
 	}
 	out := make([]string, len(cs))
 	for i, lc := range cs {
-		out[i] = fmt.Sprintf("L%d: %s", pos[lc.ultima]+1, lc)
+		out[i] = fmt.Sprintf("L%d: %s", pos[lc.last]+1, lc)
 	}
 	return out
 }

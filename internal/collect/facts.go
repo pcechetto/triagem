@@ -9,16 +9,16 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-// fatosPrincipais seleciona, do que já está no pacote, o que um leitor procura
+// keyFacts seleciona, do que já está no pacote, o que um leitor procura
 // primeiro: términos anormais, containers parados, condições ruins, rollout
 // incompleto, eventos Warning agregados e logs com linhas de erro.
 // É seleção, não interpretação: cada fato remete a um dado do pacote.
-func fatosPrincipais(p *evidence.Package) []evidence.Fact {
-	fatos := []evidence.Fact{}
+func keyFacts(p *evidence.Package) []evidence.Fact {
+	facts := []evidence.Fact{}
 	// add recebe o fato com code, categoria e campos estruturados; o texto vem do formato.
-	add := func(f evidence.Fact, formato string, args ...any) {
-		f.Text = fmt.Sprintf(formato, args...)
-		fatos = append(fatos, f)
+	add := func(f evidence.Fact, format string, args ...any) {
+		f.Text = fmt.Sprintf(format, args...)
+		facts = append(facts, f)
 	}
 
 	if pod := p.Pod; pod != nil {
@@ -32,7 +32,7 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 				add(evidence.Fact{Code: evidence.FactContainerAbnormalTermination, Category: "container", Object: obj,
 					Container: c.Name, Reason: t.Reason, At: t.FinishedAt},
 					"container %s: último término %s, exit %d; %d restart(s)",
-					c.Name, vazio(t.Reason, "sem reason"), t.ExitCode, c.RestartCount)
+					c.Name, orDefault(t.Reason, "sem reason"), t.ExitCode, c.RestartCount)
 			}
 			if c.State.Type == "waiting" && c.State.Reason != "" && c.State.Reason != "ContainerCreating" && c.State.Reason != "PodInitializing" {
 				add(evidence.Fact{Code: evidence.FactContainerWaiting, Category: "container", Object: obj,
@@ -42,14 +42,14 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 			if t := c.State.Termination; t != nil && t.ExitCode != 0 {
 				add(evidence.Fact{Code: evidence.FactContainerTerminated, Category: "container", Object: obj,
 					Container: c.Name, Reason: t.Reason, At: t.FinishedAt},
-					"container %s terminado: %s, exit %d", c.Name, vazio(t.Reason, "sem reason"), t.ExitCode)
+					"container %s terminado: %s, exit %d", c.Name, orDefault(t.Reason, "sem reason"), t.ExitCode)
 			}
 		}
 		for _, cnd := range pod.Conditions {
 			if cnd.Status == "False" {
 				add(evidence.Fact{Code: evidence.FactPodConditionFalse, Category: "pod", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"condição %s=False (%s)", cnd.Type, vazio(cnd.Reason, "sem reason"))
+					"condição %s=False (%s)", cnd.Type, orDefault(cnd.Reason, "sem reason"))
 			}
 		}
 	}
@@ -64,14 +64,14 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 			if cnd.Status == "False" {
 				add(evidence.Fact{Code: evidence.FactDeploymentConditionFalse, Category: "deployment", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"condição %s=False (%s)", cnd.Type, vazio(cnd.Reason, "sem reason"))
+					"condição %s=False (%s)", cnd.Type, orDefault(cnd.Reason, "sem reason"))
 			}
 		}
 		for _, rs := range d.ReplicaSets {
 			if rs.Current {
 				add(evidence.Fact{Code: evidence.FactDeploymentCurrentRevision, Category: "deployment",
 					Object: "ReplicaSet/" + rs.Name, At: &rs.CreatedAt},
-					"revisão atual %s criada (%s)", vazio(rs.Revision, "-"), strings.Join(rs.Images, ", "))
+					"revisão atual %s criada (%s)", orDefault(rs.Revision, "-"), strings.Join(rs.Images, ", "))
 			}
 		}
 	}
@@ -79,11 +79,11 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 	if n := p.Node; n != nil {
 		obj := "Node/" + n.Name
 		for _, cnd := range n.Conditions {
-			ruim := (cnd.Type == "Ready" && cnd.Status != "True") || (cnd.Type != "Ready" && cnd.Status == "True")
-			if ruim {
+			bad := (cnd.Type == "Ready" && cnd.Status != "True") || (cnd.Type != "Ready" && cnd.Status == "True")
+			if bad {
 				add(evidence.Fact{Code: evidence.FactNodeConditionAbnormal, Category: "node", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
-					"nó %s: condição %s=%s (%s)", n.Name, cnd.Type, cnd.Status, vazio(cnd.Reason, "sem reason"))
+					"nó %s: condição %s=%s (%s)", n.Name, cnd.Type, cnd.Status, orDefault(cnd.Reason, "sem reason"))
 			}
 		}
 		if n.Unschedulable {
@@ -94,34 +94,34 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 
 	// Warning agregados por objeto e reason.
 	type agg struct {
-		objeto, reason, msg string
+		object, reason, msg string
 		n                   int32
-		ultimo              time.Time
+		last                time.Time
 	}
-	grupos := map[string]*agg{}
-	var ordem []string
+	groups := map[string]*agg{}
+	var order []string
 	for _, e := range p.Events {
 		if e.Type != "Warning" {
 			continue
 		}
 		k := e.Object + "|" + e.Reason
-		g := grupos[k]
+		g := groups[k]
 		if g == nil {
-			g = &agg{objeto: e.Object, reason: e.Reason}
-			grupos[k] = g
-			ordem = append(ordem, k)
+			g = &agg{object: e.Object, reason: e.Reason}
+			groups[k] = g
+			order = append(order, k)
 		}
 		g.n += e.Count
-		if q := e.At(); !q.Before(g.ultimo) {
-			g.ultimo, g.msg = q, e.Message
+		if q := e.At(); !q.Before(g.last) {
+			g.last, g.msg = q, e.Message
 		}
 	}
-	sort.SliceStable(ordem, func(i, j int) bool { return grupos[ordem[i]].n > grupos[ordem[j]].n })
-	for _, k := range ordem {
-		g := grupos[k]
-		u := g.ultimo
-		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.objeto, Reason: g.reason, At: &u},
-			"%s: %s %dx; última mensagem: %s", g.objeto, g.reason, g.n, cortar(g.msg, 200))
+	sort.SliceStable(order, func(i, j int) bool { return groups[order[i]].n > groups[order[j]].n })
+	for _, k := range order {
+		g := groups[k]
+		u := g.last
+		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.object, Reason: g.reason, At: &u},
+			"%s: %s %dx; última mensagem: %s", g.object, g.reason, g.n, truncate(g.msg, 200))
 	}
 
 	logObj := ""
@@ -130,25 +130,25 @@ func fatosPrincipais(p *evidence.Package) []evidence.Fact {
 	}
 	for _, l := range p.Logs {
 		if len(l.ErrorLines) > 0 {
-			tipo := "atual"
+			kind := "atual"
 			if l.Previous {
-				tipo = "anterior"
+				kind = "anterior"
 			}
 			add(evidence.Fact{Code: evidence.FactLogErrorLines, Category: "log", Object: logObj, Container: l.Container},
-				"log %s do container %s: %d linha(s) de erro antes do trecho final", tipo, l.Container, len(l.ErrorLines))
+				"log %s do container %s: %d linha(s) de erro antes do trecho final", kind, l.Container, len(l.ErrorLines))
 		}
 	}
-	return fatos
+	return facts
 }
 
-func vazio(s, padrao string) string {
+func orDefault(s, fallback string) string {
 	if s == "" {
-		return padrao
+		return fallback
 	}
 	return s
 }
 
-func cortar(s string, n int) string {
+func truncate(s string, n int) string {
 	s = strings.ReplaceAll(s, "\n", " ")
 	if r := []rune(s); len(r) > n {
 		return string(r[:n]) + "…"

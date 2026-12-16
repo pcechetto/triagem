@@ -9,7 +9,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func TestPodYAMLRedige(t *testing.T) {
+func TestPodYAMLRedacts(t *testing.T) {
 	pod := &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "x", Namespace: "lab",
@@ -31,19 +31,19 @@ func TestPodYAMLRedige(t *testing.T) {
 		},
 	}
 
-	dados, err := PodYAML(pod)
+	data, err := PodYAML(pod)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := string(dados)
-	for _, proibido := range []string{"vazou", "last-applied-configuration", "managedFields"} {
-		if strings.Contains(s, proibido) {
-			t.Errorf("yaml contém %q:\n%s", proibido, s)
+	s := string(data)
+	for _, forbidden := range []string{"vazou", "last-applied-configuration", "managedFields"} {
+		if strings.Contains(s, forbidden) {
+			t.Errorf("yaml contém %q:\n%s", forbidden, s)
 		}
 	}
-	for _, esperado := range []string{"DB_SENHA", "INIT_TOKEN", ValorRedigido, "secretKeyRef", "outra: mantida", "kind: Pod"} {
-		if !strings.Contains(s, esperado) {
-			t.Errorf("yaml deveria conter %q:\n%s", esperado, s)
+	for _, want := range []string{"DB_SENHA", "INIT_TOKEN", RedactedValue, "secretKeyRef", "outra: mantida", "kind: Pod"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("yaml deveria conter %q:\n%s", want, s)
 		}
 	}
 	if pod.Spec.Containers[0].Env[0].Value != "vazou-app" {
@@ -53,7 +53,7 @@ func TestPodYAMLRedige(t *testing.T) {
 
 // Probes e lifecycle hooks também vão para o YAML bruto: exec e headers de
 // httpGet precisam do mesmo tratamento que command e args.
-func TestYAMLRedigeProbesELifecycle(t *testing.T) {
+func TestYAMLRedactsProbesAndLifecycle(t *testing.T) {
 	jwt := "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxMjM0In0" + ".vazou-assinatura"
 	spec := corev1.PodSpec{Containers: []corev1.Container{{
 		Name: "app",
@@ -80,22 +80,22 @@ func TestYAMLRedigeProbesELifecycle(t *testing.T) {
 	deploy := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "x", Namespace: "lab"},
 		Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: *spec.DeepCopy()}}}
 
-	dadosPod, err := PodYAML(pod)
+	podData, err := PodYAML(pod)
 	if err != nil {
 		t.Fatal(err)
 	}
-	dadosDeploy, err := DeploymentYAML(deploy)
+	deployData, err := DeploymentYAML(deploy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for nome, dados := range map[string][]byte{"pod.yaml": dadosPod, "deployment.yaml": dadosDeploy} {
-		s := string(dados)
+	for name, data := range map[string][]byte{"pod.yaml": podData, "deployment.yaml": deployData} {
+		s := string(data)
 		if strings.Contains(s, "vazou") {
-			t.Errorf("%s contém credencial:\n%s", nome, s)
+			t.Errorf("%s contém credencial:\n%s", name, s)
 		}
-		for _, mantido := range []string{"redis-cli", "/saude", "application/json", "registrar", "X-Api-Key"} {
-			if !strings.Contains(s, mantido) {
-				t.Errorf("%s perdeu %q, que não é credencial", nome, mantido)
+		for _, kept := range []string{"redis-cli", "/saude", "application/json", "registrar", "X-Api-Key"} {
+			if !strings.Contains(s, kept) {
+				t.Errorf("%s perdeu %q, que não é credencial", name, kept)
 			}
 		}
 	}

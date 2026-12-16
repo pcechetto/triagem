@@ -112,7 +112,7 @@ derivado do nome.
 		},
 	}
 	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
-	cmd.Flags().StringVar(&tipo, "type", collect.TipoAuto, "auto, pod ou deploy")
+	cmd.Flags().StringVar(&tipo, "type", collect.KindAuto, "auto, pod ou deploy")
 	return cmd
 }
 
@@ -132,7 +132,7 @@ func cmdPod(o *opcoes) *cobra.Command {
   triagem pod loja/api-7c9f8d6b5-x2k4q`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return coletarAlvo(cmd, o, args[0], namespace, collect.TipoPod)
+			return coletarAlvo(cmd, o, args[0], namespace, collect.KindPod)
 		},
 	}
 	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
@@ -151,7 +151,7 @@ func cmdDeploy(o *opcoes) *cobra.Command {
   triagem deploy loja/api`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return coletarAlvo(cmd, o, args[0], namespace, collect.TipoDeploy)
+			return coletarAlvo(cmd, o, args[0], namespace, collect.KindDeploy)
 		},
 	}
 	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", ajudaFlagNamespace)
@@ -162,8 +162,8 @@ func cmdDeploy(o *opcoes) *cobra.Command {
 // (alvo, -n, contexto, todos) e registra a resolução no pacote.
 func coletarAlvo(cmd *cobra.Command, o *opcoes, alvo, namespace, tipo string) error {
 	nsContexto := kube.NamespaceDoContexto(o.kubeOpcoes(false))
-	return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidence.Package, error) {
-		return c.Coletar(ctx, collect.Pedido{Entrada: alvo, Namespace: namespace, NamespaceContexto: nsContexto, Tipo: tipo, MaxPods: o.maxPods})
+	return executar(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
+		return c.Collect(ctx, collect.Request{Input: alvo, Namespace: namespace, ContextNamespace: nsContexto, Kind: tipo, MaxPods: o.maxPods})
 	})
 }
 
@@ -174,8 +174,8 @@ func cmdNode(o *opcoes) *cobra.Command {
 		Example: "  triagem node worker-03",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return executar(cmd, o, func(ctx context.Context, c *collect.Coletor) (*evidence.Package, error) {
-				return c.ColetarNo(ctx, args[0])
+			return executar(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
+				return c.CollectNode(ctx, args[0])
 			})
 		},
 	}
@@ -219,7 +219,7 @@ nada é gravado no cluster.`,
 	}
 }
 
-func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *collect.Coletor) (*evidence.Package, error)) error {
+func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *collect.Collector) (*evidence.Package, error)) error {
 	loc, err := time.LoadLocation(o.fuso)
 	if err != nil {
 		return fmt.Errorf("fuso inválido %q: %w", o.fuso, err)
@@ -232,10 +232,10 @@ func executar(cmd *cobra.Command, o *opcoes, coletar func(context.Context, *coll
 	ctx, cancel := context.WithTimeout(cmd.Context(), o.timeout)
 	defer cancel()
 
-	c := collect.Novo(cs)
-	c.TailLinhas = o.tail
+	c := collect.New(cs)
+	c.TailLines = o.tail
 	if o.impersonar {
-		c.Acesso = collect.AcessoImpersonado
+		c.Access = collect.AccessImpersonated
 	}
 	p, err := coletar(ctx, c)
 	if err != nil {

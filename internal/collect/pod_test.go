@@ -20,8 +20,8 @@ import (
 
 var t0 = time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
 
-func controlador(kind, nome, uid string) []metav1.OwnerReference {
-	return []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: kind, Name: nome, UID: typesUID(uid), Controller: ptr(true)}}
+func controller(kind, name, uid string) []metav1.OwnerReference {
+	return []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: kind, Name: name, UID: typesUID(uid), Controller: ptr(true)}}
 }
 
 func podOOM() *corev1.Pod {
@@ -29,7 +29,7 @@ func podOOM() *corev1.Pod {
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "oomkill-abc", Namespace: "lab", UID: "pod-uid",
 			CreationTimestamp: metav1.NewTime(t0),
-			OwnerReferences:   controlador("ReplicaSet", "oomkill-rs", "rs-uid"),
+			OwnerReferences:   controller("ReplicaSet", "oomkill-rs", "rs-uid"),
 		},
 		Spec: corev1.PodSpec{
 			NodeName: "worker-1",
@@ -58,10 +58,10 @@ func podOOM() *corev1.Pod {
 	}
 }
 
-func objetosDono() (*appsv1.ReplicaSet, *appsv1.Deployment) {
+func ownerObjects() (*appsv1.ReplicaSet, *appsv1.Deployment) {
 	rs := &appsv1.ReplicaSet{
 		ObjectMeta: metav1.ObjectMeta{Name: "oomkill-rs", Namespace: "lab", UID: "rs-uid",
-			OwnerReferences: controlador("Deployment", "oomkill", "dep-uid")},
+			OwnerReferences: controller("Deployment", "oomkill", "dep-uid")},
 		Spec:   appsv1.ReplicaSetSpec{Replicas: ptr(int32(1))},
 		Status: appsv1.ReplicaSetStatus{ReadyReplicas: 0},
 	}
@@ -72,18 +72,18 @@ func objetosDono() (*appsv1.ReplicaSet, *appsv1.Deployment) {
 	return rs, d
 }
 
-func evento(nome, ns, kind, objNome, uid, reason, msg string, quando time.Time) *corev1.Event {
+func testEvent(name, ns, kind, objName, uid, reason, msg string, when time.Time) *corev1.Event {
 	return &corev1.Event{
-		ObjectMeta:     metav1.ObjectMeta{Name: nome, Namespace: ns},
-		InvolvedObject: corev1.ObjectReference{Kind: kind, Name: objNome, UID: typesUID(uid), Namespace: ns},
+		ObjectMeta:     metav1.ObjectMeta{Name: name, Namespace: ns},
+		InvolvedObject: corev1.ObjectReference{Kind: kind, Name: objName, UID: typesUID(uid), Namespace: ns},
 		Reason:         reason, Message: msg, Type: corev1.EventTypeWarning, Count: 2,
-		FirstTimestamp: metav1.NewTime(quando), LastTimestamp: metav1.NewTime(quando.Add(time.Minute)),
+		FirstTimestamp: metav1.NewTime(when), LastTimestamp: metav1.NewTime(when.Add(time.Minute)),
 	}
 }
 
-func no(nome string) *corev1.Node {
+func testNode(name string) *corev1.Node {
 	return &corev1.Node{
-		ObjectMeta: metav1.ObjectMeta{Name: nome},
+		ObjectMeta: metav1.ObjectMeta{Name: name},
 		Status: corev1.NodeStatus{
 			Allocatable: corev1.ResourceList{
 				corev1.ResourceCPU:    resource.MustParse("2"),
@@ -95,34 +95,34 @@ func no(nome string) *corev1.Node {
 	}
 }
 
-var semMetricas = apierrors.NewNotFound(schema.GroupResource{Group: "metrics.k8s.io", Resource: "pods"}, "x")
+var noMetrics = apierrors.NewNotFound(schema.GroupResource{Group: "metrics.k8s.io", Resource: "pods"}, "x")
 
-func coletorTeste(objs ...runtimeObject) (*Coletor, *[]corev1.PodLogOptions) {
+func testCollector(objs ...runtimeObject) (*Collector, *[]corev1.PodLogOptions) {
 	cs := fake.NewSimpleClientset(objs...)
-	var pedidos []corev1.PodLogOptions
-	c := Novo(cs)
-	c.Agora = func() time.Time { return t0.Add(10 * time.Minute) }
+	var requests []corev1.PodLogOptions
+	c := New(cs)
+	c.Now = func() time.Time { return t0.Add(10 * time.Minute) }
 	c.Logs = func(_ context.Context, _, _ string, o *corev1.PodLogOptions) ([]byte, error) {
-		pedidos = append(pedidos, *o)
+		requests = append(requests, *o)
 		if o.Previous {
 			return []byte("2026-12-14T15:02:01Z alocando memória\n"), nil
 		}
 		return nil, errors.New(`container "app" in pod "oomkill-abc" is waiting to start: CrashLoopBackOff`)
 	}
-	c.MetricasPod = func(context.Context, string, string) (*evidence.PodMetrics, error) { return nil, semMetricas }
-	c.MetricasNo = func(context.Context, string) (*evidence.NodeMetrics, error) { return nil, semMetricas }
-	return c, &pedidos
+	c.PodMetrics = func(context.Context, string, string) (*evidence.PodMetrics, error) { return nil, noMetrics }
+	c.NodeMetrics = func(context.Context, string) (*evidence.NodeMetrics, error) { return nil, noMetrics }
+	return c, &requests
 }
 
-func TestColetarPodOOM(t *testing.T) {
-	rs, d := objetosDono()
-	c, pedidos := coletorTeste(podOOM(), rs, d, no("worker-1"),
-		evento("ev-pod", "lab", "Pod", "oomkill-abc", "pod-uid", "BackOff", "Back-off restarting failed container", t0.Add(3*time.Minute)),
-		evento("ev-rs", "lab", "ReplicaSet", "oomkill-rs", "rs-uid", "FailedCreate", "exceeded quota", t0),
-		evento("ev-outro", "lab", "Pod", "outro", "outro-uid", "Killing", "não deve aparecer", t0),
+func TestCollectPodOOM(t *testing.T) {
+	rs, d := ownerObjects()
+	c, requests := testCollector(podOOM(), rs, d, testNode("worker-1"),
+		testEvent("ev-pod", "lab", "Pod", "oomkill-abc", "pod-uid", "BackOff", "Back-off restarting failed container", t0.Add(3*time.Minute)),
+		testEvent("ev-rs", "lab", "ReplicaSet", "oomkill-rs", "rs-uid", "FailedCreate", "exceeded quota", t0),
+		testEvent("ev-outro", "lab", "Pod", "outro", "outro-uid", "Killing", "não deve aparecer", t0),
 	)
 
-	p, err := c.ColetarPod(context.Background(), "lab", "oomkill-abc")
+	p, err := c.CollectPod(context.Background(), "lab", "oomkill-abc")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,13 +156,13 @@ func TestColetarPodOOM(t *testing.T) {
 	}
 
 	// Log atual falhou (waiting) e virou lacuna; previous foi coletado.
-	if len(*pedidos) != 2 {
-		t.Errorf("esperava 2 pedidos de log (atual e previous), obtido %d", len(*pedidos))
+	if len(*requests) != 2 {
+		t.Errorf("esperava 2 pedidos de log (atual e previous), obtido %d", len(*requests))
 	}
 	if len(p.Logs) != 1 || !p.Logs[0].Previous || !strings.Contains(strings.Join(p.Logs[0].Excerpt, "\n"), "alocando memória") {
 		t.Errorf("log previous ausente: %+v", p.Logs)
 	}
-	for _, o := range *pedidos {
+	for _, o := range *requests {
 		if !o.Timestamps || o.TailLines == nil || *o.TailLines != 500 {
 			t.Errorf("opções de log inesperadas: %+v", o)
 		}
@@ -175,28 +175,28 @@ func TestColetarPodOOM(t *testing.T) {
 		t.Error("dados do nó do pod ausentes")
 	}
 
-	nomes := strings.Join(p.RawFiles, ",")
-	for _, esperado := range []string{"raw/pod.yaml", "raw/logs/app.previous.log"} {
-		if !strings.Contains(nomes, esperado) {
-			t.Errorf("arquivo bruto %s ausente em %s", esperado, nomes)
+	names := strings.Join(p.RawFiles, ",")
+	for _, want := range []string{"raw/pod.yaml", "raw/logs/app.previous.log"} {
+		if !strings.Contains(names, want) {
+			t.Errorf("arquivo bruto %s ausente em %s", want, names)
 		}
 	}
 	// node.yaml e eventos.yaml duplicavam o JSON e saíram do pacote de pod.
-	for _, ausente := range []string{"node.yaml", "eventos.yaml"} {
-		if strings.Contains(nomes, ausente) {
-			t.Errorf("%s não deveria estar no pacote de pod: %s", ausente, nomes)
+	for _, missing := range []string{"node.yaml", "eventos.yaml"} {
+		if strings.Contains(names, missing) {
+			t.Errorf("%s não deveria estar no pacote de pod: %s", missing, names)
 		}
 	}
 	if len(p.Gaps) != 2 {
 		t.Errorf("métricas de pod e nó devem virar uma lacuna só: %v", p.Gaps)
 	}
-	achou := false
+	found := false
 	for _, f := range p.KeyFacts {
-		achou = achou || (f.Code == evidence.FactContainerAbnormalTermination && f.Reason == "OOMKilled" &&
+		found = found || (f.Code == evidence.FactContainerAbnormalTermination && f.Reason == "OOMKilled" &&
 			f.Container == "app" && f.Object == "Pod/oomkill-abc" && f.Category == "container" &&
 			strings.Contains(f.Text, "último término OOMKilled, exit 137; 3 restart(s)"))
 	}
-	if !achou {
+	if !found {
 		t.Errorf("fato principal do OOMKilled ausente: %+v", p.KeyFacts)
 	}
 	if p.SchemaVersion != 3 || p.Parameters == nil || p.Parameters.TailLines != 500 || len(p.Notes) == 0 || p.Notes[0].Code == "" {
@@ -209,24 +209,24 @@ func TestColetarPodOOM(t *testing.T) {
 	}
 }
 
-func TestColetarPodPending(t *testing.T) {
+func TestCollectPodPending(t *testing.T) {
 	pod := &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: "pending-x", Namespace: "lab", UID: "p-uid"},
 		Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Image: "busybox"}}},
 		Status:     corev1.PodStatus{Phase: corev1.PodPending},
 	}
-	c, pedidos := coletorTeste(pod,
-		evento("ev", "lab", "Pod", "pending-x", "p-uid", "FailedScheduling", "0/3 nodes are available: 3 Insufficient memory.", t0))
+	c, requests := testCollector(pod,
+		testEvent("ev", "lab", "Pod", "pending-x", "p-uid", "FailedScheduling", "0/3 nodes are available: 3 Insufficient memory.", t0))
 
-	p, err := c.ColetarPod(context.Background(), "lab", "pending-x")
+	p, err := c.CollectPod(context.Background(), "lab", "pending-x")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(*pedidos) != 0 {
+	if len(*requests) != 0 {
 		t.Error("não deveria pedir logs de container que nunca iniciou")
 	}
 	// Pod sem nó e container que nunca iniciou são fatos, não lacunas.
-	if p.Node != nil || temLacunaTexto(p, "não agendado") || temLacunaTexto(p, "nunca iniciou") {
+	if p.Node != nil || hasGapText(p, "não agendado") || hasGapText(p, "nunca iniciou") {
 		t.Errorf("fatos registrados como lacuna: %v", p.Gaps)
 	}
 	if !strings.Contains(p.Pod.Containers[0].LogNote, "nunca iniciou") {
@@ -241,17 +241,17 @@ func TestColetarPodPending(t *testing.T) {
 	}
 }
 
-func TestColetarPodInexistente(t *testing.T) {
-	c, _ := coletorTeste()
-	_, err := c.ColetarPod(context.Background(), "lab", "nao-existe")
+func TestCollectPodNotFound(t *testing.T) {
+	c, _ := testCollector()
+	_, err := c.CollectPod(context.Background(), "lab", "nao-existe")
 	if err == nil || !strings.Contains(err.Error(), "não encontrado") {
 		t.Fatalf("esperava erro de não encontrado, obtido %v", err)
 	}
 }
 
-func temLacunaTexto(p *evidence.Package, trecho string) bool {
+func hasGapText(p *evidence.Package, excerpt string) bool {
 	for _, l := range p.Gaps {
-		if strings.Contains(l.Text, trecho) {
+		if strings.Contains(l.Text, excerpt) {
 			return true
 		}
 	}

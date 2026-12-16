@@ -15,7 +15,7 @@ import (
 // metrics.k8s.io é uma API agregada servida pelo metrics-server. Não existe em
 // cluster kind recém-criado; nesse caso a coleta segue e registra a lacuna.
 
-func metricasPodViaAPI(cs kubernetes.Interface) FonteMetricasPod {
+func podMetricsViaAPI(cs kubernetes.Interface) PodMetricsSource {
 	return func(ctx context.Context, ns, pod string) (*evidence.PodMetrics, error) {
 		raw, err := cs.CoreV1().RESTClient().Get().
 			AbsPath("/apis/metrics.k8s.io/v1beta1/namespaces", ns, "pods", pod).DoRaw(ctx)
@@ -41,10 +41,10 @@ func metricasPodViaAPI(cs kubernetes.Interface) FonteMetricasPod {
 	}
 }
 
-func metricasNoViaAPI(cs kubernetes.Interface) FonteMetricasNo {
-	return func(ctx context.Context, no string) (*evidence.NodeMetrics, error) {
+func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
+	return func(ctx context.Context, node string) (*evidence.NodeMetrics, error) {
 		raw, err := cs.CoreV1().RESTClient().Get().
-			AbsPath("/apis/metrics.k8s.io/v1beta1/nodes", no).DoRaw(ctx)
+			AbsPath("/apis/metrics.k8s.io/v1beta1/nodes", node).DoRaw(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -60,17 +60,17 @@ func metricasNoViaAPI(cs kubernetes.Interface) FonteMetricasNo {
 	}
 }
 
-// lacunaMetricas registra uma única lacuna por pacote, mesmo que pod e nó falhem.
-func lacunaMetricas(p *evidence.Package, _ string, err error) {
+// metricsGap registra uma única lacuna por pacote, mesmo que pod e nó falhem.
+func metricsGap(p *evidence.Package, _ string, err error) {
 	if p.HasGap(evidence.GapMetricsUnavailable) {
 		return
 	}
-	motivo := "falha ao consultar metrics.k8s.io"
+	cause := "falha ao consultar metrics.k8s.io"
 	switch {
 	case apierrors.IsForbidden(err):
-		motivo = "sem permissão em metrics.k8s.io"
+		cause = "sem permissão em metrics.k8s.io"
 	case apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
-		motivo = "metrics-server ausente ou sem dados"
+		cause = "metrics-server ausente ou sem dados"
 	}
-	p.Gap(evidence.GapMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", motivo)
+	p.Gap(evidence.GapMetricsUnavailable, "uso real de CPU e memória indisponível (%s); só há requests e limits configurados", cause)
 }

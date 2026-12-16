@@ -21,7 +21,7 @@ func fixtureDeploy(ns string) []runtime.Object {
 	sel := map[string]string{"app": "api"}
 	dep := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: ns, UID: typesUID(ns + "-dep"),
-			Annotations: map[string]string{anotacaoRevisao: "2"}, CreationTimestamp: metav1.NewTime(t0)},
+			Annotations: map[string]string{revisionAnnotation: "2"}, CreationTimestamp: metav1.NewTime(t0)},
 		Spec: appsv1.DeploymentSpec{
 			Replicas: ptr(int32(3)),
 			Selector: &metav1.LabelSelector{MatchLabels: sel},
@@ -33,19 +33,19 @@ func fixtureDeploy(ns string) []runtime.Object {
 			Conditions: []appsv1.DeploymentCondition{{Type: appsv1.DeploymentProgressing, Status: corev1.ConditionFalse,
 				Reason: "ProgressDeadlineExceeded", LastTransitionTime: metav1.NewTime(t0.Add(8 * time.Minute))}}},
 	}
-	rs := func(nome, rev string, criado time.Time) *appsv1.ReplicaSet {
+	rs := func(name, rev string, created time.Time) *appsv1.ReplicaSet {
 		return &appsv1.ReplicaSet{
-			ObjectMeta: metav1.ObjectMeta{Name: nome, Namespace: ns, UID: typesUID(ns + "-" + nome), Labels: sel,
-				Annotations:       map[string]string{anotacaoRevisao: rev},
-				OwnerReferences:   controlador("Deployment", "api", ns+"-dep"),
-				CreationTimestamp: metav1.NewTime(criado)},
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns, UID: typesUID(ns + "-" + name), Labels: sel,
+				Annotations:       map[string]string{revisionAnnotation: rev},
+				OwnerReferences:   controller("Deployment", "api", ns+"-dep"),
+				CreationTimestamp: metav1.NewTime(created)},
 			Spec: appsv1.ReplicaSetSpec{Replicas: ptr(int32(3)), Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
 				Containers: []corev1.Container{{Name: "app", Image: "api:" + rev}}}}},
 		}
 	}
-	pod := func(nome string, owner string, ready bool, restarts int32, waiting string) *corev1.Pod {
+	pod := func(name string, owner string, ready bool, restarts int32, waiting string) *corev1.Pod {
 		p := &corev1.Pod{
-			ObjectMeta: metav1.ObjectMeta{Name: nome, Namespace: ns, UID: typesUID(ns + "-" + nome), Labels: sel},
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns, UID: typesUID(ns + "-" + name), Labels: sel},
 			Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Image: "api:2"}}},
 			Status: corev1.PodStatus{Phase: corev1.PodRunning,
 				Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionFalse}},
@@ -59,7 +59,7 @@ func fixtureDeploy(ns string) []runtime.Object {
 			p.Status.ContainerStatuses[0].State = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: waiting}}
 		}
 		if owner != "" {
-			p.OwnerReferences = controlador("ReplicaSet", owner, ns+"-"+owner)
+			p.OwnerReferences = controller("ReplicaSet", owner, ns+"-"+owner)
 		}
 		return p
 	}
@@ -74,9 +74,9 @@ func fixtureDeploy(ns string) []runtime.Object {
 	}
 }
 
-func TestColetarDeployment(t *testing.T) {
-	c, _ := coletorTeste(fixtureDeploy("prod")...)
-	p, err := c.ColetarDeployment(context.Background(), "prod", "api", 5)
+func TestCollectDeployment(t *testing.T) {
+	c, _ := testCollector(fixtureDeploy("prod")...)
+	p, err := c.CollectDeployment(context.Background(), "prod", "api", 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,13 +93,13 @@ func TestColetarDeployment(t *testing.T) {
 	if len(p.Subpackages) != 2 || p.Subpackages[0].Dir != "pods/api-7c9f8d6b5-aaaaa" || p.Subpackages[1].Dir != "pods/api-7c9f8d6b5-ccccc" {
 		t.Errorf("subpacotes esperados aaaaa (waiting) e ccccc (não pronto): %v", p.SubpackageDirs)
 	}
-	subiu := false
+	lifted := false
 	for _, f := range p.KeyFacts {
-		subiu = subiu || (f.Code == evidence.FactContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
+		lifted = lifted || (f.Code == evidence.FactContainerWaiting && f.Object == "Pod/api-7c9f8d6b5-aaaaa" &&
 			f.Container == "app" && f.Reason == "CrashLoopBackOff" &&
 			strings.HasPrefix(f.Text, "pod api-7c9f8d6b5-aaaaa: container app em waiting: CrashLoopBackOff"))
 	}
-	if !subiu {
+	if !lifted {
 		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.KeyFacts)
 	}
 	if !strings.Contains(d.PodSelection, "2 de 3") {
@@ -115,9 +115,9 @@ func TestColetarDeployment(t *testing.T) {
 	}
 }
 
-func TestColetarDeploymentLimiteEReferencia(t *testing.T) {
-	c, _ := coletorTeste(fixtureDeploy("prod")...)
-	p, err := c.ColetarDeployment(context.Background(), "prod", "api", 1)
+func TestCollectDeploymentLimitAndReference(t *testing.T) {
+	c, _ := testCollector(fixtureDeploy("prod")...)
+	p, err := c.CollectDeployment(context.Background(), "prod", "api", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,10 +125,10 @@ func TestColetarDeploymentLimiteEReferencia(t *testing.T) {
 		t.Errorf("limite de pods não aplicado: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 
-	saudavel := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa e bbbbb
-	saudavel = append(saudavel[:3], saudavel[4])
-	c, _ = coletorTeste(saudavel...)
-	p, err = c.ColetarDeployment(context.Background(), "prod", "api", 5)
+	healthy := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa e bbbbb
+	healthy = append(healthy[:3], healthy[4])
+	c, _ = testCollector(healthy...)
+	p, err = c.CollectDeployment(context.Background(), "prod", "api", 5)
 	if err != nil {
 		t.Fatal(err)
 	}

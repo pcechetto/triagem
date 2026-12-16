@@ -15,32 +15,32 @@ import (
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
-const anotacaoRevisao = "deployment.kubernetes.io/revision"
+const revisionAnnotation = "deployment.kubernetes.io/revision"
 
-// ColetarDeployment monta o pacote de um Deployment: status do rollout,
+// CollectDeployment monta o pacote de um Deployment: status do rollout,
 // ReplicaSets, eventos e um subpacote por pod problemático (até maxPods).
-func (c *Coletor) ColetarDeployment(ctx context.Context, ns, nome string, maxPods int) (*evidence.Package, error) {
-	return c.coletarDeployment(ctx, ns, nome, maxPods, "")
+func (c *Collector) CollectDeployment(ctx context.Context, ns, name string, maxPods int) (*evidence.Package, error) {
+	return c.collectDeployment(ctx, ns, name, maxPods, "")
 }
 
-// podAntigo: nome de um pod que já não existe; seus eventos ainda são buscados por nome.
-func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPods int, podAntigo string) (*evidence.Package, error) {
-	d, err := c.CS.AppsV1().Deployments(ns).Get(ctx, nome, metav1.GetOptions{})
+// oldPod: nome de um pod que já não existe; seus eventos ainda são buscados por nome.
+func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxPods int, oldPod string) (*evidence.Package, error) {
+	d, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf("deployment %s/%s não encontrado (confira namespace e contexto)", ns, nome)
+			return nil, fmt.Errorf("deployment %s/%s não encontrado (confira namespace e contexto)", ns, name)
 		}
-		return nil, fmt.Errorf("lendo deployment %s/%s: %w", ns, nome, err)
+		return nil, fmt.Errorf("lendo deployment %s/%s: %w", ns, name, err)
 	}
 
-	ex := c.novaExecucao("deploy", ns+"/"+nome)
-	ex.p.Parameters.MaxPods = maxPods
-	p := ex.p
+	run := c.newRun("deploy", ns+"/"+name)
+	run.p.Parameters.MaxPods = maxPods
+	p := run.p
 	r := &evidence.Deployment{
 		Namespace:   d.Namespace,
 		Name:        d.Name,
 		UID:         string(d.UID),
-		Revision:    d.Annotations[anotacaoRevisao],
+		Revision:    d.Annotations[revisionAnnotation],
 		Strategy:    string(d.Spec.Strategy.Type),
 		CreatedAt:   d.CreationTimestamp.Time.UTC(),
 		Desired:     1,
@@ -61,40 +61,40 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	}
 	p.Deployment = r
 
-	if dados, err := DeploymentYAML(d); err == nil {
-		p.AddFile("deployment.yaml", dados)
+	if data, err := DeploymentYAML(d); err == nil {
+		p.AddFile("deployment.yaml", data)
 	} else {
 		p.Gap(evidence.GapRawManifestFailed, "deployment.yaml não gerado: %v", err)
 	}
-	if evs, err := c.eventosPorUID(ctx, ns, d.UID); err == nil {
-		ex.adicionarEventos(evs)
+	if evs, err := c.eventsByUID(ctx, ns, d.UID); err == nil {
+		run.addEvents(evs)
 	} else {
 		p.Gap(evidence.GapEventsNotListed, "eventos do deployment não listados: %v", err)
 	}
 
-	seletor, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
+	selector, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
 	if err != nil {
 		p.Gap(evidence.GapInvalidSelector, "selector do deployment inválido: %v", err)
-		ex.finalizar()
+		run.finish()
 		return p, nil
 	}
-	opcoes := metav1.ListOptions{LabelSelector: seletor.String()}
+	logOpts := metav1.ListOptions{LabelSelector: selector.String()}
 
 	// ReplicaSets: filtra pelo controller owner, não só pelo label (outro
 	// controlador poderia usar labels iguais).
-	donos := map[types.UID]bool{}
-	if lista, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, opcoes); err != nil {
+	owners := map[types.UID]bool{}
+	if list, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts); err != nil {
 		p.Gap(evidence.GapReplicaSetsNotListed, "ReplicaSets não listados: %v", err)
 	} else {
-		for i := range lista.Items {
-			rs := &lista.Items[i]
+		for i := range list.Items {
+			rs := &list.Items[i]
 			if !metav1.IsControlledBy(rs, d) {
 				continue
 			}
-			donos[rs.UID] = true
-			r.ReplicaSets = append(r.ReplicaSets, resumirRS(rs, r.Revision))
-			if evs, err := c.eventosPorUID(ctx, ns, rs.UID); err == nil {
-				ex.adicionarEventos(evs)
+			owners[rs.UID] = true
+			r.ReplicaSets = append(r.ReplicaSets, summarizeRS(rs, r.Revision))
+			if evs, err := c.eventsByUID(ctx, ns, rs.UID); err == nil {
+				run.addEvents(evs)
 			} else {
 				p.Gap(evidence.GapEventsNotListed, "eventos do ReplicaSet %s não listados: %v", rs.Name, err)
 			}
@@ -106,21 +106,21 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		})
 	}
 
-	if lista, err := c.CS.CoreV1().Pods(ns).List(ctx, opcoes); err != nil {
+	if list, err := c.CS.CoreV1().Pods(ns).List(ctx, logOpts); err != nil {
 		p.Gap(evidence.GapPodsNotListed, "pods do deployment não listados: %v", err)
 	} else {
 		var pods []corev1.Pod
-		for _, pod := range lista.Items {
-			if ref := metav1.GetControllerOf(&pod); ref != nil && donos[ref.UID] {
+		for _, pod := range list.Items {
+			if ref := metav1.GetControllerOf(&pod); ref != nil && owners[ref.UID] {
 				pods = append(pods, pod)
 			}
 		}
 		r.PodsTotal = len(pods)
-		escolhidos, criterio := escolherPods(pods, maxPods)
-		r.PodSelection = criterio
-		r.SelectedPods = podsDoNo(escolhidos, 0)
-		for _, pod := range escolhidos {
-			sp, err := c.ColetarPod(ctx, ns, pod.Name)
+		chosen, criteria := pickPods(pods, maxPods)
+		r.PodSelection = criteria
+		r.SelectedPods = nodePods(chosen, 0)
+		for _, pod := range chosen {
+			sp, err := c.CollectPod(ctx, ns, pod.Name)
 			if err != nil {
 				p.Gap(evidence.GapPodNotCollected, "pod %s não coletado: %v", pod.Name, err)
 				continue
@@ -129,18 +129,18 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 		}
 	}
 
-	if podAntigo != "" {
-		if evs, err := c.eventosPorNome(ctx, ns, "Pod", podAntigo); err == nil {
-			ex.adicionarEventos(evs)
+	if oldPod != "" {
+		if evs, err := c.eventsByName(ctx, ns, "Pod", oldPod); err == nil {
+			run.addEvents(evs)
 			if len(evs) == 0 {
-				p.Gap(evidence.GapEventsExpired, "nenhum evento restante do pod %s (eventos expiram, padrão 1h)", podAntigo)
+				p.Gap(evidence.GapEventsExpired, "nenhum evento restante do pod %s (eventos expiram, padrão 1h)", oldPod)
 			}
 		} else {
-			p.Gap(evidence.GapEventsNotListed, "eventos do pod %s não listados: %v", podAntigo, err)
+			p.Gap(evidence.GapEventsNotListed, "eventos do pod %s não listados: %v", oldPod, err)
 		}
 	}
 
-	ex.finalizar()
+	run.finish()
 	// Sobe para o topo os fatos de container e de log dos pods coletados: quem lê
 	// só o resumo do deployment (pessoa ou IA) não pode perder o OOMKilled do pod.
 	for _, sp := range p.Subpackages {
@@ -154,15 +154,15 @@ func (c *Coletor) coletarDeployment(ctx context.Context, ns, nome string, maxPod
 	return p, nil
 }
 
-func resumirRS(rs *appsv1.ReplicaSet, revisaoAtual string) evidence.ReplicaSetSummary {
+func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.ReplicaSetSummary {
 	r := evidence.ReplicaSetSummary{
 		Name:      rs.Name,
-		Revision:  rs.Annotations[anotacaoRevisao],
+		Revision:  rs.Annotations[revisionAnnotation],
 		Ready:     rs.Status.ReadyReplicas,
 		CreatedAt: rs.CreationTimestamp.Time.UTC(),
 		Images:    []string{},
 	}
-	r.Current = r.Revision != "" && r.Revision == revisaoAtual
+	r.Current = r.Revision != "" && r.Revision == currentRevision
 	if rs.Spec.Replicas != nil {
 		r.Desired = *rs.Spec.Replicas
 	}
@@ -172,9 +172,9 @@ func resumirRS(rs *appsv1.ReplicaSet, revisaoAtual string) evidence.ReplicaSetSu
 	return r
 }
 
-// gravidade ordena pods para coleta: 3 Pending ou container em waiting,
+// severity ordena pods para coleta: 3 Pending ou container em waiting,
 // 2 não pronto, 1 com restarts, 0 saudável.
-func gravidade(pod corev1.Pod) (int, int32) {
+func severity(pod corev1.Pod) (int, int32) {
 	var restarts int32
 	waiting := false
 	for _, st := range pod.Status.ContainerStatuses {
@@ -186,7 +186,7 @@ func gravidade(pod corev1.Pod) (int, int32) {
 	switch {
 	case pod.Status.Phase == corev1.PodPending || waiting:
 		return 3, restarts
-	case !podPronto(pod):
+	case !podReady(pod):
 		return 2, restarts
 	case restarts > 0:
 		return 1, restarts
@@ -194,7 +194,7 @@ func gravidade(pod corev1.Pod) (int, int32) {
 	return 0, restarts
 }
 
-func podPronto(pod corev1.Pod) bool {
+func podReady(pod corev1.Pod) bool {
 	for _, cnd := range pod.Status.Conditions {
 		if cnd.Type == corev1.PodReady {
 			return cnd.Status == corev1.ConditionTrue
@@ -203,8 +203,8 @@ func podPronto(pod corev1.Pod) bool {
 	return false
 }
 
-// escolherPods devolve os pods problemáticos (até max) ou, se não houver, um de referência.
-func escolherPods(pods []corev1.Pod, max int) ([]corev1.Pod, string) {
+// pickPods devolve os pods problemáticos (até max) ou, se não houver, um de referência.
+func pickPods(pods []corev1.Pod, max int) ([]corev1.Pod, string) {
 	if len(pods) == 0 {
 		return nil, "nenhum pod encontrado para o deployment"
 	}
@@ -213,13 +213,13 @@ func escolherPods(pods []corev1.Pod, max int) ([]corev1.Pod, string) {
 		g        int
 		restarts int32
 	}
-	var probl []item
+	var problematic []item
 	for _, pod := range pods {
-		if g, r := gravidade(pod); g > 0 {
-			probl = append(probl, item{pod, g, r})
+		if g, r := severity(pod); g > 0 {
+			problematic = append(problematic, item{pod, g, r})
 		}
 	}
-	if len(probl) == 0 {
+	if len(problematic) == 0 {
 		ref := pods[0]
 		for _, pod := range pods[1:] {
 			if pod.Name < ref.Name {
@@ -228,23 +228,23 @@ func escolherPods(pods []corev1.Pod, max int) ([]corev1.Pod, string) {
 		}
 		return []corev1.Pod{ref}, fmt.Sprintf("nenhum pod problemático entre %d; 1 coletado como referência", len(pods))
 	}
-	sort.SliceStable(probl, func(i, j int) bool {
-		if probl[i].g != probl[j].g {
-			return probl[i].g > probl[j].g
+	sort.SliceStable(problematic, func(i, j int) bool {
+		if problematic[i].g != problematic[j].g {
+			return problematic[i].g > problematic[j].g
 		}
-		if probl[i].restarts != probl[j].restarts {
-			return probl[i].restarts > probl[j].restarts
+		if problematic[i].restarts != problematic[j].restarts {
+			return problematic[i].restarts > problematic[j].restarts
 		}
-		return probl[i].pod.Name < probl[j].pod.Name
+		return problematic[i].pod.Name < problematic[j].pod.Name
 	})
-	criterio := fmt.Sprintf("pods problemáticos (não prontos, com restarts ou Pending): %d de %d", len(probl), len(pods))
-	if max > 0 && len(probl) > max {
-		criterio += fmt.Sprintf("; coletados os %d mais graves (--max-pods)", max)
-		probl = probl[:max]
+	criteria := fmt.Sprintf("pods problemáticos (não prontos, com restarts ou Pending): %d de %d", len(problematic), len(pods))
+	if max > 0 && len(problematic) > max {
+		criteria += fmt.Sprintf("; coletados os %d mais graves (--max-pods)", max)
+		problematic = problematic[:max]
 	}
-	out := make([]corev1.Pod, len(probl))
-	for i, it := range probl {
+	out := make([]corev1.Pod, len(problematic))
+	for i, it := range problematic {
 		out[i] = it.pod
 	}
-	return out, criterio
+	return out, criteria
 }
