@@ -32,7 +32,7 @@ func TestCheckReadOnly(t *testing.T) {
 	for _, p := range allowed {
 		for _, prefix := range []string{"", rancher} {
 			if err := CheckReadOnly(i18n.Printer{}, p[0], prefix+p[1]); err != nil {
-				t.Errorf("%s %s deveria passar: %v", p[0], prefix+p[1], err)
+				t.Errorf("%s %s should pass: %v", p[0], prefix+p[1], err)
 			}
 		}
 	}
@@ -55,13 +55,13 @@ func TestCheckReadOnly(t *testing.T) {
 	for _, p := range blocked {
 		for _, prefix := range []string{"", rancher} {
 			if CheckReadOnly(i18n.Printer{}, p[0], prefix+p[1]) == nil {
-				t.Errorf("%s %s deveria ser bloqueado", p[0], prefix+p[1])
+				t.Errorf("%s %s should be blocked", p[0], prefix+p[1])
 			}
 		}
 	}
 	// A prefix containing "api" not followed by a version does not fool the parser.
 	if CheckReadOnly(i18n.Printer{}, "GET", "/api/gateway/api/v1/namespaces/loja/secrets/db") == nil {
-		t.Error("secret atrás de prefixo com segmento api deveria ser bloqueado")
+		t.Error("secret behind a prefix with an api segment should be blocked")
 	}
 }
 
@@ -69,7 +69,7 @@ func TestCheckReadOnly(t *testing.T) {
 // without a path prefix in Host (Rancher).
 func TestConfigAppliesGuard(t *testing.T) {
 	for _, prefix := range []string{"", "/k8s/clusters/c-m-abc12"} {
-		t.Run("prefixo="+prefix, func(t *testing.T) { testGuard(t, prefix) })
+		t.Run("prefix="+prefix, func(t *testing.T) { testGuard(t, prefix) })
 	}
 }
 
@@ -90,13 +90,13 @@ func testGuard(t *testing.T, prefix string) {
 	}
 	err = cs.CoreV1().Pods("loja").Delete(t.Context(), "api-1", metav1.DeleteOptions{})
 	if err == nil || got != 0 {
-		t.Fatalf("delete deveria ser barrado antes de sair da máquina (erro %v, pedidos no servidor %d)", err, got)
+		t.Fatalf("delete should be stopped before leaving the machine (error %v, requests on the server %d)", err, got)
 	}
 	_, _ = cs.CoreV1().Secrets("loja").Get(t.Context(), "db", metav1.GetOptions{})
 	if got != 0 {
-		t.Fatalf("get de secret chegou ao servidor")
+		t.Fatalf("get of a secret reached the server")
 	}
 	if _, err := cs.CoreV1().Pods("loja").Get(t.Context(), "api-1", metav1.GetOptions{}); got != 1 {
-		t.Fatalf("get de pod deveria chegar ao servidor (pedidos %d, erro %v)", got, err)
+		t.Fatalf("get of a pod should reach the server (requests %d, error %v)", got, err)
 	}
 }

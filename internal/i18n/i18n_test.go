@@ -81,22 +81,22 @@ func verbs(s string) []string {
 func TestCatalogs(t *testing.T) {
 	msgs := messages(t)
 	if len(msgs) < 50 {
-		t.Fatalf("só %d frases encontradas; o teste está varrendo o lugar certo?", len(msgs))
+		t.Fatalf("only %d phrases found; is the test scanning the right place?", len(msgs))
 	}
 	for lang, cat := range catalogs {
 		for s, pos := range msgs {
 			tr, ok := cat[s]
 			if !ok {
-				t.Errorf("%s: sem tradução %s para %q", pos, lang, s)
+				t.Errorf("%s: no %s translation for %q", pos, lang, s)
 				continue
 			}
 			if strings.Join(verbs(s), " ") != strings.Join(verbs(tr), " ") {
-				t.Errorf("%s: verbos de formato diferentes em %s:\n  %q\n  %q", pos, lang, s, tr)
+				t.Errorf("%s: different format verbs in %s:\n  %q\n  %q", pos, lang, s, tr)
 			}
 		}
 		for s := range cat {
 			if _, ok := msgs[s]; !ok {
-				t.Errorf("tradução %s sem uso no código: %q", lang, s)
+				t.Errorf("%s translation unused in the code: %q", lang, s)
 			}
 		}
 	}
@@ -111,28 +111,28 @@ func TestDetect(t *testing.T) {
 		return func(k string) string { return m[k] }
 	}
 	cases := []struct {
-		nome, flag string
+		name, flag string
 		getenv     func(string) string
 		want       Lang
-		erro       bool
+		wantErr    bool
 	}{
-		{"flag vence o ambiente", "pt-BR", env("LANG", "en_US.UTF-8"), Portuguese, false},
+		{"flag beats the environment", "pt-BR", env("LANG", "en_US.UTF-8"), Portuguese, false},
 		{"flag en", "en", env("TRIAGEM_LANG", "pt-BR"), English, false},
-		{"flag inválida", "es", env(), "", true},
-		{"TRIAGEM_LANG vence LANG", "", env("TRIAGEM_LANG", "pt", "LANG", "en_US.UTF-8"), Portuguese, false},
-		{"TRIAGEM_LANG inválida", "", env("TRIAGEM_LANG", "fr"), "", true},
-		{"LC_ALL vence LANG", "", env("LC_ALL", "C", "LANG", "pt_BR.UTF-8"), English, false},
+		{"invalid flag", "es", env(), "", true},
+		{"TRIAGEM_LANG beats LANG", "", env("TRIAGEM_LANG", "pt", "LANG", "en_US.UTF-8"), Portuguese, false},
+		{"invalid TRIAGEM_LANG", "", env("TRIAGEM_LANG", "fr"), "", true},
+		{"LC_ALL beats LANG", "", env("LC_ALL", "C", "LANG", "pt_BR.UTF-8"), English, false},
 		{"LC_MESSAGES", "", env("LC_MESSAGES", "pt_BR.UTF-8", "LANG", "en_US.UTF-8"), Portuguese, false},
 		{"LANG pt_BR", "", env("LANG", "pt_BR.UTF-8"), Portuguese, false},
 		{"LANG pt_PT", "", env("LANG", "pt_PT.UTF-8"), Portuguese, false},
-		{"LANG de outro idioma", "", env("LANG", "es_ES.UTF-8"), English, false},
+		{"LANG of another language", "", env("LANG", "es_ES.UTF-8"), English, false},
 		{"LANG C.UTF-8 (WSL)", "", env("LANG", "C.UTF-8"), English, false},
 	}
 	for _, c := range cases {
-		t.Run(c.nome, func(t *testing.T) {
+		t.Run(c.name, func(t *testing.T) {
 			got, err := Detect(c.flag, c.getenv)
-			if (err != nil) != c.erro || got != c.want {
-				t.Errorf("Detect(%q) = %q, %v; want %q, erro=%v", c.flag, got, err, c.want, c.erro)
+			if (err != nil) != c.wantErr || got != c.want {
+				t.Errorf("Detect(%q) = %q, %v; want %q, wantErr=%v", c.flag, got, err, c.want, c.wantErr)
 			}
 		})
 	}
@@ -141,12 +141,12 @@ func TestDetect(t *testing.T) {
 func TestPrinter(t *testing.T) {
 	var zero Printer
 	if zero.Lang() != English || zero.Tf("%d pods", 2) != "2 pods" {
-		t.Error("Printer zero deve imprimir em inglês")
+		t.Error("zero Printer should print English")
 	}
 	if New("xx").Lang() != English {
-		t.Error("idioma desconhecido deve virar inglês")
+		t.Error("unknown language should become English")
 	}
-	if New(Portuguese).T("frase sem tradução") != "frase sem tradução" {
-		t.Error("frase sem tradução deve sair como está")
+	if New(Portuguese).T("phrase without translation") != "phrase without translation" {
+		t.Error("phrase without translation should come out as is")
 	}
 }

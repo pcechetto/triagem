@@ -22,7 +22,7 @@ func TestDestinationWarning(t *testing.T) {
 	}
 	for _, c := range cases {
 		if got := DestinationWarning(c.dir, c.kernel, i18n.Printer{}) != ""; got != c.warns {
-			t.Errorf("DestinationWarning(%q, %q): avisa=%v, esperado %v", c.dir, c.kernel, got, c.warns)
+			t.Errorf("DestinationWarning(%q, %q): warns=%v, expected %v", c.dir, c.kernel, got, c.warns)
 		}
 	}
 }
@@ -30,6 +30,6 @@ func TestDestinationWarning(t *testing.T) {
 func TestDestinationWarningPortuguese(t *testing.T) {
 	w := DestinationWarning("/mnt/c/x", "microsoft", i18n.New(i18n.Portuguese))
 	if !strings.HasPrefix(w, "aviso: /mnt/c/x fica num drive do Windows") {
-		t.Errorf("aviso em pt-BR: %q", w)
+		t.Errorf("pt-BR warning: %q", w)
 	}
 }

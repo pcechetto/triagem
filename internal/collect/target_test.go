@@ -21,7 +21,7 @@ func TestDeploymentFromPod(t *testing.T) {
 	for input, want := range cases {
 		got, ok := DeploymentFromPod(input)
 		if got != want || ok != (want != "") {
-			t.Errorf("DeploymentDoPod(%q) = %q, %v; esperado %q", input, got, ok, want)
+			t.Errorf("DeploymentFromPod(%q) = %q, %v; expected %q", input, got, ok, want)
 		}
 	}
 }
@@ -48,21 +48,21 @@ func TestCollectResolution(t *testing.T) {
 				t.Fatal(err)
 			}
 			if p.Kind != cs.pkgKind || p.Resolution == nil || p.Resolution.Resolved != cs.resolved {
-				t.Fatalf("tipo %s, resolução %+v", p.Kind, p.Resolution)
+				t.Fatalf("kind %s, resolution %+v", p.Kind, p.Resolution)
 			}
 			if p.Resolution.Input != cs.input || len(p.Resolution.Steps) == 0 {
-				t.Errorf("resolução sem entrada ou caminho: %+v", p.Resolution)
+				t.Errorf("resolution without input or steps: %+v", p.Resolution)
 			}
 			if cs.gap != "" {
 				if !p.HasGap(cs.gap) || !p.HasGap(evidence.GapLogsLostWithPod) {
-					t.Errorf("lacuna %q ausente: %v", cs.gap, p.Gaps)
+					t.Errorf("gap %q missing: %v", cs.gap, p.Gaps)
 				}
 				found := false
 				for _, e := range p.Events {
 					found = found || (e.Object == "Pod/api-7c9f8d6b5-zzzzz" && e.Reason == "OOMKilling")
 				}
 				if !found {
-					t.Error("eventos do pod substituído deveriam ser buscados por nome")
+					t.Error("events of the replaced pod should be looked up by name")
 				}
 			}
 		})
@@ -77,18 +77,18 @@ func TestCollectErrors(t *testing.T) {
 		req     Request
 		wantErr string
 	}{
-		{"ambiguo", both, Request{Input: "api"}, "more than one namespace"},
-		{"inexistente", fixtureDeploy("prod"), Request{Input: "nada"}, "not found"},
-		{"conflito", fixtureDeploy("prod"), Request{Input: "prod/api", Namespace: "hml"}, "conflicting namespace"},
-		{"tipo-deploy-com-pod", fixtureDeploy("prod"), Request{Input: "prod/api-7c9f8d6b5-aaaaa", Kind: KindDeploy}, "not found"},
-		{"tipo-invalido", nil, Request{Input: "x", Kind: "statefulset"}, "invalid type"},
+		{"ambiguous", both, Request{Input: "api"}, "more than one namespace"},
+		{"nonexistent", fixtureDeploy("prod"), Request{Input: "nada"}, "not found"},
+		{"conflict", fixtureDeploy("prod"), Request{Input: "prod/api", Namespace: "hml"}, "conflicting namespace"},
+		{"deploy-type-with-pod", fixtureDeploy("prod"), Request{Input: "prod/api-7c9f8d6b5-aaaaa", Kind: KindDeploy}, "not found"},
+		{"invalid-type", nil, Request{Input: "x", Kind: "statefulset"}, "invalid type"},
 	}
 	for _, cs := range cases {
 		t.Run(cs.name, func(t *testing.T) {
 			c, _ := testCollector(cs.objs...)
 			_, err := c.Collect(context.Background(), cs.req)
 			if err == nil || !strings.Contains(err.Error(), cs.wantErr) {
-				t.Fatalf("esperava erro contendo %q, obtido %v", cs.wantErr, err)
+				t.Fatalf("expected an error containing %q, got %v", cs.wantErr, err)
 			}
 		})
 	}
@@ -97,7 +97,7 @@ func TestCollectErrors(t *testing.T) {
 	c, _ := testCollector(both...)
 	p, err := c.Collect(context.Background(), Request{Input: "api", Namespace: "hml"})
 	if err != nil || p.Deployment.Namespace != "hml" {
-		t.Fatalf("--namespace deveria resolver a ambiguidade: %v", err)
+		t.Fatalf("--namespace should resolve the ambiguity: %v", err)
 	}
 }
 
@@ -110,10 +110,10 @@ func TestCollectContextNamespace(t *testing.T) {
 		step    string // expected excerpt in the resolution steps
 		notStep string // excerpt that must not appear
 	}{
-		{"contexto-resolve", Request{Input: "api", ContextNamespace: "hml"}, "hml", "namespace hml from the context", "searching all"},
-		{"contexto-desfaz-ambiguidade", Request{Input: "api", ContextNamespace: "prod"}, "prod", "namespace prod from the context", "searching all"},
-		{"alvo-prevalece", Request{Input: "prod/api", ContextNamespace: "hml"}, "prod", "Deployment prod/api exists", "from the context"},
-		{"flag-prevalece", Request{Input: "api", Namespace: "prod", ContextNamespace: "hml"}, "prod", "Deployment prod/api exists", "from the context"},
+		{"context-resolves", Request{Input: "api", ContextNamespace: "hml"}, "hml", "namespace hml from the context", "searching all"},
+		{"context-breaks-ambiguity", Request{Input: "api", ContextNamespace: "prod"}, "prod", "namespace prod from the context", "searching all"},
+		{"target-wins", Request{Input: "prod/api", ContextNamespace: "hml"}, "prod", "Deployment prod/api exists", "from the context"},
+		{"flag-wins", Request{Input: "api", Namespace: "prod", ContextNamespace: "hml"}, "prod", "Deployment prod/api exists", "from the context"},
 	}
 	for _, cs := range cases {
 		t.Run(cs.name, func(t *testing.T) {
@@ -124,7 +124,7 @@ func TestCollectContextNamespace(t *testing.T) {
 			}
 			steps := strings.Join(p.Resolution.Steps, "; ")
 			if p.Deployment.Namespace != cs.wantNS || !strings.Contains(steps, cs.step) || strings.Contains(steps, cs.notStep) {
-				t.Fatalf("namespace %s, caminho %q", p.Deployment.Namespace, steps)
+				t.Fatalf("namespace %s, steps %q", p.Deployment.Namespace, steps)
 			}
 		})
 	}
@@ -139,27 +139,27 @@ func TestCollectContextNamespace(t *testing.T) {
 	if p.Resolution.Resolved != "Pod prod/api-7c9f8d6b5-aaaaa" ||
 		!strings.Contains(steps, "not found in namespace default from the context") ||
 		!strings.Contains(steps, "namespace prod found by searching") {
-		t.Fatalf("resolução %q, caminho %q", p.Resolution.Resolved, steps)
+		t.Fatalf("resolution %q, steps %q", p.Resolution.Resolved, steps)
 	}
 
 	// Replaced pod requested as a pod: falls back to the derived deployment, also via the context.
 	c, _ = testCollector(fixtureDeploy("prod")...)
 	p, err = c.Collect(context.Background(), Request{Input: "api-7c9f8d6b5-zzzzz", Kind: KindPod, ContextNamespace: "prod"})
 	if err != nil || p.Resolution.Resolved != "Deployment prod/api (derived from pod api-7c9f8d6b5-zzzzz)" {
-		t.Fatalf("esperava deployment derivado: %v %+v", err, p)
+		t.Fatalf("expected derived deployment: %v %+v", err, p)
 	}
 
 	// An explicit namespace has no fallback, even with a context.
 	c, _ = testCollector(fixtureDeploy("prod")...)
 	if _, err := c.Collect(context.Background(), Request{Input: "api", Namespace: "hml", ContextNamespace: "prod"}); err == nil ||
 		!strings.Contains(err.Error(), "not found in namespace hml") {
-		t.Fatalf("esperava erro sem fallback, obtido %v", err)
+		t.Fatalf("expected an error without fallback, got %v", err)
 	}
 
 	// Not found anywhere: the error mentions the context namespace.
 	c, _ = testCollector(fixtureDeploy("prod")...)
 	if _, err := c.Collect(context.Background(), Request{Input: "nada", ContextNamespace: "loja"}); err == nil ||
 		!strings.Contains(err.Error(), "the context points to namespace loja") {
-		t.Fatalf("esperava dica do contexto, obtido %v", err)
+		t.Fatalf("expected the context hint, got %v", err)
 	}
 }

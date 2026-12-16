@@ -18,11 +18,11 @@ func TestCodigosDocumentados(t *testing.T) {
 	for grupo, codigos := range Codes {
 		for _, c := range codigos {
 			if g, ok := vistos[c]; ok {
-				t.Errorf("código %s repetido em %s e %s", c, g, grupo)
+				t.Errorf("code %s repeated in %s and %s", c, g, grupo)
 			}
 			vistos[c] = grupo
 			if !strings.Contains(string(doc), "| `"+c+"` |") {
-				t.Errorf("código %s (%s) não está na tabela de docs/evidencias.md", c, grupo)
+				t.Errorf("code %s (%s) is not in the docs/evidencias.md table", c, grupo)
 			}
 		}
 	}

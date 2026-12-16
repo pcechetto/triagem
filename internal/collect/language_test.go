@@ -26,7 +26,7 @@ func TestLanguageOnlyChangesText(t *testing.T) {
 		{"pod", oom, func(c *Collector) (*evidence.Package, error) {
 			return c.CollectPod(context.Background(), "lab", "oomkill-abc")
 		}},
-		{"deploy-derivado", fixtureDeploy("prod"), func(c *Collector) (*evidence.Package, error) {
+		{"derived-deploy", fixtureDeploy("prod"), func(c *Collector) (*evidence.Package, error) {
 			return c.Collect(context.Background(), Request{Input: "api-7c9f8d6b5-zzzzz", MaxPods: 5})
 		}},
 		{"node", oom, func(c *Collector) (*evidence.Package, error) {
@@ -49,11 +49,11 @@ func TestLanguageOnlyChangesText(t *testing.T) {
 				t.Errorf("language: en=%q pt=%q", en.Language, pt.Language)
 			}
 			if texts(en) == texts(pt) {
-				t.Errorf("os textos deveriam mudar com o idioma:\n%s", texts(en))
+				t.Errorf("the texts should change with the language:\n%s", texts(en))
 			}
 			ej, pj := neutral(t, en), neutral(t, pt)
 			if !bytes.Equal(ej, pj) {
-				t.Errorf("o idioma mudou algo além do texto:\nen: %s\npt: %s", ej, pj)
+				t.Errorf("the language changed something besides text:\nen: %s\npt: %s", ej, pj)
 			}
 		})
 	}

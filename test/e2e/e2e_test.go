@@ -99,7 +99,7 @@ func hasEvent(p *evidence.Package, reason, excerpt string) bool {
 func TestScenarios(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
-		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
+		t.Skip("set TRIAGEM_KUBECONFIG to the ServiceAccount kubeconfig (make kubeconfig-sa)")
 	}
 	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonate: true})
 	if err != nil {
@@ -127,7 +127,7 @@ func TestScenarios(t *testing.T) {
 				}
 				select {
 				case <-ctx.Done():
-					t.Fatalf("evidência de %s não apareceu a tempo; último pacote: %+v, erro: %v", c.app, last, err)
+					t.Fatalf("evidence of %s did not show up in time; last package: %+v, error: %v", c.app, last, err)
 				case <-time.After(10 * time.Second):
 				}
 			}
@@ -137,7 +137,7 @@ func TestScenarios(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkNoLeak(t, dir)
-			t.Logf("pacote de %s: %s (%d lacunas)", c.app, dir, len(last.Gaps))
+			t.Logf("package of %s: %s (%d gaps)", c.app, dir, len(last.Gaps))
 		})
 	}
 }
@@ -162,7 +162,7 @@ func checkNoLeak(t *testing.T, dir string) {
 		data, _ := os.ReadFile(path)
 		for _, forbidden := range []string{"valor-que-nao-pode-vazar", "senha-falsa-123", "tokenfalso1234567890"} {
 			if strings.Contains(string(data), forbidden) {
-				t.Errorf("credencial %q vazou em %s", forbidden, path)
+				t.Errorf("credential %q leaked in %s", forbidden, path)
 			}
 		}
 		return nil
@@ -174,7 +174,7 @@ func checkNoLeak(t *testing.T, dir string) {
 func TestNoImpersonationCannotRead(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
-		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
+		t.Skip("set TRIAGEM_KUBECONFIG to the ServiceAccount kubeconfig (make kubeconfig-sa)")
 	}
 	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e"})
 	if err != nil {
@@ -182,7 +182,7 @@ func TestNoImpersonationCannotRead(t *testing.T) {
 	}
 	_, err = collect.New(cs).Collect(context.Background(), collect.Request{Input: ns + "/crashloop", MaxPods: 1})
 	if err == nil || !strings.Contains(err.Error(), "forbidden") {
-		t.Fatalf("sem impersonation a SA não deveria ler; erro: %v", err)
+		t.Fatalf("without impersonation the SA should not read; error: %v", err)
 	}
 }
 
@@ -190,7 +190,7 @@ func TestNoImpersonationCannotRead(t *testing.T) {
 func TestCollect(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {
-		t.Skip("defina TRIAGEM_KUBECONFIG com o kubeconfig da ServiceAccount (make kubeconfig-sa)")
+		t.Skip("set TRIAGEM_KUBECONFIG to the ServiceAccount kubeconfig (make kubeconfig-sa)")
 	}
 	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonate: true})
 	if err != nil {
@@ -201,7 +201,7 @@ func TestCollect(t *testing.T) {
 
 	pods, err := cs.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{LabelSelector: "app=crashloop"})
 	if err != nil || len(pods.Items) == 0 {
-		t.Fatalf("pod do cenário crashloop não encontrado: %v", err)
+		t.Fatalf("crashloop scenario pod not found: %v", err)
 	}
 	podCrash := pods.Items[0].Name
 
@@ -221,10 +221,10 @@ func TestCollect(t *testing.T) {
 				t.Fatal(err)
 			}
 			if p.Kind != c.kind || p.Resolution.Resolved != c.resolved {
-				t.Fatalf("tipo %s, resolvido %q", p.Kind, p.Resolution.Resolved)
+				t.Fatalf("kind %s, resolved %q", p.Kind, p.Resolution.Resolved)
 			}
 			if p.Kind == "deploy" && len(p.Subpackages) == 0 {
-				t.Error("deployment com pods problemáticos deveria ter subpacotes")
+				t.Error("deployment with problematic pods should have subpackages")
 			}
 			dir, err := report.Write(t.TempDir(), p, loc)
 			if err != nil {

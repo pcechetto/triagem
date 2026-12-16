@@ -14,7 +14,7 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-var update = flag.Bool("update", false, "regrava os golden files em testdata/")
+var update = flag.Bool("update", false, "rewrite the golden files in testdata/")
 
 func tp(t time.Time) *time.Time { return &t }
 
@@ -95,10 +95,10 @@ func checkGolden(t *testing.T, name string, got []byte) {
 	}
 	want, err := os.ReadFile(golden)
 	if err != nil {
-		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
+		t.Fatalf("golden missing; run go test ./internal/report -update: %v", err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("%s difere do golden (rode com -update se a mudança for intencional)\n--- obtido ---\n%s", name, got)
+		t.Errorf("%s differs from the golden (run with -update if the change is intended)\n--- got ---\n%s", name, got)
 	}
 }
 
@@ -115,7 +115,7 @@ func TestMarkdownTimezoneAndEscape(t *testing.T) {
 	// 15:02:03 UTC = 12:02:03 in America/Sao_Paulo (UTC-3, no daylight saving time since 2019).
 	for _, want := range []string{"UTC-03:00", "OOMKilled, exit 137, end 2026-12-14 12:02:03", `app \| pipe`, "Deployment/oomkill"} {
 		if !strings.Contains(s, want) {
-			t.Errorf("resumo deveria conter %q", want)
+			t.Errorf("summary should contain %q", want)
 		}
 	}
 }
@@ -128,11 +128,11 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if filepath.Base(dir) != "20261214T151000Z_pod_lab_oomkill-abc" {
-		t.Errorf("nome de diretório inesperado: %s", filepath.Base(dir))
+		t.Errorf("unexpected directory name: %s", filepath.Base(dir))
 	}
 	for _, f := range []string{"summary.md", "evidence.json", "raw/pod.yaml", "raw/logs/app.previous.log"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
-			t.Errorf("arquivo %s ausente: %v", f, err)
+			t.Errorf("file %s missing: %v", f, err)
 		}
 	}
 	var js map[string]any
@@ -141,16 +141,16 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if js["schemaVersion"] != float64(3) || js["collectedAt"] != "2026-12-14T15:10:00Z" {
-		t.Errorf("json inesperado: schemaVersion=%v collectedAt=%v", js["schemaVersion"], js["collectedAt"])
+		t.Errorf("unexpected json: schemaVersion=%v collectedAt=%v", js["schemaVersion"], js["collectedAt"])
 	}
 	entries, _ := os.ReadDir(base)
 	if len(entries) != 1 {
-		t.Errorf("diretório temporário ficou para trás: %v", entries)
+		t.Errorf("temporary directory left behind: %v", entries)
 	}
 	// WriteAt writes to an exact path and does not overwrite (Write picks a free
 	// name; see TestWriteCollision).
 	if err := WriteAt(dir, p, saoPaulo(t)); err == nil {
-		t.Error("WriteAt num diretório existente deveria falhar")
+		t.Error("WriteAt on an existing directory should fail")
 	}
 }
 
@@ -192,7 +192,7 @@ func TestWriteSubpackages(t *testing.T) {
 	for _, f := range []string{"summary.md", "evidence.json", "pods/crashloop-79d86df4bc-q8w2e/summary.md",
 		"pods/crashloop-79d86df4bc-q8w2e/evidence.json", "pods/crashloop-79d86df4bc-q8w2e/raw/pod.yaml"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
-			t.Errorf("arquivo %s ausente: %v", f, err)
+			t.Errorf("file %s missing: %v", f, err)
 		}
 	}
 
@@ -200,10 +200,10 @@ func TestWriteSubpackages(t *testing.T) {
 	p.Subpackages[0].Dir = "../fuga"
 	base := t.TempDir()
 	if _, err := Write(base, p, saoPaulo(t)); err == nil {
-		t.Error("subpacote fora do diretório do pacote deveria falhar")
+		t.Error("subpackage outside the package directory should fail")
 	}
 	if entries, _ := os.ReadDir(base); len(entries) != 0 {
-		t.Errorf("escrita com erro deixou resíduo: %v", entries)
+		t.Errorf("failed write left residue: %v", entries)
 	}
 }
 
@@ -216,22 +216,22 @@ func TestWriteCollision(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		dir, err := Write(base, oomPackage(i18n.Printer{}), loc)
 		if err != nil {
-			t.Fatalf("coleta %d: %v", i+1, err)
+			t.Fatalf("collection %d: %v", i+1, err)
 		}
 		dirs = append(dirs, filepath.Base(dir))
 	}
 	want := []string{"20261214T151000Z_pod_lab_oomkill-abc", "20261214T151000Z_pod_lab_oomkill-abc-2", "20261214T151000Z_pod_lab_oomkill-abc-3"}
 	for i := range want {
 		if dirs[i] != want[i] {
-			t.Errorf("coleta %d em %s, esperado %s", i+1, dirs[i], want[i])
+			t.Errorf("collection %d in %s, expected %s", i+1, dirs[i], want[i])
 		}
 		if _, err := os.Stat(filepath.Join(base, want[i], "summary.md")); err != nil {
-			t.Errorf("pacote %s incompleto: %v", want[i], err)
+			t.Errorf("package %s incomplete: %v", want[i], err)
 		}
 	}
 	leftovers, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
 	if len(leftovers) > 0 {
-		t.Errorf("diretórios temporários sobraram: %v", leftovers)
+		t.Errorf("temporary directories left over: %v", leftovers)
 	}
 }
 
@@ -250,9 +250,9 @@ func TestJSONGolden(t *testing.T) {
 	}
 	want, err := os.ReadFile(golden)
 	if err != nil {
-		t.Fatalf("golden ausente; rode go test ./internal/report -update: %v", err)
+		t.Fatalf("golden missing; run go test ./internal/report -update: %v", err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("evidence.json difere do golden (mudança de contrato? rode com -update e registre no CHANGELOG)\n--- obtido ---\n%s", got)
+		t.Errorf("evidence.json differs from the golden (contract change? run with -update and record it in the CHANGELOG)\n--- got ---\n%s", got)
 	}
 }

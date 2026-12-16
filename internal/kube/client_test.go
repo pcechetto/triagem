@@ -8,7 +8,7 @@ import (
 
 const testKubeconfig = `apiVersion: v1
 kind: Config
-current-context: com-ns
+current-context: with-ns
 clusters:
 - name: c
   cluster:
@@ -18,12 +18,12 @@ users:
   user:
     token: falso
 contexts:
-- name: com-ns
+- name: with-ns
   context:
     cluster: c
     user: u
     namespace: loja
-- name: sem-ns
+- name: without-ns
   context:
     cluster: c
     user: u
@@ -35,14 +35,14 @@ func TestContextNamespace(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]string{
-		"":            "loja", // current-context
-		"com-ns":      "loja",
-		"sem-ns":      "",
-		"inexistente": "",
+		"":           "loja", // current-context
+		"with-ns":    "loja",
+		"without-ns": "",
+		"missing":    "",
 	}
 	for kubeContext, want := range cases {
 		if got := ContextNamespace(Options{Kubeconfig: path, Context: kubeContext}); got != want {
-			t.Errorf("contexto %q: obtido %q, esperado %q", kubeContext, got, want)
+			t.Errorf("context %q: got %q, expected %q", kubeContext, got, want)
 		}
 	}
 }

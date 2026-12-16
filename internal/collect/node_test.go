@@ -34,12 +34,12 @@ func TestCollectNode(t *testing.T) {
 	})
 	n.Spec.Taints = []corev1.Taint{{Key: "node.kubernetes.io/memory-pressure", Effect: corev1.TaintEffectNoSchedule}}
 
-	ev := testEvent("ev-no", "default", "Node", "worker-1", "worker-1", "EvictionThresholdMet", "Attempting to reclaim memory", t0)
+	ev := testEvent("ev-node", "default", "Node", "worker-1", "worker-1", "EvictionThresholdMet", "Attempting to reclaim memory", t0)
 	c, _ := testCollector(n,
 		podOnNode("a", "worker-1", corev1.PodRunning, "500m", "1Gi", 1),
 		podOnNode("b", "worker-1", corev1.PodRunning, "500m", "1Gi", 7),
 		podOnNode("terminado", "worker-1", corev1.PodFailed, "1", "2Gi", 0), // ignored in the sum
-		podOnNode("outro-no", "worker-2", corev1.PodRunning, "1", "1Gi", 99),
+		podOnNode("other-node", "worker-2", corev1.PodRunning, "1", "1Gi", 99),
 		ev,
 	)
 
@@ -60,26 +60,26 @@ func TestCollectNode(t *testing.T) {
 		}{a.Requests, a.PctRequests}
 	}
 	if alloc["cpu"].req != "1" || alloc["cpu"].pct != 50 {
-		t.Errorf("cpu: esperado 1 (50%%), obtido %+v", alloc["cpu"])
+		t.Errorf("cpu: expected 1 (50%%), got %+v", alloc["cpu"])
 	}
 	if alloc["memory"].req != "2Gi" || alloc["memory"].pct != 50 {
-		t.Errorf("memory: esperado 2Gi (50%%), obtido %+v", alloc["memory"])
+		t.Errorf("memory: expected 2Gi (50%%), got %+v", alloc["memory"])
 	}
 	if alloc["pods"].req != "2" {
-		t.Errorf("pods: esperado 2 ativos, obtido %+v", alloc["pods"])
+		t.Errorf("pods: expected 2 active, got %+v", alloc["pods"])
 	}
 
 	if len(r.Pods) != 3 || r.Pods[0].Name != "b" || r.Pods[0].Restarts != 7 {
-		t.Errorf("pods do nó devem excluir outro nó e vir ordenados por restarts: %+v", r.Pods)
+		t.Errorf("node pods must exclude the other node and be sorted by restarts: %+v", r.Pods)
 	}
 	if len(r.Taints) != 1 || r.Taints[0] != "node.kubernetes.io/memory-pressure:NoSchedule" {
-		t.Errorf("taints incorretos: %v", r.Taints)
+		t.Errorf("wrong taints: %v", r.Taints)
 	}
 	if len(p.Events) != 1 || p.Events[0].Reason != "EvictionThresholdMet" {
-		t.Errorf("evento do nó ausente: %+v", p.Events)
+		t.Errorf("node event missing: %+v", p.Events)
 	}
 	if p.Events[0].LastSeen == nil || !p.Events[0].LastSeen.Equal(t0.Add(time.Minute)) {
-		t.Errorf("horário do último evento incorreto: %v", p.Events[0].LastSeen)
+		t.Errorf("wrong time of the last event: %v", p.Events[0].LastSeen)
 	}
 }
 
@@ -93,6 +93,6 @@ func TestEventNewFormat(t *testing.T) {
 	}
 	e := eventFrom(ev)
 	if e.Count != 4 || e.Source != "default-scheduler" || !e.FirstSeen.Equal(t0) || !e.LastSeen.Equal(t0.Add(5*time.Minute)) {
-		t.Errorf("evento no formato novo convertido incorretamente: %+v", e)
+		t.Errorf("new-format event converted incorrectly: %+v", e)
 	}
 }

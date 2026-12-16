@@ -82,16 +82,16 @@ func TestCollectDeployment(t *testing.T) {
 	}
 	d := p.Deployment
 	if d.Desired != 3 || d.Ready != 1 || d.Revision != "2" {
-		t.Errorf("status do deployment incorreto: %+v", d)
+		t.Errorf("wrong deployment status: %+v", d)
 	}
 	if len(d.ReplicaSets) != 2 || d.ReplicaSets[0].Revision != "2" || !d.ReplicaSets[0].Current || d.ReplicaSets[1].Current {
-		t.Errorf("ReplicaSets fora de ordem ou sem marca de atual: %+v", d.ReplicaSets)
+		t.Errorf("ReplicaSets out of order or without the current mark: %+v", d.ReplicaSets)
 	}
 	if d.PodsTotal != 3 {
-		t.Errorf("pod sem owner não deveria contar: total %d", d.PodsTotal)
+		t.Errorf("pod without owner should not count: total %d", d.PodsTotal)
 	}
 	if len(p.Subpackages) != 2 || p.Subpackages[0].Dir != "pods/api-7c9f8d6b5-aaaaa" || p.Subpackages[1].Dir != "pods/api-7c9f8d6b5-ccccc" {
-		t.Errorf("subpacotes esperados aaaaa (waiting) e ccccc (não pronto): %v", p.SubpackageDirs)
+		t.Errorf("expected subpackages aaaaa (waiting) and ccccc (not ready): %v", p.SubpackageDirs)
 	}
 	lifted := false
 	for _, f := range p.KeyFacts {
@@ -100,18 +100,18 @@ func TestCollectDeployment(t *testing.T) {
 			strings.HasPrefix(f.Text, "pod api-7c9f8d6b5-aaaaa: container app in waiting: CrashLoopBackOff"))
 	}
 	if !lifted {
-		t.Errorf("fato do pod deveria subir para o deployment: %+v", p.KeyFacts)
+		t.Errorf("the pod fact should be lifted to the deployment: %+v", p.KeyFacts)
 	}
 	if !strings.Contains(d.PodSelection, "2 of 3") {
-		t.Errorf("critério inesperado: %s", d.PodSelection)
+		t.Errorf("unexpected criterion: %s", d.PodSelection)
 	}
 	for _, a := range p.Files {
 		if strings.Contains(string(a.Content), "segredo-do-template") {
-			t.Errorf("valor de env do template vazou em %s", a.Name)
+			t.Errorf("template env value leaked in %s", a.Name)
 		}
 	}
 	if !strings.Contains(strings.Join(p.RawFiles, ","), "raw/deployment.yaml") {
-		t.Error("deployment.yaml ausente")
+		t.Error("deployment.yaml missing")
 	}
 }
 
@@ -122,7 +122,7 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "--max-pods") {
-		t.Errorf("limite de pods não aplicado: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
+		t.Errorf("pod limit not applied: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 
 	healthy := fixtureDeploy("prod")[:5] // deployment, RSs, aaaaa and bbbbb
@@ -133,6 +133,6 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "reference") {
-		t.Errorf("esperava 1 pod de referência: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
+		t.Errorf("expected 1 reference pod: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 }

@@ -119,7 +119,7 @@ func TestCollectPodOOM(t *testing.T) {
 	c, requests := testCollector(podOOM(), rs, d, testNode("worker-1"),
 		testEvent("ev-pod", "lab", "Pod", "oomkill-abc", "pod-uid", "BackOff", "Back-off restarting failed container", t0.Add(3*time.Minute)),
 		testEvent("ev-rs", "lab", "ReplicaSet", "oomkill-rs", "rs-uid", "FailedCreate", "exceeded quota", t0),
-		testEvent("ev-outro", "lab", "Pod", "outro", "outro-uid", "Killing", "não deve aparecer", t0),
+		testEvent("ev-outro", "lab", "Pod", "outro", "outro-uid", "Killing", "must not appear", t0),
 	)
 
 	p, err := c.CollectPod(context.Background(), "lab", "oomkill-abc")
@@ -129,17 +129,17 @@ func TestCollectPodOOM(t *testing.T) {
 
 	ct := p.Pod.Containers[0]
 	if ct.LastTermination == nil || ct.LastTermination.Reason != "OOMKilled" || ct.LastTermination.ExitCode != 137 {
-		t.Fatalf("último término esperado OOMKilled/137, obtido %+v", ct.LastTermination)
+		t.Fatalf("expected last termination OOMKilled/137, got %+v", ct.LastTermination)
 	}
 	if ct.RestartCount != 3 || ct.State.Reason != "CrashLoopBackOff" || ct.Limits["memory"] != "64Mi" {
-		t.Errorf("container resumido incorreto: %+v", ct)
+		t.Errorf("wrong container summary: %+v", ct)
 	}
 	if p.Pod.Ready != "0/1" {
-		t.Errorf("prontos = %s, esperado 0/1", p.Pod.Ready)
+		t.Errorf("ready = %s, expected 0/1", p.Pod.Ready)
 	}
 
 	if len(p.Pod.Owners) != 2 || p.Pod.Owners[0].Kind != "ReplicaSet" || p.Pod.Owners[1].Kind != "Deployment" {
-		t.Errorf("cadeia de owners incorreta: %+v", p.Pod.Owners)
+		t.Errorf("wrong owner chain: %+v", p.Pod.Owners)
 	}
 
 	reasons := map[string]bool{}
@@ -147,48 +147,48 @@ func TestCollectPodOOM(t *testing.T) {
 		reasons[e.Reason] = true
 	}
 	if !reasons["BackOff"] || !reasons["FailedCreate"] || reasons["Killing"] {
-		t.Errorf("eventos filtrados incorretamente: %v", reasons)
+		t.Errorf("events filtered incorrectly: %v", reasons)
 	}
 	for i := 1; i < len(p.Events); i++ {
 		if p.Events[i].At().Before(p.Events[i-1].At()) {
-			t.Error("eventos fora de ordem cronológica")
+			t.Error("events out of chronological order")
 		}
 	}
 
 	// The current log failed (waiting) and became a gap; previous was collected.
 	if len(*requests) != 2 {
-		t.Errorf("esperava 2 pedidos de log (atual e previous), obtido %d", len(*requests))
+		t.Errorf("expected 2 log requests (current and previous), got %d", len(*requests))
 	}
 	if len(p.Logs) != 1 || !p.Logs[0].Previous || !strings.Contains(strings.Join(p.Logs[0].Excerpt, "\n"), "alocando memória") {
-		t.Errorf("log previous ausente: %+v", p.Logs)
+		t.Errorf("previous log missing: %+v", p.Logs)
 	}
 	for _, o := range *requests {
 		if !o.Timestamps || o.TailLines == nil || *o.TailLines != 500 {
-			t.Errorf("opções de log inesperadas: %+v", o)
+			t.Errorf("unexpected log options: %+v", o)
 		}
 	}
 
 	if !p.HasGap(evidence.GapLogUnavailable) || !p.HasGap(evidence.GapMetricsUnavailable) {
-		t.Errorf("lacunas esperadas ausentes: %v", p.Gaps)
+		t.Errorf("expected gaps missing: %v", p.Gaps)
 	}
 	if p.Node == nil || p.Node.Name != "worker-1" {
-		t.Error("dados do nó do pod ausentes")
+		t.Error("pod node data missing")
 	}
 
 	names := strings.Join(p.RawFiles, ",")
 	for _, want := range []string{"raw/pod.yaml", "raw/logs/app.previous.log"} {
 		if !strings.Contains(names, want) {
-			t.Errorf("arquivo bruto %s ausente em %s", want, names)
+			t.Errorf("raw file %s missing in %s", want, names)
 		}
 	}
 	// node.yaml and eventos.yaml duplicated the JSON and were removed from the pod package.
 	for _, missing := range []string{"node.yaml", "eventos.yaml"} {
 		if strings.Contains(names, missing) {
-			t.Errorf("%s não deveria estar no pacote de pod: %s", missing, names)
+			t.Errorf("%s should not be in the pod package: %s", missing, names)
 		}
 	}
 	if len(p.Gaps) != 2 {
-		t.Errorf("métricas de pod e nó devem virar uma lacuna só: %v", p.Gaps)
+		t.Errorf("pod and node metrics should become a single gap: %v", p.Gaps)
 	}
 	found := false
 	for _, f := range p.KeyFacts {
@@ -197,14 +197,14 @@ func TestCollectPodOOM(t *testing.T) {
 			strings.Contains(f.Text, "last termination OOMKilled, exit 137; 3 restart(s)"))
 	}
 	if !found {
-		t.Errorf("fato principal do OOMKilled ausente: %+v", p.KeyFacts)
+		t.Errorf("OOMKilled key fact missing: %+v", p.KeyFacts)
 	}
 	if p.SchemaVersion != 3 || p.Parameters == nil || p.Parameters.TailLines != 500 || len(p.Notes) == 0 || p.Notes[0].Code == "" {
-		t.Errorf("parâmetros e notas ausentes: %+v %v", p.Parameters, p.Notes)
+		t.Errorf("parameters and notes missing: %+v %v", p.Parameters, p.Notes)
 	}
 	for _, a := range p.Files {
 		if strings.Contains(string(a.Content), "segredo") {
-			t.Errorf("valor de env vazou em %s", a.Name)
+			t.Errorf("env value leaked in %s", a.Name)
 		}
 	}
 }
@@ -223,21 +223,21 @@ func TestCollectPodPending(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(*requests) != 0 {
-		t.Error("não deveria pedir logs de container que nunca iniciou")
+		t.Error("should not request logs of a container that never started")
 	}
 	// A pod without a node and a container that never started are facts, not gaps.
 	if p.Node != nil || hasGapText(p, "not scheduled") || hasGapText(p, "never started") {
-		t.Errorf("fatos registrados como lacuna: %v", p.Gaps)
+		t.Errorf("facts recorded as gaps: %v", p.Gaps)
 	}
 	if !strings.Contains(p.Pod.Containers[0].LogNote, "never started") {
-		t.Errorf("observação de logs ausente: %+v", p.Pod.Containers[0])
+		t.Errorf("log note missing: %+v", p.Pod.Containers[0])
 	}
 	if len(p.KeyFacts) == 0 || p.KeyFacts[0].Code != evidence.FactPodUnscheduled ||
 		!strings.Contains(p.KeyFacts[0].Text, "pod without an assigned node") {
-		t.Errorf("fato de pod sem nó ausente: %+v", p.KeyFacts)
+		t.Errorf("pod-without-node fact missing: %+v", p.KeyFacts)
 	}
 	if len(p.Events) != 1 || p.Events[0].Reason != "FailedScheduling" {
-		t.Errorf("evento FailedScheduling ausente: %+v", p.Events)
+		t.Errorf("FailedScheduling event missing: %+v", p.Events)
 	}
 }
 
@@ -245,7 +245,7 @@ func TestCollectPodNotFound(t *testing.T) {
 	c, _ := testCollector()
 	_, err := c.CollectPod(context.Background(), "lab", "nao-existe")
 	if err == nil || !strings.Contains(err.Error(), "not found") {
-		t.Fatalf("esperava erro de não encontrado, obtido %v", err)
+		t.Fatalf("expected a not-found error, got %v", err)
 	}
 }
 

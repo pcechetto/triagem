@@ -38,16 +38,16 @@ func TestPodYAMLRedacts(t *testing.T) {
 	s := string(data)
 	for _, forbidden := range []string{"vazou", "last-applied-configuration", "managedFields"} {
 		if strings.Contains(s, forbidden) {
-			t.Errorf("yaml contém %q:\n%s", forbidden, s)
+			t.Errorf("yaml contains %q:\n%s", forbidden, s)
 		}
 	}
 	for _, want := range []string{"DB_SENHA", "INIT_TOKEN", RedactedValue, "secretKeyRef", "outra: mantida", "kind: Pod"} {
 		if !strings.Contains(s, want) {
-			t.Errorf("yaml deveria conter %q:\n%s", want, s)
+			t.Errorf("yaml should contain %q:\n%s", want, s)
 		}
 	}
 	if pod.Spec.Containers[0].Env[0].Value != "vazou-app" {
-		t.Error("RedigirPod não pode alterar o objeto original")
+		t.Error("RedactPod must not change the original object")
 	}
 }
 
@@ -91,15 +91,15 @@ func TestYAMLRedactsProbesAndLifecycle(t *testing.T) {
 	for name, data := range map[string][]byte{"pod.yaml": podData, "deployment.yaml": deployData} {
 		s := string(data)
 		if strings.Contains(s, "vazou") {
-			t.Errorf("%s contém credencial:\n%s", name, s)
+			t.Errorf("%s contains a credential:\n%s", name, s)
 		}
 		for _, kept := range []string{"redis-cli", "/saude", "application/json", "registrar", "X-Api-Key"} {
 			if !strings.Contains(s, kept) {
-				t.Errorf("%s perdeu %q, que não é credencial", name, kept)
+				t.Errorf("%s lost %q, which is not a credential", name, kept)
 			}
 		}
 	}
 	if pod.Spec.Containers[0].LivenessProbe.Exec.Command[2] != "redis-cli --password=vazou-liveness ping" {
-		t.Error("a redação alterou o pod original em vez de uma cópia")
+		t.Error("redaction changed the original pod instead of a copy")
 	}
 }

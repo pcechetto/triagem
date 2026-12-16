@@ -25,13 +25,13 @@ func TestMaskCredentials(t *testing.T) {
 	for input, want := range cases {
 		got := string(MaskCredentials([]byte(input)))
 		if !strings.Contains(got, want) || strings.Contains(got, "hunter2") || strings.Contains(got, "abcdefgh12345678") {
-			t.Errorf("MascararCredenciais(%q) = %q; esperado conter %q", input, got, want)
+			t.Errorf("MaskCredentials(%q) = %q; expected to contain %q", input, got, want)
 		}
 	}
 	// The common text must not be altered.
 	common := "GET /healthz 200; erro de conexão com o banco; token de cancelamento expirou"
 	if string(MaskCredentials([]byte(common))) != common {
-		t.Errorf("texto sem credencial foi alterado: %q", MaskCredentials([]byte(common)))
+		t.Errorf("text without credentials was changed: %q", MaskCredentials([]byte(common)))
 	}
 }
 
@@ -44,11 +44,11 @@ func TestCondensingAndErrorLines(t *testing.T) {
 	lines = append(lines, "2026-12-14T15:00:02Z aplicação encerrando")
 	excerpt, start := condenseTail(lines, 2)
 	if len(excerpt) != 2 || !strings.Contains(excerpt[0], "[repeated 40 times]") || !strings.Contains(excerpt[1], "encerrando") {
-		t.Fatalf("condensação inesperada: %q", excerpt)
+		t.Fatalf("unexpected condensing: %q", excerpt)
 	}
 	errLines := errorLines(lines[:start])
 	if len(errLines) != 1 || !strings.HasPrefix(errLines[0], "L1: ") || !strings.Contains(errLines[0], "IllegalStateException") {
-		t.Errorf("linha de erro fora do trecho não selecionada: %q", errLines)
+		t.Errorf("error line outside the excerpt not selected: %q", errLines)
 	}
 }
 
@@ -75,25 +75,25 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 	}
 	ct := p.Pod.Containers[0]
 	if !strings.Contains(ct.LogNote, "current log empty") || len(p.Logs) != 1 || !p.Logs[0].Previous {
-		t.Errorf("log vazio deveria virar observação, sem arquivo: obs=%q logs=%+v", ct.LogNote, p.Logs)
+		t.Errorf("empty log should become a note, without a file: note=%q logs=%+v", ct.LogNote, p.Logs)
 	}
 	for _, a := range p.Files {
 		if strings.Contains(string(a.Content), "hunter2") {
-			t.Errorf("credencial em claro em %s", a.Name)
+			t.Errorf("plaintext credential in %s", a.Name)
 		}
 	}
 	if len(ct.Probes) != 1 || ct.Probes[0].Action != "httpGet http :80/nao-existe" || ct.Probes[0].FailureThreshold != 2 {
-		t.Errorf("probe não resumida: %+v", ct.Probes)
+		t.Errorf("probe not summarized: %+v", ct.Probes)
 	}
 	env := map[string]string{}
 	for _, e := range ct.Env {
 		env[e.Name] = e.Source
 	}
 	if env["SENHA_FAKE"] != "literal, redacted" || env["DB"] != "secret db/senha" {
-		t.Errorf("fontes de env incorretas: %v", env)
+		t.Errorf("wrong env sources: %v", env)
 	}
 	if ct.ImageID == "" {
-		t.Error("digest da imagem ausente")
+		t.Error("image digest missing")
 	}
 }
 
@@ -117,15 +117,15 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 	}
 	for _, e := range p.Events {
 		if e.Reason == "NodeHasSufficientMemory" {
-			t.Error("evento de rotina do nó não deveria entrar no pacote de pod")
+			t.Error("routine node event should not go into the pod package")
 		}
 	}
 	// 1 from namespace lab + the 5 largest by memory out of 7 healthy neighbors.
 	if len(p.Node.Pods) != 6 || p.Node.PodsOmitted != 2 || p.Node.Pods[0].Name != "oomkill-abc" {
-		t.Errorf("seleção de pods do nó inesperada: %d listados, %d omitidos: %+v", len(p.Node.Pods), p.Node.PodsOmitted, p.Node.Pods)
+		t.Errorf("unexpected node pod selection: %d listed, %d omitted: %+v", len(p.Node.Pods), p.Node.PodsOmitted, p.Node.Pods)
 	}
 	if p.Node.Info == nil {
-		t.Error("nodeInfo ausente")
+		t.Error("nodeInfo missing")
 	}
 
 	cn, _ := testCollector(objs...)
@@ -134,7 +134,7 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(pn.Events) != 2 || len(pn.Node.Pods) != 8 {
-		t.Errorf("pacote do nó deve manter todos os eventos e pods: %d eventos, %d pods", len(pn.Events), len(pn.Node.Pods))
+		t.Errorf("node package must keep all events and pods: %d events, %d pods", len(pn.Events), len(pn.Node.Pods))
 	}
 }
 
@@ -146,12 +146,12 @@ func TestOmitRepeatedExcerpt(t *testing.T) {
 	}
 	omitRepeatedExcerpt(logs, "app")
 	if !logs[0].SameAsPrevious || len(logs[0].Excerpt) != 0 || len(logs[1].Excerpt) != 2 {
-		t.Errorf("trecho atual idêntico ao anterior deveria ser omitido: %+v", logs[:2])
+		t.Errorf("current excerpt identical to the previous one should be omitted: %+v", logs[:2])
 	}
 	logs[1].Excerpt[1] = "2026-12-14T14:59:11Z erro Y"
 	logs[0] = evidence.Log{Container: "app", Excerpt: []string{"2026-12-14T15:00:10Z iniciando", "2026-12-14T15:00:11Z erro X"}}
 	omitRepeatedExcerpt(logs, "app")
 	if logs[0].SameAsPrevious {
-		t.Error("trechos diferentes não podem ser omitidos")
+		t.Error("different excerpts must not be omitted")
 	}
 }
