@@ -43,6 +43,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ github.ref_name }}
         run: |
-          gh release create "$VERSION" dist/* examples/presentation.html \
+          gh release create "$VERSION" dist/* examples/presentation.html examples/presentation.pt-BR.html \
             --repo "$GITHUB_REPOSITORY" --title "triagem $VERSION" --verify-tag \
             --notes "Install: see docs/install.md (em português: docs/install.pt-BR.md). Verify provenance: gh attestation verify <package> -R $GITHUB_REPOSITORY"

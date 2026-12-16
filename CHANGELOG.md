@@ -28,7 +28,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Development
 
 - Make targets and variables in English: `cenarios` → `scenarios`, `exemplos` → `examples`, `limpar-cenarios` → `clean-scenarios`, `limpar-cluster` → `clean-cluster`, `VERSAO` → `VERSION`, `PLATAFORMAS` → `PLATFORMS`, `URL_DISTRIBUICAO` → `DIST_URL`. New `make help`, which is also the default target.
-- `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`.
+- `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`, now in English, with the Portuguese version in `presentation.pt-BR.html`. The alert and the command on the page come from each package, so they always match it.
 - Scripts in `hack/` in English (`exemplos.sh` → `examples.sh`, `apresentacao.py` → `presentation.py`); `kubeconfig-sa.sh` takes `OUT` and `DURATION`.
 - The installers' destination override `TRIAGEM_DESTINO` → `TRIAGEM_INSTALL_DIR`.
 

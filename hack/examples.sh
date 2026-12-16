@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generates examples/en/ and examples/pt-BR/ with real packages from the kind lab
-# (synthetic data), one per output language, for the presentation page.
+# (synthetic data), one per output language, for the presentation pages.
 #
 # Effects:
 #   - CHANGES THE LOCAL MACHINE: recreates examples/.

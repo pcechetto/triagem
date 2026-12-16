@@ -38,7 +38,7 @@ kubeconfig-sa: ## [M] writes the lab SA kubeconfig (SA_KUBECONFIG) with a 1h tok
 e2e: rbac scenarios kubeconfig-sa ## [C] applies scenarios and RBAC, then collects as the lab SA impersonating the read identity
 	TRIAGEM_KUBECONFIG=$(SA_KUBECONFIG) go test -tags e2e -count=1 -v -timeout 10m ./test/e2e
 
-examples: build e2e ## [C][M] regenerates examples/ and the presentation page (deletes 1 lab pod)
+examples: build e2e ## [C][M] regenerates examples/ and the presentation pages (deletes 1 lab pod)
 	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/examples.sh
 	python3 -I hack/presentation.py
 

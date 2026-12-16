@@ -1,64 +1,140 @@
 #!/usr/bin/env python3
-"""Generates examples/presentation.html from the packages in examples/pt-BR/.
+"""Generates the presentation page from the example packages, one per language:
+examples/presentation.html (English, from examples/en/) and
+examples/presentation.pt-BR.html (Portuguese, from examples/pt-BR/).
 
-Effect: CHANGES THE LOCAL MACHINE (writes one file). Usage: python3 -I hack/presentation.py
-The page is self-contained (only the font comes from Google Fonts) and opens offline.
-Its text is in Portuguese, like the packages it shows.
+Effect: CHANGES THE LOCAL MACHINE (writes two files). Usage: python3 -I hack/presentation.py
+The pages are self-contained (only the font comes from Google Fonts) and open offline.
 """
+import html
 import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
-PACKAGES = EXAMPLES / "pt-BR"  # the page is in Portuguese
 
+# lang: (packages folder, output file, html lang)
+LANGS = {
+    "en": ("en", "presentation.html", "en"),
+    "pt-BR": ("pt-BR", "presentation.pt-BR.html", "pt-BR"),
+}
+
+UI = {
+    "en": {
+        "title": "triagem: from alert to evidence package",
+        "search": "Demo of a command-line tool that turns the name from a monitoring alert into an evidence package for a Kubernetes pod or deployment. For each case it shows the alert, the terminal command, the generated file tree and the summary rendered as GitHub-style Markdown, with tables, a timeline and colored statuses, in the Catppuccin palette.",
+        "h1a": "From the alert to the",
+        "h1b": "evidence package",
+        "intro": "Paste the name from the alert (pod or deployment, with or without namespace). triagem reads the cluster without changing anything and writes a summary of observed facts only, ready for the incident ticket.",
+        "ariaCases": "Cases",
+        "ariaFlow": "Case flow",
+        "alertTitle": "Alert received",
+        "problem": "PROBLEM",
+        "sample": "sample text",
+        "copy": "Copy",
+        "copied": "Copied",
+        "unavailable": "Unavailable",
+        "packageTitle": "Package written",
+        "written": "package written",
+        "back": "← Back",
+        "footer": "Synthetic data from a kind lab cluster. Collected by a ServiceAccount that can only impersonate the read identity: get, list and watch, with no access to secrets or configmaps.",
+        "other": ("presentation.pt-BR.html", "pt-BR", "Português"),
+    },
+    "pt-BR": {
+        "title": "triagem: do alerta ao pacote",
+        "search": "Demonstração de uma ferramenta de linha de comando que transforma o nome vindo de um alerta de monitoramento em um pacote de evidências de um pod ou deployment do Kubernetes. Para cada caso mostra o alerta, o comando no terminal, a árvore de arquivos gerada e o resumo renderizado como um arquivo Markdown no estilo GitHub, com tabelas, linha do tempo e status coloridos, na paleta Catppuccin.",
+        "h1a": "Do alerta ao",
+        "h1b": "pacote de evidências",
+        "intro": "Cole o nome que veio no alerta (pod ou deployment, com ou sem namespace). A triagem lê o cluster sem alterar nada e gera um resumo só com fatos observados, pronto para o card do incidente.",
+        "ariaCases": "Casos",
+        "ariaFlow": "Fluxo do caso",
+        "alertTitle": "Alerta recebido",
+        "problem": "PROBLEMA",
+        "sample": "texto de exemplo",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "unavailable": "Indisponível",
+        "packageTitle": "Pacote gerado",
+        "written": "pacote gerado",
+        "back": "← Voltar",
+        "footer": "Dados sintéticos gerados num cluster kind de laboratório. Coleta feita por uma ServiceAccount que só pode impersonar a identidade de leitura: get, list e watch, sem acesso a secrets ou configmaps.",
+        "other": ("presentation.html", "en", "English"),
+    },
+}
+
+# The input comes from each package (resolution.input), so the alert always matches it.
 CASES = [
     {
         "id": "oomkill",
-        "label": "OOMKill",
-        "alert": "Pod triagem-lab/oomkill-6bfff64ccd-h6rl2: container reiniciando",
-        "input": "triagem-lab/oomkill-6bfff64ccd-h6rl2",
-        "note": "O alerta trouxe namespace e pod. O pod ainda existe: o pacote traz o último término (OOMKilled, exit 137), limits, eventos, logs e o nó.",
         "dir": "01-oomkill",
+        "en": {
+            "label": "OOMKill",
+            "alert": "Pod {input}: container restarting",
+            "note": "The alert brought namespace and pod. The pod still exists: the package has the last termination (OOMKilled, exit 137), limits, events, logs and the node.",
+        },
+        "pt-BR": {
+            "label": "OOMKill",
+            "alert": "Pod {input}: container reiniciando",
+            "note": "O alerta trouxe namespace e pod. O pod ainda existe: o pacote traz o último término (OOMKilled, exit 137), limits, eventos, logs e o nó.",
+        },
     },
     {
         "id": "replaced",
-        "label": "Pod já substituído",
-        "alert": "Pod triagem-lab/oomkill-6bfff64ccd-h6rl2: container reiniciando",
-        "input": "triagem-lab/oomkill-6bfff64ccd-h6rl2",
-        "note": "O mesmo alerta, lido depois que o pod foi recriado. O nome não existe mais; a CLI deriva o Deployment do nome, coleta o pod novo e ainda recupera os eventos do pod antigo pelo nome.",
         "dir": "08-pod-replaced",
+        "en": {
+            "label": "Pod already replaced",
+            "alert": "Pod {input}: container restarting",
+            "note": "The same alert, read after the pod was recreated. The name no longer exists; the CLI derives the Deployment from the name, collects the new pod and still recovers the old pod's events by name.",
+        },
+        "pt-BR": {
+            "label": "Pod já substituído",
+            "alert": "Pod {input}: container reiniciando",
+            "note": "O mesmo alerta, lido depois que o pod foi recriado. O nome não existe mais; a CLI deriva o Deployment do nome, coleta o pod novo e ainda recupera os eventos do pod antigo pelo nome.",
+        },
     },
     {
         "id": "deployment",
-        "label": "Só o deployment",
-        "alert": "Deployment crashloop: réplicas indisponíveis",
-        "input": "crashloop",
-        "note": "O alerta trouxe só o nome do deployment, sem namespace. A CLI procura em todos os namespaces, coleta o rollout e um subpacote por pod problemático.",
         "dir": "07-deployment-crashloop",
+        "en": {
+            "label": "Deployment only",
+            "alert": "Deployment {input}: replicas unavailable",
+            "note": "The alert brought only the deployment name, without namespace. The CLI searches every namespace, collects the rollout and one subpackage per problematic pod.",
+        },
+        "pt-BR": {
+            "label": "Só o deployment",
+            "alert": "Deployment {input}: réplicas indisponíveis",
+            "note": "O alerta trouxe só o nome do deployment, sem namespace. A CLI procura em todos os namespaces, coleta o rollout e um subpacote por pod problemático.",
+        },
     },
 ]
 
 
-def load():
+def load(lang):
+    packages = EXAMPLES / LANGS[lang][0]
     cases = []
     for c in CASES:
-        d = PACKAGES / c["dir"]
+        d = packages / c["dir"]
         if not (d / "summary.md").exists():
             sys.exit(f"missing example: {d}; run make examples")
+        inp = json.loads((d / "evidence.json").read_text())["resolution"]["input"]
+        text = c[lang]
         subs = {str(p.parent.relative_to(d)) + "/summary.md": p.read_text() for p in sorted(d.glob("pods/*/summary.md"))}
-        cases.append({**c, "summary": (d / "summary.md").read_text(), "subs": subs})
+        cases.append({
+            "id": c["id"], "dir": c["dir"], "input": inp, "label": text["label"],
+            "alert": text["alert"].format(input=inp), "note": text["note"],
+            "summary": (d / "summary.md").read_text(), "subs": subs,
+        })
     return cases
 
 
 PAGE = r"""<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="__LANG__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triagem: do alerta ao pacote</title>
-<meta name="claude:search" content="Demonstração de uma ferramenta de linha de comando que transforma o nome vindo de um alerta de monitoramento em um pacote de evidências de um pod ou deployment do Kubernetes. Para cada caso mostra o alerta, o comando no terminal, a árvore de arquivos gerada e o resumo renderizado como um arquivo Markdown no estilo GitHub, com tabelas, linha do tempo e status coloridos, na paleta Catppuccin.">
+<title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -75,6 +151,8 @@ body{margin:0;background:var(--base);color:var(--text);font:16px/1.6 Inter,syste
 header{background:var(--mantle);border-bottom:1px solid var(--s0);padding-block:32px 0}
 .brand{display:flex;align-items:center;gap:10px;font:600 15px "JetBrains Mono",monospace;color:var(--sub);margin-bottom:14px}
 .brand svg{flex:none}
+.lang{margin-left:auto;font:600 14px Inter,sans-serif;color:var(--blue);text-decoration:none;padding:6px 10px;border:1px solid var(--s1);border-radius:6px}
+.lang:hover{background:var(--base)}
 h1{font:700 clamp(32px,5vw,46px)/1.08 Inter,sans-serif;margin:0 0 10px;color:var(--text)}
 h1 span{color:var(--mauve)}
 header p{max-width:66ch;margin:0 0 24px;color:var(--sub);font-size:17px}
@@ -129,28 +207,28 @@ footer{border-top:1px solid var(--s0);background:var(--mantle);color:var(--sub);
 </head>
 <body>
 <header><div class="in">
-<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="4" fill="var(--mauve)"/><path d="M7 9l3 3-3 3M12 15h5" stroke="var(--crust)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>triagem</div>
-<h1>Do alerta ao <span>pacote de evidências</span></h1>
-<p>Cole o nome que veio no alerta (pod ou deployment, com ou sem namespace). A triagem lê o cluster sem alterar nada e gera um resumo só com fatos observados, pronto para o card do incidente.</p>
-<nav class="tabs" role="tablist" id="tabs" aria-label="Casos"></nav>
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="4" fill="var(--mauve)"/><path d="M7 9l3 3-3 3M12 15h5" stroke="var(--crust)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>triagem<a class="lang" href="__OTHERHREF__" hreflang="__OTHERLANG__">__OTHERNAME__</a></div>
+<h1>__H1A__ <span>__H1B__</span></h1>
+<p>__INTRO__</p>
+<nav class="tabs" role="tablist" id="tabs" aria-label="__ARIACASES__"></nav>
 </div></header>
 
 <main class="in">
-<section class="flow" aria-label="Fluxo do caso">
-<div class="block"><h2>Alerta recebido</h2><div class="alert"><b>PROBLEMA</b><div id="alert"></div><small>texto de exemplo</small></div></div>
-<div class="block"><h2>Terminal <button class="copy" id="copy" type="button">Copiar</button></h2><pre class="term" id="term"></pre></div>
-<div class="block"><h2>Pacote gerado</h2><ul class="tree" id="tree"></ul></div>
+<section class="flow" aria-label="__ARIAFLOW__">
+<div class="block"><h2>__ALERTTITLE__</h2><div class="alert"><b>__PROBLEM__</b><div id="alert"></div><small>__SAMPLE__</small></div></div>
+<div class="block"><h2>Terminal <button class="copy" id="copy" type="button">__COPY__</button></h2><pre class="term" id="term"></pre></div>
+<div class="block"><h2>__PACKAGETITLE__</h2><ul class="tree" id="tree"></ul></div>
 </section>
 <p class="note" id="note"></p>
 <article class="file"><h2 id="filehead"></h2><div class="doc" id="doc"></div></article>
 </main>
 
-<footer><div class="in">Dados sintéticos gerados num cluster kind de laboratório. Coleta feita como uma ServiceAccount com get, list e watch apenas, sem acesso a secrets ou configmaps.</div></footer>
+<footer><div class="in">__FOOTER__</div></footer>
 
 <script id="data" type="application/json">__DATA__</script>
 <script>
 {
-const cases = JSON.parse(document.getElementById('data').textContent);
+const {ui: UI, cases} = JSON.parse(document.getElementById('data').textContent);
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RED = /\b(OOMKilled|CrashLoopBackOff|ImagePullBackOff|ErrImagePull|FailedScheduling|Unhealthy|BackOff|Killing|Error|Warning|MinimumReplicasUnavailable|ContainersNotReady|ProgressDeadlineExceeded)\b/g;
 
@@ -241,11 +319,11 @@ function show(item, sub) {
   document.getElementById('alert').textContent = item.alert;
   document.getElementById('term').innerHTML =
     '<span class="p">$</span> <span class="c">triagem</span> --context lab <span class="c">collect</span> <span class="a">' + esc(item.input) + '</span>\n' +
-    '<span class="o">pacote gerado: triagem-out/' + esc(item.dir) + '</span>';
+    '<span class="o">' + esc(UI.written) + ': triagem-out/' + esc(item.dir) + '</span>';
   document.getElementById('tree').innerHTML = tree(item);
   document.getElementById('note').textContent = item.note;
   if (sub) {
-    fileHead.innerHTML = '<button class="back" id="back" type="button">← Voltar</button><span class="path">' + esc(item.dir + '/' + sub) + '</span>';
+    fileHead.innerHTML = '<button class="back" id="back" type="button">' + esc(UI.back) + '</button><span class="path">' + esc(item.dir + '/' + sub) + '</span>';
     doc.innerHTML = render(item.subs[sub], null);
     document.getElementById('back').addEventListener('click', () => show(item));
   } else {
@@ -271,9 +349,9 @@ doc.addEventListener('click', e => {
   fileHead.scrollIntoView();
 });
 document.getElementById('copy').addEventListener('click', async e => {
-  try { await navigator.clipboard.writeText(command(current)); e.target.textContent = 'Copiado'; }
-  catch { e.target.textContent = 'Indisponível'; }
-  setTimeout(() => { e.target.textContent = 'Copiar'; }, 1500);
+  try { await navigator.clipboard.writeText(command(current)); e.target.textContent = UI.copied; }
+  catch { e.target.textContent = UI.unavailable; }
+  setTimeout(() => { e.target.textContent = UI.copy; }, 1500);
 });
 const initial = cases.find(c => '#' + c.id === location.hash) || cases[0];
 show(initial);
@@ -284,11 +362,29 @@ show(initial);
 """
 
 
+def page(lang):
+    ui = UI[lang]
+    other_href, other_lang, other_name = ui["other"]
+    js_ui = {k: ui[k] for k in ("copy", "copied", "unavailable", "written", "back")}
+    data = json.dumps({"ui": js_ui, "cases": load(lang)}, ensure_ascii=False).replace("</", "<\\/")
+    fields = {
+        "LANG": LANGS[lang][2], "TITLE": ui["title"], "SEARCH": ui["search"], "H1A": ui["h1a"], "H1B": ui["h1b"],
+        "INTRO": ui["intro"], "ARIACASES": ui["ariaCases"], "ARIAFLOW": ui["ariaFlow"],
+        "ALERTTITLE": ui["alertTitle"], "PROBLEM": ui["problem"], "SAMPLE": ui["sample"], "COPY": ui["copy"],
+        "PACKAGETITLE": ui["packageTitle"], "FOOTER": ui["footer"],
+        "OTHERHREF": other_href, "OTHERLANG": other_lang, "OTHERNAME": other_name,
+    }
+    out = PAGE
+    for k, v in fields.items():
+        out = out.replace(f"__{k}__", html.escape(v, quote=True))
+    return out.replace("__DATA__", data)
+
+
 def main():
-    data = json.dumps(load(), ensure_ascii=False).replace("</", "<\\/")
-    dest = EXAMPLES / "presentation.html"
-    dest.write_text(PAGE.replace("__DATA__", data))
-    print(f"page written: {dest}")
+    for lang, (_, name, _) in LANGS.items():
+        dest = EXAMPLES / name
+        dest.write_text(page(lang))
+        print(f"page written: {dest}")
 
 
 if __name__ == "__main__":
