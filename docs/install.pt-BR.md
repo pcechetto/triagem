@@ -85,7 +85,7 @@ O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass`, o que vale s
 
 ```sh
 triagem doctor --context <cluster>    # [L] confere API, credencial e as permissões que a coleta usa
-triagem --context <cluster> collect <alvo-da-trigger>   # [M] grava o pacote em ./triagem-out
+triagem --context <cluster> collect <nome-do-alerta>   # [M] grava o pacote em ./triagem-out
 ```
 
 O `doctor` usa SelfSubjectAccessReview, a mesma API do `kubectl auth can-i`, e não grava nada. Ele mostra o que falta e o efeito disso no pacote. Exemplo: sem `pods/log`, o pacote sai sem logs. Só a falta de `list pods` impede a coleta.

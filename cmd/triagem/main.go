@@ -90,7 +90,7 @@ func newRoot(msg i18n.Printer) *cobra.Command {
 		Short: msg.T("Collects evidence from Kubernetes incidents (read-only)"),
 		Long: msg.T(`Collects evidence from Kubernetes incidents and writes a package with summary.md,
 evidence.json and the raw files (raw/). Read-only: every request goes through a
-client-side guard that allows only GET and blocks secrets, configmaps, exec, attach,
+client-side guard that allows only GET and HEAD and blocks secrets, configmaps, exec, attach,
 portforward and proxy.`),
 		SilenceUsage: true,
 	}

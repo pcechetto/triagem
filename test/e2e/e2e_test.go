@@ -186,7 +186,7 @@ func TestNoImpersonationCannotRead(t *testing.T) {
 	}
 }
 
-// TestCollect covers the four forms in which the target arrives from the Zabbix alert.
+// TestCollect covers the four forms in which the target arrives from an alert.
 func TestCollect(t *testing.T) {
 	kc := os.Getenv("TRIAGEM_KUBECONFIG")
 	if kc == "" {

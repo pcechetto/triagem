@@ -4,51 +4,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased (planned v0.3.0)
 
-### RBAC (breaking for clusters that applied the old manifests)
-
-- Manifests: `deploy/rbac-leitura.yaml` → `deploy/rbac-read.yaml`, `deploy/rbac-impersonar.yaml` → `deploy/rbac-impersonate.yaml`, `deploy/rbac-metricas.yaml` → `deploy/rbac-metrics.yaml`.
-- Objects: ClusterRoles and bindings `triagem-leitura`, `triagem-impersonar`, `triagem-metricas` → `triagem-read`, `triagem-impersonate`, `triagem-metrics`.
-- Groups: the read identity `triagem:leitura` → `triagem:read` (sent by `--impersonate`); the analysts' group `triagem:analistas` → `triagem:analysts` (on EKS, update the access entry's `kubernetesGroups`).
-- Migration: apply the new manifests, then delete the old objects:
-  `kubectl delete clusterrolebinding triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found` and
-  `kubectl delete clusterrole triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found`.
-
-### Localization
-
-- CLI messages, help, `summary.md` and the text fields of `evidence.json` are in English by default. Brazilian Portuguese is selected with `--lang pt-BR`, `TRIAGEM_LANG=pt-BR`, or a Portuguese system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`; on Windows, the UI language). An unknown `TRIAGEM_LANG` value is an error.
-- New key `language` (`en` or `pt-BR`) at the top of `evidence.json`. Only the text fields listed in `docs/evidence.md` change with the language; keys, codes, enums and raw files are identical.
-- Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
-- `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
-
-### Timezone
-
-- `--timezone` defaults to the machine's zone instead of `America/Sao_Paulo`. The summary header still names it (e.g. `America/Sao_Paulo`), taken from `TZ` or from the `/etc/localtime` link; on Windows, where there is no IANA name, it shows `Local` with the UTC offset. `evidence.json` is unaffected: its times are always UTC.
-
-### Installers
-
-- `install.sh` and `install.ps1` speak English by default and Portuguese with the same rule as the CLI (`TRIAGEM_LANG`, then `LC_ALL`, `LC_MESSAGES` or `LANG`, then the Windows UI language). The single line of `install.cmd` is in English.
-- The post-install check runs `triagem --lang en version`, so an invalid `TRIAGEM_LANG` is no longer reported as a binary that does not run.
-
-### Development
-
-- Make targets and variables in English: `cenarios` → `scenarios`, `exemplos` → `examples`, `limpar-cenarios` → `clean-scenarios`, `limpar-cluster` → `clean-cluster`, `VERSAO` → `VERSION`, `PLATAFORMAS` → `PLATFORMS`, `URL_DISTRIBUICAO` → `DIST_URL`. New `make help`, which is also the default target.
-- `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`, now in English, with the Portuguese version in `presentation.pt-BR.html`. The alert and the command on the page come from each package, so they always match it.
-- Scripts in `hack/` in English (`exemplos.sh` → `examples.sh`, `apresentacao.py` → `presentation.py`); `kubeconfig-sa.sh` takes `OUT` and `DURATION`.
-- The installers' destination override `TRIAGEM_DESTINO` → `TRIAGEM_INSTALL_DIR`.
-- Lab scenarios and test fixtures in English: label `triagem-scenario`, env `FAKE_PASSWORD=value-that-must-not-leak`, crashloop log lines and fake credentials. `hack/examples.sh` waits for each scenario to reach the state it shows (CrashLoopBackOff, restarts, ImagePullBackOff) before collecting, so the examples no longer depend on how long ago the scenarios were applied.
-
-### Documentation
-
-- `README.md` is now in English; the Portuguese version is `README.pt-BR.md`.
-- `docs/evidencias.md` → `docs/evidence.md` (English). `docs/instalacao.md` → `docs/install.md` (English) and `docs/install.pt-BR.md`. The lab, tests and release process moved to `docs/development.md`.
-
-### Fixed
-
-- Credential masking: a value already masked by an earlier pattern is kept whole when it follows a secret-looking key. `token=<jwt>` used to become `token=[MASKED] jwt]` (same for AWS and private keys); it is now `token=[MASKED: jwt]`. Nothing leaked: only the marker text was broken.
-
 ### Breaking: evidence package schemaVersion 3
 
-The machine contract is now in English. Human-readable text is localized: English by default, Brazilian Portuguese on request (see Localization below).
+The machine contract is now in English. Human-readable text is localized: English by default, Brazilian Portuguese on request (see Localization).
 
 **Files**
 
@@ -115,3 +73,46 @@ The machine contract is now in English. Human-readable text is localized: Englis
 | node metrics: `uso` | `usage` |
 
 Keys not listed (`schemaVersion`, `pod`, `deployment`, `logs`, `namespace`, `uid`, `reason`, `message`, `status`, `exitCode`, `restartCount`, `requests`, `limits`, `probes`, `env`, `owners`, `taints`, `qos`, ...) are unchanged.
+
+### RBAC (breaking for clusters that applied the old manifests)
+
+- Manifests: `deploy/rbac-leitura.yaml` → `deploy/rbac-read.yaml`, `deploy/rbac-impersonar.yaml` → `deploy/rbac-impersonate.yaml`, `deploy/rbac-metricas.yaml` → `deploy/rbac-metrics.yaml`.
+- Objects: ClusterRoles and bindings `triagem-leitura`, `triagem-impersonar`, `triagem-metricas` → `triagem-read`, `triagem-impersonate`, `triagem-metrics`.
+- Groups: the read identity `triagem:leitura` → `triagem:read` (sent by `--impersonate`); the analysts' group `triagem:analistas` → `triagem:analysts` (on EKS, update the access entry's `kubernetesGroups`).
+- Migration: apply the new manifests, then delete the old objects:
+  `kubectl delete clusterrolebinding triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found` and
+  `kubectl delete clusterrole triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found`.
+
+### Localization
+
+- CLI messages, help, `summary.md` and the text fields of `evidence.json` are in English by default. Brazilian Portuguese is selected with `--lang pt-BR`, `TRIAGEM_LANG=pt-BR`, or a Portuguese system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`; on Windows, the UI language). An unknown `TRIAGEM_LANG` value is an error.
+- New key `language` (`en` or `pt-BR`) at the top of `evidence.json`. Only the text fields listed in `docs/evidence.md` change with the language; keys, codes, enums and raw files are identical.
+- Markers inserted in the data are fixed English strings in every language: `[MASCARADO...]` → `[MASKED]`, `[MASKED: jwt]`, `[MASKED: aws key]`, `[MASKED: private key]`; `[REDIGIDO]` → `[REDACTED]`; `[repetida N vezes]` → `[repeated N times]`; env source `literal, valor redigido` → `literal, redacted` and `literal vazio` → `literal, empty`.
+- `triagem doctor` prints localized status labels; on stdout, `pacote gerado: <dir>` is now `package written: <dir>` in English (scripts should take the text after the first `: `).
+
+### Timezone
+
+- `--timezone` defaults to the machine's zone instead of `America/Sao_Paulo`. The summary header still names it (e.g. `America/Sao_Paulo`), taken from `TZ` or from the `/etc/localtime` link; on Windows, where there is no IANA name, it shows `Local` with the UTC offset. `evidence.json` is unaffected: its times are always UTC.
+
+### Installers
+
+- `install.sh` and `install.ps1` speak English by default and Portuguese with the same rule as the CLI (`TRIAGEM_LANG`, then `LC_ALL`, `LC_MESSAGES` or `LANG`, then the Windows UI language). The single line of `install.cmd` is in English.
+- The post-install check runs `triagem --lang en version`, so an invalid `TRIAGEM_LANG` is no longer reported as a binary that does not run.
+
+### Development
+
+- Make targets and variables in English: `cenarios` → `scenarios`, `exemplos` → `examples`, `limpar-cenarios` → `clean-scenarios`, `limpar-cluster` → `clean-cluster`, `VERSAO` → `VERSION`, `PLATAFORMAS` → `PLATFORMS`, `URL_DISTRIBUICAO` → `DIST_URL`. New `make help`, which is also the default target.
+- `exemplos/` → `examples/` (`08-pod-substituido` → `08-pod-replaced`); the release asset `apresentacao.html` → `presentation.html`, now in English, with the Portuguese version in `presentation.pt-BR.html`. The alert and the command on the page come from each package, so they always match it.
+- Scripts in `hack/` in English (`exemplos.sh` → `examples.sh`, `apresentacao.py` → `presentation.py`); `kubeconfig-sa.sh` takes `OUT` and `DURATION`.
+- The installers' destination override `TRIAGEM_DESTINO` → `TRIAGEM_INSTALL_DIR`.
+- Lab scenarios and test fixtures in English: label `triagem-scenario`, env `FAKE_PASSWORD=value-that-must-not-leak`, crashloop log lines and fake credentials. `hack/examples.sh` waits for each scenario to reach the state it shows (CrashLoopBackOff, restarts, ImagePullBackOff) before collecting, so the examples no longer depend on how long ago the scenarios were applied.
+
+### Documentation
+
+- `README.md` is now in English; the Portuguese version is `README.pt-BR.md`.
+- `docs/evidencias.md` → `docs/evidence.md` (English). `docs/instalacao.md` → `docs/install.md` (English) and `docs/install.pt-BR.md`. The lab, tests and release process moved to `docs/development.md`.
+
+### Fixed
+
+- Credential masking: a value already masked by an earlier pattern is kept whole when it follows a secret-looking key. `token=<jwt>` used to become `token=[MASKED] jwt]` (same for AWS and private keys); it is now `token=[MASKED: jwt]`. Nothing leaked: only the marker text was broken.
+- The help, `doctor` and `parameters.access` said the client-side guard allows "GET only"; it allows GET and HEAD, as the code always did.

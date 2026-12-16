@@ -77,7 +77,7 @@ func Run(ctx context.Context, e Input) []Item {
 	add(OK, "", msg.Tf("context %s: API responded, Kubernetes %s", e.Context, v.GitVersion))
 
 	if !e.Impersonate {
-		add(OK, "", msg.T("personal credential, with a client-side read-only guard: GET only; no secrets, configmaps, exec, attach, portforward or proxy"))
+		add(OK, "", msg.T("personal credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"))
 	} else {
 		impOK := true
 		for _, target := range []struct{ resource, name string }{{"users", kube.ReadUser}, {"groups", kube.ReadGroup}} {
