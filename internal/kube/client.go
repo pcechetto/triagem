@@ -12,19 +12,19 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Identity impersonated with --impersonate (see deploy/rbac-leitura.yaml and
-// deploy/rbac-impersonar.yaml). The kube-apiserver authorizes as that identity,
+// Identity impersonated with --impersonate (see deploy/rbac-read.yaml and
+// deploy/rbac-impersonate.yaml). The kube-apiserver authorizes as that identity,
 // not as the kubeconfig owner: reading is then also enforced by RBAC.
 const (
 	ReadUser  = "triagem"
-	ReadGroup = "triagem:leitura"
+	ReadGroup = "triagem:read"
 )
 
 type Options struct {
 	Kubeconfig  string // empty: default rules (KUBECONFIG, ~/.kube/config)
 	Context     string // empty: current-context
 	UserAgent   string
-	Impersonate bool         // impersonate triagem/triagem:leitura instead of using the personal credential
+	Impersonate bool         // impersonate triagem/triagem:read instead of using the personal credential
 	Msg         i18n.Printer // language of error messages; the zero value is English
 }
 

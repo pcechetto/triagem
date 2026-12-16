@@ -152,27 +152,27 @@ curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.3/install
 
 ## 5. Optional: enforcement by RBAC too (`--impersonate`)
 
-For clusters where the cluster itself should limit the collection, the CLI can impersonate the `triagem` identity (group `triagem:leitura`). The kube-apiserver then authorizes each call as that identity, not as the analyst: even an admin reads only what the ClusterRole allows. The audit log records the real user and the impersonated identity. The client-side guard still applies.
+For clusters where the cluster itself should limit the collection, the CLI can impersonate the `triagem` identity (group `triagem:read`). The kube-apiserver then authorizes each call as that identity, not as the analyst: even an admin reads only what the ClusterRole allows. The audit log records the real user and the impersonated identity. The client-side guard still applies.
 
 The admin applies, once per cluster:
 
 ```sh
-kubectl apply -f deploy/rbac-leitura.yaml      # [C] read ClusterRole + binding to the triagem:leitura group
-kubectl apply -f deploy/rbac-impersonar.yaml   # [C] who can impersonate that identity
+kubectl apply -f deploy/rbac-read.yaml          # [C] read ClusterRole + binding to the triagem:read group
+kubectl apply -f deploy/rbac-impersonate.yaml   # [C] who can impersonate that identity
 ```
 
-In `rbac-impersonar.yaml`, adjust only the analysts' group:
+In `rbac-impersonate.yaml`, adjust only the analysts' group:
 
-- **EKS**: keep `triagem:analistas` and add that group to the access entry of the team's IAM role (`kubernetesGroups: ["triagem:analistas"]`).
+- **EKS**: keep `triagem:analysts` and add that group to the access entry of the team's IAM role (`kubernetesGroups: ["triagem:analysts"]`).
 - **Rancher**: replace it with the AD/LDAP group principal, in the format Rancher passes to the cluster (e.g. `activedirectory_group://CN=SRE,OU=Groups,DC=example,DC=local`). Not validated yet: the Rancher proxy must pass the impersonation headers on; if it does not, use the Authorized Cluster Endpoint.
 
 Check and use:
 
 ```sh
-kubectl auth can-i list pods -A   --as=triagem --as-group=triagem:leitura   # [L] yes
-kubectl auth can-i get secrets -A --as=triagem --as-group=triagem:leitura   # [L] no
+kubectl auth can-i list pods -A   --as=triagem --as-group=triagem:read   # [L] yes
+kubectl auth can-i get secrets -A --as=triagem --as-group=triagem:read   # [L] no
 triagem --impersonate doctor --context <cluster>                            # [L]
 triagem --impersonate --context <cluster> collect <target>                  # [M] writes the package locally
 ```
 
-`deploy/rbac-leitura.yaml` is also the basis of phase 3 (automatic runs from the alert), where there is no person behind the collection and the guarantee must come from the cluster. `deploy/rbac-metricas.yaml` [C] grants `metrics.k8s.io` (real CPU and memory usage) and is optional.
+`deploy/rbac-read.yaml` is also the basis of phase 3 (automatic runs from the alert), where there is no person behind the collection and the guarantee must come from the cluster. `deploy/rbac-metrics.yaml` [C] grants `metrics.k8s.io` (real CPU and memory usage) and is optional.

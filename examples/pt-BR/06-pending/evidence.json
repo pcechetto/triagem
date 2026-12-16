@@ -20,7 +20,7 @@
     "logByteLimit": 5242880,
     "excerptLines": 30,
     "maxPods": 5,
-    "access": "impersonando triagem (grupo triagem:leitura, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+    "access": "impersonando triagem (grupo triagem:read, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
   },
   "notes": [
     {

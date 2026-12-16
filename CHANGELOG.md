@@ -4,6 +4,15 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased (planned v0.3.0)
 
+### RBAC (breaking for clusters that applied the old manifests)
+
+- Manifests: `deploy/rbac-leitura.yaml` → `deploy/rbac-read.yaml`, `deploy/rbac-impersonar.yaml` → `deploy/rbac-impersonate.yaml`, `deploy/rbac-metricas.yaml` → `deploy/rbac-metrics.yaml`.
+- Objects: ClusterRoles and bindings `triagem-leitura`, `triagem-impersonar`, `triagem-metricas` → `triagem-read`, `triagem-impersonate`, `triagem-metrics`.
+- Groups: the read identity `triagem:leitura` → `triagem:read` (sent by `--impersonate`); the analysts' group `triagem:analistas` → `triagem:analysts` (on EKS, update the access entry's `kubernetesGroups`).
+- Migration: apply the new manifests, then delete the old objects:
+  `kubectl delete clusterrolebinding triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found` and
+  `kubectl delete clusterrole triagem-leitura triagem-impersonar triagem-metricas --ignore-not-found`.
+
 ### Localization
 
 - CLI messages, help, `summary.md` and the text fields of `evidence.json` are in English by default. Brazilian Portuguese is selected with `--lang pt-BR`, `TRIAGEM_LANG=pt-BR`, or a Portuguese system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`; on Windows, the UI language). An unknown `TRIAGEM_LANG` value is an error.

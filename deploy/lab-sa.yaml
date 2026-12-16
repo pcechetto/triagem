@@ -1,7 +1,7 @@
 # LAB ONLY (and the basis of phase 3). Do not apply in production.
 #
 # The ServiceAccount plays an analyst: it has no read access of its own and can
-# only impersonate the triagem/triagem:leitura identity. That way the e2e proves
+# only impersonate the triagem/triagem:read identity. That way the e2e proves
 # the same authorization path used in production.
 apiVersion: v1
 kind: Namespace
@@ -18,11 +18,11 @@ automountServiceAccountToken: false
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: triagem-impersonar-lab
+  name: triagem-impersonate-lab
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: triagem-impersonar
+  name: triagem-impersonate
 subjects:
   - kind: ServiceAccount
     name: triagem

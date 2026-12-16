@@ -19,7 +19,7 @@
     "tailLines": 500,
     "logByteLimit": 5242880,
     "excerptLines": 30,
-    "access": "impersonating triagem (group triagem:leitura, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard"
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard"
   },
   "notes": [
     {

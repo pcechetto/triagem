@@ -2,7 +2,7 @@
 #
 # By default the CLI uses the analyst's credential, with a read-only guard in the
 # client. With --impersonate it impersonates the user "triagem" in the group
-# "triagem:leitura" (see rbac-impersonar.yaml), and this file limits in the
+# "triagem:read" (see rbac-impersonate.yaml), and this file limits in the
 # cluster what the collection can do: get, list and watch, nothing more.
 #
 # ClusterRole because nodes are cluster-scoped and the collection crosses namespaces.
@@ -11,7 +11,7 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: triagem-leitura
+  name: triagem-read
 rules:
   - apiGroups: [""]
     resources: ["pods", "events", "nodes"]
@@ -29,12 +29,12 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: triagem-leitura
+  name: triagem-read
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: triagem-leitura
+  name: triagem-read
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: "triagem:leitura"
+    name: "triagem:read"

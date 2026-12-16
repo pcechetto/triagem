@@ -89,7 +89,7 @@ func Run(ctx context.Context, e Input) []Item {
 			case ok:
 				add(OK, "", msg.Tf("your user can impersonate %s/%s", target.resource, target.name))
 			default:
-				add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-impersonar.yaml with your team's group (see docs/install.md)"),
+				add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-impersonate.yaml with your team's group (see docs/install.md)"),
 					msg.Tf("your user cannot impersonate %s/%s", target.resource, target.name))
 			}
 		}
@@ -119,7 +119,7 @@ func Run(ctx context.Context, e Input) []Item {
 		case ok == p.want:
 			add(OK, "", msg.Tf("%s cannot %s %s", who, p.verb, name))
 		case p.want && e.Impersonate:
-			add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-leitura.yaml"), msg.Tf("%s cannot %s %s, which the collection uses", who, p.verb, name))
+			add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-read.yaml"), msg.Tf("%s cannot %s %s, which the collection uses", who, p.verb, name))
 		case p.want && p.missingEffect == "":
 			add(Fail, msg.T("ask for read access to this cluster"), msg.Tf("%s cannot %s %s: the collection does not work", who, p.verb, name))
 		case p.want:
@@ -144,7 +144,7 @@ func Run(ctx context.Context, e Input) []Item {
 		if ok {
 			add(OK, "", msg.T("metrics.k8s.io available and allowed: the package will have real CPU and memory usage"))
 		} else {
-			add(Warn, msg.T("optional: deploy/rbac-metricas.yaml"), msg.T("metrics.k8s.io available, but no permission: the package will have only requests and limits"))
+			add(Warn, msg.T("optional: deploy/rbac-metrics.yaml"), msg.T("metrics.k8s.io available, but no permission: the package will have only requests and limits"))
 		}
 	} else {
 		add(Warn, "", msg.T("metrics.k8s.io missing in the cluster: the package will have only requests and limits"))

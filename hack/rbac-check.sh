@@ -4,7 +4,7 @@
 # Requires the context user to be able to impersonate (the kind admin can).
 #
 # Two identities:
-#  - the read identity the CLI impersonates (triagem / triagem:leitura);
+#  - the read identity the CLI impersonates (triagem / triagem:read);
 #  - the lab SA, which plays the analyst: no read access of its own, it can
 #    only impersonate the read identity and nobody else.
 set -uo pipefail
@@ -18,7 +18,7 @@ check() {
   local expected="$1" who="$2"; shift 2
   local got
   if [[ "$who" == read ]]; then
-    got="$(kubectl --context "$CTX" auth can-i "$@" --as=triagem --as-group=triagem:leitura 2>/dev/null || true)"
+    got="$(kubectl --context "$CTX" auth can-i "$@" --as=triagem --as-group=triagem:read 2>/dev/null || true)"
   else
     got="$(kubectl --context "$CTX" auth can-i "$@" --as="$SA" 2>/dev/null || true)"
   fi
@@ -54,7 +54,7 @@ check no read impersonate users/admin
 
 # Lab SA (analyst role): restricted impersonation only
 check yes sa impersonate users/triagem
-check yes sa impersonate groups/triagem:leitura
+check yes sa impersonate groups/triagem:read
 check no sa impersonate users/admin
 check no sa impersonate groups/system:masters
 check no sa impersonate serviceaccounts/default

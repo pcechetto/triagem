@@ -27,7 +27,7 @@ scenarios: ## [C] applies the 6 failure scenarios in triagem-lab
 	kubectl --context $(KCTX) apply -f scenarios/
 
 rbac: ## [C] applies the production RBAC (read and impersonation) and the lab SA
-	kubectl --context $(KCTX) apply -f deploy/rbac-leitura.yaml -f deploy/rbac-impersonar.yaml -f deploy/lab-sa.yaml
+	kubectl --context $(KCTX) apply -f deploy/rbac-read.yaml -f deploy/rbac-impersonate.yaml -f deploy/lab-sa.yaml
 
 rbac-check: ## [L] checks the RBAC with kubectl auth can-i
 	CTX=$(KCTX) ./hack/rbac-check.sh

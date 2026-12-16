@@ -59,7 +59,7 @@ func failures(items []Item) []string {
 }
 
 func TestDoctorAllGood(t *testing.T) {
-	own := testClient("impersonate users triagem", "impersonate groups triagem:leitura")
+	own := testClient("impersonate users triagem", "impersonate groups triagem:read")
 	effective := testClient(readPerms...)
 	items := Run(context.Background(), Input{Context: "kind", Own: own, Effective: effective, Impersonate: true})
 	if f := failures(items); len(f) > 0 {
@@ -77,19 +77,19 @@ func TestDoctorNoImpersonateNoRead(t *testing.T) {
 	if len(failures(items)) != 3 {
 		t.Errorf("without impersonation: 2 impersonate failures and 1 summary, got %v", failures(items))
 	}
-	for _, want := range []string{"cannot impersonate users/triagem", "cannot impersonate groups/triagem:leitura", "not checked"} {
+	for _, want := range []string{"cannot impersonate users/triagem", "cannot impersonate groups/triagem:read", "not checked"} {
 		if !strings.Contains(f, want) {
 			t.Errorf("missing failure %q in:\n%s", want, f)
 		}
 	}
 	var b bytes.Buffer
-	if Print(&b, items, i18n.Printer{}) || !strings.Contains(b.String(), "rbac-impersonar.yaml") {
+	if Print(&b, items, i18n.Printer{}) || !strings.Contains(b.String(), "rbac-impersonate.yaml") {
 		t.Errorf("should point to the RBAC file:\n%s", b.String())
 	}
 }
 
 func TestDoctorTooMuchPermission(t *testing.T) {
-	own := testClient("impersonate users triagem", "impersonate groups triagem:leitura")
+	own := testClient("impersonate users triagem", "impersonate groups triagem:read")
 	effective := testClient(append(readPerms, "get secrets")...)
 	f := failures(Run(context.Background(), Input{Own: own, Effective: effective, Impersonate: true}))
 	if len(f) != 1 || !strings.Contains(f[0], "can get secrets") {
@@ -151,7 +151,7 @@ func TestDoctorPortuguese(t *testing.T) {
 	items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(), Impersonate: true, Msg: pt})
 	var b bytes.Buffer
 	Print(&b, items, pt)
-	for _, want := range []string{"[falha] seu usuário não pode impersonar users/triagem", "rbac-impersonar.yaml com o grupo da sua equipe"} {
+	for _, want := range []string{"[falha] seu usuário não pode impersonar users/triagem", "rbac-impersonate.yaml com o grupo da sua equipe"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, b.String())
 		}

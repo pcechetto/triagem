@@ -152,27 +152,27 @@ curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.2.3/install
 
 ## 5. Opcional: garantia também pelo RBAC (`--impersonate`)
 
-Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pode impersonar a identidade `triagem` (grupo `triagem:leitura`). Aí o kube-apiserver autoriza cada chamada como essa identidade, não como o analista: mesmo um admin só lê o que o ClusterRole permite. O audit log registra o usuário real e a identidade impersonada. A trava do cliente continua valendo.
+Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pode impersonar a identidade `triagem` (grupo `triagem:read`). Aí o kube-apiserver autoriza cada chamada como essa identidade, não como o analista: mesmo um admin só lê o que o ClusterRole permite. O audit log registra o usuário real e a identidade impersonada. A trava do cliente continua valendo.
 
 O admin aplica, uma vez por cluster:
 
 ```sh
-kubectl apply -f deploy/rbac-leitura.yaml      # [C] ClusterRole de leitura + binding ao grupo triagem:leitura
-kubectl apply -f deploy/rbac-impersonar.yaml   # [C] quem pode impersonar essa identidade
+kubectl apply -f deploy/rbac-read.yaml          # [C] ClusterRole de leitura + binding ao grupo triagem:read
+kubectl apply -f deploy/rbac-impersonate.yaml   # [C] quem pode impersonar essa identidade
 ```
 
-Em `rbac-impersonar.yaml`, ajuste só o grupo dos analistas:
+Em `rbac-impersonate.yaml`, ajuste só o grupo dos analistas:
 
-- **EKS**: mantenha `triagem:analistas` e inclua esse grupo na access entry do IAM role da equipe (`kubernetesGroups: ["triagem:analistas"]`).
+- **EKS**: mantenha `triagem:analysts` e inclua esse grupo na access entry do IAM role da equipe (`kubernetesGroups: ["triagem:analysts"]`).
 - **Rancher**: troque pelo principal do grupo do AD/LDAP, no formato que o Rancher repassa ao cluster (ex.: `activedirectory_group://CN=SRE,OU=Grupos,DC=empresa,DC=local`). A validar em homologação: o proxy do Rancher precisa repassar os cabeçalhos de impersonation; se não repassar, use o Authorized Cluster Endpoint.
 
 Validação e uso:
 
 ```sh
-kubectl auth can-i list pods -A   --as=triagem --as-group=triagem:leitura   # [L] yes
-kubectl auth can-i get secrets -A --as=triagem --as-group=triagem:leitura   # [L] no
+kubectl auth can-i list pods -A   --as=triagem --as-group=triagem:read   # [L] yes
+kubectl auth can-i get secrets -A --as=triagem --as-group=triagem:read   # [L] no
 triagem --impersonate doctor --context <cluster>                            # [L]
 triagem --impersonate --context <cluster> collect <alvo>                    # [M] grava o pacote local
 ```
 
-`deploy/rbac-leitura.yaml` também é a base da fase 3 (execução automática a partir do alerta), em que não há uma pessoa por trás e a garantia precisa ser do cluster. `deploy/rbac-metricas.yaml` [C] libera `metrics.k8s.io` (uso real de CPU e memória) e é opcional.
+`deploy/rbac-read.yaml` também é a base da fase 3 (execução automática a partir do alerta), em que não há uma pessoa por trás e a garantia precisa ser do cluster. `deploy/rbac-metrics.yaml` [C] libera `metrics.k8s.io` (uso real de CPU e memória) e é opcional.

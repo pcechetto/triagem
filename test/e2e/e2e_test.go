@@ -3,7 +3,7 @@
 // End-to-end test against the kind cluster. It authenticates as the lab
 // ServiceAccount (TRIAGEM_KUBECONFIG, produced by hack/kubeconfig-sa.sh), which
 // has no read access of its own, only impersonation: the collection impersonates
-// triagem/triagem:leitura (--impersonate), which proves the minimal RBAC of the
+// triagem/triagem:read (--impersonate), which proves the minimal RBAC of the
 // collection and of phase 3. The client-side guard applies in both modes. The
 // test checks the evidence that characterizes each scenario in scenarios/.
 // Prerequisite: make rbac scenarios kubeconfig-sa (the make e2e target already does it).

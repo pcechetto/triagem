@@ -102,7 +102,7 @@ portforward and proxy.`),
 	f.Int64Var(&o.tail, "tail", 500, msg.T("log lines per container (current and previous)"))
 	f.DurationVar(&o.timeout, "timeout", 60*time.Second, msg.T("maximum collection time"))
 	f.IntVar(&o.maxPods, "max-pods", 5, msg.T("problem pods collected when the target is a deployment"))
-	f.BoolVar(&o.impersonate, "impersonate", false, msg.T("impersonate the read identity triagem:leitura (requires deploy/rbac-*.yaml in the cluster)"))
+	f.BoolVar(&o.impersonate, "impersonate", false, msg.T("impersonate the read identity triagem:read (requires deploy/rbac-*.yaml in the cluster)"))
 	// Already read in main by langFlag; registered here so cobra accepts it and lists it in the help.
 	f.StringVar(&o.lang, "lang", "", msg.T("language of messages and summary.md: en or pt-BR (default: TRIAGEM_LANG, then the system locale)"))
 
