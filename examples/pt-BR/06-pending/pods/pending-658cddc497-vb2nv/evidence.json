@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 3,
+  "language": "pt-BR",
+  "kind": "pod",
+  "target": "triagem-lab/pending-658cddc497-vb2nv",
+  "collectedAt": "2026-12-17T00:17:43Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonando triagem (grupo triagem:read, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "As hipóteses vêm de regras fixas sobre os dados coletados; cada uma cita a evidência, e nenhuma é causa raiz confirmada."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodUnscheduled",
+      "category": "pod",
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "text": "pod sem nó atribuído (fase Pending)"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "condition": "PodScheduled",
+      "reason": "Unschedulable",
+      "text": "condição PodScheduled=False (Unschedulable)",
+      "at": "2026-12-17T00:12:50Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "reason": "FailedScheduling",
+      "text": "Pod/pending-658cddc497-vb2nv: FailedScheduling 3x; última mensagem: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+      "at": "2026-12-17T00:12:58Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "PodUnschedulable",
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "text": "o pod não pode ser agendado: nenhum nó atende aos requisitos dele (1 node(s) had untolerated taint(s), 2 Insufficient memory); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera (esperado nos nós do control plane)",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/reason",
+          "value": "Unschedulable"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/message",
+          "value": "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/requests/memory",
+          "value": "64Gi"
+        }
+      ],
+      "nextSteps": [
+        "compare os requests com o que cada nó já tem alocado: `kubectl describe nodes`",
+        "depois reduza os requests ou aumente a capacidade do cluster",
+        "liste os taints de cada nó: `kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints[*].key`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "pending-658cddc497-vb2nv",
+    "uid": "da8c1cae-e61d-406e-bb12-0c8e8ce9d2ea",
+    "phase": "Pending",
+    "ready": "0/1",
+    "qos": "Burstable",
+    "createdAt": "2026-12-17T00:12:50Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "pending-658cddc497",
+        "detail": "réplicas prontas 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-17T00:12:50Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "pending",
+        "detail": "réplicas prontas 0/1, atualizadas 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodScheduled",
+        "status": "False",
+        "reason": "Unschedulable",
+        "message": "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+        "lastTransition": "2026-12-17T00:12:50Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "unknown"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "64Gi"
+        },
+        "limits": {
+          "memory": "64Gi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ],
+        "logNote": "nunca iniciou (sem status); sem logs"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/3 nodes are available: 3 node(s) had untolerated taint(s). preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-17T00:12:50Z",
+      "lastSeen": "2026-12-17T00:12:50Z"
+    },
+    {
+      "object": "ReplicaSet/pending-658cddc497",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: pending-658cddc497-vb2nv",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-17T00:12:50Z",
+      "lastSeen": "2026-12-17T00:12:50Z"
+    },
+    {
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/3 nodes are available: 1 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-17T00:12:57Z",
+      "lastSeen": "2026-12-17T00:12:57Z"
+    },
+    {
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-17T00:12:58Z",
+      "lastSeen": "2026-12-17T00:12:58Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (sem permissão em metrics.k8s.io); só há requests e limits configurados"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

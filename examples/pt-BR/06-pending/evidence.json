@@ -3,10 +3,10 @@
   "language": "pt-BR",
   "kind": "deploy",
   "target": "triagem-lab/pending",
-  "collectedAt": "2026-12-16T21:35:39Z",
+  "collectedAt": "2026-12-17T00:17:43Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.3.0-1-g09a384e-dirty",
+  "cliVersion": "v0.4.0",
   "resolution": {
     "input": "triagem-lab/pending",
     "resolved": "Deployment triagem-lab/pending",
@@ -58,34 +58,34 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condição Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-16T21:28:04Z"
+      "at": "2026-12-17T00:12:50Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/pending-658cddc497",
       "text": "revisão atual 1 criada (app=busybox:1.36)",
-      "at": "2026-12-16T21:28:04Z"
+      "at": "2026-12-17T00:12:50Z"
     }
   ],
   "findings": [
     {
       "code": "PodUnschedulable",
-      "object": "Pod/pending-658cddc497-4qzxn",
-      "text": "pod pending-658cddc497-4qzxn: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (1 node(s) had untolerated taint(s), 2 Insufficient memory); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera (esperado nos nós do control plane)",
+      "object": "Pod/pending-658cddc497-vb2nv",
+      "text": "pod pending-658cddc497-vb2nv: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (1 node(s) had untolerated taint(s), 2 Insufficient memory); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera (esperado nos nós do control plane)",
       "evidence": [
         {
-          "file": "pods/pending-658cddc497-4qzxn/evidence.json",
+          "file": "pods/pending-658cddc497-vb2nv/evidence.json",
           "path": "/pod/conditions/0/reason",
           "value": "Unschedulable"
         },
         {
-          "file": "pods/pending-658cddc497-4qzxn/evidence.json",
+          "file": "pods/pending-658cddc497-vb2nv/evidence.json",
           "path": "/pod/conditions/0/message",
           "value": "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient memory. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
         },
         {
-          "file": "pods/pending-658cddc497-4qzxn/evidence.json",
+          "file": "pods/pending-658cddc497-vb2nv/evidence.json",
           "path": "/pod/containers/0/requests/memory",
           "value": "64Gi"
         }
@@ -100,10 +100,10 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "pending",
-    "uid": "07fa369b-2d2b-4530-a9cb-39ca658cda7c",
+    "uid": "ac1d339b-10a4-4904-8f36-82c6a36bcb34",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-16T21:28:04Z",
+    "createdAt": "2026-12-17T00:12:50Z",
     "desired": 1,
     "ready": 0,
     "updated": 1,
@@ -115,14 +115,14 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-16T21:28:04Z"
+        "lastTransition": "2026-12-17T00:12:50Z"
       },
       {
         "type": "Progressing",
         "status": "True",
         "reason": "ReplicaSetUpdated",
         "message": "ReplicaSet \"pending-658cddc497\" is progressing.",
-        "lastTransition": "2026-12-16T21:28:04Z"
+        "lastTransition": "2026-12-17T00:12:50Z"
       }
     ],
     "replicaSets": [
@@ -135,7 +135,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-16T21:28:04Z"
+        "createdAt": "2026-12-17T00:12:50Z"
       }
     ],
     "podsTotal": 1,
@@ -143,7 +143,7 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "pending-658cddc497-4qzxn",
+        "name": "pending-658cddc497-vb2nv",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -159,18 +159,18 @@
       "message": "Scaled up replica set pending-658cddc497 from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-16T21:28:04Z",
-      "lastSeen": "2026-12-16T21:28:04Z"
+      "firstSeen": "2026-12-17T00:12:50Z",
+      "lastSeen": "2026-12-17T00:12:50Z"
     },
     {
       "object": "ReplicaSet/pending-658cddc497",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: pending-658cddc497-4qzxn",
+      "message": "Created pod: pending-658cddc497-vb2nv",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-16T21:28:04Z",
-      "lastSeen": "2026-12-16T21:28:04Z"
+      "firstSeen": "2026-12-17T00:12:50Z",
+      "lastSeen": "2026-12-17T00:12:50Z"
     }
   ],
   "gaps": [],
@@ -178,6 +178,6 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/pending-658cddc497-4qzxn"
+    "pods/pending-658cddc497-vb2nv"
   ]
 }

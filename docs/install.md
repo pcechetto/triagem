@@ -144,8 +144,8 @@ tar -xzf triagem_<version>_linux_amd64.tar.gz && sh triagem_<version>_linux_amd6
 **A pinned version instead of the latest.** The one-line command installs `latest`. To install exactly a version you already assessed:
 
 ```sh
-curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.3.0/install.sh \
-  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.3.0 sh   # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.4.0/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.4.0 sh   # [M]
 ```
 
 **Remove:** `sh install.sh --uninstall` or `install.cmd -Uninstall`. The PATH line in the shell rc stays, so as not to break other tools; delete it by hand if you want.
