@@ -1,15 +1,15 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-17T01:54:40Z"
+  creationTimestamp: "2026-12-17T02:02:15Z"
   generation: 1
   labels:
     app: pressure
     triagem-scenario: "8"
   name: pressure
   namespace: triagem-lab
-  resourceVersion: "804"
-  uid: b6508bf6-748f-4c0b-b928-30caac9091cb
+  resourceVersion: "751"
+  uid: 5b8c402b-d1bd-44ad-acc7-c418a5108100
 spec:
   containers:
   - command:
@@ -26,7 +26,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-z7pdw
+      name: kube-api-access-6dq24
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -52,7 +52,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-z7pdw
+  - name: kube-api-access-6dq24
     projected:
       defaultMode: 420
       sources:
@@ -76,4 +76,4 @@ status:
   phase: Failed
   qosClass: BestEffort
   reason: Evicted
-  startTime: "2026-12-17T01:54:40Z"
+  startTime: "2026-12-17T02:02:15Z"

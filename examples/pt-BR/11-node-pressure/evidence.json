@@ -3,10 +3,10 @@
   "language": "pt-BR",
   "kind": "node",
   "target": "triagem-worker3",
-  "collectedAt": "2026-12-17T01:59:04Z",
+  "collectedAt": "2026-12-17T02:06:43Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.4.0-dirty",
+  "cliVersion": "v0.5.0",
   "parameters": {
     "tailLines": 500,
     "logByteLimit": 5242880,
@@ -43,7 +43,7 @@
       "condition": "MemoryPressure",
       "reason": "KubeletHasInsufficientMemory",
       "text": "nó triagem-worker3: condição MemoryPressure=True (KubeletHasInsufficientMemory)",
-      "at": "2026-12-17T01:54:23Z"
+      "at": "2026-12-17T02:02:08Z"
     },
     {
       "code": "WarningEvent",
@@ -51,7 +51,7 @@
       "object": "Node/triagem-worker3",
       "reason": "EvictionThresholdMet",
       "text": "Node/triagem-worker3: EvictionThresholdMet 25x; última mensagem: Attempting to reclaim memory",
-      "at": "2026-12-17T01:58:23Z"
+      "at": "2026-12-17T02:06:08Z"
     }
   ],
   "findings": [
@@ -102,28 +102,28 @@
         "status": "True",
         "reason": "KubeletHasInsufficientMemory",
         "message": "kubelet has insufficient memory available",
-        "lastTransition": "2026-12-17T01:54:23Z"
+        "lastTransition": "2026-12-17T02:02:08Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-17T01:54:13Z"
+        "lastTransition": "2026-12-17T02:01:58Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-17T01:54:13Z"
+        "lastTransition": "2026-12-17T02:01:58Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-17T01:54:26Z"
+        "lastTransition": "2026-12-17T02:02:11Z"
       }
     ],
     "capacity": {
@@ -133,7 +133,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053340Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -189,7 +189,7 @@
     "pods": [
       {
         "namespace": "kube-system",
-        "name": "kindnet-pkdt2",
+        "name": "kindnet-54tgf",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -197,7 +197,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kube-proxy-nxp6n",
+        "name": "kube-proxy-pzjj9",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0
@@ -219,8 +219,8 @@
       "message": "Node triagem-worker3 status is now: NodeHasSufficientMemory",
       "source": "kubelet",
       "count": 3,
-      "firstSeen": "2026-12-17T01:54:13Z",
-      "lastSeen": "2026-12-17T01:54:13Z"
+      "firstSeen": "2026-12-17T02:01:58Z",
+      "lastSeen": "2026-12-17T02:01:58Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -229,8 +229,8 @@
       "message": "Node triagem-worker3 status is now: NodeHasNoDiskPressure",
       "source": "kubelet",
       "count": 3,
-      "firstSeen": "2026-12-17T01:54:13Z",
-      "lastSeen": "2026-12-17T01:54:13Z"
+      "firstSeen": "2026-12-17T02:01:58Z",
+      "lastSeen": "2026-12-17T02:01:58Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -239,8 +239,8 @@
       "message": "Node triagem-worker3 status is now: NodeHasSufficientPID",
       "source": "kubelet",
       "count": 3,
-      "firstSeen": "2026-12-17T01:54:13Z",
-      "lastSeen": "2026-12-17T01:54:13Z"
+      "firstSeen": "2026-12-17T02:01:58Z",
+      "lastSeen": "2026-12-17T02:01:58Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -249,8 +249,8 @@
       "message": "Updated Node Allocatable limit across pods",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-17T01:54:13Z",
-      "lastSeen": "2026-12-17T01:54:13Z"
+      "firstSeen": "2026-12-17T02:01:58Z",
+      "lastSeen": "2026-12-17T02:01:58Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -259,8 +259,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-17T01:54:16.428756Z",
-      "lastSeen": "2026-12-17T01:54:16.428756Z"
+      "firstSeen": "2026-12-17T02:02:01.483183Z",
+      "lastSeen": "2026-12-17T02:02:01.483183Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -269,8 +269,8 @@
       "message": "Node triagem-worker3 event: Registered Node triagem-worker3 in Controller",
       "source": "node-controller",
       "count": 1,
-      "firstSeen": "2026-12-17T01:54:17Z",
-      "lastSeen": "2026-12-17T01:54:17Z"
+      "firstSeen": "2026-12-17T02:02:02Z",
+      "lastSeen": "2026-12-17T02:02:02Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -278,9 +278,9 @@
       "reason": "NodeHasInsufficientMemory",
       "message": "Node triagem-worker3 status is now: NodeHasInsufficientMemory",
       "source": "kubelet",
-      "count": 3,
-      "firstSeen": "2026-12-17T01:54:23Z",
-      "lastSeen": "2026-12-17T01:54:23Z"
+      "count": 5,
+      "firstSeen": "2026-12-17T02:02:08Z",
+      "lastSeen": "2026-12-17T02:02:08Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -289,8 +289,8 @@
       "message": "Node triagem-worker3 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-17T01:54:26Z",
-      "lastSeen": "2026-12-17T01:54:26Z"
+      "firstSeen": "2026-12-17T02:02:11Z",
+      "lastSeen": "2026-12-17T02:02:11Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -299,8 +299,8 @@
       "message": "Attempting to reclaim memory",
       "source": "kubelet",
       "count": 25,
-      "firstSeen": "2026-12-17T01:54:23Z",
-      "lastSeen": "2026-12-17T01:58:23Z"
+      "firstSeen": "2026-12-17T02:02:08Z",
+      "lastSeen": "2026-12-17T02:06:08Z"
     }
   ],
   "gaps": [
