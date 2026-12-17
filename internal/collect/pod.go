@@ -39,6 +39,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("pod events not listed: %v", err))
 	}
 
+	c.collectClaims(ctx, pod, run)
 	c.collectOwners(ctx, pod, run)
 	c.collectLogs(ctx, pod, run)
 
@@ -57,6 +58,53 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 
 	run.finish()
 	return p, nil
+}
+
+// collectClaims reads the PersistentVolumeClaims of the pod's volumes and their
+// events (ProvisioningFailed, for example). A claim that does not exist is data
+// (Missing), not a gap; one that cannot be read is a gap.
+func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *collectRun) {
+	p := run.p
+	for _, v := range pod.Spec.Volumes {
+		var name string
+		switch {
+		case v.PersistentVolumeClaim != nil:
+			name = v.PersistentVolumeClaim.ClaimName
+		case v.Ephemeral != nil:
+			name = pod.Name + "-" + v.Name // name of the claim the ephemeral volume controller creates
+		default:
+			continue
+		}
+		cl := evidence.Claim{Name: name, Volume: v.Name}
+		pvc, err := c.CS.CoreV1().PersistentVolumeClaims(pod.Namespace).Get(ctx, name, metav1.GetOptions{})
+		switch {
+		case apierrors.IsNotFound(err):
+			cl.Missing = true
+		case err != nil:
+			p.Gap(evidence.GapClaimNotRead, c.Msg.Tf("PersistentVolumeClaim %s not read: %v", name, err))
+		default:
+			cl.Phase = string(pvc.Status.Phase)
+			if pvc.Spec.StorageClassName != nil {
+				cl.StorageClass = *pvc.Spec.StorageClassName
+			}
+			for _, m := range pvc.Spec.AccessModes {
+				cl.AccessModes = append(cl.AccessModes, string(m))
+			}
+			if q, ok := pvc.Spec.Resources.Requests[corev1.ResourceStorage]; ok {
+				cl.Requested = q.String()
+			}
+			if q, ok := pvc.Status.Capacity[corev1.ResourceStorage]; ok {
+				cl.Capacity = q.String()
+			}
+			cl.VolumeName = pvc.Spec.VolumeName
+			if evs, err := c.eventsByUID(ctx, pod.Namespace, pvc.UID); err == nil {
+				run.addEvents(evs)
+			} else {
+				p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of PersistentVolumeClaim %s not listed: %v", name, err))
+			}
+		}
+		p.Pod.Claims = append(p.Pod.Claims, cl)
+	}
 }
 
 // collectOwners follows the controller chain Pod -> ReplicaSet -> Deployment.

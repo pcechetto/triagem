@@ -46,6 +46,8 @@ func oomPackage(msg i18n.Printer) *evidence.Package {
 			Env:      []evidence.EnvRef{{Name: "FAKE_PASSWORD", Source: "literal, redacted"}, {Name: "DB_URL", Source: "secret db/url"}},
 			LogNote:  msg.T("current log empty"),
 		}},
+		Claims: []evidence.Claim{{Name: "oomkill-cache", Volume: "cache", Phase: "Bound", StorageClass: "standard",
+			AccessModes: []string{"ReadWriteOnce"}, Requested: "1Gi", Capacity: "1Gi", VolumeName: "pvc-0a1b2c"}},
 	}
 	p.Node = &evidence.Node{
 		Name:         "worker-1",

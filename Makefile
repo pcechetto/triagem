@@ -20,10 +20,10 @@ release: ## [M] packages for Windows, macOS and Linux in dist/, with SHA256SUMS 
 test: ## [L] unit tests (client-go fake) and golden files
 	go test ./...
 
-cluster: ## [C] creates the kind cluster
-	kind create cluster --name $(CLUSTER) --config hack/kind.yaml
+cluster: ## [C] creates the kind cluster (4 nodes, one with memory pressure) and waits for the nodes
+	CLUSTER=$(CLUSTER) ./hack/cluster.sh
 
-scenarios: ## [C] applies the 6 failure scenarios in triagem-lab
+scenarios: ## [C] applies the 8 failure scenarios in triagem-lab
 	kubectl --context $(KCTX) apply -f scenarios/
 
 rbac: ## [C] applies the production RBAC (read and impersonation) and the lab SA

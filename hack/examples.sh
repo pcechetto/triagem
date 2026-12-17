@@ -37,17 +37,19 @@ wait_for() {
 }
 
 # collect <example name> <target as it would come from the alert>: one package per language.
+# A node/<name> target uses "triagem node <name>".
 # The lab SA only has impersonation, hence --impersonate. --timezone is fixed so the
 # versioned examples do not change with the machine that regenerates them. The only
 # stdout line is "<translated label>: <directory>"; sed strips the label.
 collect() {
-  local name="$1" target="$2" lang dir
+  local name="$1" target="$2" lang dir cmd=(collect "$2")
+  [[ "$target" == node/* ]] && cmd=(node "${target#node/}")
   for lang in en pt-BR; do
-    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --timezone America/Sao_Paulo --output-dir "$TMP" collect "$target" 2>/dev/null | sed -n 's/^[^:]*: //p')"
+    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --timezone America/Sao_Paulo --output-dir "$TMP" "${cmd[@]}" 2>/dev/null | sed -n 's/^[^:]*: //p')"
     [[ -n "$dir" ]] || { echo "failed to collect $target ($lang)" >&2; exit 1; }
     mv "$dir" "$OUT/$lang/$name"
   done
-  printf '%-26s <- triagem collect %s\n' "$name" "$target"
+  printf '%-26s <- triagem %s\n' "$name" "${cmd[*]}"
 }
 
 rm -rf "$OUT" && mkdir -p "$OUT/en" "$OUT/pt-BR"
@@ -69,6 +71,14 @@ old="$(pod_of oomkill)"
 kubectl --context "$CTX" -n "$NS" delete pod "$old" --wait=true >/dev/null
 wait_for oomkill '^[1-9][0-9]* OOMKilled$' restartCount lastState.terminated.reason
 collect 08-pod-replaced          "$NS/$old"
+
+collect 09-pvc-pending           "$NS/$(pod_of pvc)"
+for i in $(seq 60); do   # the kubelet of the pressure worker rejects the pod on arrival
+  [[ "$(kubectl --context "$CTX" -n "$NS" get pod pressure -o jsonpath='{.status.reason}')" == Evicted ]] && break
+  sleep 2
+done
+collect 10-pod-evicted           "$NS/pressure"
+collect 11-node-pressure         "node/triagem-worker3"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 

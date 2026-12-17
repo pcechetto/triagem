@@ -101,7 +101,7 @@ Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files 
 ## Roteiro
 
 1. Coleta: o pacote de evidências descrito acima.
-2. Regras de diagnóstico que citam a evidência (atual). Prontas: OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop e Pending (recurso, taint, afinidade, PVC). Próximas: nó com pressão e um cenário de PVC no laboratório. Toda hipótese aponta o arquivo e o valor.
+2. Regras de diagnóstico que citam a evidência (atual). Prontas: OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction e nó com pressão (memória, disco, PID), cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
 3. Modo webhook: recebe alertas do Alertmanager, Zabbix ou Datadog e coleta com `--impersonate`, distribuído por Helm; laboratório em kind e depois EKS.
 
 Licença: [Apache-2.0](LICENSE).

@@ -20,13 +20,13 @@ Every user-facing phrase goes through `internal/i18n`: the English text is the k
 
 ## Local lab
 
-kind on Colima, with six failure scenarios in the `triagem-lab` namespace (`scenarios/`).
+kind on Colima, with eight failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
 
 ```sh
 brew install go colima docker kind kubectl                 # [M]
 make help                                                  # [L] lists the targets
 colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
-make cluster                                               # [C] creates the kind cluster
+make cluster                                               # [C] creates the kind cluster and waits for the nodes and the pressure worker
 make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
 make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
 make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation pages (deletes 1 lab pod)
@@ -36,11 +36,7 @@ make clean-cluster                                         # [C] deletes the who
 colima stop                                                # [M]
 ```
 
-On a freshly created cluster, wait for the nodes to be Ready before `make e2e` or `make examples`; otherwise the scenarios may show `FailedScheduling` caused by the not-ready taint:
-
-```sh
-kubectl --context kind-triagem wait --for=condition=Ready nodes --all --timeout=180s   # [L]
-```
+`make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival.
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
 

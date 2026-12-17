@@ -1,0 +1,27 @@
+# Scenario 8: pod rejected by a node under memory pressure.
+# triagem-worker3 reports MemoryPressure=True (see hack/kind.yaml). spec.nodeName
+# skips the scheduler, which would keep the pod away because of the
+# memory-pressure taint; the kubelet then rejects it on arrival: phase Failed,
+# reason Evicted, "The node had condition: [MemoryPressure]". Under memory
+# pressure the kubelet only rejects BestEffort pods, hence no requests or limits.
+# Right after the cluster is created, the kubelet may not have evaluated the
+# pressure yet: then it admits the pod and evicts it seconds later ("The node
+# was low on resource: memory"). Both end as Evicted.
+# A bare pod: without a controller, nothing recreates it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pressure
+  namespace: triagem-lab
+  labels: {app: pressure, triagem-scenario: "8"}
+spec:
+  nodeName: triagem-worker3
+  tolerations:
+    - {key: triagem-lab/pressure, operator: Exists, effect: NoSchedule}
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sleep", "3600"]
+      env:
+        - name: FAKE_PASSWORD
+          value: value-that-must-not-leak

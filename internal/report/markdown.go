@@ -167,6 +167,7 @@ func (m *md) pod(pod *evidence.Pod) {
 	}
 	m.f("\n")
 	m.containerConfig(pod.Containers)
+	m.claims(pod.Claims)
 	m.conditions(m.msg.T("Pod conditions"), pod.Conditions)
 	if pod.Metrics != nil {
 		m.f("### %s\n\n", m.msg.Tf("Current usage (metrics-server, %s)", m.fmtTime(&pod.Metrics.Timestamp)))
@@ -175,6 +176,23 @@ func (m *md) pod(pod *evidence.Pod) {
 		}
 		m.f("\n")
 	}
+}
+
+func (m *md) claims(cs []evidence.Claim) {
+	if len(cs) == 0 {
+		return
+	}
+	m.f("### %s\n\n%s\n|---|---|---|---|---|---|---|\n", m.msg.T("PersistentVolumeClaims"),
+		m.msg.T("| Volume | Claim | Phase | StorageClass | Access modes | Requested | PersistentVolume |"))
+	for _, c := range cs {
+		phase := orDefault(c.Phase, "-")
+		if c.Missing {
+			phase = m.msg.T("does not exist")
+		}
+		m.f("| %s | %s | %s | %s | %s | %s | %s |\n", cell(c.Volume), cell(c.Name), phase, cell(orDefault(c.StorageClass, "-")),
+			orDefault(strings.Join(c.AccessModes, ", "), "-"), orDefault(c.Requested, "-"), cell(orDefault(c.VolumeName, "-")))
+	}
+	m.f("\n")
 }
 
 func (m *md) findings(fs []evidence.Finding) {

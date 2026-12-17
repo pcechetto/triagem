@@ -1,4 +1,5 @@
-# triagem lab cluster: 1 control-plane + 2 workers.
+# triagem lab cluster: 1 control-plane + 3 workers. Create it with make cluster
+# (hack/cluster.sh), which fills in EVICTION_THRESHOLD.
 # Pin the image to the Kubernetes version the CKA covers (check the current
 # curriculum at https://github.com/cncf/curriculum before creating the cluster)
 # and align the client-go minor in go.mod with it.
@@ -12,3 +13,23 @@ nodes:
     # image: kindest/node:vX.Y.Z
   - role: worker
     # image: kindest/node:vX.Y.Z
+  # Pressure worker (triagem-worker3), for the memory-pressure scenario. Its
+  # kubelet evicts when available memory falls below EVICTION_THRESHOLD, which
+  # hack/cluster.sh sets to the machine memory minus 64Mi: the node alone uses
+  # about 120Mi of working set, so it always reports MemoryPressure=True without
+  # filling the memory of the VM. The taint keeps the other scenarios (and
+  # coredns) off it from the start; its allocatable memory is 64Mi, enough for
+  # kindnet (50Mi request) and kube-proxy, which are system-node-critical and
+  # never evicted.
+  - role: worker
+    # image: kindest/node:vX.Y.Z
+    labels: {triagem-lab/pressure: "true"}
+    kubeadmConfigPatches:
+      - |
+        kind: JoinConfiguration
+        nodeRegistration:
+          taints:
+            - {key: triagem-lab/pressure, value: "true", effect: NoSchedule}
+          kubeletExtraArgs:
+            - name: eviction-hard
+              value: memory.available<EVICTION_THRESHOLD

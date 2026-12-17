@@ -12,8 +12,10 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -256,4 +258,104 @@ func hasGapText(p *evidence.Package, excerpt string) bool {
 		}
 	}
 	return false
+}
+
+func TestCollectPodClaims(t *testing.T) {
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "db-0", Namespace: "lab", UID: "p-uid"},
+		Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "db", Image: "postgres"}},
+			Volumes: []corev1.Volume{
+				{Name: "data", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "db-data"}}},
+				{Name: "cache", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}},
+				{Name: "old", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "gone"}}},
+				{Name: "scratch", VolumeSource: corev1.VolumeSource{Ephemeral: &corev1.EphemeralVolumeSource{}}},
+			},
+		},
+		Status: corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{
+			Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Reason: "Unschedulable",
+			Message: "0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims.",
+		}}},
+	}
+	class := "fast"
+	pending := &corev1.PersistentVolumeClaim{
+		ObjectMeta: metav1.ObjectMeta{Name: "db-data", Namespace: "lab", UID: "pvc-uid"},
+		Spec: corev1.PersistentVolumeClaimSpec{
+			StorageClassName: &class, AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce},
+			Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("10Gi")}},
+		},
+		Status: corev1.PersistentVolumeClaimStatus{Phase: corev1.ClaimPending},
+	}
+	bound := &corev1.PersistentVolumeClaim{
+		ObjectMeta: metav1.ObjectMeta{Name: "db-0-scratch", Namespace: "lab", UID: "eph-uid"},
+		Spec:       corev1.PersistentVolumeClaimSpec{VolumeName: "pvc-123"},
+		Status: corev1.PersistentVolumeClaimStatus{Phase: corev1.ClaimBound,
+			Capacity: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}},
+	}
+	c, _ := testCollector(pod, pending, bound,
+		testEvent("ev", "lab", "PersistentVolumeClaim", "db-data", "pvc-uid", "ProvisioningFailed", `storageclass.storage.k8s.io "fast" not found`, t0))
+
+	p, err := c.CollectPod(context.Background(), "lab", "db-0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []evidence.Claim{
+		{Name: "db-data", Volume: "data", Phase: "Pending", StorageClass: "fast", AccessModes: []string{"ReadWriteOnce"}, Requested: "10Gi"},
+		{Name: "gone", Volume: "old", Missing: true},
+		{Name: "db-0-scratch", Volume: "scratch", Phase: "Bound", Capacity: "1Gi", VolumeName: "pvc-123"},
+	}
+	if len(p.Pod.Claims) != len(want) {
+		t.Fatalf("claims = %+v", p.Pod.Claims)
+	}
+	for i := range want {
+		if got := p.Pod.Claims[i]; got.Name != want[i].Name || got.Volume != want[i].Volume || got.Missing != want[i].Missing ||
+			got.Phase != want[i].Phase || got.StorageClass != want[i].StorageClass || got.Requested != want[i].Requested ||
+			got.Capacity != want[i].Capacity || got.VolumeName != want[i].VolumeName || strings.Join(got.AccessModes, ",") != strings.Join(want[i].AccessModes, ",") {
+			t.Errorf("claim %d = %+v, want %+v", i, got, want[i])
+		}
+	}
+	if len(p.Events) != 1 || p.Events[0].Object != "PersistentVolumeClaim/db-data" {
+		t.Errorf("the claim's event is missing: %+v", p.Events)
+	}
+	var facts []string
+	for _, f := range p.KeyFacts {
+		if f.Code == evidence.FactClaimNotBound {
+			facts = append(facts, f.Object+" "+f.Reason)
+		}
+	}
+	if strings.Join(facts, "; ") != "PersistentVolumeClaim/db-data Pending; PersistentVolumeClaim/gone " {
+		t.Errorf("claim facts = %q", facts)
+	}
+	if len(p.Findings) != 2 || p.Findings[0].Code != evidence.FindingVolumeClaimNotBound || p.Findings[1].Code != evidence.FindingVolumeClaimNotBound {
+		t.Errorf("findings = %+v", p.Findings)
+	}
+	if p.HasGap(evidence.GapClaimNotRead) {
+		t.Errorf("a missing claim is data, not a gap: %v", p.Gaps)
+	}
+}
+
+func TestCollectPodClaimForbidden(t *testing.T) {
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "db-0", Namespace: "lab", UID: "p-uid"},
+		Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "db", Image: "postgres"}},
+			Volumes: []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{
+				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "db-data"}}}},
+		},
+		Status: corev1.PodStatus{Phase: corev1.PodPending},
+	}
+	c, _ := testCollector(pod)
+	c.CS.(*fake.Clientset).PrependReactor("get", "persistentvolumeclaims", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "persistentvolumeclaims"}, "db-data", errors.New("RBAC"))
+	})
+	p, err := c.CollectPod(context.Background(), "lab", "db-0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Pod.Claims) != 1 || p.Pod.Claims[0].Phase != "" || p.Pod.Claims[0].Missing || !p.HasGap(evidence.GapClaimNotRead) {
+		t.Errorf("claims %+v, gaps %v", p.Pod.Claims, p.Gaps)
+	}
+	if len(p.Findings) != 0 {
+		t.Errorf("an unread claim raises nothing: %+v", p.Findings)
+	}
 }

@@ -33,6 +33,8 @@ const ns = "triagem-lab"
 type scenario struct {
 	app   string
 	check func(p *evidence.Package) bool
+	// collect overrides the default (the package of the app's pod).
+	collect func(ctx context.Context, cs kubernetes.Interface) (*evidence.Package, error)
 }
 
 var scenarios = []scenario{
@@ -43,7 +45,7 @@ var scenarios = []scenario{
 			}
 		}
 		return false
-	}},
+	}, nil},
 	{"liveness", func(p *evidence.Package) bool {
 		probeOK := false
 		for _, c := range p.Pod.Containers {
@@ -52,7 +54,7 @@ var scenarios = []scenario{
 			}
 		}
 		return probeOK && hasEvent(p, "Unhealthy", "Liveness probe failed")
-	}},
+	}, nil},
 	{"readiness", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Conditions {
 			if c.Type == "ContainersReady" && c.Status == "False" {
@@ -60,7 +62,7 @@ var scenarios = []scenario{
 			}
 		}
 		return false
-	}},
+	}, nil},
 	{"imagepull", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Containers {
 			if c.State.Reason == "ImagePullBackOff" || c.State.Reason == "ErrImagePull" {
@@ -68,7 +70,7 @@ var scenarios = []scenario{
 			}
 		}
 		return false
-	}},
+	}, nil},
 	{"crashloop", func(p *evidence.Package) bool {
 		var exit1, line bool
 		for _, c := range p.Pod.Containers {
@@ -82,11 +84,34 @@ var scenarios = []scenario{
 			}
 		}
 		return exit1 && line
-	}},
+	}, nil},
 	{"pending", func(p *evidence.Package) bool {
 		return hasEvent(p, "FailedScheduling", "Insufficient memory")
+	}, nil},
+	{"pvc", func(p *evidence.Package) bool {
+		return len(p.Pod.Claims) == 1 && p.Pod.Claims[0].Phase == "Pending" &&
+			hasEvent(p, "ProvisioningFailed", `"does-not-exist" not found`)
+	}, nil},
+	{"pressure", func(p *evidence.Package) bool {
+		// Rejected on arrival, or evicted soon after when the kubelet had not yet
+		// evaluated the pressure (right after the cluster is created).
+		return p.Pod.Reason == "Evicted" &&
+			(strings.Contains(p.Pod.Message, "[MemoryPressure]") || strings.Contains(p.Pod.Message, "low on resource: memory"))
+	}, nil},
+	{"node-pressure", func(p *evidence.Package) bool {
+		for _, c := range p.Node.Conditions {
+			if c.Type == "MemoryPressure" && c.Status == "True" {
+				return true
+			}
+		}
+		return false
+	}, func(ctx context.Context, cs kubernetes.Interface) (*evidence.Package, error) {
+		return collect.New(cs).CollectNode(ctx, pressureNode)
 	}},
 }
+
+// pressureNode is the kind worker whose kubelet always reports MemoryPressure (hack/kind.yaml).
+const pressureNode = "triagem-worker3"
 
 // wantFinding is the only hypothesis each scenario must raise.
 var wantFinding = map[string]string{
@@ -96,6 +121,11 @@ var wantFinding = map[string]string{
 	"imagepull": evidence.FindingImagePullFailing,
 	"crashloop": evidence.FindingContainerCrashing,
 	"pending":   evidence.FindingPodUnschedulable,
+	"pvc":       evidence.FindingVolumeClaimNotBound,
+	"pressure":  evidence.FindingPodEvicted,
+	// The node package: the pod packages of the pressure scenario cite the
+	// condition in PodEvicted instead.
+	"node-pressure": evidence.FindingNodeUnderPressure,
 }
 
 func findingCodes(p *evidence.Package) []string {
@@ -150,7 +180,11 @@ func TestScenarios(t *testing.T) {
 			var err error
 			for {
 				var p *evidence.Package
-				p, err = collectByApp(ctx, cs, c.app)
+				if c.collect != nil {
+					p, err = c.collect(ctx, cs)
+				} else {
+					p, err = collectByApp(ctx, cs, c.app)
+				}
 				if err == nil {
 					last = p
 					// The hypothesis may lag the evidence (liveness needs a restart).

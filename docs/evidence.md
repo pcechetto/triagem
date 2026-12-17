@@ -32,11 +32,13 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 ## Main fields of `evidence.json`
 
 - `kind` (`pod`, `deploy` or `node`), `language`, `target`, `collectedAt`, `context`, `clusterVersion`, `cliVersion`.
-- `keyFacts[]`: a selection of what is already in the package: abnormal container termination, container in waiting, `False` condition, incomplete rollout, node under pressure, `Warning` events aggregated by object and reason, logs with error lines. Each item has `code` (table below), `category` (`container`, `pod`, `deployment`, `node`, `event`, `log`), `text` and, when they apply, `object` (`Kind/name`, e.g. `Pod/api-1`), `container`, `condition` (condition type, e.g. `Ready`), `reason` (from Kubernetes, e.g. `OOMKilled`) and `at`. In a deployment package, the container and log facts of the collected pods are lifted here too, with `object` pointing to the pod.
+- `keyFacts[]`: a selection of what is already in the package: abnormal container termination, container in waiting, `False` condition, pod status reason (e.g. `Evicted`), claim not bound, incomplete rollout, node under pressure, `Warning` events aggregated by object and reason, logs with error lines. Each item has `code` (table below), `category` (`container`, `pod`, `volume`, `deployment`, `node`, `event`, `log`), `text` and, when they apply, `object` (`Kind/name`, e.g. `Pod/api-1`), `container`, `condition` (condition type, e.g. `Ready`), `reason` (from Kubernetes, e.g. `OOMKilled`) and `at`. In a deployment package, the container and log facts of the collected pods are lifted here too, with `object` pointing to the pod.
 - `findings[]`: hypotheses of the rules (see [Hypotheses](#hypotheses)). Each has `code`, `object`, `container` (when the rule is about one), `text`, `evidence[]` and `nextSteps[]` (read-only checks, such as `kubectl describe` or `kubectl logs`). In a deployment package, the hypotheses of the collected pods are lifted here, with `evidence[].file` pointing into `pods/<pod>/`.
 - `resolution`: `input` (e.g. the name from the alert), `resolved` and `steps` (the path to the collected target).
 - `pod.containers[]`: `state` (`type`: `running`, `waiting`, `terminated` or `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` and `imageId` (digest actually running), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` and `source`; never the value) and `logNote` (e.g. never started, log empty).
 - `pod.owners[]`: ReplicaSet (revision, images, createdAt) and Deployment. Tells whether the pod comes from a recent rollout.
+- `pod.reason` and `pod.message`: set by the kubelet when it ends the pod, e.g. `Evicted` with the eviction message.
+- `pod.claims[]`: the PersistentVolumeClaims of the pod's volumes (`persistentVolumeClaim` and `ephemeral`): `name`, `volume` (the volume in the pod spec), `missing` (the claim does not exist), `phase` (`Pending`, `Bound` or `Lost`), `storageClass`, `accessModes`, `requested`, `capacity` and `volumeName` (the bound PersistentVolume). Their events go into `events[]` with `object` `PersistentVolumeClaim/<name>`. A claim that cannot be read keeps only `name` and `volume`, plus the `ClaimNotRead` gap.
 - `deployment`: replicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` by revision (`current` marks the current one) and `podSelection` (criterion for the pods in `selectedPods`).
 - `node`: `conditions`, `info` (kernel, os, kubelet, runtime, architecture), `allocation[]` (sum of requests and limits against allocatable), `pods[]` and `podSelection`. In a pod package, `pods[]` holds only the same namespace, pods with restarts or not ready, and the largest by memory request; `podsOmitted` counts the rest.
 - `events[]`: `object`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` and `lastSeen`. In a pod package, routine node events are left out.
@@ -48,7 +50,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 
 ## Hypotheses
 
-The rules live in `internal/diagnose` and read only the package, never the cluster. They run on pod packages; a deployment package lifts the hypotheses of its pods, and a node package has none yet. Each item of `evidence[]` is a citation:
+The rules live in `internal/diagnose` and read only the package, never the cluster. The pod rules run on pod packages and `NodeUnderPressure` on the node (the target of a node package, or the pod's node); a deployment package lifts the hypotheses of its pods. Each item of `evidence[]` is a citation:
 
 - `file`: the package file, `evidence.json` or `raw/...` (relative to the package root);
 - `path`: a JSON pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) into `evidence.json`, e.g. `/pod/containers/0/lastTermination/reason`, or `L<n>` for line n of a raw text file;
@@ -58,12 +60,15 @@ A citation is valid when reading `path` in `file` gives `value`; the tests check
 
 | Code | Raised when | Cites |
 |---|---|---|
-| `PodUnschedulable` | pod without a node, with condition `PodScheduled=False` (`Unschedulable`) or a `FailedScheduling` Warning event | scheduler message (from the condition; the event only when its message differs) and, for `Insufficient <resource>`, the containers' requests. The text splits the scheduler's reasons (resources, taints, node affinity, pod affinity, volumes, cordon, host ports), those that rule out more nodes first |
+| `PodUnschedulable` | pod without a node, with condition `PodScheduled=False` (`Unschedulable`) or a `FailedScheduling` Warning event, unless every reason of the scheduler is about volumes and `VolumeClaimNotBound` explains it | scheduler message (from the condition; the event only when its message differs) and, for `Insufficient <resource>`, the containers' requests. The text splits the scheduler's reasons (resources, taints, node affinity, pod affinity, volumes, cordon, host ports), those that rule out more nodes first |
+| `VolumeClaimNotBound` | a claim of the pod does not exist, is `Lost`, or is `Pending` with a Warning event of its own (or a `FailedBinding` event) or a volume reason of the scheduler | `missing` or `phase`, `storageClass`, the claim's latest event and the scheduler message. The text tells a missing claim, a StorageClass that does not exist, no class with no default, a provisioner failure and a lost volume apart. `object` is the claim |
+| `PodEvicted` | pod with `reason` `Evicted` | `reason`, `message` (or the `Evicted` event), the node and, when the eviction names a pressure that the pod's node still reports, that node condition. The text tells a rejection on arrival (`The node had condition`), node pressure (`The node was low on resource`), the ephemeral-storage limit and an emptyDir `sizeLimit` apart |
 | `ImagePullFailing` | container in waiting with `ImagePullBackOff`, `ErrImagePull`, `InvalidImageName` or `ErrImageNeverPull` | reason, image, state message and the `Failed to pull image` event. The text tells a missing image or tag, refused credentials and an unreachable registry apart, from those messages |
 | `MemoryLimitExceeded` | last termination or current termination with reason `OOMKilled` | reason, exit code, `limits.memory` (or, without a limit, the node) and `restartCount` |
 | `LivenessProbeFailing` | `Unhealthy` Warning event with `Liveness probe failed` or `errored`, and a container with a liveness probe that has restarted | event message and count, probe action, `restartCount` |
 | `ReadinessProbeFailing` | `Unhealthy` Warning event with `Readiness probe failed` or `errored`, and a container with a readiness probe that is not ready | event message and count, probe action, condition `Ready=False`, container `ready` |
 | `ContainerCrashing` | container in `CrashLoopBackOff` whose last termination had an exit code other than 0, not `OOMKilled`, and whose restarts no other rule explains (memory, liveness) | state, exit code, reason, `restartCount` and the last error line of the previous run's log (`raw/logs/<container>.previous.log`, `L<n>`). Exit codes 126 and 127 get their own text |
+| `NodeUnderPressure` | node condition `MemoryPressure`, `DiskPressure` or `PIDPressure` with status `True`, unless `PodEvicted` already cites it | condition type, status and message, the matching `node.kubernetes.io/*-pressure` taint and, for memory, allocatable and current usage. `object` is the node. The kubelet's eviction thresholds are not in the package (reading them needs `nodes/proxy`), so the next steps point to them |
 
 ## Codes
 
@@ -78,6 +83,8 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `ContainerWaiting` | container in waiting with a relevant reason (`reason`, e.g. `CrashLoopBackOff`, `ImagePullBackOff`) |
 | `ContainerTerminated` | container terminated now with an exit code other than 0 |
 | `PodConditionFalse` | pod condition `False` (`condition`, `reason`) |
+| `PodStatusReason` | the pod has a status reason, e.g. `Evicted` (`reason`) |
+| `ClaimNotBound` | a claim of the pod does not exist or is not `Bound` (`reason` holds the phase) |
 | `DeploymentReplicasNotReady` | fewer ready replicas than desired |
 | `DeploymentConditionFalse` | deployment condition `False` (`condition`, `reason`) |
 | `DeploymentCurrentRevision` | creation of the current revision (ReplicaSet and images) |
@@ -96,6 +103,9 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `LivenessProbeFailing` | the kubelet restarts a container because its liveness probe fails |
 | `ReadinessProbeFailing` | a container is not ready because its readiness probe fails |
 | `ContainerCrashing` | a container exits with an error and is restarted in a loop |
+| `VolumeClaimNotBound` | a PersistentVolumeClaim of the pod has no volume, so the pod waits |
+| `PodEvicted` | the kubelet evicted or rejected the pod |
+| `NodeUnderPressure` | a node reports memory, disk or PID pressure |
 
 ### Notes (`notes[].code`)
 
@@ -121,6 +131,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `PodsNotListed` | pods of the deployment or the node not listed |
 | `PodNotCollected` | deployment pod not collected |
 | `NodeNotRead` | the pod's node not read |
+| `ClaimNotRead` | a PersistentVolumeClaim of the pod not read (e.g. RBAC from before v0.5.0, without `persistentvolumeclaims`) |
 | `MetricsUnavailable` | no real CPU and memory usage (metrics-server missing or no permission) |
 | `LogUnavailable` | a container log unavailable |
 | `PodGone` | the requested pod no longer exists; the Deployment derived from the name was collected |

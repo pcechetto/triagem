@@ -15,20 +15,25 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// Run applies the rules to a pod package. Packages without a pod (node,
-// deployment) get no hypotheses of their own: a deployment lifts its pods' ones.
+// Run applies the rules to a package: the pod rules when there is a pod, and the
+// node rule to the node (the target of a node package, or the pod's node). A
+// deployment package gets none of its own: it lifts its pods' hypotheses.
 func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
-	if p.Pod == nil {
-		return []evidence.Finding{}
-	}
 	r := &rules{p: p, pod: p.Pod, msg: msg, out: []evidence.Finding{}, explained: map[string]bool{}}
-	r.podUnschedulable()
-	r.imagePullFailing()
-	r.memoryLimitExceeded()
-	r.livenessProbeFailing()
-	r.readinessProbeFailing()
-	// Last: OOM and liveness already explain the restarts of their containers.
-	r.containerCrashing()
+	if r.pod != nil {
+		// Before podUnschedulable: an unbound claim explains a volume reason of the scheduler.
+		r.volumeClaimNotBound()
+		r.podUnschedulable()
+		// Before nodeUnderPressure: a pressure eviction already cites the node condition.
+		r.podEvicted()
+		r.imagePullFailing()
+		r.memoryLimitExceeded()
+		r.livenessProbeFailing()
+		r.readinessProbeFailing()
+		// Last: OOM and liveness already explain the restarts of their containers.
+		r.containerCrashing()
+	}
+	r.nodeUnderPressure()
 	return r.out
 }
 
@@ -45,14 +50,22 @@ type rules struct {
 	msg       i18n.Printer
 	out       []evidence.Finding
 	explained map[string]bool // containers whose restarts a rule already explains
+	// claimsExplainScheduling: a VolumeClaimNotBound hypothesis covers the
+	// scheduler's volume reasons; nodeExplained: a PodEvicted one cites the
+	// node's pressure condition.
+	claimsExplainScheduling, nodeExplained bool
 }
 
 func (r *rules) add(code, container, text string, ev []evidence.Citation, next []string) {
+	r.addFor("Pod/"+r.pod.Name, code, container, text, ev, next)
+}
+
+func (r *rules) addFor(object, code, container, text string, ev []evidence.Citation, next []string) {
 	if next == nil {
 		next = []string{}
 	}
 	r.out = append(r.out, evidence.Finding{
-		Code: code, Object: "Pod/" + r.pod.Name, Container: container,
+		Code: code, Object: object, Container: container,
 		Text: text, Evidence: ev, NextSteps: next,
 	})
 }
@@ -135,7 +148,7 @@ func parseScheduler(m string) []schedItem {
 			it.class, it.resource = schedResource, "pods"
 		case strings.Contains(text, "taint"):
 			it.class = schedTaint
-		case strings.Contains(text, "PersistentVolumeClaim") || strings.Contains(text, "volume node affinity conflict"):
+		case strings.Contains(strings.ToLower(text), "persistentvolumeclaim") || strings.Contains(text, "volume node affinity conflict"):
 			it.class = schedVolume
 		case strings.Contains(text, "node affinity/selector"):
 			it.class = schedNodeAff
@@ -151,19 +164,30 @@ func parseScheduler(m string) []schedItem {
 	return items
 }
 
+// unschedulable returns the index of the pod's PodScheduled=False/Unschedulable
+// condition (-1 if none) and the scheduler's message there.
+func (r *rules) unschedulable() (int, string) {
+	if r.pod.NodeName != "" {
+		return -1, ""
+	}
+	for k, c := range r.pod.Conditions {
+		if c.Type == "PodScheduled" && c.Status == "False" && c.Reason == "Unschedulable" {
+			return k, c.Message
+		}
+	}
+	return -1, ""
+}
+
 func (r *rules) podUnschedulable() {
 	if r.pod.NodeName != "" {
 		return
 	}
 	var ev []evidence.Citation
-	var schedMsg string
-	for k, c := range r.pod.Conditions {
-		if c.Type == "PodScheduled" && c.Status == "False" && c.Reason == "Unschedulable" {
-			ev = append(ev, at(c.Reason, "pod", "conditions", k, "reason"))
-			if c.Message != "" {
-				ev = append(ev, at(c.Message, "pod", "conditions", k, "message"))
-				schedMsg = c.Message
-			}
+	k, schedMsg := r.unschedulable()
+	if k >= 0 {
+		ev = append(ev, at(r.pod.Conditions[k].Reason, "pod", "conditions", k, "reason"))
+		if schedMsg != "" {
+			ev = append(ev, at(schedMsg, "pod", "conditions", k, "message"))
 		}
 	}
 	// The event usually repeats the condition's message (and expires); it is
@@ -180,6 +204,9 @@ func (r *rules) podUnschedulable() {
 	}
 
 	items := parseScheduler(schedMsg)
+	if r.claimsExplainScheduling && onlyVolume(items) {
+		return
+	}
 	var texts []string
 	for _, it := range items {
 		texts = append(texts, it.text)
@@ -249,13 +276,22 @@ func (r *rules) podUnschedulable() {
 	r.add(evidence.FindingPodUnschedulable, "", text, ev, next)
 }
 
+// onlyVolume reports whether every reason of the scheduler is about volumes.
+func onlyVolume(items []schedItem) bool {
+	for _, it := range items {
+		if it.class != schedVolume {
+			return false
+		}
+	}
+	return len(items) > 0
+}
+
 // latestEvent returns the index of the latest Warning event of the pod with the
 // reason and, when prefixes are given, a message starting with one of them; -1 if none.
 func (r *rules) latestEvent(reason string, prefixes ...string) int {
-	best := -1
-	for k, e := range r.p.Events {
-		if e.Type != "Warning" || e.Reason != reason || e.Object != "Pod/"+r.pod.Name {
-			continue
+	return r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		if e.Type != "Warning" || e.Reason != reason {
+			return false
 		}
 		match := len(prefixes) == 0
 		for _, pfx := range prefixes {
@@ -263,11 +299,263 @@ func (r *rules) latestEvent(reason string, prefixes ...string) int {
 				match = true
 			}
 		}
-		if match && (best < 0 || !e.At().Before(r.p.Events[best].At())) {
+		return match
+	})
+}
+
+// latestOf returns the index of the latest event of the object that matches; -1 if none.
+func (r *rules) latestOf(object string, match func(evidence.Event) bool) int {
+	best := -1
+	for k, e := range r.p.Events {
+		if e.Object == object && match(e) && (best < 0 || !e.At().Before(r.p.Events[best].At())) {
 			best = k
 		}
 	}
 	return best
+}
+
+// --- VolumeClaimNotBound ---------------------------------------------------
+
+var classNotFound = regexp.MustCompile(`storageclass\.storage\.k8s\.io "([^"]+)" not found`)
+
+func (r *rules) volumeClaimNotBound() {
+	schedK, schedMsg := r.unschedulable()
+	volumeSched := false
+	for _, it := range parseScheduler(schedMsg) {
+		volumeSched = volumeSched || it.class == schedVolume
+	}
+	for i, cl := range r.pod.Claims {
+		object := "PersistentVolumeClaim/" + cl.Name
+		// The latest Warning of the claim; without one, the FailedBinding that
+		// the PV controller records as Normal when no class is set.
+		k := r.latestOf(object, func(e evidence.Event) bool { return e.Type == "Warning" })
+		if k < 0 {
+			k = r.latestOf(object, func(e evidence.Event) bool { return e.Reason == "FailedBinding" })
+		}
+		var ev []evidence.Citation
+		var text string
+		var next []string
+		describe := r.msg.Tf("see the claim's status and events: %s", r.kubectl("describe pvc %s", cl.Name))
+		switch {
+		case cl.Missing:
+			ev = append(ev, at("true", "pod", "claims", i, "missing"))
+			text = r.msg.Tf("volume %s of the pod uses PersistentVolumeClaim %s, which does not exist in namespace %s, so the pod cannot start",
+				cl.Volume, cl.Name, r.pod.Namespace)
+			next = append(next,
+				r.msg.Tf("list the claims of the namespace: %s", r.kubectl("get pvc")),
+				r.msg.T("create the claim, or fix claimName in the workload spec"))
+		case cl.Phase == "Lost":
+			ev = append(ev, at(cl.Phase, "pod", "claims", i, "phase"))
+			if cl.VolumeName != "" {
+				ev = append(ev, at(cl.VolumeName, "pod", "claims", i, "volumeName"))
+			}
+			text = r.msg.Tf("PersistentVolumeClaim %s lost its PersistentVolume %s (deleted or no longer available): the pod cannot mount it, and the data may be gone",
+				cl.Name, orDash(cl.VolumeName))
+			next = append(next, describe)
+			if cl.VolumeName != "" {
+				next = append(next, r.msg.Tf("check whether the volume still exists: %s", "`kubectl get pv "+cl.VolumeName+"`"))
+			}
+		case cl.Phase == "Pending" && (k >= 0 || volumeSched):
+			ev = append(ev, at(cl.Phase, "pod", "claims", i, "phase"))
+			if cl.StorageClass != "" {
+				ev = append(ev, at(cl.StorageClass, "pod", "claims", i, "storageClass"))
+			}
+			var m string
+			if k >= 0 {
+				m = r.p.Events[k].Message
+				ev = append(ev, at(m, "events", k, "message"))
+			}
+			next = append(next, describe)
+			switch sc := classNotFound.FindStringSubmatch(m); {
+			case sc != nil:
+				text = r.msg.Tf("PersistentVolumeClaim %s asks for StorageClass %s, which does not exist, so no volume is provisioned for it and the pod waits", cl.Name, sc[1])
+				next = append(next,
+					r.msg.Tf("list the classes the cluster has (the default one is marked): %s", "`kubectl get storageclass`"),
+					r.msg.T("storageClassName cannot change in an existing claim: create the claim again with an existing class, or create the missing class"))
+			case cl.StorageClass == "" && strings.Contains(m, "no storage class is set"):
+				text = r.msg.Tf("PersistentVolumeClaim %s has no StorageClass, the cluster has no default one, and no existing PersistentVolume matches it, so the pod waits", cl.Name)
+				next = append(next,
+					r.msg.Tf("see whether a class is marked as default: %s", "`kubectl get storageclass`"),
+					r.msg.Tf("see the free volumes, their size and access modes: %s", "`kubectl get pv`"))
+			case k >= 0 && r.p.Events[k].Reason == "ProvisioningFailed":
+				text = r.msg.Tf("the provisioner of StorageClass %s failed to create the volume of PersistentVolumeClaim %s (%s), so the pod waits",
+					orDash(cl.StorageClass), cl.Name, clip(m))
+				next = append(next, r.msg.T("check the pods and logs of the provisioner (CSI driver) named in the class"))
+			default:
+				text = r.msg.Tf("PersistentVolumeClaim %s is still Pending: no volume is bound to it, so the pod waits", cl.Name)
+				next = append(next,
+					r.msg.Tf("see the classes and the free volumes: %s and %s", "`kubectl get storageclass`", "`kubectl get pv`"))
+			}
+		default:
+			continue
+		}
+		if volumeSched && schedK >= 0 {
+			ev = append(ev, at(schedMsg, "pod", "conditions", schedK, "message"))
+			r.claimsExplainScheduling = true
+		}
+		r.addFor(object, evidence.FindingVolumeClaimNotBound, "", text, ev, next)
+	}
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+// --- PodEvicted ------------------------------------------------------------
+
+// pressureOf maps a resource of the kubelet's eviction messages to the node
+// condition that signals it.
+var pressureOf = map[string]string{
+	"memory": "MemoryPressure", "ephemeral-storage": "DiskPressure", "nodefs": "DiskPressure",
+	"imagefs": "DiskPressure", "pids": "PIDPressure",
+}
+
+var (
+	hadCondition = regexp.MustCompile(`The node had condition: \[([^\]]*)\]`)
+	lowResource  = regexp.MustCompile(`The node was low on resource: ([a-z.-]+)`)
+)
+
+func (r *rules) podEvicted() {
+	if r.pod.Reason != "Evicted" {
+		return
+	}
+	ev := []evidence.Citation{at(r.pod.Reason, "pod", "reason")}
+	m := r.pod.Message
+	if m != "" {
+		ev = append(ev, at(m, "pod", "message"))
+	} else if k := r.latestEvent("Evicted"); k >= 0 {
+		m = r.p.Events[k].Message
+		ev = append(ev, at(m, "events", k, "message"))
+	}
+	node := orDash(r.pod.NodeName)
+	if r.pod.NodeName != "" {
+		ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
+	}
+	var text string
+	var next []string
+	nodeSteps := func() {
+		next = append(next,
+			r.msg.Tf("see the node's conditions, eviction events and allocated resources: %s", "`kubectl describe node "+r.pod.NodeName+"`"),
+			r.msg.Tf("see what runs on the node: %s", "`kubectl get pods -A -o wide --field-selector spec.nodeName="+r.pod.NodeName+"`"))
+	}
+	switch {
+	case hadCondition.MatchString(m):
+		conds := strings.Fields(hadCondition.FindStringSubmatch(m)[1])
+		text = r.msg.Tf("the kubelet of node %s rejected the pod on arrival because the node had condition %s, so the pod never started",
+			node, strings.Join(conds, ", "))
+		r.citePressure(&ev, conds)
+		nodeSteps()
+		next = append(next, thresholdStep(r.msg))
+	case lowResource.MatchString(m):
+		res := strings.TrimSuffix(lowResource.FindStringSubmatch(m)[1], ".")
+		text = r.msg.Tf("the kubelet of node %s evicted the pod because the node ran low on %s; under pressure it evicts first the pods that use more than they request", node, res)
+		if c := pressureOf[res]; c != "" {
+			r.citePressure(&ev, []string{c})
+		}
+		nodeSteps()
+		next = append(next,
+			r.msg.T("compare each container's usage with its requests: the eviction message says how much the pod was using"),
+			thresholdStep(r.msg))
+	case strings.Contains(m, "ephemeral local storage usage exceeds") || strings.Contains(m, "local ephemeral storage limit"):
+		for i, c := range r.pod.Containers {
+			if v, ok := c.Limits["ephemeral-storage"]; ok {
+				ev = append(ev, at(v, "pod", "containers", i, "limits", "ephemeral-storage"))
+			}
+		}
+		text = r.msg.T("the kubelet evicted the pod because it wrote more to the node's local disk than its ephemeral-storage limit allows (the container's writable layer, its logs and emptyDir volumes count)")
+		next = append(next, r.msg.T("find what the app writes to local disk (log files, /tmp, caches), then raise the ephemeral-storage limit or move that data to a volume"))
+	case strings.Contains(m, "Usage of EmptyDir volume"):
+		text = r.msg.T("the kubelet evicted the pod because an emptyDir volume grew past its sizeLimit")
+		next = append(next, r.msg.T("find what the app writes to that volume, then raise sizeLimit or clean it up"))
+	default:
+		text = r.msg.Tf("the kubelet evicted the pod: %s", clip(m))
+		if r.pod.NodeName != "" {
+			nodeSteps()
+		}
+	}
+	if len(r.pod.Owners) > 0 {
+		next = append(next, r.msg.Tf("an evicted pod stays as Failed until it is deleted, and its controller creates a replacement: %s", r.kubectl("get pods -o wide")))
+	} else {
+		next = append(next, r.msg.T("a pod without a controller is not recreated after an eviction: it must be created again"))
+	}
+	r.add(evidence.FindingPodEvicted, "", text, ev, next)
+}
+
+// citePressure cites the conditions of the pod's node that are still True.
+func (r *rules) citePressure(ev *[]evidence.Citation, conds []string) {
+	if r.p.Node == nil || r.p.Node.Name != r.pod.NodeName {
+		return
+	}
+	for k, c := range r.p.Node.Conditions {
+		for _, want := range conds {
+			if c.Type == want && c.Status == "True" {
+				*ev = append(*ev, at(c.Type, "node", "conditions", k, "type"), at(c.Status, "node", "conditions", k, "status"))
+				r.nodeExplained = true
+			}
+		}
+	}
+}
+
+// thresholdStep points to the kubelet's eviction thresholds, which the package
+// does not have (reading the kubelet configuration needs nodes/proxy).
+func thresholdStep(msg i18n.Printer) string {
+	return msg.T("compare with the kubelet's eviction thresholds (evictionHard in its configuration): a threshold set too high also causes this")
+}
+
+// --- NodeUnderPressure -----------------------------------------------------
+
+var pressureTaint = map[string]string{
+	"MemoryPressure": "node.kubernetes.io/memory-pressure",
+	"DiskPressure":   "node.kubernetes.io/disk-pressure",
+	"PIDPressure":    "node.kubernetes.io/pid-pressure",
+}
+
+func (r *rules) nodeUnderPressure() {
+	n := r.p.Node
+	if n == nil || r.nodeExplained {
+		return
+	}
+	for k, c := range n.Conditions {
+		taint, ok := pressureTaint[c.Type]
+		if !ok || c.Status != "True" {
+			continue
+		}
+		ev := []evidence.Citation{at(c.Type, "node", "conditions", k, "type"), at(c.Status, "node", "conditions", k, "status")}
+		if c.Message != "" {
+			ev = append(ev, at(c.Message, "node", "conditions", k, "message"))
+		}
+		for j, t := range n.Taints {
+			if strings.HasPrefix(t, taint) {
+				ev = append(ev, at(t, "node", "taints", j))
+			}
+		}
+		var text string
+		next := []string{r.msg.Tf("see the node's conditions, eviction events and allocated resources: %s", "`kubectl describe node "+n.Name+"`")}
+		switch c.Type {
+		case "MemoryPressure":
+			if v := n.Allocatable["memory"]; v != "" {
+				ev = append(ev, at(v, "node", "allocatable", "memory"))
+			}
+			if n.Metrics != nil && n.Metrics.Usage["memory"] != "" {
+				ev = append(ev, at(n.Metrics.Usage["memory"], "node", "metrics", "usage", "memory"))
+			}
+			text = r.msg.Tf("node %s reports MemoryPressure: its available memory is below the kubelet's eviction threshold, so the kubelet evicts pods (first those using more memory than they request) and rejects new BestEffort pods, and a taint keeps new pods away; likely pods far above their memory requests, or processes outside Kubernetes", n.Name)
+			next = append(next, r.msg.Tf("see which pods use the most memory and compare with their requests: %s", "`kubectl top pods -A --sort-by=memory`"))
+		case "DiskPressure":
+			text = r.msg.Tf("node %s reports DiskPressure: free space on its filesystem or image filesystem is below the kubelet's eviction threshold, so the kubelet removes unused images and dead containers, then evicts pods, and rejects new ones; likely images, container logs or emptyDir volumes filling the disk", n.Name)
+			next = append(next, r.msg.T("check what fills the node's disk: images, container logs and emptyDir volumes (on the node, e.g. crictl images and du)"))
+		case "PIDPressure":
+			text = r.msg.Tf("node %s reports PIDPressure: the available process IDs are below the kubelet's eviction threshold, so the kubelet evicts pods and rejects new ones; likely a pod that creates too many processes or threads", n.Name)
+			next = append(next, r.msg.T("find the pod with the most processes (on the node, e.g. crictl stats or ps), and consider a PID limit per pod"))
+		}
+		next = append(next,
+			r.msg.Tf("see what runs on the node: %s", "`kubectl get pods -A -o wide --field-selector spec.nodeName="+n.Name+"`"),
+			thresholdStep(r.msg))
+		r.addFor("Node/"+n.Name, evidence.FindingNodeUnderPressure, "", text, ev, next)
+	}
 }
 
 // --- ImagePullFailing ------------------------------------------------------

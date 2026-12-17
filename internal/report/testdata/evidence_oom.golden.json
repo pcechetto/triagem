@@ -146,6 +146,20 @@
         ],
         "logNote": "current log empty"
       }
+    ],
+    "claims": [
+      {
+        "name": "oomkill-cache",
+        "volume": "cache",
+        "phase": "Bound",
+        "storageClass": "standard",
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "requested": "1Gi",
+        "capacity": "1Gi",
+        "volumeName": "pvc-0a1b2c"
+      }
     ]
   },
   "node": {

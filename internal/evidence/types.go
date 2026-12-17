@@ -195,7 +195,23 @@ type Pod struct {
 	Owners     []Owner     `json:"owners,omitempty"` // from the closest to the farthest
 	Conditions []Condition `json:"conditions"`
 	Containers []Container `json:"containers"`
+	Claims     []Claim     `json:"claims,omitempty"` // PersistentVolumeClaims of the pod's volumes, in volume order
 	Metrics    *PodMetrics `json:"metrics,omitempty"`
+}
+
+// Claim is a PersistentVolumeClaim a pod volume uses (persistentVolumeClaim or
+// ephemeral). Missing: the claim does not exist. When it could not be read, only
+// Name and Volume are filled and a ClaimNotRead gap explains why.
+type Claim struct {
+	Name         string   `json:"name"`
+	Volume       string   `json:"volume"` // name of the volume in the pod spec
+	Missing      bool     `json:"missing,omitempty"`
+	Phase        string   `json:"phase,omitempty"` // Pending, Bound or Lost
+	StorageClass string   `json:"storageClass,omitempty"`
+	AccessModes  []string `json:"accessModes,omitempty"`
+	Requested    string   `json:"requested,omitempty"`  // spec.resources.requests.storage
+	Capacity     string   `json:"capacity,omitempty"`   // status.capacity.storage, once bound
+	VolumeName   string   `json:"volumeName,omitempty"` // bound PersistentVolume
 }
 
 type Owner struct {

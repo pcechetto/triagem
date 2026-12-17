@@ -52,6 +52,7 @@ var permissions = []permission{
 	{"get", "", "pods", "log", true, i18n.N("the package will have no logs")},
 	{"list", "", "events", "", true, i18n.N("the package will have no events")},
 	{"list", "", "nodes", "", true, i18n.N("the package will have no node data")},
+	{"get", "", "persistentvolumeclaims", "", true, i18n.N("the package will have no PersistentVolumeClaim data")},
 	{"get", "apps", "replicasets", "", true, i18n.N("the package will have no owner chain")},
 	{"get", "apps", "deployments", "", true, i18n.N("deployment targets do not work")},
 	{"get", "", "secrets", "", false, ""},

@@ -56,6 +56,12 @@ Próximos passos (os comandos só leem):
   - env: `FAKE_PASSWORD` (literal, redacted), `DB_URL` (secret db/url)
   - logs: log atual vazio
 
+### PersistentVolumeClaims
+
+| Volume | Claim | Fase | StorageClass | Modos de acesso | Pedido | PersistentVolume |
+|---|---|---|---|---|---|---|
+| cache | oomkill-cache | Bound | standard | ReadWriteOnce | 1Gi | pvc-0a1b2c |
+
 ### Condições do pod
 
 | Condição | Status | Reason | Desde | Mensagem |

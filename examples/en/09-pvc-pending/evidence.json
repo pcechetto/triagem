@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-lab/pvc-7d4775484d-jx75v",
+  "collectedAt": "2026-12-17T01:59:04Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.4.0-dirty",
+  "resolution": {
+    "input": "triagem-lab/pvc-7d4775484d-jx75v",
+    "resolved": "Pod triagem-lab/pvc-7d4775484d-jx75v",
+    "steps": [
+      "Pod triagem-lab/pvc-7d4775484d-jx75v exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodUnscheduled",
+      "category": "pod",
+      "object": "Pod/pvc-7d4775484d-jx75v",
+      "text": "pod without an assigned node (phase Pending)"
+    },
+    {
+      "code": "ClaimNotBound",
+      "category": "volume",
+      "object": "PersistentVolumeClaim/pvc-data",
+      "reason": "Pending",
+      "text": "PersistentVolumeClaim pvc-data (volume data) in phase Pending"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/pvc-7d4775484d-jx75v",
+      "condition": "PodScheduled",
+      "reason": "Unschedulable",
+      "text": "condition PodScheduled=False (Unschedulable)",
+      "at": "2026-12-17T01:54:40Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "PersistentVolumeClaim/pvc-data",
+      "reason": "ProvisioningFailed",
+      "text": "PersistentVolumeClaim/pvc-data: ProvisioningFailed 18x; last message: storageclass.storage.k8s.io \"does-not-exist\" not found",
+      "at": "2026-12-17T01:58:52Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/pvc-7d4775484d-jx75v",
+      "reason": "FailedScheduling",
+      "text": "Pod/pvc-7d4775484d-jx75v: FailedScheduling 1x; last message: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+      "at": "2026-12-17T01:54:40Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "VolumeClaimNotBound",
+      "object": "PersistentVolumeClaim/pvc-data",
+      "text": "PersistentVolumeClaim pvc-data asks for StorageClass does-not-exist, which does not exist, so no volume is provisioned for it and the pod waits",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/claims/0/phase",
+          "value": "Pending"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/claims/0/storageClass",
+          "value": "does-not-exist"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/events/2/message",
+          "value": "storageclass.storage.k8s.io \"does-not-exist\" not found"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/message",
+          "value": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found"
+        }
+      ],
+      "nextSteps": [
+        "see the claim's status and events: `kubectl -n triagem-lab describe pvc pvc-data`",
+        "list the classes the cluster has (the default one is marked): `kubectl get storageclass`",
+        "storageClassName cannot change in an existing claim: create the claim again with an existing class, or create the missing class"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "pvc-7d4775484d-jx75v",
+    "uid": "e1688003-08ec-488d-ac08-33ddae8e8976",
+    "phase": "Pending",
+    "ready": "0/1",
+    "qos": "Burstable",
+    "createdAt": "2026-12-17T01:54:40Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "pvc-7d4775484d",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-17T01:54:40Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "pvc",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodScheduled",
+        "status": "False",
+        "reason": "Unschedulable",
+        "message": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+        "lastTransition": "2026-12-17T01:54:40Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "unknown"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "8Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ],
+        "logNote": "never started (no status); no logs"
+      }
+    ],
+    "claims": [
+      {
+        "name": "pvc-data",
+        "volume": "data",
+        "phase": "Pending",
+        "storageClass": "does-not-exist",
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "requested": "1Gi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Pod/pvc-7d4775484d-jx75v",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-17T01:54:40Z",
+      "lastSeen": "2026-12-17T01:54:40Z"
+    },
+    {
+      "object": "ReplicaSet/pvc-7d4775484d",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: pvc-7d4775484d-jx75v",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-17T01:54:40Z",
+      "lastSeen": "2026-12-17T01:54:40Z"
+    },
+    {
+      "object": "PersistentVolumeClaim/pvc-data",
+      "type": "Warning",
+      "reason": "ProvisioningFailed",
+      "message": "storageclass.storage.k8s.io \"does-not-exist\" not found",
+      "source": "persistentvolume-controller",
+      "count": 18,
+      "firstSeen": "2026-12-17T01:54:40Z",
+      "lastSeen": "2026-12-17T01:58:52Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (no permission on metrics.k8s.io); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

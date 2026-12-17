@@ -8,13 +8,14 @@
 # ClusterRole because nodes are cluster-scoped and the collection crosses namespaces.
 # pods/log is a subresource and needs its own rule; pods/exec, pods/attach and
 # pods/portforward are left out. No secrets and no configmaps.
+# persistentvolumeclaims: the claims of the collected pod's volumes (v0.5.0).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: triagem-read
 rules:
   - apiGroups: [""]
-    resources: ["pods", "events", "nodes"]
+    resources: ["pods", "events", "nodes", "persistentvolumeclaims"]
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["pods/log"]

@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 3,
+  "language": "pt-BR",
+  "kind": "pod",
+  "target": "triagem-lab/pressure",
+  "collectedAt": "2026-12-17T01:59:04Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.4.0-dirty",
+  "resolution": {
+    "input": "triagem-lab/pressure",
+    "resolved": "Pod triagem-lab/pressure",
+    "steps": [
+      "Pod triagem-lab/pressure existe"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonando triagem (grupo triagem:read, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, persistentvolumeclaims, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "As hipóteses vêm de regras fixas sobre os dados coletados; cada uma cita a evidência, e nenhuma é causa raiz confirmada."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodStatusReason",
+      "category": "pod",
+      "object": "Pod/pressure",
+      "reason": "Evicted",
+      "text": "pod na fase Failed com motivo Evicted: Pod was rejected: The node had condition: [MemoryPressure]."
+    },
+    {
+      "code": "NodeConditionAbnormal",
+      "category": "node",
+      "object": "Node/triagem-worker3",
+      "condition": "MemoryPressure",
+      "reason": "KubeletHasInsufficientMemory",
+      "text": "nó triagem-worker3: condição MemoryPressure=True (KubeletHasInsufficientMemory)",
+      "at": "2026-12-17T01:54:23Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Node/triagem-worker3",
+      "reason": "EvictionThresholdMet",
+      "text": "Node/triagem-worker3: EvictionThresholdMet 25x; última mensagem: Attempting to reclaim memory",
+      "at": "2026-12-17T01:58:23Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/pressure",
+      "reason": "Evicted",
+      "text": "Pod/pressure: Evicted 1x; última mensagem: The node had condition: [MemoryPressure]. ",
+      "at": "2026-12-17T01:54:40Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "PodEvicted",
+      "object": "Pod/pressure",
+      "text": "o kubelet do nó triagem-worker3 rejeitou o pod na chegada porque o nó estava com a condição MemoryPressure, então o pod nunca iniciou",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/reason",
+          "value": "Evicted"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/message",
+          "value": "Pod was rejected: The node had condition: [MemoryPressure]."
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/nodeName",
+          "value": "triagem-worker3"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/0/type",
+          "value": "MemoryPressure"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/0/status",
+          "value": "True"
+        }
+      ],
+      "nextSteps": [
+        "veja as condições do nó, os eventos de eviction e os recursos alocados: `kubectl describe node triagem-worker3`",
+        "veja o que roda no nó: `kubectl get pods -A -o wide --field-selector spec.nodeName=triagem-worker3`",
+        "compare com os limiares de eviction do kubelet (evictionHard na configuração dele): um limiar alto demais também causa isso",
+        "um pod sem controlador não é recriado depois de uma eviction: é preciso criá-lo de novo"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "pressure",
+    "uid": "b6508bf6-748f-4c0b-b928-30caac9091cb",
+    "phase": "Failed",
+    "reason": "Evicted",
+    "message": "Pod was rejected: The node had condition: [MemoryPressure]. ",
+    "ready": "0/1",
+    "nodeName": "triagem-worker3",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-17T01:54:40Z",
+    "conditions": null,
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "unknown"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ],
+        "logNote": "nunca iniciou (sem status); sem logs"
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker3",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "True",
+        "reason": "KubeletHasInsufficientMemory",
+        "message": "kubelet has insufficient memory available",
+        "lastTransition": "2026-12-17T01:54:23Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-17T01:54:13Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-17T01:54:13Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-17T01:54:26Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053340Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "64Mi",
+      "pods": "110"
+    },
+    "taints": [
+      "triagem-lab/pressure=true:NoSchedule",
+      "node.kubernetes.io/memory-pressure:NoSchedule"
+    ],
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "100m",
+        "pctRequests": 2.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "64Mi",
+        "requests": "50Mi",
+        "pctRequests": 78.1,
+        "limits": "0"
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "2",
+        "pctRequests": 1.8
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-pkdt2",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kube-proxy-nxp6n",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "pressure",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      }
+    ],
+    "podSelection": "pods do namespace triagem-lab, pods com restarts ou não prontos e os 5 maiores em request de memória"
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-17T01:54:16.428756Z",
+      "lastSeen": "2026-12-17T01:54:16.428756Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
+      "reason": "NodeHasInsufficientMemory",
+      "message": "Node triagem-worker3 status is now: NodeHasInsufficientMemory",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-17T01:54:23Z",
+      "lastSeen": "2026-12-17T01:54:23Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker3 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-17T01:54:26Z",
+      "lastSeen": "2026-12-17T01:54:26Z"
+    },
+    {
+      "object": "Pod/pressure",
+      "type": "Warning",
+      "reason": "Evicted",
+      "message": "The node had condition: [MemoryPressure]. ",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-17T01:54:40Z",
+      "lastSeen": "2026-12-17T01:54:40Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Warning",
+      "reason": "EvictionThresholdMet",
+      "message": "Attempting to reclaim memory",
+      "source": "kubelet",
+      "count": 25,
+      "firstSeen": "2026-12-17T01:54:23Z",
+      "lastSeen": "2026-12-17T01:58:23Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (sem permissão em metrics.k8s.io); só há requests e limits configurados"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

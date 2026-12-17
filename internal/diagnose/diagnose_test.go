@@ -130,6 +130,27 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("steps should cover resources and taints: %v", f.NextSteps)
 			}
 		}},
+		{"09-pvc-pending", []string{"VolumeClaimNotBound/"}, func(t *testing.T, f evidence.Finding) {
+			if f.Object != "PersistentVolumeClaim/pvc-data" || !strings.Contains(f.Text, "StorageClass does-not-exist, which does not exist") {
+				t.Errorf("class variant: %+v", f)
+			}
+			if !hasCitation(f, "evidence.json", `"does-not-exist" not found`) || !hasCitation(f, "evidence.json", "unbound immediate") {
+				t.Errorf("the claim event and the scheduler are not cited: %+v", f.Evidence)
+			}
+		}},
+		{"10-pod-evicted", []string{"PodEvicted/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "rejected the pod on arrival") || !hasCitation(f, "evidence.json", "MemoryPressure") {
+				t.Errorf("admission variant citing the node: %+v", f)
+			}
+			if !hasStep(f, "not recreated") || !hasStep(f, "evictionHard") {
+				t.Errorf("steps: %v", f.NextSteps)
+			}
+		}},
+		{"11-node-pressure", []string{"NodeUnderPressure/"}, func(t *testing.T, f evidence.Finding) {
+			if f.Object != "Node/triagem-worker3" || !hasCitation(f, "evidence.json", "memory-pressure:NoSchedule") {
+				t.Errorf("node variant: %+v", f)
+			}
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -147,7 +168,7 @@ func TestLabScenarios(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -171,6 +192,33 @@ func pod(cs ...evidence.Container) *evidence.Package {
 func warning(reason, msg string) evidence.Event {
 	return evidence.Event{Object: "Pod/x", Type: "Warning", Reason: reason, Message: msg, Count: 3}
 }
+
+// pendingOn returns a pod left out by the scheduler with the message, using the claims.
+func pendingOn(schedMsg string, claims ...evidence.Claim) *evidence.Package {
+	p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "unknown"}})
+	p.Pod.NodeName = ""
+	p.Pod.Phase = "Pending"
+	p.Pod.Conditions = []evidence.Condition{{Type: "PodScheduled", Status: "False", Reason: "Unschedulable", Message: schedMsg}}
+	p.Pod.Claims = claims
+	return p
+}
+
+// evicted returns a pod the kubelet of n1 ended with the message; the node has the conditions.
+func evicted(msg string, conds ...evidence.Condition) *evidence.Package {
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "unknown"}, Limits: map[string]string{"ephemeral-storage": "10Mi"}})
+	p.Pod.Phase, p.Pod.Reason, p.Pod.Message = "Failed", "Evicted", msg
+	p.Node = &evidence.Node{Name: "n1", Conditions: conds}
+	return p
+}
+
+// nodeWith returns a node package of n1 with the conditions and taints.
+func nodeWith(conds []evidence.Condition, taints ...string) *evidence.Package {
+	p := evidence.NewPackage("node", "n1", evidenceTime)
+	p.Node = &evidence.Node{Name: "n1", Conditions: conds, Taints: taints, Allocatable: map[string]string{"memory": "128Mi"}}
+	return p
+}
+
+var memoryPressure = evidence.Condition{Type: "MemoryPressure", Status: "True", Reason: "KubeletHasInsufficientMemory", Message: "kubelet has insufficient memory available"}
 
 func TestRules(t *testing.T) {
 	crashLoop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
@@ -262,6 +310,125 @@ func TestRules(t *testing.T) {
 				t.Errorf("network variant: %s", fs[0].Text)
 			}
 		}},
+		{"claim with a StorageClass that does not exist explains the scheduler", func() *evidence.Package {
+			p := pendingOn("0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+				evidence.Claim{Name: "data", Volume: "data", Phase: "Pending", StorageClass: "fast"})
+			p.Events = []evidence.Event{{Object: "PersistentVolumeClaim/data", Type: "Warning", Reason: "ProvisioningFailed",
+				Message: `storageclass.storage.k8s.io "fast" not found`, Count: 4}}
+			return p
+		}, []string{"VolumeClaimNotBound/"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if f.Object != "PersistentVolumeClaim/data" || !strings.Contains(f.Text, "StorageClass fast, which does not exist") {
+				t.Errorf("class variant: %+v", f)
+			}
+			if !hasCitation(f, "evidence.json", "unbound immediate") || !hasStep(f, "kubectl get storageclass") || !hasStep(f, "describe pvc data") {
+				t.Errorf("should cite the scheduler and point to the classes: %+v", f)
+			}
+		}},
+		{"claim that does not exist", func() *evidence.Package {
+			return pendingOn(`0/3 nodes are available: persistentvolumeclaim "data" not found. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.`,
+				evidence.Claim{Name: "data", Volume: "storage", Missing: true})
+		}, []string{"VolumeClaimNotBound/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "does not exist in namespace lab") || fs[0].Evidence[0].Path != "/pod/claims/0/missing" {
+				t.Errorf("missing variant: %+v", fs[0])
+			}
+		}},
+		{"claim without class and no default", func() *evidence.Package {
+			p := pendingOn("0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims.",
+				evidence.Claim{Name: "data", Volume: "data", Phase: "Pending"})
+			p.Events = []evidence.Event{{Object: "PersistentVolumeClaim/data", Type: "Normal", Reason: "FailedBinding",
+				Message: "no persistent volumes available for this claim and no storage class is set", Count: 9}}
+			return p
+		}, []string{"VolumeClaimNotBound/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "has no StorageClass") || !hasStep(fs[0], "kubectl get pv") {
+				t.Errorf("no-class variant: %+v", fs[0])
+			}
+		}},
+		{"claim lost its volume", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Pod.Claims = []evidence.Claim{{Name: "data", Volume: "data", Phase: "Lost", VolumeName: "pvc-123"}}
+			return p
+		}, []string{"VolumeClaimNotBound/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "lost its PersistentVolume pvc-123") || !hasStep(fs[0], "kubectl get pv pvc-123") {
+				t.Errorf("lost variant: %+v", fs[0])
+			}
+		}},
+		{"claim waiting for its first consumer is not raised", func() *evidence.Package {
+			p := pendingOn("0/3 nodes are available: 3 Insufficient memory.",
+				evidence.Claim{Name: "data", Volume: "data", Phase: "Pending", StorageClass: "standard"})
+			p.Pod.Containers[0].Requests = map[string]string{"memory": "64Gi"}
+			p.Events = []evidence.Event{{Object: "PersistentVolumeClaim/data", Type: "Normal", Reason: "WaitForFirstConsumer",
+				Message: "waiting for first consumer to be created before binding", Count: 2}}
+			return p
+		}, []string{"PodUnschedulable/"}, nil},
+		{"claim and resources: both hypotheses", func() *evidence.Package {
+			p := pendingOn("0/3 nodes are available: 1 Insufficient cpu, 2 pod has unbound immediate PersistentVolumeClaims.",
+				evidence.Claim{Name: "data", Volume: "data", Phase: "Pending", StorageClass: "standard"})
+			p.Events = []evidence.Event{{Object: "PersistentVolumeClaim/data", Type: "Warning", Reason: "ProvisioningFailed",
+				Message: "failed to provision volume with StorageClass \"standard\": rpc error: code = Unavailable", Count: 1}}
+			return p
+		}, []string{"VolumeClaimNotBound/", "PodUnschedulable/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "provisioner of StorageClass standard failed") || !hasStep(fs[0], "CSI driver") {
+				t.Errorf("provisioner variant: %+v", fs[0])
+			}
+		}},
+		{"rejected by a node under memory pressure", func() *evidence.Package {
+			return evicted("Pod was rejected: The node had condition: [MemoryPressure]. ", memoryPressure)
+		}, []string{"PodEvicted/"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "rejected the pod on arrival") || !strings.Contains(f.Text, "MemoryPressure") {
+				t.Errorf("admission variant: %s", f.Text)
+			}
+			if !hasCitation(f, "evidence.json", "MemoryPressure") || !hasStep(f, "describe node n1") || !hasStep(f, "not recreated") {
+				t.Errorf("should cite the node condition and say nothing recreates a bare pod: %+v", f)
+			}
+		}},
+		{"evicted for node memory, pressure already gone", func() *evidence.Package {
+			p := evicted("The node was low on resource: memory. Threshold quantity: 100Mi, available: 80Mi. Container app was using 900Mi, request is 100Mi, has larger consumption of memory.",
+				evidence.Condition{Type: "MemoryPressure", Status: "False"})
+			p.Pod.Owners = []evidence.Owner{{Kind: "ReplicaSet", Name: "app-1"}}
+			return p
+		}, []string{"PodEvicted/"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "ran low on memory") || hasCitation(f, "evidence.json", "MemoryPressure") || !hasStep(f, "creates a replacement") {
+				t.Errorf("pressure variant: %+v", f)
+			}
+		}},
+		{"evicted for the ephemeral-storage limit", func() *evidence.Package {
+			return evicted("Pod ephemeral local storage usage exceeds the total limit of containers 10Mi.")
+		}, []string{"PodEvicted/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "ephemeral-storage limit") || !hasCitation(fs[0], "evidence.json", "10Mi") {
+				t.Errorf("ephemeral variant: %+v", fs[0])
+			}
+		}},
+		{"node package with disk pressure", func() *evidence.Package {
+			return nodeWith([]evidence.Condition{{Type: "Ready", Status: "True"}, {Type: "DiskPressure", Status: "True", Message: "kubelet has disk pressure"}},
+				"node.kubernetes.io/disk-pressure:NoSchedule")
+		}, []string{"NodeUnderPressure/"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if f.Object != "Node/n1" || !strings.Contains(f.Text, "DiskPressure") || !hasCitation(f, "evidence.json", "disk-pressure:NoSchedule") {
+				t.Errorf("disk variant: %+v", f)
+			}
+			if !hasStep(f, "evictionHard") || !hasStep(f, "spec.nodeName=n1") {
+				t.Errorf("steps: %v", f.NextSteps)
+			}
+		}},
+		{"node package with memory pressure", func() *evidence.Package {
+			return nodeWith([]evidence.Condition{memoryPressure}, "node.kubernetes.io/memory-pressure:NoSchedule")
+		}, []string{"NodeUnderPressure/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !hasCitation(fs[0], "evidence.json", "128Mi") || !hasStep(fs[0], "top pods -A --sort-by=memory") {
+				t.Errorf("memory variant: %+v", fs[0])
+			}
+		}},
+		{"running pod on a node under pressure", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", Ready: true, State: evidence.State{Type: "running"}})
+			p.Node = &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "PIDPressure", Status: "True"}}}
+			return p
+		}, []string{"NodeUnderPressure/"}, func(t *testing.T, fs []evidence.Finding) {
+			if fs[0].Object != "Node/n1" || !strings.Contains(fs[0].Text, "PIDPressure") {
+				t.Errorf("pid variant: %+v", fs[0])
+			}
+		}},
 		{"pending on a PVC, only the event left", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "db"})
 			p.Pod.NodeName = ""
@@ -275,15 +442,21 @@ func TestRules(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			fs := Run(c.p(), en)
+			p := c.p()
+			fs := Run(p, en)
 			if got := codes(fs); !reflect.DeepEqual(got, c.want) {
 				t.Fatalf("hypotheses = %v, want %v", got, c.want)
 			}
-			for _, f := range fs {
-				if len(f.Evidence) == 0 || len(f.NextSteps) == 0 {
-					t.Errorf("hypothesis without evidence or next steps: %+v", f)
-				}
+			// The citations resolve in the package as it would be written.
+			dir := t.TempDir()
+			data, err := json.Marshal(p)
+			if err != nil {
+				t.Fatal(err)
 			}
+			if err := os.WriteFile(filepath.Join(dir, evidence.EvidenceFile), data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			checkCitations(t, dir, fs)
 			if c.check != nil {
 				c.check(t, fs)
 			}

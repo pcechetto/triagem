@@ -64,7 +64,7 @@ var packageNotes = []evidence.Item{
 // Texts for parameters.access, in English; newRun translates them.
 var (
 	AccessPersonal     = i18n.N("kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy")
-	AccessImpersonated = i18n.N("impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, replicasets and deployments, plus the client-side guard")
+	AccessImpersonated = i18n.N("impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard")
 )
 
 // collectRun accumulates what is collected in one call to CollectPod, CollectDeployment or CollectNode.

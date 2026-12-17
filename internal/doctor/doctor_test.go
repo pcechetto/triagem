@@ -44,7 +44,7 @@ func testClient(allowed ...string) *fake.Clientset {
 }
 
 var readPerms = []string{
-	"list pods", "get pods/log", "list events", "list nodes",
+	"list pods", "get pods/log", "list events", "list nodes", "get persistentvolumeclaims",
 	"get apps replicasets", "get apps deployments",
 }
 

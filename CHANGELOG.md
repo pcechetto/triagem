@@ -2,6 +2,26 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased (planned v0.5.0)
+
+### Added: rules for unbound claims, evictions and node pressure
+
+Still additive: `schemaVersion` stays 3.
+
+- New hypotheses: `VolumeClaimNotBound` (the claim does not exist, its StorageClass does not exist, no class and no default, provisioner failure, lost volume), `PodEvicted` (rejected on arrival by a node condition, node pressure, ephemeral-storage limit, emptyDir `sizeLimit`) and `NodeUnderPressure` (memory, disk or PID). Node packages now get hypotheses too. The criteria are in [`docs/evidence.md`](docs/evidence.md#hypotheses).
+- New key `pod.claims[]`: the PersistentVolumeClaims of the pod's volumes, with `missing`, `phase`, `storageClass`, `accessModes`, `requested`, `capacity` and `volumeName`. Their events go into `events[]` (`PersistentVolumeClaim/<name>`).
+- New facts `PodStatusReason` (e.g. `Evicted`, with the kubelet's message) and `ClaimNotBound`; new gap `ClaimNotRead`; new fact category `volume`.
+- `PodUnschedulable` is no longer raised when every reason of the scheduler is about volumes and `VolumeClaimNotBound` explains it.
+- `summary.md` shows the pod's claims in a table.
+
+### Changed: the read RBAC also reads PersistentVolumeClaims
+
+`deploy/rbac-read.yaml` grants get, list and watch on `persistentvolumeclaims`. Where `--impersonate` is used, apply it again; without it, the package records the `ClaimNotRead` gap and the rest of the collection works. `triagem doctor` checks the new permission.
+
+### Lab
+
+The kind cluster has a third worker that always reports `MemoryPressure`, and two new scenarios: a claim with a StorageClass that does not exist and a pod rejected by the pressure worker. New examples: `09-pvc-pending`, `10-pod-evicted` and `11-node-pressure` (a node package).
+
 ## v0.4.0 (2026-12-16)
 
 ### Added: hypotheses that cite the evidence (`findings`)

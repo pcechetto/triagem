@@ -37,6 +37,7 @@ check yes read get pods/log -n "$NS"
 check yes read list events -n "$NS"
 check yes read list events.events.k8s.io --all-namespaces
 check yes read list nodes
+check yes read get persistentvolumeclaims -n "$NS"
 check yes read get replicasets.apps -n "$NS"
 check yes read get deployments.apps -n "$NS"
 

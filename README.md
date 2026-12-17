@@ -101,7 +101,7 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 ## Roadmap
 
 1. Collection: the evidence package described above.
-2. Diagnosis rules that cite the evidence (current). Done: OOMKilled, failing liveness and readiness probes, image pull, crash loop and Pending (resources, taints, affinity, PVC). Next: node pressure, and a lab scenario for the PVC case. Each hypothesis points to the file and the value.
+2. Diagnosis rules that cite the evidence (current). Done: OOMKilled, failing liveness and readiness probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction and node pressure (memory, disk, PID), each with a lab scenario. Each hypothesis points to the file and the value.
 3. Webhook mode: receives alerts from Alertmanager, Zabbix or Datadog and collects with `--impersonate`, distributed with Helm; lab in kind, then EKS.
 
 License: [Apache-2.0](LICENSE).

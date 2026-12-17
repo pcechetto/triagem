@@ -18,6 +18,8 @@ const (
 	FactContainerWaiting             = "ContainerWaiting"
 	FactContainerTerminated          = "ContainerTerminated"
 	FactPodConditionFalse            = "PodConditionFalse"
+	FactPodStatusReason              = "PodStatusReason"
+	FactClaimNotBound                = "ClaimNotBound"
 	FactDeploymentReplicasNotReady   = "DeploymentReplicasNotReady"
 	FactDeploymentConditionFalse     = "DeploymentConditionFalse"
 	FactDeploymentCurrentRevision    = "DeploymentCurrentRevision"
@@ -35,6 +37,9 @@ const (
 	FindingImagePullFailing      = "ImagePullFailing"
 	FindingContainerCrashing     = "ContainerCrashing"
 	FindingPodUnschedulable      = "PodUnschedulable"
+	FindingVolumeClaimNotBound   = "VolumeClaimNotBound"
+	FindingPodEvicted            = "PodEvicted"
+	FindingNodeUnderPressure     = "NodeUnderPressure"
 )
 
 // Fixed interpretation notes.
@@ -59,6 +64,7 @@ const (
 	GapPodsNotListed             = "PodsNotListed"
 	GapPodNotCollected           = "PodNotCollected"
 	GapNodeNotRead               = "NodeNotRead"
+	GapClaimNotRead              = "ClaimNotRead"
 	GapMetricsUnavailable        = "MetricsUnavailable"
 	GapLogUnavailable            = "LogUnavailable"
 	GapPodGone                   = "PodGone"
@@ -70,13 +76,14 @@ const (
 var Codes = map[string][]string{
 	"facts": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,
-		FactPodConditionFalse, FactDeploymentReplicasNotReady, FactDeploymentConditionFalse,
-		FactDeploymentCurrentRevision, FactNodeConditionAbnormal, FactNodeUnschedulable,
+		FactPodConditionFalse, FactPodStatusReason, FactClaimNotBound, FactDeploymentReplicasNotReady,
+		FactDeploymentConditionFalse, FactDeploymentCurrentRevision, FactNodeConditionAbnormal, FactNodeUnschedulable,
 		FactWarningEvent, FactLogErrorLines,
 	},
 	"findings": {
 		FindingMemoryLimitExceeded, FindingLivenessProbeFailing, FindingReadinessProbeFailing,
 		FindingImagePullFailing, FindingContainerCrashing, FindingPodUnschedulable,
+		FindingVolumeClaimNotBound, FindingPodEvicted, FindingNodeUnderPressure,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted,
@@ -85,7 +92,7 @@ var Codes = map[string][]string{
 	"gaps": {
 		GapRawManifestFailed, GapEventsNotListed, GapEventsExpired, GapInvalidSelector,
 		GapReplicaSetsNotListed, GapOwnerNotRead, GapPodsNotListed, GapPodNotCollected,
-		GapNodeNotRead, GapMetricsUnavailable, GapLogUnavailable, GapPodGone,
+		GapNodeNotRead, GapClaimNotRead, GapMetricsUnavailable, GapLogUnavailable, GapPodGone,
 		GapLogsLostWithPod, GapClusterVersionUnavailable,
 	},
 }

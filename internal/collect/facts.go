@@ -28,6 +28,20 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 			add(evidence.Fact{Code: evidence.FactPodUnscheduled, Category: "pod", Object: obj},
 				msg.Tf("pod without an assigned node (phase %s)", pod.Phase))
 		}
+		if pod.Reason != "" {
+			add(evidence.Fact{Code: evidence.FactPodStatusReason, Category: "pod", Object: obj, Reason: pod.Reason},
+				msg.Tf("pod in phase %s with reason %s: %s", pod.Phase, pod.Reason, orDefault(truncate(strings.TrimSpace(pod.Message), 200), "-")))
+		}
+		for _, cl := range pod.Claims {
+			switch {
+			case cl.Missing:
+				add(evidence.Fact{Code: evidence.FactClaimNotBound, Category: "volume", Object: "PersistentVolumeClaim/" + cl.Name},
+					msg.Tf("PersistentVolumeClaim %s (volume %s) does not exist", cl.Name, cl.Volume))
+			case cl.Phase != "" && cl.Phase != "Bound":
+				add(evidence.Fact{Code: evidence.FactClaimNotBound, Category: "volume", Object: "PersistentVolumeClaim/" + cl.Name, Reason: cl.Phase},
+					msg.Tf("PersistentVolumeClaim %s (volume %s) in phase %s", cl.Name, cl.Volume, cl.Phase))
+			}
+		}
 		for _, c := range pod.Containers {
 			if t := c.LastTermination; t != nil && (t.ExitCode != 0 || t.Reason != "Completed") {
 				add(evidence.Fact{Code: evidence.FactContainerAbnormalTermination, Category: "container", Object: obj,
