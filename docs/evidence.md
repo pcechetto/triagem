@@ -1,6 +1,6 @@
 # Evidence package (schemaVersion 3)
 
-Reference for whoever reads the package: the development team and an AI assisting the analysis. The package holds **observed facts** from Kubernetes, collected with read-only access. It holds no diagnosis.
+Reference for whoever reads the package: the development team and an AI assisting the analysis. The package holds **observed facts** from Kubernetes, collected with read-only access, and, apart from them, the **hypotheses** of fixed rules (`findings`). A hypothesis is not a confirmed root cause: it cites every value it rests on, so anyone can check it against the package.
 
 The machine contract (JSON keys, file names, enum values and codes) is in English and only changes with a new `schemaVersion`, recorded in [`CHANGELOG.md`](../CHANGELOG.md). The texts (`text`, `summary.md`) are for reading and may change wording or language: automation must use `code` and the structured fields, never the text.
 
@@ -9,6 +9,7 @@ The machine contract (JSON keys, file names, enum values and codes) is in Englis
 `language` (`en` or `pt-BR`) tells the language of the package texts, the same as `summary.md`. The default is English; Portuguese comes from `--lang pt-BR`, from `TRIAGEM_LANG=pt-BR` or from the system locale (see [install](install.md#language)). The language changes only these text fields:
 
 - `keyFacts[].text`, `notes[].text` and `gaps[].text`;
+- `findings[].text` and `findings[].nextSteps`;
 - `resolution.resolved` and `resolution.steps`;
 - `parameters.access`;
 - `pod.containers[].logNote` and `pod.owners[].detail`;
@@ -20,7 +21,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 
 | File | For | Content |
 |---|---|---|
-| `summary.md` | people, the incident ticket | Key facts first, then pod or deployment, node, timeline, logs, gaps and notes. Times in the machine's timezone or in `--timezone`, named in the header with its UTC offset |
+| `summary.md` | people, the incident ticket | Hypotheses and key facts first, then pod or deployment, node, timeline, logs, gaps and notes. Times in the machine's timezone or in `--timezone`, named in the header with its UTC offset |
 | `evidence.json` | AI, automation | The same data, structured, times in UTC. It is the recommended input for an AI |
 | `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and sensitive annotations redacted or masked |
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |
@@ -32,6 +33,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 
 - `kind` (`pod`, `deploy` or `node`), `language`, `target`, `collectedAt`, `context`, `clusterVersion`, `cliVersion`.
 - `keyFacts[]`: a selection of what is already in the package: abnormal container termination, container in waiting, `False` condition, incomplete rollout, node under pressure, `Warning` events aggregated by object and reason, logs with error lines. Each item has `code` (table below), `category` (`container`, `pod`, `deployment`, `node`, `event`, `log`), `text` and, when they apply, `object` (`Kind/name`, e.g. `Pod/api-1`), `container`, `condition` (condition type, e.g. `Ready`), `reason` (from Kubernetes, e.g. `OOMKilled`) and `at`. In a deployment package, the container and log facts of the collected pods are lifted here too, with `object` pointing to the pod.
+- `findings[]`: hypotheses of the rules (see [Hypotheses](#hypotheses)). Each has `code`, `object`, `container` (when the rule is about one), `text`, `evidence[]` and `nextSteps[]` (read-only checks, such as `kubectl describe` or `kubectl logs`). In a deployment package, the hypotheses of the collected pods are lifted here, with `evidence[].file` pointing into `pods/<pod>/`.
 - `resolution`: `input` (e.g. the name from the alert), `resolved` and `steps` (the path to the collected target).
 - `pod.containers[]`: `state` (`type`: `running`, `waiting`, `terminated` or `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` and `imageId` (digest actually running), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` and `source`; never the value) and `logNote` (e.g. never started, log empty).
 - `pod.owners[]`: ReplicaSet (revision, images, createdAt) and Deployment. Tells whether the pod comes from a recent rollout.
@@ -43,6 +45,25 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `parameters`: collection limits (`tailLines`, `logByteLimit`, `excerptLines`, `maxPods`) and the access used (`access`).
 - `notes[]`: rules for interpreting what is missing, with `code` and `text`.
 - `rawFiles[]` and `subpackages[]`: relative paths of the raw files and the subpackages.
+
+## Hypotheses
+
+The rules live in `internal/diagnose` and read only the package, never the cluster. They run on pod packages; a deployment package lifts the hypotheses of its pods, and a node package has none yet. Each item of `evidence[]` is a citation:
+
+- `file`: the package file, `evidence.json` or `raw/...` (relative to the package root);
+- `path`: a JSON pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) into `evidence.json`, e.g. `/pod/containers/0/lastTermination/reason`, or `L<n>` for line n of a raw text file;
+- `value`: the value there, as text (numbers and booleans too; long texts are truncated at 200 characters with `…`).
+
+A citation is valid when reading `path` in `file` gives `value`; the tests check that for every citation (`diagnose.Resolve`). The criteria below are the whole rule: a hypothesis appears only when they hold.
+
+| Code | Raised when | Cites |
+|---|---|---|
+| `PodUnschedulable` | pod without a node, with condition `PodScheduled=False` (`Unschedulable`) or a `FailedScheduling` Warning event | scheduler message (from the condition; the event only when its message differs) and, for `Insufficient <resource>`, the containers' requests. The text splits the scheduler's reasons (resources, taints, node affinity, pod affinity, volumes, cordon, host ports), those that rule out more nodes first |
+| `ImagePullFailing` | container in waiting with `ImagePullBackOff`, `ErrImagePull`, `InvalidImageName` or `ErrImageNeverPull` | reason, image, state message and the `Failed to pull image` event. The text tells a missing image or tag, refused credentials and an unreachable registry apart, from those messages |
+| `MemoryLimitExceeded` | last termination or current termination with reason `OOMKilled` | reason, exit code, `limits.memory` (or, without a limit, the node) and `restartCount` |
+| `LivenessProbeFailing` | `Unhealthy` Warning event with `Liveness probe failed` or `errored`, and a container with a liveness probe that has restarted | event message and count, probe action, `restartCount` |
+| `ReadinessProbeFailing` | `Unhealthy` Warning event with `Readiness probe failed` or `errored`, and a container with a readiness probe that is not ready | event message and count, probe action, condition `Ready=False`, container `ready` |
+| `ContainerCrashing` | container in `CrashLoopBackOff` whose last termination had an exit code other than 0, not `OOMKilled`, and whose restarts no other rule explains (memory, liveness) | state, exit code, reason, `restartCount` and the last error line of the previous run's log (`raw/logs/<container>.previous.log`, `L<n>`). Exit codes 126 and 127 get their own text |
 
 ## Codes
 
@@ -65,6 +86,17 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `WarningEvent` | Warning events aggregated by object and reason |
 | `LogErrorLines` | log with error lines before the final excerpt |
 
+### Hypotheses (`findings[].code`)
+
+| Code | Meaning |
+|---|---|
+| `PodUnschedulable` | the scheduler finds no node for the pod |
+| `ImagePullFailing` | the image of a container cannot be pulled |
+| `MemoryLimitExceeded` | a container was killed for memory (OOMKilled) |
+| `LivenessProbeFailing` | the kubelet restarts a container because its liveness probe fails |
+| `ReadinessProbeFailing` | a container is not ready because its readiness probe fails |
+| `ContainerCrashing` | a container exits with an error and is restarted in a loop |
+
 ### Notes (`notes[].code`)
 
 | Code | Meaning |
@@ -73,7 +105,8 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `EventsExpire` | events expire; a missing event proves nothing |
 | `LastTerminationOnly` | only the last termination of each container is kept |
 | `ValuesRedacted` | env values redacted and credentials masked |
-| `ReadOnlyNoDiagnosis` | read-only collection, no diagnosis |
+| `FindingsAreHypotheses` | hypotheses come from fixed rules, cite their evidence and are not a confirmed root cause |
+| `ReadOnlyNoDiagnosis` | retired in v0.4.0, when the rules arrived; no longer emitted |
 
 ### Gaps (`gaps[].code`)
 

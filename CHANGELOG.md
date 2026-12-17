@@ -2,6 +2,17 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased (planned v0.4.0)
+
+### Added: hypotheses that cite the evidence (`findings`)
+
+Fixed rules now raise hypotheses from the collected data. Each one cites every value it rests on, so a person can check it; none is a confirmed root cause. The change is additive: `schemaVersion` stays 3, and readers that ignore unknown keys keep working.
+
+- New key `findings[]` in `evidence.json`, always present (`[]` when no rule applies), with `code`, `object`, `container`, `text`, `evidence[]` (`file`, `path`, `value`) and `nextSteps[]`. `path` is a JSON pointer into `evidence.json` or `L<n>` for a line of a raw log. In a deployment package, the hypotheses of the collected pods are lifted with `file` pointing into `pods/<pod>/`.
+- Codes: `PodUnschedulable`, `ImagePullFailing`, `MemoryLimitExceeded`, `LivenessProbeFailing`, `ReadinessProbeFailing`, `ContainerCrashing`. The exact criterion of each rule is in [`docs/evidence.md`](docs/evidence.md#hypotheses).
+- `summary.md` opens with a "Hypotheses" section, before the key facts, with the evidence and read-only next steps.
+- Note `ReadOnlyNoDiagnosis` is retired (no longer emitted); `FindingsAreHypotheses` takes its place.
+
 ## v0.3.0 (2026-12-16)
 
 ### Breaking: evidence package schemaVersion 3

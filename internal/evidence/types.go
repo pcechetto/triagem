@@ -1,6 +1,7 @@
 // Package evidence defines the evidence package produced by a collection.
-// It is the single data source for evidence.json and summary.md. It holds only
-// observed facts; no interpretation or diagnosis.
+// It is the single data source for evidence.json and summary.md. It holds
+// observed facts and, apart from them, the hypotheses of fixed rules (Findings),
+// each citing the facts it rests on.
 package evidence
 
 import (
@@ -9,6 +10,7 @@ import (
 
 // SchemaVersion changes when the evidence.json format breaks compatibility.
 // 3: keys and file names in English; code in facts, notes and gaps.
+// Additions that old readers can ignore (such as findings, in v0.4.0) keep the version.
 const SchemaVersion = 3
 
 // Package is the result of a collection. All times are in UTC.
@@ -25,6 +27,7 @@ type Package struct {
 	Parameters     *Parameters `json:"parameters,omitempty"`
 	Notes          []Item      `json:"notes,omitempty"`
 	KeyFacts       []Fact      `json:"keyFacts"`
+	Findings       []Finding   `json:"findings"`
 	Pod            *Pod        `json:"pod,omitempty"`
 	Deployment     *Deployment `json:"deployment,omitempty"`
 	Node           *Node       `json:"node,omitempty"`
@@ -53,6 +56,26 @@ type Fact struct {
 	Reason    string     `json:"reason,omitempty"`    // Kubernetes reason, e.g. OOMKilled
 	Text      string     `json:"text"`
 	At        *time.Time `json:"at,omitempty"`
+}
+
+// Finding is a hypothesis raised by a fixed rule (internal/diagnose) from the
+// package data. It is not a confirmed root cause: Evidence cites every value it
+// rests on, so a person can check it. Code is stable (see codes.go); Text and
+// NextSteps are for reading and may change wording or language.
+type Finding struct {
+	Code      string     `json:"code"`
+	Object    string     `json:"object"`              // Kind/name, e.g. Pod/api-1
+	Container string     `json:"container,omitempty"` // when the rule is about one container
+	Text      string     `json:"text"`
+	Evidence  []Citation `json:"evidence"`
+	NextSteps []string   `json:"nextSteps"` // read-only checks, e.g. kubectl get, describe, logs
+}
+
+// Citation points to one value in the package that supports a finding.
+type Citation struct {
+	File  string `json:"file"`           // relative to the package: evidence.json or raw/...
+	Path  string `json:"path,omitempty"` // JSON pointer (RFC 6901) in evidence.json, or L<n> in a raw text file
+	Value string `json:"value"`          // the value as it appears there (long texts truncated)
 }
 
 // Item is a note or a gap: a stable code plus text for reading.
@@ -130,6 +153,7 @@ func NewPackage(kind, target string, collectedAt time.Time) *Package {
 		Kind:          kind,
 		Target:        target,
 		CollectedAt:   collectedAt.UTC().Truncate(time.Second),
+		Findings:      []Finding{},
 		Events:        []Event{},
 		Gaps:          []Item{},
 	}

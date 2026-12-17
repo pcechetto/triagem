@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md)
 
-Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It only collects, with no diagnosis, and it is read-only.
+Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It is read-only. Besides the facts, fixed rules raise hypotheses (OOMKilled, failing probe, image pull, crash loop, Pending) that cite the evidence they rest on: file, JSON path and value.
 
 ## Install
 
@@ -74,8 +74,8 @@ Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-ou
 
 `./triagem-out/<UTC>_<kind>_<namespace>_<name>/` (node: `<UTC>_node_<name>/`), with 0700/0600 permissions. Two collections of the same target in the same second become `<name>-2`, `<name>-3`:
 
-- `summary.md`: key facts first, then the pod or deployment, the node, a timeline of events and terminations, log excerpts, collection gaps and notes. Times are in the machine's timezone, or in `--timezone` (an IANA name, such as `America/Sao_Paulo`), with the zone and the UTC offset in the header.
-- `evidence.json`: the same data, structured and in UTC, for automation or AI. Facts, notes and gaps carry a stable `code`, which is what automation should match on, besides the readable `text`.
+- `summary.md`: hypotheses and key facts first, then the pod or deployment, the node, a timeline of events and terminations, log excerpts, collection gaps and notes. Times are in the machine's timezone, or in `--timezone` (an IANA name, such as `America/Sao_Paulo`), with the zone and the UTC offset in the header.
+- `evidence.json`: the same data, structured and in UTC, for automation or AI. Facts, hypotheses, notes and gaps carry a stable `code`, which is what automation should match on, besides the readable `text`. Each hypothesis lists its evidence (file, JSON pointer or log line, and value) and read-only next steps.
 - `raw/`: `pod.yaml` or `deployment.yaml` (redacted) or `node.yaml`, and the logs of each container (current and `previous`): the last `--tail` lines, with credentials masked.
 - `pods/<pod>/`: in a deployment package, one subpackage per problematic pod (not ready, with restarts or Pending), up to `--max-pods`; if there is none, one healthy pod as a reference.
 
@@ -100,8 +100,8 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 
 ## Roadmap
 
-1. Collection (current): the evidence package described above.
-2. Diagnosis rules that cite the evidence: OOMKilled, failing probe, ImagePullBackOff, Pending due to resources, taints or PVC, node pressure. Each conclusion points to the file and the excerpt.
+1. Collection: the evidence package described above.
+2. Diagnosis rules that cite the evidence (current). Done: OOMKilled, failing liveness and readiness probes, image pull, crash loop and Pending (resources, taints, affinity, PVC). Next: node pressure, and a lab scenario for the PVC case. Each hypothesis points to the file and the value.
 3. Webhook mode: receives alerts from Alertmanager, Zabbix or Datadog and collects with `--impersonate`, distributed with Helm; lab in kind, then EKS.
 
 License: [Apache-2.0](LICENSE).

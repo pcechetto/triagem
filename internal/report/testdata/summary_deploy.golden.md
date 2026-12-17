@@ -1,6 +1,6 @@
 # Evidence: deploy lab/crashloop
 
-> Automated read-only collection. Contains only observed data, no diagnosis.
+> Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
 - Collected at: 2026-12-14 12:10:00
 - Timezone: America/Sao_Paulo (UTC-03:00)
@@ -9,6 +9,23 @@
 - Target received: `crashloop-79d86df4bc-zzzzz`, resolved as Deployment lab/crashloop (derived from pod crashloop-79d86df4bc-zzzzz)
   - namespace lab found by searching for "crashloop-79d86df4bc-zzzzz" in all namespaces
   - Pod lab/crashloop-79d86df4bc-zzzzz does not exist
+
+## Hypotheses
+
+From fixed rules, not a confirmed root cause: check the cited evidence before acting.
+
+### ContainerCrashing: Pod/crashloop-79d86df4bc-q8w2e, container app
+
+Pod crashloop-79d86df4bc-q8w2e: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing.
+
+Evidence:
+
+- `pods/crashloop-79d86df4bc-q8w2e/evidence.json` `/pod/containers/0/lastTermination/exitCode`: `1`
+- `pods/crashloop-79d86df4bc-q8w2e/raw/logs/app.previous.log` `L1`: `2026-12-14T15:05:00Z error: DB_URL variable is missing`
+
+Next steps (the commands only read):
+
+- read the whole log of the previous run: `kubectl -n lab logs crashloop-79d86df4bc-q8w2e -c app --previous`
 
 ## Key facts
 

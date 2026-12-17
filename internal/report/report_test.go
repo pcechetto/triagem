@@ -10,6 +10,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
 )
@@ -73,6 +74,7 @@ func oomPackage(msg i18n.Printer) *evidence.Package {
 	p.Gap(evidence.GapMetricsUnavailable, msg.Tf("real CPU and memory usage unavailable (%s); only configured requests and limits", msg.T("metrics-server missing or without data")))
 	p.AddFile("pod.yaml", []byte("kind: Pod\n"))
 	p.AddFile("logs/app.previous.log", []byte("2026-12-14T15:02:01Z alocando memória\n"))
+	p.Findings = diagnose.Run(p, msg)
 	return p
 }
 
@@ -143,6 +145,17 @@ func TestWrite(t *testing.T) {
 	if js["schemaVersion"] != float64(3) || js["collectedAt"] != "2026-12-14T15:10:00Z" {
 		t.Errorf("unexpected json: schemaVersion=%v collectedAt=%v", js["schemaVersion"], js["collectedAt"])
 	}
+	// Every citation of the hypotheses resolves in the package as written.
+	if len(p.Findings) == 0 {
+		t.Fatal("the OOM fixture should raise a hypothesis")
+	}
+	for _, f := range p.Findings {
+		for _, c := range f.Evidence {
+			if got, err := diagnose.Resolve(dir, c); err != nil || got != c.Value {
+				t.Errorf("%s: citation %s %s = %q, %v; want %q", f.Code, c.File, c.Path, got, err, c.Value)
+			}
+		}
+	}
 	entries, _ := os.ReadDir(base)
 	if len(entries) != 1 {
 		t.Errorf("temporary directory left behind: %v", entries)
@@ -178,6 +191,17 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 		SelectedPods: []evidence.PodSummary{{Namespace: "lab", Name: "crashloop-79d86df4bc-q8w2e", Phase: "Running", Ready: "0/1", Restarts: 6, LastReason: "Error"}},
 	}
 	p.Gap(evidence.GapPodGone, msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", "lab", "crashloop-79d86df4bc-zzzzz", "crashloop"))
+	// A hypothesis lifted from the pod, as CollectDeployment does.
+	p.Findings = []evidence.Finding{{
+		Code: evidence.FindingContainerCrashing, Object: "Pod/crashloop-79d86df4bc-q8w2e", Container: "app",
+		Text: msg.Tf("pod %s: %s", "crashloop-79d86df4bc-q8w2e",
+			msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the previous run is: %s", "app", 1, "error: DB_URL variable is missing")),
+		Evidence: []evidence.Citation{
+			{File: "pods/crashloop-79d86df4bc-q8w2e/evidence.json", Path: "/pod/containers/0/lastTermination/exitCode", Value: "1"},
+			{File: "pods/crashloop-79d86df4bc-q8w2e/raw/logs/app.previous.log", Path: "L1", Value: "2026-12-14T15:05:00Z error: DB_URL variable is missing"},
+		},
+		NextSteps: []string{msg.Tf("read the whole log of the previous run: %s", "`kubectl -n lab logs crashloop-79d86df4bc-q8w2e -c app --previous`")},
+	}}
 	sub := evidence.NewPackage("pod", "lab/crashloop-79d86df4bc-q8w2e", t0.Add(10*time.Minute))
 	sub.AddFile("pod.yaml", []byte("kind: Pod\n"))
 	p.AddSubpackage("pods/crashloop-79d86df4bc-q8w2e", sub)

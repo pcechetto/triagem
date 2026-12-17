@@ -32,6 +32,41 @@
       "text": "container app in waiting: CrashLoopBackOff"
     }
   ],
+  "findings": [
+    {
+      "code": "MemoryLimitExceeded",
+      "object": "Pod/oomkill-abc",
+      "container": "app",
+      "text": "container app was killed for using more memory than its limit (64Mi): the process likely needs more memory than that, or it leaks",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "OOMKilled"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "137"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/limits/memory",
+          "value": "64Mi"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "3"
+        }
+      ],
+      "nextSteps": [
+        "compare the current usage with the limit: `kubectl -n lab top pod oomkill-abc --containers`",
+        "see what the container did before it was killed: `kubectl -n lab logs oomkill-abc -c app --previous`",
+        "then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"
+      ]
+    }
+  ],
   "pod": {
     "namespace": "lab",
     "name": "oomkill-abc",

@@ -58,6 +58,10 @@ func fixtureDeploy(ns string) []runtime.Object {
 		if waiting != "" {
 			p.Status.ContainerStatuses[0].State = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: waiting}}
 		}
+		if waiting == "CrashLoopBackOff" {
+			p.Status.ContainerStatuses[0].LastTerminationState = corev1.ContainerState{
+				Terminated: &corev1.ContainerStateTerminated{Reason: "Error", ExitCode: 1}}
+		}
 		if owner != "" {
 			p.OwnerReferences = controller("ReplicaSet", owner, ns+"-"+owner)
 		}
@@ -101,6 +105,24 @@ func TestCollectDeployment(t *testing.T) {
 	}
 	if !lifted {
 		t.Errorf("the pod fact should be lifted to the deployment: %+v", p.KeyFacts)
+	}
+	// The pod's hypothesis is lifted too, with its citations pointing into the
+	// subpackage; the subpackage keeps its own paths.
+	if len(p.Findings) != 1 {
+		t.Fatalf("expected the crash hypothesis of aaaaa lifted: %+v", p.Findings)
+	}
+	h := p.Findings[0]
+	if h.Code != evidence.FindingContainerCrashing || h.Object != "Pod/api-7c9f8d6b5-aaaaa" ||
+		!strings.HasPrefix(h.Text, "pod api-7c9f8d6b5-aaaaa: container app exits on its own with code 1") {
+		t.Errorf("lifted hypothesis: %+v", h)
+	}
+	for _, ci := range h.Evidence {
+		if !strings.HasPrefix(ci.File, "pods/api-7c9f8d6b5-aaaaa/") {
+			t.Errorf("citation not relative to the deployment package: %+v", ci)
+		}
+	}
+	if f := p.Subpackages[0].Package.Findings[0].Evidence[0].File; f != evidence.EvidenceFile {
+		t.Errorf("the subpackage citation changed: %s", f)
 	}
 	if !strings.Contains(d.PodSelection, "2 of 3") {
 		t.Errorf("unexpected criterion: %s", d.PodSelection)

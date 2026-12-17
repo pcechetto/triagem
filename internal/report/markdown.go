@@ -14,10 +14,12 @@ import (
 
 // Markdown produces the readable summary.md, in the package language
 // (p.Language). Times in the loc timezone (the machine's by default), with
-// the offset explicit in the header. Facts only; no interpretation.
+// the offset explicit in the header. Observed facts, plus the rules' hypotheses
+// in their own section, each with the evidence it cites.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}
 	m.header(p)
+	m.findings(p.Findings)
 	m.facts(p.KeyFacts)
 	if p.Pod != nil {
 		m.pod(p.Pod)
@@ -52,7 +54,7 @@ func (m *md) fmtTime(t *time.Time) string {
 
 func (m *md) header(p *evidence.Package) {
 	m.f("# %s\n\n", m.msg.Tf("Evidence: %s %s", p.Kind, p.Target))
-	m.f("> %s\n\n", m.msg.T("Automated read-only collection. Contains only observed data, no diagnosis."))
+	m.f("> %s\n\n", m.msg.T("Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it."))
 	offset := p.CollectedAt.In(m.loc).Format("-07:00")
 	m.f("- %s\n", m.msg.Tf("Collected at: %s", m.fmtTime(&p.CollectedAt)))
 	m.f("- %s\n", m.msg.Tf("Timezone: %s (UTC%s)", m.loc.String(), offset))
@@ -173,6 +175,60 @@ func (m *md) pod(pod *evidence.Pod) {
 		}
 		m.f("\n")
 	}
+}
+
+func (m *md) findings(fs []evidence.Finding) {
+	m.f("## %s\n\n", m.msg.T("Hypotheses"))
+	if len(fs) == 0 {
+		m.f("%s\n\n", m.msg.T("No rule matched the collected data."))
+		return
+	}
+	m.f("%s\n\n", m.msg.T("From fixed rules, not a confirmed root cause: check the cited evidence before acting."))
+	for _, h := range fs {
+		title := h.Code + ": " + h.Object
+		if h.Container != "" {
+			title += ", " + m.msg.Tf("container %s", h.Container)
+		}
+		m.f("### %s\n\n%s\n\n", title, sentence(h.Text))
+		m.f("%s\n\n", m.msg.T("Evidence:"))
+		for _, c := range h.Evidence {
+			where := "`" + c.File + "`"
+			if c.Path != "" {
+				where += " `" + c.Path + "`"
+			}
+			m.f("- %s: %s\n", where, inlineCode(c.Value))
+		}
+		m.f("\n%s\n\n", m.msg.T("Next steps (the commands only read):"))
+		for _, s := range h.NextSteps {
+			m.f("- %s\n", s)
+		}
+		m.f("\n")
+	}
+}
+
+// sentence starts the text with a capital letter and ends it with a period.
+func sentence(s string) string {
+	r := []rune(s)
+	if len(r) == 0 {
+		return s
+	}
+	s = strings.ToUpper(string(r[0])) + string(r[1:])
+	if !strings.HasSuffix(s, ".") {
+		s += "."
+	}
+	return s
+}
+
+// inlineCode wraps a value from the cluster in a code span that survives backticks in it.
+func inlineCode(s string) string {
+	fence := "`"
+	for strings.Contains(s, fence) {
+		fence += "`"
+	}
+	if strings.HasPrefix(s, "`") || strings.HasSuffix(s, "`") {
+		s = " " + s + " "
+	}
+	return fence + s + fence
 }
 
 func (m *md) facts(fs []evidence.Fact) {

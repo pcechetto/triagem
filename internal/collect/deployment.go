@@ -151,6 +151,17 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 				p.KeyFacts = append(p.KeyFacts, f)
 			}
 		}
+		// The same for the hypotheses, with the citations pointing into the subpackage.
+		for _, h := range sp.Package.Findings {
+			h.Text = c.Msg.Tf("pod %s: %s", sp.Package.Pod.Name, h.Text)
+			ev := make([]evidence.Citation, len(h.Evidence))
+			for i, ci := range h.Evidence {
+				ci.File = sp.Dir + "/" + ci.File
+				ev[i] = ci
+			}
+			h.Evidence = ev
+			p.Findings = append(p.Findings, h)
+		}
 	}
 	return p, nil
 }

@@ -23,10 +23,10 @@ LANGS = {
 UI = {
     "en": {
         "title": "triagem: from alert to evidence package",
-        "search": "Demo of a command-line tool that turns the name from a monitoring alert into an evidence package for a Kubernetes pod or deployment. For each case it shows the alert, the terminal command, the generated file tree and the summary rendered as GitHub-style Markdown, with tables, a timeline and colored statuses, in the Catppuccin palette.",
+        "search": "Demo of a command-line tool that turns the name from a monitoring alert into an evidence package for a Kubernetes pod or deployment. For each case it shows the alert, the terminal command, the generated file tree and the summary rendered as GitHub-style Markdown, with hypotheses, tables, a timeline and colored statuses, in the Catppuccin palette.",
         "h1a": "From the alert to the",
         "h1b": "evidence package",
-        "intro": "Paste the name from the alert (pod or deployment, with or without namespace). triagem reads the cluster without changing anything and writes a summary of observed facts only, ready for the incident ticket.",
+        "intro": "Paste the name from the alert (pod or deployment, with or without namespace). triagem reads the cluster without changing anything and writes a summary of observed facts, with rule-based hypotheses that cite them, ready for the incident ticket.",
         "ariaCases": "Cases",
         "ariaFlow": "Case flow",
         "alertTitle": "Alert received",
@@ -43,10 +43,10 @@ UI = {
     },
     "pt-BR": {
         "title": "triagem: do alerta ao pacote",
-        "search": "Demonstração de uma ferramenta de linha de comando que transforma o nome vindo de um alerta de monitoramento em um pacote de evidências de um pod ou deployment do Kubernetes. Para cada caso mostra o alerta, o comando no terminal, a árvore de arquivos gerada e o resumo renderizado como um arquivo Markdown no estilo GitHub, com tabelas, linha do tempo e status coloridos, na paleta Catppuccin.",
+        "search": "Demonstração de uma ferramenta de linha de comando que transforma o nome vindo de um alerta de monitoramento em um pacote de evidências de um pod ou deployment do Kubernetes. Para cada caso mostra o alerta, o comando no terminal, a árvore de arquivos gerada e o resumo renderizado como um arquivo Markdown no estilo GitHub, com hipóteses, tabelas, linha do tempo e status coloridos, na paleta Catppuccin.",
         "h1a": "Do alerta ao",
         "h1b": "pacote de evidências",
-        "intro": "Cole o nome que veio no alerta (pod ou deployment, com ou sem namespace). A triagem lê o cluster sem alterar nada e gera um resumo só com fatos observados, pronto para o card do incidente.",
+        "intro": "Cole o nome que veio no alerta (pod ou deployment, com ou sem namespace). A triagem lê o cluster sem alterar nada e gera um resumo com fatos observados e hipóteses de regras que citam esses fatos, pronto para o card do incidente.",
         "ariaCases": "Casos",
         "ariaFlow": "Fluxo do caso",
         "alertTitle": "Alerta recebido",

@@ -11,6 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
 
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
@@ -153,7 +154,6 @@ var (
 	// Timestamp prefixed by the kubelet (Timestamps: true) and common app formats.
 	reTimestampKubelet = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 	reTimestampApp     = regexp.MustCompile(`\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}:\d{2}([.,]\d+)?Z?|\[\d{2}/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\]`)
-	reError            = regexp.MustCompile(`(?i)\b(error|erro|fatal|panic|exception|caused by|traceback)\b`)
 )
 
 // repeatKey ignores timestamps so the same repeated message counts as one.
@@ -223,7 +223,7 @@ func errorLines(lines []string) []string {
 	var sel []string
 	var pos []int
 	for i, l := range lines {
-		if reError.MatchString(l) {
+		if diagnose.IsErrorLine(l) {
 			sel, pos = append(sel, l), append(pos, i)
 		}
 	}

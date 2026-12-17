@@ -8,6 +8,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
 
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
 )
@@ -57,7 +58,7 @@ var packageNotes = []evidence.Item{
 	{Code: evidence.NoteEventsExpire, Text: i18n.N("Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen.")},
 	{Code: evidence.NoteLastTerminationOnly, Text: i18n.N("Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount.")},
 	{Code: evidence.NoteValuesRedacted, Text: i18n.N("Environment variable values were redacted and known credentials were masked in the logs.")},
-	{Code: evidence.NoteReadOnlyNoDiagnosis, Text: i18n.N("Read-only collection with no diagnosis: the package records observed facts and collection gaps.")},
+	{Code: evidence.NoteFindingsAreHypotheses, Text: i18n.N("Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause.")},
 }
 
 // Texts for parameters.access, in English; newRun translates them.
@@ -112,10 +113,11 @@ func (e *collectRun) addLogNote(container, note string) {
 	}
 }
 
-// finish sorts the events and selects the key facts.
+// finish sorts the events, selects the key facts and applies the rules.
 func (e *collectRun) finish() {
 	sortEvents(e.p.Events)
 	e.p.KeyFacts = keyFacts(e.p, e.msg)
+	e.p.Findings = diagnose.Run(e.p, e.msg)
 }
 
 func ptr[T any](v T) *T { return &v }

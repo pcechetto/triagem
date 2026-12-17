@@ -61,7 +61,7 @@ func TestLanguageOnlyChangesText(t *testing.T) {
 
 // texts joins the localized fields, to check that the translation reached them.
 func texts(p *evidence.Package) string {
-	b, _ := json.Marshal([]any{p.KeyFacts, p.Notes, p.Gaps, p.Parameters.Access})
+	b, _ := json.Marshal([]any{p.KeyFacts, p.Findings, p.Notes, p.Gaps, p.Parameters.Access})
 	return string(b)
 }
 
@@ -73,6 +73,7 @@ func neutral(t *testing.T, p *evidence.Package) []byte {
 	q.Language = ""
 	q.Parameters.Access = ""
 	q.KeyFacts = blankFacts(p.KeyFacts)
+	q.Findings = blankFindings(p.Findings)
 	q.Notes = blankItems(p.Notes)
 	q.Gaps = blankItems(p.Gaps)
 	if r := p.Resolution; r != nil {
@@ -119,6 +120,15 @@ func blankFacts(fs []evidence.Fact) []evidence.Fact {
 	r := append([]evidence.Fact(nil), fs...)
 	for i := range r {
 		r[i].Text = ""
+	}
+	return r
+}
+
+// blankFindings keeps code, object, container and citations; text and next steps are localized.
+func blankFindings(fs []evidence.Finding) []evidence.Finding {
+	r := append([]evidence.Finding(nil), fs...)
+	for i := range r {
+		r[i].Text, r[i].NextSteps = "", nil
 	}
 	return r
 }

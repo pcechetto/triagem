@@ -1,12 +1,33 @@
 # Evidências: pod lab/oomkill-abc
 
-> Coleta automática somente leitura. Contém apenas dados observados, sem diagnóstico.
+> Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
 - Coletado em: 2026-12-14 12:10:00
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `kind-triagem`
 - Versão do cluster: v1.35.0
 - Versão do triagem: teste
+
+## Hipóteses
+
+Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
+
+### MemoryLimitExceeded: Pod/oomkill-abc, container app
+
+O container app foi morto por usar mais memória que o limite (64Mi): provavelmente o processo precisa de mais memória que isso, ou tem vazamento.
+
+Evidências:
+
+- `evidence.json` `/pod/containers/0/lastTermination/reason`: `OOMKilled`
+- `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `137`
+- `evidence.json` `/pod/containers/0/limits/memory`: `64Mi`
+- `evidence.json` `/pod/containers/0/restartCount`: `3`
+
+Próximos passos (os comandos só leem):
+
+- compare o uso atual com o limite: `kubectl -n lab top pod oomkill-abc --containers`
+- veja o que o container fez antes de ser morto: `kubectl -n lab logs oomkill-abc -c app --previous`
+- depois aumente o limite ou descubra o que cresce (histórico de uso no monitoramento, configuração de heap ou cache da aplicação)
 
 ## Fatos principais
 

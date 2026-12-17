@@ -22,6 +22,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/collect"
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/kube"
 	"github.com/pcechetto/triagem/internal/report"
@@ -87,6 +88,37 @@ var scenarios = []scenario{
 	}},
 }
 
+// wantFinding is the only hypothesis each scenario must raise.
+var wantFinding = map[string]string{
+	"oomkill":   evidence.FindingMemoryLimitExceeded,
+	"liveness":  evidence.FindingLivenessProbeFailing,
+	"readiness": evidence.FindingReadinessProbeFailing,
+	"imagepull": evidence.FindingImagePullFailing,
+	"crashloop": evidence.FindingContainerCrashing,
+	"pending":   evidence.FindingPodUnschedulable,
+}
+
+func findingCodes(p *evidence.Package) []string {
+	var cs []string
+	for _, f := range p.Findings {
+		cs = append(cs, f.Code)
+	}
+	return cs
+}
+
+// checkCitations requires every citation to resolve, in the package written
+// at dir, to the value it quotes.
+func checkCitations(t *testing.T, dir string, p *evidence.Package) {
+	t.Helper()
+	for _, f := range p.Findings {
+		for _, ci := range f.Evidence {
+			if got, err := diagnose.Resolve(dir, ci); err != nil || got != ci.Value {
+				t.Errorf("%s: citation %s %s = %q, %v; want %q", f.Code, ci.File, ci.Path, got, err, ci.Value)
+			}
+		}
+	}
+}
+
 func hasEvent(p *evidence.Package, reason, excerpt string) bool {
 	for _, e := range p.Events {
 		if e.Reason == reason && strings.Contains(e.Message, excerpt) {
@@ -121,7 +153,8 @@ func TestScenarios(t *testing.T) {
 				p, err = collectByApp(ctx, cs, c.app)
 				if err == nil {
 					last = p
-					if c.check(p) {
+					// The hypothesis may lag the evidence (liveness needs a restart).
+					if cs := findingCodes(p); c.check(p) && len(cs) == 1 && cs[0] == wantFinding[c.app] {
 						break
 					}
 				}
@@ -137,6 +170,7 @@ func TestScenarios(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkNoLeak(t, dir)
+			checkCitations(t, dir, last)
 			t.Logf("package of %s: %s (%d gaps)", c.app, dir, len(last.Gaps))
 		})
 	}
@@ -231,6 +265,7 @@ func TestCollect(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkNoLeak(t, dir)
+			checkCitations(t, dir, p)
 		})
 	}
 }

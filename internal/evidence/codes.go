@@ -27,13 +27,25 @@ const (
 	FactLogErrorLines                = "LogErrorLines"
 )
 
+// Hypotheses of the rules in internal/diagnose.
+const (
+	FindingMemoryLimitExceeded   = "MemoryLimitExceeded"
+	FindingLivenessProbeFailing  = "LivenessProbeFailing"
+	FindingReadinessProbeFailing = "ReadinessProbeFailing"
+	FindingImagePullFailing      = "ImagePullFailing"
+	FindingContainerCrashing     = "ContainerCrashing"
+	FindingPodUnschedulable      = "PodUnschedulable"
+)
+
 // Fixed interpretation notes.
 const (
 	NoteTimestampsUTC       = "TimestampsUTC"
 	NoteEventsExpire        = "EventsExpire"
 	NoteLastTerminationOnly = "LastTerminationOnly"
 	NoteValuesRedacted      = "ValuesRedacted"
-	NoteReadOnlyNoDiagnosis = "ReadOnlyNoDiagnosis"
+	// Retired in v0.4.0, when the rules arrived; no longer emitted.
+	NoteReadOnlyNoDiagnosis   = "ReadOnlyNoDiagnosis"
+	NoteFindingsAreHypotheses = "FindingsAreHypotheses"
 )
 
 // Collection gaps.
@@ -54,7 +66,7 @@ const (
 	GapClusterVersionUnavailable = "ClusterVersionUnavailable"
 )
 
-// Codes lists all codes by group (facts, notes, gaps).
+// Codes lists all codes by group (facts, findings, notes, gaps).
 var Codes = map[string][]string{
 	"facts": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,
@@ -62,8 +74,13 @@ var Codes = map[string][]string{
 		FactDeploymentCurrentRevision, FactNodeConditionAbnormal, FactNodeUnschedulable,
 		FactWarningEvent, FactLogErrorLines,
 	},
+	"findings": {
+		FindingMemoryLimitExceeded, FindingLivenessProbeFailing, FindingReadinessProbeFailing,
+		FindingImagePullFailing, FindingContainerCrashing, FindingPodUnschedulable,
+	},
 	"notes": {
-		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NoteReadOnlyNoDiagnosis,
+		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted,
+		NoteReadOnlyNoDiagnosis, NoteFindingsAreHypotheses,
 	},
 	"gaps": {
 		GapRawManifestFailed, GapEventsNotListed, GapEventsExpired, GapInvalidSelector,

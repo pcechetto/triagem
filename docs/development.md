@@ -14,6 +14,8 @@ CI (`.github/workflows/ci.yml`) also runs `go vet` (with and without the `e2e` t
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
+The diagnosis rules (`internal/diagnose`) are tested against real lab packages copied once from `examples/en` into `internal/diagnose/testdata/`, plus synthetic cases for what the lab does not reproduce. Every test checks that each citation resolves to the value it quotes (`diagnose.Resolve`). A new rule needs: its code in `internal/evidence/codes.go`, its row and criterion in `docs/evidence.md` (`TestCodesDocumented`), a positive and a negative test, and, when the lab can reproduce it, a scenario in `scenarios/` with its expected code in `test/e2e`.
+
 Every user-facing phrase goes through `internal/i18n`: the English text is the key, and `internal/i18n/pt_br.go` holds the Portuguese translation. `TestCatalogs` fails if a phrase has no translation, if the format verbs differ, or if a translation is no longer used.
 
 ## Local lab

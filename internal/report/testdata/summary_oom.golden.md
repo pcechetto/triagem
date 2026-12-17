@@ -1,12 +1,33 @@
 # Evidence: pod lab/oomkill-abc
 
-> Automated read-only collection. Contains only observed data, no diagnosis.
+> Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
 - Collected at: 2026-12-14 12:10:00
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `kind-triagem`
 - Cluster version: v1.35.0
 - triagem version: teste
+
+## Hypotheses
+
+From fixed rules, not a confirmed root cause: check the cited evidence before acting.
+
+### MemoryLimitExceeded: Pod/oomkill-abc, container app
+
+Container app was killed for using more memory than its limit (64Mi): the process likely needs more memory than that, or it leaks.
+
+Evidence:
+
+- `evidence.json` `/pod/containers/0/lastTermination/reason`: `OOMKilled`
+- `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `137`
+- `evidence.json` `/pod/containers/0/limits/memory`: `64Mi`
+- `evidence.json` `/pod/containers/0/restartCount`: `3`
+
+Next steps (the commands only read):
+
+- compare the current usage with the limit: `kubectl -n lab top pod oomkill-abc --containers`
+- see what the container did before it was killed: `kubectl -n lab logs oomkill-abc -c app --previous`
+- then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)
 
 ## Key facts
 

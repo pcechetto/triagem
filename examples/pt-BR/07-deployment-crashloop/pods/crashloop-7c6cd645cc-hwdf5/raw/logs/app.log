@@ -1,4 +1,0 @@
-2026-12-16T16:45:32.724355500Z error: DB_URL variable is missing
-2026-12-16T16:45:32.724385209Z starting application
-2026-12-16T16:45:32.724420459Z connecting to postgres://app:[MASKED]@db:5432/app
-2026-12-16T16:45:32.724422625Z Authorization: Bearer [MASKED]
