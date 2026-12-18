@@ -1,4 +1,5 @@
-# triagem: read identity. OPTIONAL for interactive use; required in phase 3.
+# triagem: read identity. OPTIONAL for interactive use; required by the webhook
+# mode, whose Helm chart (charts/triagem) brings the same rules.
 #
 # By default the CLI uses the analyst's credential, with a read-only guard in the
 # client. With --impersonate it impersonates the user "triagem" in the group

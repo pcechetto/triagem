@@ -1,4 +1,4 @@
-# LAB ONLY (and the basis of phase 3). Do not apply in production.
+# LAB ONLY. Do not apply in production.
 #
 # The ServiceAccount plays an analyst: it has no read access of its own and can
 # only impersonate the triagem/triagem:read identity. That way the e2e proves

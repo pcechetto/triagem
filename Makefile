@@ -4,8 +4,10 @@ KCTX          ?= kind-$(CLUSTER)
 SA_KUBECONFIG ?= $(HOME)/.kube/triagem-sa.config
 VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
+IMAGE         ?= ghcr.io/pcechetto/triagem
+IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e metrics examples clean-scenarios clean-cluster
+.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e metrics image webhook webhook-e2e examples clean-scenarios clean-cluster
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,6 +42,16 @@ e2e: rbac scenarios kubeconfig-sa ## [C] applies scenarios and RBAC, then collec
 
 metrics: ## [C] optional: installs metrics-server and its RBAC in the lab; make e2e then checks the real usage
 	CTX=$(KCTX) ./hack/metrics-server.sh
+
+image: ## [M] builds the container image for this architecture, with the binary of the release package (recreates dist/)
+	$(MAKE) release PLATFORMS=linux/$(IMAGE_ARCH)
+	docker build --build-arg TARGETARCH=$(IMAGE_ARCH) -t $(IMAGE):$(VERSION) .
+
+webhook: image ## [C][M] installs the image, the Helm chart and an Alertmanager in the lab
+	CLUSTER=$(CLUSTER) CTX=$(KCTX) IMAGE=$(IMAGE):$(VERSION) ./hack/webhook.sh
+
+webhook-e2e: scenarios webhook ## [C][M] sends an alert through Alertmanager and checks the package (restarts the webhook pod)
+	TRIAGEM_WEBHOOK_CONTEXT=$(KCTX) go test -tags e2e -count=1 -v -timeout 10m -run TestWebhookInCluster ./test/e2e
 
 examples: build e2e ## [C][M] regenerates examples/ and the presentation pages (deletes 1 lab pod)
 	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/examples.sh

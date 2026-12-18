@@ -1,0 +1,11 @@
+triagem receives alerts inside the cluster at:
+
+  http://{{ include "triagem.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/v1/alertmanager
+
+To list the packages:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "triagem.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -H "Authorization: Bearer <read-token>" http://localhost:8080/v1/packages
+
+Alertmanager configuration and endpoints:
+https://github.com/pcechetto/triagem/blob/main/docs/webhook.md

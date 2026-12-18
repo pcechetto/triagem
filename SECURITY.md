@@ -14,6 +14,7 @@ This is a personal project: there is no guaranteed response time. Only the [late
 - An environment variable value, or a credential in a format the [README](README.md#security) lists as masked, that ends up in the package.
 - More access than described in the RBAC manifests (`deploy/rbac-*.yaml`).
 - The webhook server: a collection or a download without the right token, or a read outside the package folder.
+- The Helm chart (`charts/triagem`): a ServiceAccount that can do more than impersonate the read identity.
 - The installers: installing a package that does not match `SHA256SUMS`, or changing more than the [install guide](docs/install.md#installer-security) says.
 
 A credential in an unlisted format that gets through is a known limit, not a vulnerability. A normal issue with a synthetic example is welcome.

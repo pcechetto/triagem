@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "triagem.fullname" . }}
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+spec:
+  # One replica: the queue and the cooldown are in memory, and the volume is
+  # ReadWriteOnce. Recreate, so the old pod releases the volume before the new one starts.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "triagem.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "triagem.labels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "triagem.serviceAccount" . }}
+      automountServiceAccountToken: true
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # The server gives the collections in progress 20 s to finish.
+      terminationGracePeriodSeconds: 30
+      # With the container settings below, it fits the "restricted" Pod Security level.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: triagem
+          {{- with .Values.image }}
+          image: {{ .repository }}{{ if .digest }}@{{ .digest }}{{ else }}:{{ .tag | default $.Chart.AppVersion }}{{ end }}
+          imagePullPolicy: {{ .pullPolicy }}
+          {{- end }}
+          args:
+            - serve
+            - --listen=:8080
+            - --alert-token-file=/etc/triagem/alert-token
+            - --read-token-file=/etc/triagem/read-token
+            - --output-dir=/data/packages
+            {{- with .Values.serve }}
+            - --cooldown={{ .cooldown }}
+            - --keep={{ int .keep }}
+            - --max-age={{ .maxAge }}
+            - --max-pods={{ int .maxPods }}
+            - --tail={{ int .tail }}
+            - --timeout={{ .timeout }}
+            - --timezone={{ .timezone }}
+            - --lang={{ .lang }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # It only listens after checking its access to the cluster, which may take up to 30 s.
+          startupProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tokens
+              mountPath: /etc/triagem
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: tokens
+          secret:
+            secretName: {{ required "existingSecret is required: the name of a Secret with the keys alert-token and read-token" .Values.existingSecret }}
+            defaultMode: 0440
+            items:
+              - {key: alert-token, path: alert-token}
+              - {key: read-token, path: read-token}
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (include "triagem.fullname" .) }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: {{ .Values.persistence.size }}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

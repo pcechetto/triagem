@@ -1,0 +1,94 @@
+{{- if .Values.rbac.create }}
+# The rules are the same of deploy/rbac-*.yaml; a test compares them (test/chart).
+#
+# Read identity: what the collection can read, and nothing more. No secrets and
+# no configmaps. Nobody holds it: it can only be impersonated.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "triagem.clusterName" . }}-read
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "events", "nodes", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "deployments"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "triagem.clusterName" . }}-read
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "triagem.clusterName" . }}-read
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: "triagem:read"
+---
+# The only permission of the ServiceAccount: to impersonate the read identity.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "triagem.clusterName" . }}-impersonate
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["users"]
+    verbs: ["impersonate"]
+    resourceNames: ["triagem"]
+  - apiGroups: [""]
+    resources: ["groups"]
+    verbs: ["impersonate"]
+    resourceNames: ["triagem:read"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "triagem.clusterName" . }}-impersonate
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "triagem.clusterName" . }}-impersonate
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "triagem.serviceAccount" . }}
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.rbac.metrics }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "triagem.clusterName" . }}-metrics
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "triagem.clusterName" . }}-metrics
+  labels: {{- include "triagem.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "triagem.clusterName" . }}-metrics
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: "triagem:read"
+{{- end }}
+{{- end }}

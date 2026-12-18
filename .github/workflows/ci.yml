@@ -27,8 +27,14 @@ jobs:
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags e2e ./test/e2e
       - run: go test ./...
+      - name: Helm chart
+        run: helm lint --strict charts/triagem --set existingSecret=x
       - name: build for every OS
         run: for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/triagem; done
+      - name: container image
+        run: |
+          make image VERSION=v0.0.0-ci
+          docker run --rm --read-only --cap-drop ALL ghcr.io/pcechetto/triagem:v0.0.0-ci version | grep v0.0.0-ci
 
   install:
     uses: ./.github/workflows/install.yml

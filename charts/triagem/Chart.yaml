@@ -1,0 +1,12 @@
+apiVersion: v2
+name: triagem
+description: Webhook mode of triagem, read-only evidence collection for Kubernetes incidents
+type: application
+# The release fills in both versions (helm package --version --app-version).
+version: 0.0.0
+appVersion: dev
+home: https://github.com/pcechetto/triagem
+sources:
+  - https://github.com/pcechetto/triagem
+annotations:
+  artifacthub.io/license: Apache-2.0

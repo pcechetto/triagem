@@ -2,9 +2,48 @@
 
 `triagem serve` receives alerts over HTTP and collects the evidence of their targets right away, while the events and the previous logs still exist. The packages are the same the CLI writes, plus the [`trigger`](evidence.md#main-fields-of-evidencejson) key with the alert. They stay in a folder on the server, and a person lists and downloads them.
 
-Alertmanager is tested. The Zabbix and Datadog examples follow their documentation, but have not been tested against the real tools yet.
+The chart and Alertmanager (v0.35.1) are tested together in a kind cluster, not yet in a managed one such as EKS. The Zabbix and Datadog examples follow their documentation, but have not been tested against the real tools yet.
 
-## Run
+## Install in the cluster
+
+From v0.6.0, with Helm. The chart creates the RBAC, so whoever installs it needs permission to create ClusterRoles.
+
+```sh
+kubectl create namespace triagem
+(umask 077; openssl rand -hex 32 > alert-token; openssl rand -hex 32 > read-token)
+kubectl -n triagem create secret generic triagem-tokens --from-file=alert-token --from-file=read-token
+
+helm install triagem oci://ghcr.io/pcechetto/charts/triagem --version 0.6.0 \
+  --namespace triagem --set existingSecret=triagem-tokens
+```
+
+Then configure [Alertmanager](#alertmanager) with the alert token, hand the read token to whoever handles the incidents, and do not leave the two files around.
+
+What the chart installs:
+
+- **One pod,** with the image `ghcr.io/pcechetto/triagem` (amd64 and arm64): no shell, nonroot, read-only root filesystem. It fits the `restricted` Pod Security level.
+- **A ServiceAccount** that can only impersonate `triagem:read`. Alone, it reads nothing. The rules are the same of `deploy/rbac-read.yaml` and `deploy/rbac-impersonate.yaml`.
+- **A volume** of 5Gi for the packages. `helm uninstall` deletes it; to keep the packages, use your own claim in `persistence.existingClaim`.
+- **A ClusterIP Service.** There is no Ingress: people reach it with `kubectl port-forward`.
+
+The chart never creates nor receives tokens. All values are in [`values.yaml`](https://github.com/pcechetto/triagem/blob/main/charts/triagem/values.yaml); the ones most likely to change:
+
+| Value | Default | For |
+|---|---|---|
+| `serve.cooldown`, `serve.keep`, `serve.maxAge` | `30m`, `200`, `168h` | the limits described in [Run outside the chart](#run-outside-the-chart) |
+| `serve.timezone`, `serve.lang` | `UTC`, `en` | `summary.md` |
+| `persistence.size`, `persistence.storageClass` | `5Gi`, the cluster's default | the volume |
+| `rbac.metrics` | `false` | also read CPU and memory usage from metrics-server |
+| `networkPolicy.enabled`, `networkPolicy.from` | `false` | accept requests only from these sources, e.g. the namespace of Alertmanager. `kubectl port-forward` keeps working |
+
+To list and download:
+
+```sh
+kubectl -n triagem port-forward svc/triagem 8080:8080
+curl -H "Authorization: Bearer $(cat read-token)" http://localhost:8080/v1/packages
+```
+
+## Run outside the chart
 
 The server needs:
 

@@ -1,0 +1,75 @@
+# LAB ONLY: a single Alertmanager without storage, whose only receiver is triagem.
+# No Prometheus: the e2e creates the alerts through the Alertmanager API.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager
+  namespace: triagem
+data:
+  alertmanager.yml: |
+    route:
+      receiver: triagem
+      group_by: ['...']
+      group_wait: 1s
+      group_interval: 5s
+      repeat_interval: 1h
+    receivers:
+      - name: triagem
+        webhook_configs:
+          - url: http://triagem.triagem.svc:8080/v1/alertmanager
+            send_resolved: false
+            http_config:
+              authorization:
+                type: Bearer
+                credentials_file: /etc/triagem/alert-token
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: triagem
+spec:
+  selector:
+    matchLabels: {app: alertmanager}
+  template:
+    metadata:
+      labels: {app: alertmanager}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: alertmanager
+          # v0.35.1
+          image: quay.io/prometheus/alertmanager@sha256:03d4e362b9948eee910802ddac55f9175b320862a2de1fdef5206c3213875a09
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/tmp/alertmanager
+            - --cluster.listen-address=
+          ports: [{containerPort: 9093}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9093}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alertmanager}
+            - {name: token, mountPath: /etc/triagem}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: alertmanager}
+        - name: token
+          secret:
+            secretName: triagem-tokens
+            defaultMode: 0440
+            items: [{key: alert-token, path: alert-token}]   # never the read token
+        - name: tmp
+          emptyDir: {}
