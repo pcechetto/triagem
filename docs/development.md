@@ -10,7 +10,7 @@ Only Go is needed. The tests use the client-go fake clientset and golden files:
 make test          # [L] go test ./...
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck` and a build for Linux, macOS and Windows.
+CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck` a build for Linux, macOS and Windows, `helm lint` and a build of the container image.
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
@@ -23,13 +23,14 @@ Every user-facing phrase goes through `internal/i18n`: the English text is the k
 kind on Colima, with eight failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
 
 ```sh
-brew install go colima docker kind kubectl                 # [M]
+brew install go colima docker kind kubectl helm            # [M]
 make help                                                  # [L] lists the targets
 colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
 make cluster                                               # [C] creates the kind cluster and waits for the nodes and the pressure worker
 make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
 make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
 make metrics                                               # [C] optional: installs metrics-server (pinned) and deploy/rbac-metrics.yaml; run make e2e again to check the real usage
+make webhook-e2e                                           # [C][M] webhook mode: image, Helm chart and Alertmanager in the lab, and an alert from end to end
 make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation pages (deletes 1 lab pod)
 make build && bin/triagem doctor --context kind-triagem    # [M] builds; [L] checks access
 make clean-scenarios                                       # [C] deletes the triagem-lab namespace
@@ -40,6 +41,13 @@ colima stop                                                # [M]
 `make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival.
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
+
+### Webhook mode
+
+- `make image` [M] builds the image from the Linux package of `make release`, for the architecture of the machine. The `Dockerfile` compiles nothing: the image has the same binary as the release.
+- `make webhook` [C][M] loads the image in kind and installs `charts/triagem` in the `triagem` namespace, which enforces the `restricted` Pod Security level, with an Alertmanager (`hack/alertmanager.yaml`) that sends its alerts to it. The tokens are random and stay in the cluster.
+- `make webhook-e2e` [C][M] also creates an alert through the Alertmanager API and checks the package, the cooldown, the tokens, the permissions of the ServiceAccount and that the packages survive a new pod.
+- `test/chart` renders the chart with `helm` and compares its RBAC with `deploy/rbac-*.yaml`: change both together. Without `helm` installed the test is skipped, except in CI.
 
 ## Branches
 

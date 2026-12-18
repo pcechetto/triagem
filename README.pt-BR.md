@@ -73,7 +73,7 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 
 ## Modo webhook
 
-`triagem serve` recebe alertas do Alertmanager, ou um JSON genérico de outras ferramentas, e coleta na hora, antes de os eventos expirarem e os logs anteriores se perderem. Os pacotes ficam no servidor, onde você lista e baixa. Ele sempre usa `--impersonate` e dois tokens: o que fica na ferramenta de monitoramento não lê pacotes. Como rodar e configurar: [`docs/webhook.md`](docs/webhook.md) (em inglês). A imagem de container e o chart Helm vêm em seguida.
+`triagem serve` recebe alertas do Alertmanager, ou um JSON genérico de outras ferramentas, e coleta na hora, antes de os eventos expirarem e os logs anteriores se perderem. Os pacotes ficam no servidor, onde você lista e baixa. Ele sempre usa `--impersonate` e dois tokens: o que fica na ferramenta de monitoramento não lê pacotes. Como rodar e configurar: [`docs/webhook.md`](docs/webhook.md) (em inglês). A instalação é por um chart Helm.
 
 ## O pacote
 
@@ -109,6 +109,6 @@ Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files 
 
 1. Coleta (pronta): o pacote de evidências descrito acima.
 2. Regras de diagnóstico que citam a evidência (pronta): OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction e nó com pressão (memória, disco, PID), cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
-3. Modo webhook (em andamento): o servidor está pronto e testado com o formato do Alertmanager; em seguida, a imagem de container e o chart Helm, e depois EKS.
+3. Modo webhook (em andamento): o servidor, a imagem de container e o chart Helm estão prontos e testados no kind com o Alertmanager; em seguida, a release (v0.6.0), e depois EKS.
 
 Licença: [Apache-2.0](LICENSE).

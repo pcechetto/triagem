@@ -1,0 +1,66 @@
+# Guide: https://github.com/pcechetto/triagem/blob/main/docs/webhook.md
+
+# REQUIRED. Name of a Secret in the same namespace with two different tokens, in the
+# keys alert-token and read-token. The chart neither creates it nor accepts tokens
+# as values, which would stay in the Helm release.
+existingSecret: ""
+
+image:
+  repository: ghcr.io/pcechetto/triagem
+  tag: ""      # default: the appVersion of the chart
+  digest: ""   # sha256:...; wins over the tag
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+serve:
+  cooldown: 30m     # time without collecting the same workload again
+  keep: 200         # packages kept
+  maxAge: 168h      # age after which a package is removed
+  maxPods: 5        # pods per Deployment package
+  tail: 500         # log lines per container
+  timeout: 60s      # per collection
+  timezone: UTC     # of summary.md, e.g. America/Sao_Paulo
+  lang: en          # en or pt-BR
+
+# Volume of the packages. Disabled, they are lost when the pod is replaced.
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClass: ""    # default: the cluster's
+  existingClaim: ""
+
+rbac:
+  # ClusterRoles and bindings: the read identity (triagem:read) and the permission of
+  # this ServiceAccount to impersonate it. With false, apply deploy/rbac-*.yaml and
+  # bind the ServiceAccount to the triagem-impersonate ClusterRole yourself.
+  create: true
+  # Also read metrics.k8s.io (current CPU and memory usage from metrics-server).
+  metrics: false
+
+serviceAccount:
+  name: ""          # default: the name of the release
+  annotations: {}
+
+service:
+  port: 8080
+
+# Only these sources reach the server, when enabled. kubectl port-forward keeps
+# working, because it goes through the node.
+networkPolicy:
+  enabled: false
+  from: []
+  # - namespaceSelector:
+  #     matchLabels:
+  #       kubernetes.io/metadata.name: monitoring
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 512Mi   # measured peak: 132 MiB, with 5 pods of several MB of logs each
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

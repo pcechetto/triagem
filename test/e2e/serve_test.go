@@ -158,11 +158,7 @@ func TestServe(t *testing.T) {
 		t.Fatalf("download: %d %s", code, archive)
 	}
 	dest := t.TempDir()
-	tar := exec.CommandContext(ctx, "tar", "-xzf", "-", "-C", dest)
-	tar.Stdin = bytes.NewReader(archive)
-	if out, err := tar.CombinedOutput(); err != nil {
-		t.Fatalf("tar: %v\n%s", err, out)
-	}
+	extract(t, archive, dest)
 	pkg := filepath.Join(dest, got.Name)
 	b, err := os.ReadFile(filepath.Join(pkg, "evidence.json"))
 	if err != nil {

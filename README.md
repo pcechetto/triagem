@@ -73,7 +73,7 @@ Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-ou
 
 ## Webhook mode
 
-`triagem serve` receives alerts from Alertmanager, or a generic JSON from other tools, and collects right away, before the events expire and the previous logs are gone. The packages stay on the server, where you list and download them. It always uses `--impersonate` and two tokens: the one in the monitoring tool cannot read packages. How to run and configure it: [`docs/webhook.md`](docs/webhook.md). The container image and the Helm chart come next.
+`triagem serve` receives alerts from Alertmanager, or a generic JSON from other tools, and collects right away, before the events expire and the previous logs are gone. The packages stay on the server, where you list and download them. It always uses `--impersonate` and two tokens: the one in the monitoring tool cannot read packages. How to run and configure it: [`docs/webhook.md`](docs/webhook.md). It installs with a Helm chart.
 
 ## The package
 
@@ -109,6 +109,6 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 
 1. Collection (done): the evidence package described above.
 2. Diagnosis rules that cite the evidence (done): OOMKilled, failing liveness and readiness probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction and node pressure (memory, disk, PID), each with a lab scenario. Each hypothesis points to the file and the value.
-3. Webhook mode (in progress): the server is ready and tested with the Alertmanager format; next, the container image and the Helm chart, then EKS.
+3. Webhook mode (in progress): the server, the container image and the Helm chart are ready and tested in kind with Alertmanager; next, the release (v0.6.0), then EKS.
 
 License: [Apache-2.0](LICENSE).
