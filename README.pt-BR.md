@@ -63,12 +63,17 @@ triagem pod [<namespace>/]<pod> [-n <namespace>]
 triagem deploy [<namespace>/]<deployment> [-n <namespace>]
 triagem node <nó>
 triagem doctor
+triagem serve      # modo webhook, veja abaixo
 triagem version
 ```
 
 `pod` e `deploy` procuram só esse tipo, como `collect --type pod|deploy`; `pod` ainda cai no deployment derivado quando o pod foi substituído.
 
 Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (padrão: o da máquina), `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
+
+## Modo webhook
+
+`triagem serve` recebe alertas do Alertmanager, ou um JSON genérico de outras ferramentas, e coleta na hora, antes de os eventos expirarem e os logs anteriores se perderem. Os pacotes ficam no servidor, onde você lista e baixa. Ele sempre usa `--impersonate` e dois tokens: o que fica na ferramenta de monitoramento não lê pacotes. Como rodar e configurar: [`docs/webhook.md`](docs/webhook.md) (em inglês). A imagem de container e o chart Helm vêm em seguida.
 
 ## O pacote
 
@@ -92,7 +97,7 @@ Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês po
 - **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. As anotações do `node.yaml` passam pelo mesmo tratamento. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, Basic, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
 - **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
 - **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar: [Segurança da instalação](docs/install.pt-BR.md#segurança-da-instalação).
-- **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:read`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-read.yaml` e `deploy/rbac-impersonate.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metrics.yaml` libera métricas e também é opcional.
+- **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:read`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-read.yaml` e `deploy/rbac-impersonate.yaml`). O modo webhook, que não tem uma pessoa por trás de cada execução, sempre o exige. `deploy/rbac-metrics.yaml` libera métricas e também é opcional.
 
 Achou uma vulnerabilidade? Veja [`SECURITY.md`](SECURITY.md) (em inglês).
 
@@ -104,6 +109,6 @@ Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files 
 
 1. Coleta (pronta): o pacote de evidências descrito acima.
 2. Regras de diagnóstico que citam a evidência (pronta): OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction e nó com pressão (memória, disco, PID), cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
-3. Modo webhook (próxima): recebe alertas do Alertmanager, Zabbix ou Datadog e coleta com `--impersonate`, distribuído por Helm; laboratório em kind e depois EKS.
+3. Modo webhook (em andamento): o servidor está pronto e testado com o formato do Alertmanager; em seguida, a imagem de container e o chart Helm, e depois EKS.
 
 Licença: [Apache-2.0](LICENSE).

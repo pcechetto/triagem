@@ -106,7 +106,7 @@ portforward and proxy.`),
 	// Already read in main by langFlag; registered here so cobra accepts it and lists it in the help.
 	f.StringVar(&o.lang, "lang", "", msg.T("language of messages and summary.md: en or pt-BR (default: TRIAGEM_LANG, then the system locale)"))
 
-	root.AddCommand(cmdCollect(o), cmdPod(o), cmdDeploy(o), cmdNode(o), cmdDoctor(o),
+	root.AddCommand(cmdCollect(o), cmdPod(o), cmdDeploy(o), cmdNode(o), cmdDoctor(o), cmdServe(o),
 		&cobra.Command{
 			Use:   "version",
 			Short: msg.T("Shows the version"),
@@ -250,6 +250,28 @@ nothing is written to the cluster.`),
 	}
 }
 
+// collector applies the global flags to a collector; used by the CLI and by serve.
+func (o *options) collector(cs kubernetes.Interface, impersonated bool) *collect.Collector {
+	c := collect.New(cs)
+	c.Msg = o.msg
+	c.TailLines = o.tail
+	if impersonated {
+		c.Access = collect.AccessImpersonated
+	}
+	return c
+}
+
+// stamp records in the package where it came from: context and versions.
+func (o *options) stamp(p *evidence.Package, cs kubernetes.Interface, kubeContext string) {
+	p.Context = kubeContext
+	p.CLIVersion = version
+	if v, err := cs.Discovery().ServerVersion(); err == nil {
+		p.ClusterVersion = v.GitVersion
+	} else {
+		p.Gap(evidence.GapClusterVersionUnavailable, o.msg.Tf("cluster version not obtained: %v", err))
+	}
+}
+
 func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collect.Collector) (*evidence.Package, error)) error {
 	loc, err := timezone(o.timezone)
 	if err != nil {
@@ -263,23 +285,11 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	ctx, cancel := context.WithTimeout(cmd.Context(), o.timeout)
 	defer cancel()
 
-	c := collect.New(cs)
-	c.Msg = o.msg
-	c.TailLines = o.tail
-	if o.impersonate {
-		c.Access = collect.AccessImpersonated
-	}
-	p, err := collectFn(ctx, c)
+	p, err := collectFn(ctx, o.collector(cs, o.impersonate))
 	if err != nil {
 		return withHint(err, o.msg)
 	}
-	p.Context = kubeContext
-	p.CLIVersion = version
-	if v, err := cs.Discovery().ServerVersion(); err == nil {
-		p.ClusterVersion = v.GitVersion
-	} else {
-		p.Gap(evidence.GapClusterVersionUnavailable, o.msg.Tf("cluster version not obtained: %v", err))
-	}
+	o.stamp(p, cs, kubeContext)
 
 	if v, err := os.ReadFile("/proc/version"); err == nil {
 		if warning := report.DestinationWarning(o.outputDir, string(v), o.msg); warning != "" {

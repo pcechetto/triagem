@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added: webhook mode
+
+`triagem serve` receives alerts over HTTP (Alertmanager, or a generic JSON), collects their targets and keeps the packages for download. It always impersonates the read identity and needs two tokens, one to send alerts and one to download. See [`docs/webhook.md`](docs/webhook.md).
+
+Additive: `schemaVersion` stays 3.
+
+- New key `trigger`, only in packages collected by `triagem serve`: `source`, `alert`, `id`, `startsAt`, `receivedAt` and `labels` (masked). `summary.md` shows the alert in the header.
+
+### Changed
+
+- The temporary directory of a package being written is now `.partial-*` (it was `.parcial-*`).
+
 ## v0.5.2 (2026-12-18)
 
 ### Changed

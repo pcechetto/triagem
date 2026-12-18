@@ -81,11 +81,14 @@ func WriteAt(final string, p *evidence.Package, loc *time.Location) error {
 	return nil
 }
 
+// TempPrefix starts the name of the directory of a package still being written.
+const TempPrefix = ".partial-"
+
 // prepareTemp writes the package to a temporary directory inside dir, to be
 // renamed afterwards: a half-written package never carries the final name.
 // Permissions 0700/0600: logs may contain sensitive data.
 func prepareTemp(dir string, p *evidence.Package, loc *time.Location) (string, error) {
-	tmp, err := os.MkdirTemp(dir, ".parcial-")
+	tmp, err := os.MkdirTemp(dir, TempPrefix)
 	if err != nil {
 		return "", err
 	}

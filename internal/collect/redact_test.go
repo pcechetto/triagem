@@ -127,3 +127,27 @@ func TestNodeYAMLRedactsAnnotations(t *testing.T) {
 		t.Error("NodeYAML must not change the original object")
 	}
 }
+
+func TestSafeLabels(t *testing.T) {
+	in := map[string]string{
+		"severity": "warning", "db_password": "leaked-by-name", "note": "Bearer leaked-by-value-123",
+		"multi": "a\nb\x1b[31m", "long": strings.Repeat("x", 1000),
+	}
+	got := SafeLabels(in)
+	if got["severity"] != "warning" || got["db_password"] != RedactedValue || got["note"] != "Bearer "+Masked || got["multi"] != "a b [31m" {
+		t.Errorf("labels = %v", got)
+	}
+	if n := len([]rune(got["long"])); n > maxLabelChars+1 {
+		t.Errorf("long label kept %d characters", n)
+	}
+	if in["db_password"] != "leaked-by-name" {
+		t.Error("SafeLabels must not change the original map")
+	}
+	many := map[string]string{}
+	for i := range 200 {
+		many[strings.Repeat("k", i+1)] = "v"
+	}
+	if n := len(SafeLabels(many)); n != maxLabels {
+		t.Errorf("%d labels kept, want %d", n, maxLabels)
+	}
+}
