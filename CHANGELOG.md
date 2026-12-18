@@ -2,7 +2,7 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
-## Unreleased
+## v0.6.0 (2026-12-18)
 
 ### Added: webhook mode
 
@@ -11,6 +11,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 Additive: `schemaVersion` stays 3.
 
 - Container image `ghcr.io/pcechetto/triagem` (amd64 and arm64), with the same binary of the release packages, and a Helm chart in `oci://ghcr.io/pcechetto/charts/triagem`. The pod fits the `restricted` Pod Security level, and its ServiceAccount can only impersonate the read identity.
+- `context` in those packages is the name given in `--cluster-name` (`clusterName` in the chart), or `in-cluster`.
 - New key `trigger`, only in packages collected by `triagem serve`: `source`, `alert`, `id`, `startsAt`, `receivedAt` and `labels` (masked). `summary.md` shows the alert in the header.
 
 ### Changed

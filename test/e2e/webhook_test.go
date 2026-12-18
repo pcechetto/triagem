@@ -215,6 +215,9 @@ func TestWebhookInCluster(t *testing.T) {
 	if tr := p.Trigger; tr == nil || tr.Source != "alertmanager" || tr.Alert != "KubePodCrashLooping" || tr.ID == "" || tr.StartsAt == nil {
 		t.Errorf("trigger = %+v", p.Trigger)
 	}
+	if p.Context != kubectx { // the chart passes it as the cluster name
+		t.Errorf("context = %q, want %q", p.Context, kubectx)
+	}
 	if cs := findingCodes(&p); !slices.Equal(cs, []string{evidence.FindingMemoryLimitExceeded}) {
 		t.Errorf("findings = %v", cs)
 	}

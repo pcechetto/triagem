@@ -136,6 +136,7 @@ func TestValues(t *testing.T) {
 		{"network policy open to everyone", "existingSecret=x,networkPolicy.enabled=true", "networkPolicy.from is required", "", ""},
 		{"tag", "existingSecret=x,image.tag=v1", "", "Deployment", "image: ghcr.io/pcechetto/triagem:v1\n"},
 		{"digest wins", "existingSecret=x,image.tag=v1,image.digest=sha256:abc", "", "Deployment", "image: ghcr.io/pcechetto/triagem@sha256:abc\n"},
+		{"cluster name", "existingSecret=x,clusterName=prod: shop", "", "Deployment", "- \"--cluster-name=prod: shop\"\n"},
 		{"existing claim", "existingSecret=x,persistence.existingClaim=mine", "", "Deployment", "claimName: mine\n"},
 		{"large number", "existingSecret=x,serve.keep=2000000", "", "Deployment", "--keep=2000000\n"},
 		{"no volume", "existingSecret=x,persistence.enabled=false", "", "Deployment", "emptyDir:"},

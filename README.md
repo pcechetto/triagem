@@ -109,6 +109,6 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 
 1. Collection (done): the evidence package described above.
 2. Diagnosis rules that cite the evidence (done): OOMKilled, failing liveness and readiness probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction and node pressure (memory, disk, PID), each with a lab scenario. Each hypothesis points to the file and the value.
-3. Webhook mode (in progress): the server, the container image and the Helm chart are ready and tested in kind with Alertmanager; next, the release (v0.6.0), then EKS.
+3. Webhook mode (done): server, container image and Helm chart, tested in kind with Alertmanager. Next: EKS, and real tests with Zabbix and Datadog.
 
 License: [Apache-2.0](LICENSE).

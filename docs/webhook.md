@@ -6,7 +6,7 @@ The chart and Alertmanager (v0.35.1) are tested together in a kind cluster, not 
 
 ## Install in the cluster
 
-From v0.6.0, with Helm. The chart creates the RBAC, so whoever installs it needs permission to create ClusterRoles.
+With Helm. The chart creates the RBAC, so whoever installs it needs permission to create ClusterRoles.
 
 ```sh
 kubectl create namespace triagem
@@ -14,7 +14,7 @@ kubectl create namespace triagem
 kubectl -n triagem create secret generic triagem-tokens --from-file=alert-token --from-file=read-token
 
 helm install triagem oci://ghcr.io/pcechetto/charts/triagem --version 0.6.0 \
-  --namespace triagem --set existingSecret=triagem-tokens
+  --namespace triagem --set existingSecret=triagem-tokens,clusterName=<cluster>
 ```
 
 Then configure [Alertmanager](#alertmanager) with the alert token, hand the read token to whoever handles the incidents, and do not leave the two files around.
@@ -31,6 +31,7 @@ The chart never creates nor receives tokens. All values are in [`values.yaml`](h
 | Value | Default | For |
 |---|---|---|
 | `serve.cooldown`, `serve.keep`, `serve.maxAge` | `30m`, `200`, `168h` | the limits described in [Run outside the chart](#run-outside-the-chart) |
+| `clusterName` | none | the cluster name in the packages; without it they only say `in-cluster` |
 | `serve.timezone`, `serve.lang` | `UTC`, `en` | `summary.md` |
 | `persistence.size`, `persistence.storageClass` | `5Gi`, the cluster's default | the volume |
 | `rbac.metrics` | `false` | also read CPU and memory usage from metrics-server |
@@ -41,6 +42,13 @@ To list and download:
 ```sh
 kubectl -n triagem port-forward svc/triagem 8080:8080
 curl -H "Authorization: Bearer $(cat read-token)" http://localhost:8080/v1/packages
+```
+
+To check, before installing, that the image and the chart were built by this repository (with [GitHub CLI](https://cli.github.com)):
+
+```sh
+gh attestation verify oci://ghcr.io/pcechetto/triagem:v0.6.0 -R pcechetto/triagem
+gh attestation verify oci://ghcr.io/pcechetto/charts/triagem:0.6.0 -R pcechetto/triagem
 ```
 
 ## Run outside the chart
@@ -67,6 +75,7 @@ Before listening, the server runs the checks of `triagem doctor --impersonate` a
 | Flag | Default | Meaning |
 |---|---|---|
 | `--listen` | `:8080` | address and port |
+| `--cluster-name` | the context | name of the cluster in the packages |
 | `--cooldown` | `30m` | time without collecting the same workload again |
 | `--keep` | `200` | packages kept; the oldest are removed |
 | `--max-age` | `168h` | age after which a package is removed |

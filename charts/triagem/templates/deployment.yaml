@@ -46,6 +46,9 @@ spec:
             - --alert-token-file=/etc/triagem/alert-token
             - --read-token-file=/etc/triagem/read-token
             - --output-dir=/data/packages
+            {{- with .Values.clusterName }}
+            - {{ printf "--cluster-name=%s" . | quote }}
+            {{- end }}
             {{- with .Values.serve }}
             - --cooldown={{ .cooldown }}
             - --keep={{ int .keep }}

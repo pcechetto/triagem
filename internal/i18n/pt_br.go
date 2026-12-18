@@ -388,4 +388,5 @@ baixar pacotes. Endpoints e exemplos: docs/webhook.md.`,
 
 	"container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s": "o container %s sai sozinho com código %d e é reiniciado em loop; a última linha de erro da última execução é: %s",
 	"read the whole log of the last run: %s": "leia o log inteiro da última execução: %s",
+	"name of this cluster in the packages (default: the context, which is only in-cluster inside a cluster)": "nome deste cluster nos pacotes (padrão: o contexto, que dentro de um cluster é só in-cluster)",
 }
