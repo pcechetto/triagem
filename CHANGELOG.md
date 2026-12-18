@@ -2,6 +2,18 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Changed
+
+- `raw/node.yaml`: annotations whose name suggests a credential (`token`, `secret`, `password`...) are now `[REDACTED]`, as in `pod.yaml` and `deployment.yaml`.
+- The packages bring `LICENSE` and the RBAC manifests for `--impersonate` (`deploy/`). The install guides moved to `docs/` inside the package, so the README links to them work.
+
+### Documentation
+
+- The install guide applies the RBAC from a URL: the old command only worked inside a clone of the repository.
+- New [`SECURITY.md`](SECURITY.md): how to report a vulnerability in private.
+
 ## v0.5.1 (2026-12-18)
 
 ### Fixed: the reason why real CPU and memory usage is missing

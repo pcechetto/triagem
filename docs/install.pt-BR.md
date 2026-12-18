@@ -157,9 +157,13 @@ Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pod
 O admin aplica, uma vez por cluster:
 
 ```sh
-kubectl apply -f deploy/rbac-read.yaml          # [C] ClusterRole de leitura + binding ao grupo triagem:read
-kubectl apply -f deploy/rbac-impersonate.yaml   # [C] quem pode impersonar essa identidade
+base=https://raw.githubusercontent.com/pcechetto/triagem/v0.5.1/deploy
+kubectl apply -f $base/rbac-read.yaml        # [C] ClusterRole de leitura + binding ao grupo triagem:read
+curl -fsSLO $base/rbac-impersonate.yaml      # [M] quem pode impersonar essa identidade: ajuste o grupo antes
+kubectl apply -f rbac-impersonate.yaml       # [C]
 ```
+
+Use a versão que você tem instalada (`triagem version`). Os pacotes depois da v0.5.1 também trazem esses arquivos em `deploy/`, para máquinas sem acesso à internet.
 
 Em `rbac-impersonate.yaml`, ajuste só o grupo dos analistas:
 

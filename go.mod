@@ -2,9 +2,9 @@ module github.com/pcechetto/triagem
 
 go 1.26.0
 
-// Versão que compila os releases (setup-go lê esta linha). A diretiva go acima é
-// só o mínimo: sem esta linha o CI compilava com 1.26.0, sem as correções de
-// segurança da biblioteca padrão.
+// Version that builds the releases (setup-go reads this line). The go directive
+// above is only the minimum: without this line CI built with 1.26.0, without the
+// security fixes of the standard library.
 toolchain go1.27.5
 
 require (

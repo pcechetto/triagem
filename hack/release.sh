@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the distribution in dist/:
-#   triagem_<version>_<os>_<arch>.tar.gz|.zip   folder with binary, installer and docs
+#   triagem_<version>_<os>_<arch>.tar.gz|.zip   folder with binary, installer, docs and RBAC
 #   install.sh, install.ps1                     standalone installers (URL mode)
 #   SHA256SUMS
 # Static binaries (CGO_ENABLED=0), without local paths (-trimpath) and without
@@ -46,7 +46,11 @@ for plat in $PLATFORMS; do
   bin="triagem"; [[ "$os" == windows ]] && bin="triagem.exe"
   ( cd "$ROOT" && CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
       go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$dir/$bin" ./cmd/triagem )
-  cp "$ROOT/README.md" "$ROOT/README.pt-BR.md" "$ROOT/docs/install.md" "$ROOT/docs/install.pt-BR.md" "$dir/"
+  # Same folders as the repository, so the README links to the guides work.
+  mkdir -p "$dir/docs" "$dir/deploy"
+  cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/README.pt-BR.md" "$dir/"
+  cp "$ROOT/docs/install.md" "$ROOT/docs/install.pt-BR.md" "$dir/docs/"
+  cp "$ROOT"/deploy/rbac-{read,impersonate,metrics}.yaml "$dir/deploy/"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$dir/"
     ( cd "$DIST" && zip -q -r "$name.zip" "$name" )

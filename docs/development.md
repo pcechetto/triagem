@@ -55,14 +55,14 @@ git push -u origin <short-name>               # then open the pull request
 
 ## Release
 
-A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
+A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address) and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
 
 ```sh
 git switch main && git pull --ff-only
 git tag v0.x.y && git push origin v0.x.y      # triggers .github/workflows/release.yml
 ```
 
-The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and the presentation pages (`examples/presentation.html` in English, `examples/presentation.pt-BR.html` in Portuguese) on the release. Locally, `make release VERSION=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, READMEs and install guides), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release DIST_URL=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
+The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and the presentation pages (`examples/presentation.html` in English, `examples/presentation.pt-BR.html` in Portuguese) on the release. Locally, `make release VERSION=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, license, READMEs, install guides and the RBAC manifests), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release DIST_URL=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
 
 The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
 

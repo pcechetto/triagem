@@ -134,8 +134,8 @@ has the <deployment>-<hash>-<suffix> format of a pod that was already replaced, 
 deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp),
 		Example: `  triagem collect api-7c9f8d6b5-x2k4q
   triagem collect api
-  triagem collect loja/api-7c9f8d6b5-x2k4q
-  triagem collect api -n loja --context prod-loja`,
+  triagem collect shop/api-7c9f8d6b5-x2k4q
+  triagem collect api -n shop --context prod-shop`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, kind)
@@ -157,8 +157,8 @@ func cmdPod(o *options) *cobra.Command {
 		Long: msg.T(`Collects evidence from a pod. If the pod was already replaced and the name has the
 <deployment>-<hash>-<suffix> format, collects the deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp),
 		Example: `  triagem pod api-7c9f8d6b5-x2k4q
-  triagem pod api-7c9f8d6b5-x2k4q -n loja
-  triagem pod loja/api-7c9f8d6b5-x2k4q`,
+  triagem pod api-7c9f8d6b5-x2k4q -n shop
+  triagem pod shop/api-7c9f8d6b5-x2k4q`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, collect.KindPod)
@@ -177,8 +177,8 @@ func cmdDeploy(o *options) *cobra.Command {
 		Short:   msg.T("Collects evidence from a deployment and its problem pods"),
 		Long:    msg.T("Collects evidence from a deployment and its problem pods (up to --max-pods).") + "\n\n" + msg.T(namespaceHelp),
 		Example: `  triagem deploy api
-  triagem deploy api -n loja --max-pods 3
-  triagem deploy loja/api`,
+  triagem deploy api -n shop --max-pods 3
+  triagem deploy shop/api`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, collect.KindDeploy)
