@@ -31,10 +31,38 @@ jobs:
         run: helm lint --strict charts/triagem --set existingSecret=x
       - name: build for every OS
         run: for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/triagem; done
-      - name: container image
+
+  # Rehearses the publication of the release (hack/publish.sh) with a registry that
+  # only lives in this job: a tag is immutable, so an error there costs a version.
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: v0.0.0-ci
+    services:
+      registry:
+        image: registry:3@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a
+        ports: ["5000:5000"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make release PLATFORMS="linux/amd64 linux/arm64"
+      - run: hack/publish.sh localhost:5000 "$VERSION"
+      - name: run the published image
         run: |
-          make image VERSION=v0.0.0-ci
-          docker run --rm --read-only --cap-drop ALL ghcr.io/pcechetto/triagem:v0.0.0-ci version | grep v0.0.0-ci
+          docker run --rm --read-only --cap-drop ALL "localhost:5000/triagem:$VERSION" version | tee /dev/stderr | grep -F "$VERSION"
+          docker buildx imagetools inspect "localhost:5000/triagem:$VERSION" | tee /dev/stderr | grep -c 'Platform: *linux/a[mr][dm]64' | grep -x 2
+      - name: render the published chart
+        run: |
+          helm template triagem oci://localhost:5000/charts/triagem --plain-http --version "${VERSION#v}" --set existingSecret=x \
+            | grep -F "image: ghcr.io/pcechetto/triagem:$VERSION"
+      - name: a second run replaces nothing
+        run: |
+          docker buildx rm triagem-publish
+          hack/publish.sh localhost:5000 "$VERSION" | tee /dev/stderr | grep -c "already published" | grep -x 2
 
   install:
     uses: ./.github/workflows/install.yml
@@ -42,7 +70,7 @@ jobs:
   # The only check the main ruleset requires: changing the jobs above does not
   # require changing the ruleset. "always" because a skipped check counts as passed.
   ci-ok:
-    needs: [test, install]
+    needs: [test, publish, install]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -50,4 +78,4 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          [ "$RESULTS" = "success success" ]
+          [ "$RESULTS" = "success success success" ]

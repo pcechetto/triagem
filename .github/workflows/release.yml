@@ -47,6 +47,18 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --title "triagem $VERSION" --verify-tag \
             --notes "Install: see docs/install.md (em português: docs/install.pt-BR.md). Verify provenance: gh attestation verify <package> -R $GITHUB_REPOSITORY"
 
+  # Container image and Helm chart of the webhook mode, in GHCR.
+  publish:
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ github.ref_name }}
+
   # The published files, installed the way a user does it. A failure here does not
   # undo the release: it says that it needs a fix.
   install:

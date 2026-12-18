@@ -10,7 +10,7 @@ Only Go is needed. The tests use the client-go fake clientset and golden files:
 make test          # [L] go test ./...
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck` a build for Linux, macOS and Windows, `helm lint` and a build of the container image.
+CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck` a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the image and the chart.
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
@@ -63,7 +63,7 @@ git push -u origin <short-name>               # then open the pull request
 
 ## Release
 
-A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address) and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
+A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address) and in `docs/webhook.md` and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
 
 ```sh
 git switch main && git pull --ff-only
@@ -75,6 +75,14 @@ The workflow runs the tests and `govulncheck`, runs `make release` with the rele
 The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
 
 There is no code signing yet (Authenticode on Windows, Apple notarization); it would remove the SmartScreen and Gatekeeper warnings that the installers work around today.
+
+### Image and chart
+
+After the release, `.github/workflows/publish.yml` takes the Linux packages from it, checks their SHA256 and attestation, and runs `hack/publish.sh`, which publishes the image `ghcr.io/pcechetto/triagem:v0.x.y` (amd64 and arm64) and the chart `oci://ghcr.io/pcechetto/charts/triagem` with version `0.x.y`. Both get an attestation. The versions in `Chart.yaml` are placeholders: the script fills them in.
+
+- A published version is never replaced. If something fails halfway, `gh workflow run publish.yml -f version=v0.x.y` does what is missing.
+- CI runs the same script on every pull request, with a registry that only exists in that job.
+- A new package in GHCR starts private: make it public once, in its settings on GitHub.
 
 ### Installers
 

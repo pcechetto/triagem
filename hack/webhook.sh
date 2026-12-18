@@ -28,7 +28,7 @@ if ! k -n triagem get secret triagem-tokens >/dev/null 2>&1; then
   k -n triagem create secret generic triagem-tokens --from-file="$TMP/alert-token" --from-file="$TMP/read-token"
 fi
 helm --kube-context "$CTX" upgrade --install triagem charts/triagem --namespace triagem \
-  --set existingSecret=triagem-tokens,image.repository="${IMAGE%:*}",image.tag="${IMAGE##*:}" \
+  --set existingSecret=triagem-tokens,clusterName="$CTX",image.repository="${IMAGE%:*}",image.tag="${IMAGE##*:}" \
   --wait --timeout 3m
 k apply -f hack/alertmanager.yaml
 k -n triagem rollout status deploy/alertmanager --timeout=180s

@@ -12,6 +12,10 @@ image:
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
+# Name of this cluster in the packages (context). Without it they only say
+# "in-cluster", which does not tell two clusters apart.
+clusterName: ""
+
 serve:
   cooldown: 30m     # time without collecting the same workload again
   keep: 200         # packages kept

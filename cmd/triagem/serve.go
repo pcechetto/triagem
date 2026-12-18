@@ -28,7 +28,7 @@ const (
 
 func cmdServe(o *options) *cobra.Command {
 	msg := o.msg
-	var listen string
+	var listen, clusterName string
 	cfg := server.Config{Workers: serveWorkers, QueueSize: serveQueueSize}
 	cmd := &cobra.Command{
 		Use:   "serve",
@@ -49,6 +49,9 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 			cs, kubeContext, err := serveClient(cmd.Context(), o, log)
 			if err != nil {
 				return err
+			}
+			if clusterName != "" {
+				kubeContext = clusterName
 			}
 			c := o.collector(cs, true)
 			cfg.Dir, cfg.Location, cfg.Timeout, cfg.Log = o.outputDir, loc, o.timeout, log
@@ -81,6 +84,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 	}
 	f := cmd.Flags()
 	f.StringVar(&listen, "listen", ":8080", msg.T("address and port to listen on"))
+	f.StringVar(&clusterName, "cluster-name", "", msg.T("name of this cluster in the packages (default: the context, which is only in-cluster inside a cluster)"))
 	f.StringVar(&cfg.AlertTokenFile, "alert-token-file", "", msg.T("file with the token that sends alerts (required)"))
 	f.StringVar(&cfg.ReadTokenFile, "read-token-file", "", msg.T("file with the token that lists and downloads packages (required)"))
 	f.StringVar(&cfg.TLSCert, "tls-cert", "", msg.T("TLS certificate file (optional, with --tls-key)"))

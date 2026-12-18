@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-18T18:08:42Z"
+  creationTimestamp: "2026-12-18T22:22:58Z"
   generateName: crashloop-7c6cd645cc-
   generation: 1
   labels:
     app: crashloop
     pod-template-hash: 7c6cd645cc
-  name: crashloop-7c6cd645cc-hzr5p
+  name: crashloop-7c6cd645cc-z6gpn
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: crashloop-7c6cd645cc
-    uid: 3194c722-ee2f-47c1-8211-2856b8f019c4
-  resourceVersion: "1567"
-  uid: 7c524bc1-1178-4844-b0ba-3955b50f7e9c
+    uid: 6ef8bb4e-1e52-4d09-a156-b280156af36f
+  resourceVersion: "1548"
+  uid: 389296de-5942-47de-b27a-1fc36a0d905b
 spec:
   containers:
   - command:
@@ -46,11 +46,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-ddm7x
+      name: kube-api-access-ccfxp
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker2
+  nodeName: triagem-worker
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -69,7 +69,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-ddm7x
+  - name: kube-api-access-ccfxp
     projected:
       defaultMode: 420
       sources:
@@ -93,31 +93,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T18:08:42Z"
+    lastTransitionTime: "2026-12-18T22:22:59Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T18:08:42Z"
+    lastTransitionTime: "2026-12-18T22:22:58Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T18:11:28Z"
+    lastTransitionTime: "2026-12-18T22:25:54Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T18:11:28Z"
+    lastTransitionTime: "2026-12-18T22:25:54Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T18:08:42Z"
+    lastTransitionTime: "2026-12-18T22:22:58Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -125,16 +125,16 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://ec9391ef8046dc2c61025b8ed904e45295e8803a559d41d9bbd7c572690bc7f5
+    containerID: containerd://ed8739d3e10b479673372e6f8c621434dbe2e86428921d8c1ec02b889fea6e65
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://ec9391ef8046dc2c61025b8ed904e45295e8803a559d41d9bbd7c572690bc7f5
+        containerID: containerd://ed8739d3e10b479673372e6f8c621434dbe2e86428921d8c1ec02b889fea6e65
         exitCode: 1
-        finishedAt: "2026-12-18T18:11:27Z"
+        finishedAt: "2026-12-18T22:25:54Z"
         reason: Error
-        startedAt: "2026-12-18T18:11:27Z"
+        startedAt: "2026-12-18T22:25:54Z"
     name: app
     ready: false
     resources:
@@ -147,7 +147,7 @@ status:
     started: false
     state:
       waiting:
-        message: back-off 2m40s restarting failed container=app pod=crashloop-7c6cd645cc-hzr5p_triagem-lab(7c524bc1-1178-4844-b0ba-3955b50f7e9c)
+        message: back-off 2m40s restarting failed container=app pod=crashloop-7c6cd645cc-z6gpn_triagem-lab(389296de-5942-47de-b27a-1fc36a0d905b)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -158,12 +158,12 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-ddm7x
+      name: kube-api-access-ccfxp
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.5
+  hostIP: 172.18.0.4
   hostIPs:
-  - ip: 172.18.0.5
+  - ip: 172.18.0.4
   observedGeneration: 1
   phase: Running
   podIP: 10.244.3.3
@@ -175,4 +175,4 @@ status:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-18T18:08:42Z"
+  startTime: "2026-12-18T22:22:58Z"
