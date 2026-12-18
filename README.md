@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md)
 
-Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It is read-only. Besides the facts, fixed rules raise hypotheses (OOMKilled, failing probe, image pull, crash loop, Pending) that cite the evidence they rest on: file, JSON path and value.
+Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It is read-only. Besides the facts, fixed rules raise hypotheses (OOMKilled, failing probe, image pull, crash loop, Pending, unbound volume claim, eviction, node pressure) that cite the evidence they rest on: file, JSON path and value.
 
 ## Install
 
@@ -83,16 +83,18 @@ Field and code reference, and how to read what is missing: [`docs/evidence.md`](
 
 ## Language
 
-Messages, help, `summary.md` and the text fields of `evidence.json` are in English by default, or in Brazilian Portuguese. The choice follows this order: `--lang pt-BR`, the `TRIAGEM_LANG=pt-BR` variable, the system locale (`LC_ALL`, `LC_MESSAGES` or `LANG` starting with `pt`; on Windows, the UI language) and, finally, English. The JSON contract (keys and codes) does not change with the language.
+Messages, help, `summary.md` and the text fields of `evidence.json` are in English by default, or in Brazilian Portuguese. The choice follows this order: `--lang pt-BR`, the `TRIAGEM_LANG=pt-BR` variable, the system locale (`LC_ALL`, `LC_MESSAGES` or `LANG` starting with `pt`; on Windows, the UI language) and, finally, English. The JSON contract (keys and codes) does not change with the language. The fixed headings of the help (`Usage`, `Flags`) and the command syntax errors are always in English.
 
 ## Security
 
 - **Read-only on the client** (`internal/kube/readonly.go`): every request to the kube-apiserver goes through a guard before leaving the machine. It allows only GET and HEAD (plus the SelfSubjectAccessReview POST used by `doctor`, which writes nothing) and blocks secrets, configmaps, exec, attach, portforward and proxy, even if the credential allows them.
 - **Credential:** by default, the analyst's own. The cluster audit log records who collected. The `parameters.access` field of the package records the mode used.
-- **Redaction:** in `pod.yaml` and `deployment.yaml`, `env` values become `[REDACTED]` and the `last-applied-configuration` annotation is removed. Recognized credentials are masked in logs, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers): Bearer, JWT, password in a URL, `password=`, AWS and private keys. Headers such as `Authorization` and `Cookie`, and annotations with credential names (`token`, `secret`, `password`...), are redacted whole. Masking is pattern-based: unknown formats get through, for example a password as a bare argument (`redis-cli -a <password>`) or `--pass=`.
+- **Redaction:** in `pod.yaml` and `deployment.yaml`, `env` values become `[REDACTED]` and the `last-applied-configuration` annotation is removed. `node.yaml` gets the same treatment for its annotations. Recognized credentials are masked in logs, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers): Bearer, Basic, JWT, password in a URL, `password=`, AWS and private keys. Headers such as `Authorization` and `Cookie`, and annotations with credential names (`token`, `secret`, `password`...), are redacted whole. Masking is pattern-based: unknown formats get through, for example a password as a bare argument (`redis-cli -a <password>`) or `--pass=`.
 - **Package on disk:** 0700 directories and 0600 files. On WSL, write to the Linux home: under `/mnt/c/...` those permissions do not apply and the folder may sync to OneDrive (the CLI warns about it).
 - **Installation:** no administrator rights, current user only. What changes on the machine and how to verify the attestation before installing: [Installer security](docs/install.md#installer-security).
 - **Optional, `--impersonate`:** the CLI impersonates `triagem` (group `triagem:read`), and the cluster RBAC also limits the collection to get, list and watch, with no secrets or configmaps (`deploy/rbac-read.yaml` and `deploy/rbac-impersonate.yaml`). It is the same RBAC that phase 3, with automatic runs and no person behind them, will require. `deploy/rbac-metrics.yaml` grants metrics access and is optional too.
+
+Found a vulnerability? See [`SECURITY.md`](SECURITY.md).
 
 ## Development
 
@@ -100,8 +102,8 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 
 ## Roadmap
 
-1. Collection: the evidence package described above.
-2. Diagnosis rules that cite the evidence (current). Done: OOMKilled, failing liveness and readiness probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction and node pressure (memory, disk, PID), each with a lab scenario. Each hypothesis points to the file and the value.
-3. Webhook mode: receives alerts from Alertmanager, Zabbix or Datadog and collects with `--impersonate`, distributed with Helm; lab in kind, then EKS.
+1. Collection (done): the evidence package described above.
+2. Diagnosis rules that cite the evidence (done): OOMKilled, failing liveness and readiness probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction and node pressure (memory, disk, PID), each with a lab scenario. Each hypothesis points to the file and the value.
+3. Webhook mode (next): receives alerts from Alertmanager, Zabbix or Datadog and collects with `--impersonate`, distributed with Helm; lab in kind, then EKS.
 
 License: [Apache-2.0](LICENSE).

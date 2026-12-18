@@ -25,7 +25,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 | `evidence.json` | AI, automation | The same data, structured, times in UTC. It is the recommended input for an AI |
 | `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and sensitive annotations redacted or masked |
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |
-| `raw/node.yaml` | node package only | Node object without `status.images` |
+| `raw/node.yaml` | node package only | Node object without `status.images`, sensitive annotations redacted |
 | `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | Up to `parameters.tailLines` lines, credentials masked. An empty log produces no file |
 | `pods/<pod>/` | deployment package | One full subpackage per problematic pod or, if there is none, for one healthy pod as a reference |
 
@@ -43,7 +43,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `node`: `conditions`, `info` (kernel, os, kubelet, runtime, architecture), `allocation[]` (sum of requests and limits against allocatable), `pods[]` and `podSelection`. In a pod package, `pods[]` holds only the same namespace, pods with restarts or not ready, and the largest by memory request; `podsOmitted` counts the rest.
 - `pod.metrics` and `node.metrics`: current usage from metrics-server (`timestamp`, `window`, and `containers` by name or `usage`), in the units it reports: CPU in nanocores (`24905430n`), memory in Ki. `summary.md` shows them as `25m` and `148 Mi`.
 - `events[]`: `object`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` and `lastSeen`. In a pod package, routine node events are left out.
-- `logs[]`: `file`, `lines` (total), `excerpt` (last distinct lines; repeats become `[repeated N times]`, ignoring timestamps), `errorLines` (lines with error, fatal, panic, exception, caused by or traceback before the excerpt, as `L<n>: text`) and `sameAsPrevious`.
+- `logs[]`: `file`, `lines` (total), `excerpt` (last distinct lines; repeats become `[repeated N times]`, ignoring timestamps), `errorLines` (lines with error, erro, fatal, panic, exception, caused by or traceback before the excerpt, as `L<n>: text`) and `sameAsPrevious`.
 - `gaps[]`: what could **not** be collected and why, each with `code` and `text`.
 - `parameters`: collection limits (`tailLines`, `logByteLimit`, `excerptLines`, `maxPods`) and the access used (`access`).
 - `notes[]`: rules for interpreting what is missing, with `code` and `text`.

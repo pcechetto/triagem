@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Somente leitura. Além dos fatos, regras fixas levantam hipóteses (OOMKilled, probe falhando, pull de imagem, crash em loop, Pending) que citam a evidência em que se apoiam: arquivo, caminho no JSON e valor.
+CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Somente leitura. Além dos fatos, regras fixas levantam hipóteses (OOMKilled, probe falhando, pull de imagem, crash em loop, Pending, PVC sem bind, eviction, nó com pressão) que citam a evidência em que se apoiam: arquivo, caminho no JSON e valor.
 
 ## Instalação
 
@@ -83,16 +83,18 @@ Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evi
 
 ## Idioma
 
-Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português ([detalhes por sistema](docs/install.pt-BR.md#idioma)).
+Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. Os títulos fixos da ajuda (`Usage`, `Flags`) e os erros de sintaxe do comando saem sempre em inglês. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português ([detalhes por sistema](docs/install.pt-BR.md#idioma)).
 
 ## Segurança
 
 - **Somente leitura no cliente** (`internal/kube/readonly.go`): todo pedido ao kube-apiserver passa por uma trava antes de sair da máquina. Ela só permite GET e HEAD (mais o POST de SelfSubjectAccessReview do `doctor`, que não grava nada) e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a credencial permita.
 - **Credencial:** por padrão, a do próprio analista. O audit log do cluster registra quem coletou. O campo `parameters.access` do pacote registra o modo usado.
-- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
+- **Redação:** no `pod.yaml` e no `deployment.yaml`, valores de `env` viram `[REDACTED]` e a anotação `last-applied-configuration` sai. As anotações do `node.yaml` passam pelo mesmo tratamento. Credenciais reconhecidas são mascaradas em logs, `command`, `args`, probes e lifecycle hooks (`exec` e headers de `httpGet`): Bearer, Basic, JWT, senha em URL, `password=`, chaves AWS e privadas. Headers como `Authorization` e `Cookie` e anotações com nome de credencial (`token`, `secret`, `password`...) são redigidos inteiros. É mascaramento por padrão: formatos desconhecidos passam, por exemplo senha como argumento solto (`redis-cli -a <senha>`) ou `--pass=`.
 - **Pacote em disco:** diretórios 0700 e arquivos 0600. No WSL, grave no home do Linux: em `/mnt/c/...` essas permissões não valem e a pasta pode sincronizar com o OneDrive (a CLI avisa).
 - **Instalação:** sem administrador, só no usuário atual. O que muda na máquina e como verificar o atestado antes de instalar: [Segurança da instalação](docs/install.pt-BR.md#segurança-da-instalação).
 - **Opcional, `--impersonate`:** a CLI impersona `triagem` (grupo `triagem:read`), e o RBAC do cluster também passa a limitar a coleta a get, list e watch, sem secrets nem configmaps (`deploy/rbac-read.yaml` e `deploy/rbac-impersonate.yaml`). É o mesmo RBAC que a fase 3, de execução automática sem pessoa por trás, vai exigir. `deploy/rbac-metrics.yaml` libera métricas e também é opcional.
+
+Achou uma vulnerabilidade? Veja [`SECURITY.md`](SECURITY.md) (em inglês).
 
 ## Desenvolvimento
 
@@ -100,8 +102,8 @@ Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files 
 
 ## Roteiro
 
-1. Coleta: o pacote de evidências descrito acima.
-2. Regras de diagnóstico que citam a evidência (atual). Prontas: OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction e nó com pressão (memória, disco, PID), cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
-3. Modo webhook: recebe alertas do Alertmanager, Zabbix ou Datadog e coleta com `--impersonate`, distribuído por Helm; laboratório em kind e depois EKS.
+1. Coleta (pronta): o pacote de evidências descrito acima.
+2. Regras de diagnóstico que citam a evidência (pronta): OOMKilled, liveness e readiness falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction e nó com pressão (memória, disco, PID), cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
+3. Modo webhook (próxima): recebe alertas do Alertmanager, Zabbix ou Datadog e coleta com `--impersonate`, distribuído por Helm; laboratório em kind e depois EKS.
 
 Licença: [Apache-2.0](LICENSE).

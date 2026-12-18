@@ -157,9 +157,13 @@ For clusters where the cluster itself should limit the collection, the CLI can i
 The admin applies, once per cluster:
 
 ```sh
-kubectl apply -f deploy/rbac-read.yaml          # [C] read ClusterRole + binding to the triagem:read group
-kubectl apply -f deploy/rbac-impersonate.yaml   # [C] who can impersonate that identity
+base=https://raw.githubusercontent.com/pcechetto/triagem/v0.5.1/deploy
+kubectl apply -f $base/rbac-read.yaml        # [C] read ClusterRole + binding to the triagem:read group
+curl -fsSLO $base/rbac-impersonate.yaml      # [M] who can impersonate that identity: adjust the group first
+kubectl apply -f rbac-impersonate.yaml       # [C]
 ```
+
+Use the version you have installed (`triagem version`). Packages after v0.5.1 also bring these files in `deploy/`, for machines without internet access.
 
 In `rbac-impersonate.yaml`, adjust only the analysts' group:
 

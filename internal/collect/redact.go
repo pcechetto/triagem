@@ -118,6 +118,7 @@ func NodeYAML(node *corev1.Node) ([]byte, error) {
 	c.ManagedFields = nil
 	c.Status.Images = nil // node image cache: large, unrelated to the incident
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
+	redactAnnotations(c.Annotations)
 	return yaml.Marshal(c)
 }
 

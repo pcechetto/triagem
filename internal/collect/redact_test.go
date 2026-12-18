@@ -103,3 +103,27 @@ func TestYAMLRedactsProbesAndLifecycle(t *testing.T) {
 		t.Error("redaction changed the original pod instead of a copy")
 	}
 }
+
+func TestNodeYAMLRedactsAnnotations(t *testing.T) {
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "n1", Annotations: map[string]string{
+		corev1.LastAppliedConfigAnnotation: "leaked-via-annotation",
+		"example.com/join-token":           "leaked-token",
+		"example.com/zone":                 "kept",
+	}}}
+	data, err := NodeYAML(node)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(data)
+	if strings.Contains(s, "leaked") {
+		t.Errorf("node.yaml contains a credential:\n%s", s)
+	}
+	for _, want := range []string{"example.com/join-token: '" + RedactedValue + "'", "example.com/zone: kept"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("node.yaml should contain %q:\n%s", want, s)
+		}
+	}
+	if node.Annotations["example.com/join-token"] != "leaked-token" {
+		t.Error("NodeYAML must not change the original object")
+	}
+}
