@@ -20,7 +20,7 @@ Windows (PowerShell):
 irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
 ```
 
-O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele. O instalador do Windows ainda não foi validado numa máquina Windows; no WSL e no macOS, sim.
+O instalador baixa o pacote do seu sistema na [última release](https://github.com/pcechetto/triagem/releases/latest), confere o SHA256 e instala na pasta do usuário. Sem acesso direto à internet, baixe o pacote pelo navegador e rode o instalador que vem dentro dele. O CI roda os instaladores no Linux, no macOS e no Windows Server (PowerShell 5.1).
 
 Para atualizar, rode o mesmo comando. Para instalar uma versão fixa em vez da mais recente, ou verificar o atestado antes, veja [Segurança da instalação](docs/install.pt-BR.md#segurança-da-instalação).
 

@@ -53,6 +53,10 @@ $before = UserPath
 $env:TRIAGEM_LANG = 'en'
 $env:TRIAGEM_URL = ''
 
+# A group policy would override the parameter, and the test would prove less than it says.
+$policy = (Run 'powershell -NoProfile -ExecutionPolicy Restricted -Command Get-ExecutionPolicy').Trim()
+if ($policy -ne 'Restricted') { Fail "the execution policy is '$policy', expected Restricted" }
+
 # 1. One command, with the URL that is written into the installer.
 $out = RunOneCommand
 if ($code -ne 0) { Fail 'one command' $out }

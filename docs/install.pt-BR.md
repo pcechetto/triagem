@@ -77,7 +77,7 @@ O instalador:
 - remove a marca de "baixado da internet" (SmartScreen);
 - acrescenta a pasta ao PATH do usuário.
 
-Abra um terminal novo depois de instalar. O instalador do Windows ainda não foi validado numa máquina Windows; se falhar, extraia o `.zip` e rode `triagem.exe` direto da pasta.
+Abra um terminal novo depois de instalar. O CI roda este instalador no Windows Server com o PowerShell 5.1; o SmartScreen e as políticas da empresa (GPO) ficam fora do teste. Se falhar, extraia o `.zip` e rode `triagem.exe` direto da pasta.
 
 O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass`, o que vale só para essa execução e não muda a política da máquina. Se uma GPO da empresa impuser `AllSigned`, o script será recusado. Nesse caso, instale à mão: copie `triagem.exe` para uma pasta sua e acrescente essa pasta ao PATH do usuário.
 
