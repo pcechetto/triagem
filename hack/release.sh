@@ -49,7 +49,7 @@ for plat in $PLATFORMS; do
   # Same folders as the repository, so the README links to the guides work.
   mkdir -p "$dir/docs" "$dir/deploy"
   cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/README.pt-BR.md" "$dir/"
-  cp "$ROOT/docs/install.md" "$ROOT/docs/install.pt-BR.md" "$dir/docs/"
+  cp "$ROOT/docs/install.md" "$ROOT/docs/install.pt-BR.md" "$ROOT/docs/webhook.md" "$dir/docs/"
   cp "$ROOT"/deploy/rbac-{read,impersonate,metrics}.yaml "$dir/deploy/"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$dir/"

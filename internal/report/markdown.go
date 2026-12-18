@@ -73,6 +73,12 @@ func (m *md) header(p *evidence.Package) {
 			m.f("  - %s\n", step)
 		}
 	}
+	if t := p.Trigger; t != nil {
+		m.f("- %s\n", m.msg.Tf("Triggered by: %s, alert `%s`, received at %s", t.Source, strings.ReplaceAll(orDefault(t.Alert, "-"), "`", "'"), m.fmtTime(&t.ReceivedAt)))
+		if t.StartsAt != nil {
+			m.f("  - %s\n", m.msg.Tf("alert firing since %s", m.fmtTime(t.StartsAt)))
+		}
+	}
 	m.f("\n")
 }
 

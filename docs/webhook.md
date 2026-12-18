@@ -1,0 +1,143 @@
+# Webhook mode (`triagem serve`)
+
+`triagem serve` receives alerts over HTTP and collects the evidence of their targets right away, while the events and the previous logs still exist. The packages are the same the CLI writes, plus the [`trigger`](evidence.md#main-fields-of-evidencejson) key with the alert. They stay in a folder on the server, and a person lists and downloads them.
+
+Alertmanager is tested. The Zabbix and Datadog examples follow their documentation, but have not been tested against the real tools yet.
+
+## Run
+
+The server needs:
+
+- **The read RBAC:** `deploy/rbac-read.yaml` and `deploy/rbac-impersonate.yaml` applied, and a credential allowed to impersonate `triagem:read`. Inside a cluster, the ServiceAccount of the pod is used. The server always impersonates; there is no option to turn that off.
+- **Two different tokens,** each in a file, with at least 32 characters:
+
+```sh
+(umask 077; openssl rand -hex 32 > alert-token; openssl rand -hex 32 > read-token)
+triagem serve --alert-token-file alert-token --read-token-file read-token --output-dir ./packages
+```
+
+| Token | Lives in | Can |
+|---|---|---|
+| alert | the monitoring tool | start collections |
+| read | whoever handles the incident | list and download packages |
+
+Someone with access to the monitoring tool can therefore not read logs through triagem. The files are read again on each request, so a new token needs no restart.
+
+Before listening, the server runs the checks of `triagem doctor --impersonate` and stops if one fails.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--listen` | `:8080` | address and port |
+| `--cooldown` | `30m` | time without collecting the same workload again |
+| `--keep` | `200` | packages kept; the oldest are removed |
+| `--max-age` | `168h` | age after which a package is removed |
+| `--tls-cert`, `--tls-key` | none | serve HTTPS; the files are read again when they change |
+
+The global flags also apply: `--output-dir`, `--max-pods`, `--tail`, `--timeout` (per collection), `--timezone` and `--lang`.
+
+Without TLS, tokens and packages travel in clear text. Keep the address inside the cluster and reach it with `kubectl port-forward`, or use `--tls-cert`.
+
+## Endpoints
+
+| Endpoint | Token | Purpose |
+|---|---|---|
+| `POST /v1/alertmanager` | alert | the webhook format of Alertmanager (version 4) |
+| `POST /v1/collect` | alert | a generic format, for tools where you write the JSON |
+| `GET /v1/packages` | read | lists the packages, newest first |
+| `GET /v1/packages/{name}` | read | downloads one package as `.tar.gz` |
+| `GET /healthz`, `GET /readyz` | none | probes |
+
+The token goes in the `Authorization: Bearer <token>` header.
+
+```sh
+curl -H "Authorization: Bearer $(cat read-token)" http://localhost:8080/v1/packages
+curl -H "Authorization: Bearer $(cat read-token)" -OJ http://localhost:8080/v1/packages/<name>
+```
+
+### Responses to an alert
+
+The answer comes before the collection, with what was `accepted` and what was `skipped`, and why:
+
+| Status | When |
+|---|---|
+| 202 | request understood. Alerts without a known target, resolved or in the cooldown are in `skipped` |
+| 400 | invalid JSON, unsupported format or, in `/v1/collect`, an invalid target |
+| 401 | missing or wrong token for that endpoint |
+| 413 | body larger than 1 MiB |
+| 503 | queue full. Alertmanager tries again; what was already accepted is not collected twice |
+
+## Alertmanager
+
+```yaml
+receivers:
+  - name: triagem
+    webhook_configs:
+      - url: http://triagem.triagem.svc:8080/v1/alertmanager
+        send_resolved: false
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/secrets/triagem/alert-token
+route:
+  routes:
+    - receiver: triagem
+      matchers: ['severity=~"warning|critical"']
+      continue: true   # the other receivers still get the alert
+```
+
+The target comes from the labels of each alert, in this order:
+
+1. `namespace` and `pod`;
+2. `namespace` and `deployment`;
+3. `node`.
+
+Two details of how Prometheus fills those labels:
+
+- `exported_namespace` and `exported_pod` win over `namespace` and `pod`. Without `honor_labels`, Prometheus renames the labels of the metric to `exported_*`, and `pod` is the exporter.
+- `pod` is ignored when it is kube-state-metrics or node-exporter and the alert also has `deployment` or `node`: the alert is about those.
+
+Alerts about a StatefulSet, DaemonSet or Job work when they bring the `pod` label.
+
+## Generic format: `POST /v1/collect`
+
+```json
+{"target": "shop/api-7c9f8d6b5-x2k4q", "kind": "auto", "alert": "High error rate", "id": "12345"}
+```
+
+- `target` (required): `<namespace>/<name>` or only `<name>`, resolved like in `triagem collect`. The namespace may also come in `namespace`.
+- `kind`: `auto` (default: pod, then deployment), `pod`, `deploy` or `node`.
+- `alert`, `id` and `labels` (an object of texts): optional, recorded in the package.
+
+### Zabbix (not tested)
+
+A media type of type Webhook, with the parameters `url`, `token`, `target`, `alert` and `id`. Fill `target` with the macro that has the pod name in your items, for example a tag: `{EVENT.TAGS.namespace}/{EVENT.TAGS.pod}`.
+
+```js
+var p = JSON.parse(value), req = new HttpRequest();
+req.addHeader('Content-Type: application/json');
+req.addHeader('Authorization: Bearer ' + p.token);
+var body = req.post(p.url, JSON.stringify({target: p.target, alert: p.alert, id: p.id}));
+if (req.getStatus() !== 202) {
+    throw 'triagem: HTTP ' + req.getStatus() + ' ' + body;
+}
+return 'OK';
+```
+
+### Datadog (not tested)
+
+In the Webhooks integration, with the header `{"Authorization": "Bearer <alert token>"}` and this payload, for monitors grouped by `kube_namespace` and `pod_name`:
+
+```json
+{"target": "$TAGS[kube_namespace]/$TAGS[pod_name]", "alert": "$EVENT_TITLE", "id": "$ID"}
+```
+
+Datadog sends webhooks from its own network, so it would have to reach the server from outside the cluster. Do not expose it without TLS and a restriction by source address.
+
+## Limits
+
+- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A collection that fails releases the workload.
+- **Two collections at a time, 100 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting. One replica only.
+- **On SIGTERM,** the collections in progress have 20 s to finish.
+- **Cleanup** only touches directories with a package name.
+- **The names in an alert are not trusted:** anything that is not a valid Kubernetes name is refused. Labels are masked like the rest of the package, and limited to 50, with 256 characters each.
+- **The server log** (JSON, stderr) has the alert name, the target and the result of each collection, never tokens or the alert body.

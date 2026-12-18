@@ -255,7 +255,7 @@ func TestWriteCollision(t *testing.T) {
 			t.Errorf("package %s incomplete: %v", want[i], err)
 		}
 	}
-	leftovers, _ := filepath.Glob(filepath.Join(base, ".parcial-*"))
+	leftovers, _ := filepath.Glob(filepath.Join(base, TempPrefix+"*"))
 	if len(leftovers) > 0 {
 		t.Errorf("temporary directories left over: %v", leftovers)
 	}

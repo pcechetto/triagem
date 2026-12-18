@@ -2,6 +2,9 @@ package collect
 
 import (
 	"regexp"
+	"sort"
+	"strings"
+	"unicode"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -106,6 +109,47 @@ func redactEnv(env []corev1.EnvVar) {
 			env[i].Value = RedactedValue
 		}
 	}
+}
+
+// Limits of SafeLabels: alert labels come from outside and go into the package.
+const (
+	maxLabels     = 50
+	maxLabelChars = 256
+)
+
+// SafeLabels returns a copy of the labels of an alert that is safe to write to
+// the package: values of sensitive names redacted, credentials masked, and size
+// limited (the first 50 names in alphabetical order).
+func SafeLabels(labels map[string]string) map[string]string {
+	if len(labels) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(labels))
+	for k := range labels {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	out := map[string]string{}
+	for _, k := range names[:min(len(names), maxLabels)] {
+		out[SafeText(k)] = SafeText(labels[k])
+		if sensitiveAnnotationKey.MatchString(k) {
+			out[SafeText(k)] = RedactedValue
+		}
+	}
+	return out
+}
+
+// SafeText masks credentials in a text that comes from outside, turns control
+// characters into spaces and limits its size.
+func SafeText(s string) string {
+	s = string(MaskCredentials([]byte(strings.ToValidUTF8(s, "?"))))
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, s)
+	return truncate(s, maxLabelChars)
 }
 
 func PodYAML(pod *corev1.Pod) ([]byte, error) {

@@ -24,6 +24,7 @@ type Package struct {
 	ClusterVersion string      `json:"clusterVersion,omitempty"`
 	CLIVersion     string      `json:"cliVersion,omitempty"`
 	Resolution     *Resolution `json:"resolution,omitempty"`
+	Trigger        *Trigger    `json:"trigger,omitempty"` // only in packages collected by triagem serve
 	Parameters     *Parameters `json:"parameters,omitempty"`
 	Notes          []Item      `json:"notes,omitempty"`
 	KeyFacts       []Fact      `json:"keyFacts"`
@@ -96,6 +97,18 @@ type Parameters struct {
 type Subpackage struct {
 	Dir     string // relative to the parent package, e.g. pods/<pod>
 	Package *Package
+}
+
+// Trigger is the alert that started the collection, when it came from the
+// webhook (triagem serve). Its values come from outside the cluster: they are
+// masked, truncated and never used as evidence by the rules.
+type Trigger struct {
+	Source     string            `json:"source"`          // alertmanager or webhook
+	Alert      string            `json:"alert,omitempty"` // alert name
+	ID         string            `json:"id,omitempty"`    // alert id at the source, e.g. the Alertmanager fingerprint
+	StartsAt   *time.Time        `json:"startsAt,omitempty"`
+	ReceivedAt time.Time         `json:"receivedAt"`
+	Labels     map[string]string `json:"labels,omitempty"`
 }
 
 // Resolution records how the input (e.g. the alert text) became the collected target.

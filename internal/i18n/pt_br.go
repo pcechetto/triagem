@@ -362,4 +362,27 @@ derivado do nome.`,
 	"node %s reports PIDPressure: the available process IDs are below the kubelet's eviction threshold, so the kubelet evicts pods and rejects new ones; likely a pod that creates too many processes or threads":                                                                                    "o nó %s informa PIDPressure: os IDs de processo disponíveis estão abaixo do limiar de eviction do kubelet, então o kubelet despeja pods e rejeita pods novos; provavelmente um pod que cria processos ou threads demais",
 	"find the pod with the most processes (on the node, e.g. crictl stats or ps), and consider a PID limit per pod":                                                                                                                                                                                  "encontre o pod com mais processos (no nó, por exemplo crictl stats ou ps), e considere um limite de PIDs por pod",
 	"compare with the kubelet's eviction thresholds (evictionHard in its configuration): a threshold set too high also causes this":                                                                                                                                                                  "compare com os limiares de eviction do kubelet (evictionHard na configuração dele): um limiar alto demais também causa isso",
+
+	// triagem serve
+	"Triggered by: %s, alert `%s`, received at %s":                   "Disparado por: %s, alerta `%s`, recebido em %s",
+	"alert firing since %s":                                          "alerta ativo desde %s",
+	"Receives alerts over HTTP (webhook) and collects their targets": "Recebe alertas por HTTP (webhook) e coleta os alvos deles",
+	`Receives alerts over HTTP, collects the evidence of their targets and keeps the packages
+in --output-dir, where they can be listed and downloaded. Meant to run inside the cluster.
+It always impersonates the read identity triagem:read, so the cluster RBAC limits what it
+reads, and it does not start without two different tokens: one to send alerts and one to
+download packages. Endpoints and examples: docs/webhook.md.`: `Recebe alertas por HTTP, coleta as evidências dos alvos e guarda os pacotes em
+--output-dir, onde podem ser listados e baixados. Feito para rodar dentro do cluster.
+Sempre impersona a identidade de leitura triagem:read, então o RBAC do cluster limita o
+que é lido, e não inicia sem dois tokens diferentes: um para enviar alertas e outro para
+baixar pacotes. Endpoints e exemplos: docs/webhook.md.`,
+	"address and port to listen on":                                    "endereço e porta em que escuta",
+	"file with the token that sends alerts (required)":                 "arquivo com o token que envia alertas (obrigatório)",
+	"file with the token that lists and downloads packages (required)": "arquivo com o token que lista e baixa pacotes (obrigatório)",
+	"TLS certificate file (optional, with --tls-key)":                  "arquivo do certificado TLS (opcional, com --tls-key)",
+	"TLS key file":                                    "arquivo da chave TLS",
+	"packages kept; the oldest are removed":           "pacotes mantidos; os mais antigos são apagados",
+	"age after which a package is removed":            "idade a partir da qual um pacote é apagado",
+	"time without collecting the same workload again": "tempo sem coletar de novo o mesmo workload",
+	"access checks failed: see the errors above":      "a verificação de acesso falhou: veja os erros acima",
 }
