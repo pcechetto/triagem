@@ -220,6 +220,17 @@ func nodeWith(conds []evidence.Condition, taints ...string) *evidence.Package {
 
 var memoryPressure = evidence.Condition{Type: "MemoryPressure", Status: "True", Reason: "KubeletHasInsufficientMemory", Message: "kubelet has insufficient memory available"}
 
+// crashed is a pod whose container has just ended with code now, after a run that
+// ended with code before, and one log file with an error line.
+func crashed(now, before int32, phase, log string) *evidence.Package {
+	p := pod(evidence.Container{Name: "app", RestartCount: 3,
+		State:           evidence.State{Type: "terminated", Reason: "Error", Termination: &evidence.Termination{Reason: "Error", ExitCode: now}},
+		LastTermination: &evidence.Termination{Reason: "Error", ExitCode: before}})
+	p.Pod.Phase = phase
+	p.AddFile(log, []byte("2026-12-16T11:59:00Z error: DB_URL variable is missing\n"))
+	return p
+}
+
 func TestRules(t *testing.T) {
 	crashLoop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
 	cases := []struct {
@@ -292,6 +303,40 @@ func TestRules(t *testing.T) {
 				t.Errorf("no-log variant: %+v", fs[0])
 			}
 		}},
+		{"just crashed again, before CrashLoopBackOff", func() *evidence.Package {
+			return crashed(1, 1, "Running", "logs/app.log")
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if f.Evidence[0].Path != "/pod/containers/0/state/termination/exitCode" || !hasCitation(f, "raw/logs/app.log", "DB_URL") ||
+				!strings.Contains(f.Text, "last run is: error: DB_URL") || hasStep(f, "--previous") {
+				t.Errorf("terminated variant: %+v", f)
+			}
+		}},
+		{"just crashed again, only the previous log", func() *evidence.Package {
+			return crashed(1, 1, "Running", "logs/app.previous.log")
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if !hasCitation(fs[0], "raw/logs/app.previous.log", "DB_URL") || !strings.Contains(fs[0].Text, "previous run is: error: DB_URL") {
+				t.Errorf("previous log not used: %+v", fs[0])
+			}
+		}},
+		{"crash loop whose previous log is gone", func() *evidence.Package {
+			p := crashed(1, 1, "Running", "logs/app.log")
+			p.Pod.Containers[0].State = crashLoop
+			return p
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if !hasCitation(fs[0], "raw/logs/app.log", "DB_URL") {
+				t.Errorf("current log not used: %+v", fs[0])
+			}
+		}},
+		{"crashed before, ended now by a deletion", func() *evidence.Package {
+			return crashed(143, 1, "Running", "logs/app.log")
+		}, []string{}, nil},
+		{"finished well after a crash", func() *evidence.Package {
+			return crashed(0, 1, "Running", "logs/app.log")
+		}, []string{}, nil},
+		{"failed for good, no more restarts", func() *evidence.Package {
+			return crashed(1, 1, "Failed", "logs/app.log")
+		}, []string{}, nil},
 		{"registry refuses the pull", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "app", Image: "registry.example/app:1", State: evidence.State{Type: "waiting", Reason: "ErrImagePull",
 				Message: "failed to authorize: 401 Unauthorized"}})
@@ -455,6 +500,15 @@ func TestRules(t *testing.T) {
 			}
 			if err := os.WriteFile(filepath.Join(dir, evidence.EvidenceFile), data, 0o600); err != nil {
 				t.Fatal(err)
+			}
+			for _, f := range p.Files {
+				file := filepath.Join(dir, evidence.RawDir, f.Name)
+				if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, f.Content, 0o600); err != nil {
+					t.Fatal(err)
+				}
 			}
 			checkCitations(t, dir, fs)
 			if c.check != nil {

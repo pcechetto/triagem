@@ -16,6 +16,11 @@ Additive: `schemaVersion` stays 3.
 
 - The temporary directory of a package being written is now `.partial-*` (it was `.parcial-*`).
 
+### Fixed: collections right after a crash
+
+- `ContainerCrashing` was not raised in the minute or so after a crash in which the kubelet still reports the container as `terminated`, before `CrashLoopBackOff`. It is now raised when the container ended twice in a row with the same exit code, and cites the log of the run that just ended.
+- When the node no longer has the previous container, the kubelet answers `unable to retrieve container logs` with status 200, and the package recorded that as the log. It is now a `LogUnavailable` gap.
+
 ## v0.5.2 (2026-12-18)
 
 ### Changed

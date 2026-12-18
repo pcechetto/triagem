@@ -759,21 +759,37 @@ var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 func (r *rules) containerCrashing() {
 	for i, c := range r.pod.Containers {
 		t := c.LastTermination
-		if r.explained[c.Name] || t == nil || t.ExitCode == 0 || t.Reason == "OOMKilled" ||
-			c.State.Type != "waiting" || c.State.Reason != "CrashLoopBackOff" {
+		if r.explained[c.Name] || t == nil || t.ExitCode == 0 || t.Reason == "OOMKilled" {
 			continue
 		}
-		ev := []evidence.Citation{
-			at(c.State.Reason, "pod", "containers", i, "state", "reason"),
-			at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"),
+		var ev []evidence.Citation
+		ended := r.endedAgain(c)
+		switch {
+		case c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff":
+			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
+		case ended:
+			ev = append(ev, at(itoa(c.State.Termination.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+		default:
+			continue
 		}
+		ev = append(ev, at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"))
 		if t.Reason != "" {
 			ev = append(ev, at(t.Reason, "pod", "containers", i, "lastTermination", "reason"))
 		}
 		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
 
-		file := "logs/" + c.Name + ".previous.log"
+		// While the state is still terminated, the current log is the one of the
+		// run that just ended. Either log may be missing: the node removes old containers.
+		current, previous := "logs/"+c.Name+".log", "logs/"+c.Name+".previous.log"
+		first, second := previous, current
+		if ended {
+			first, second = current, previous
+		}
+		file := first
 		line, n := r.lastErrorLine(file)
+		if l, m := r.lastErrorLine(second); n == 0 && m > 0 {
+			file, line, n = second, l, m
+		}
 		if n > 0 {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
@@ -783,13 +799,19 @@ func (r *rules) containerCrashing() {
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
 		case t.ExitCode == 127:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
+		case n > 0 && file == current:
+			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s",
+				c.Name, t.ExitCode, clip(kubeletTimestamp.ReplaceAllString(line, "")))
 		case n > 0:
 			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the previous run is: %s",
 				c.Name, t.ExitCode, clip(kubeletTimestamp.ReplaceAllString(line, "")))
 		default:
-			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the previous run logged no error line, so look at its configuration and dependencies", c.Name, t.ExitCode)
+			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the collected logs have no error line, so look at its configuration and dependencies", c.Name, t.ExitCode)
 		}
 		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
+		if file == current {
+			next[0] = r.msg.Tf("read the whole log of the last run: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name))
+		}
 		if len(c.Env) > 0 {
 			next = append(next, r.msg.Tf("check the configuration the app expects: the pod's evidence.json lists %d environment variable(s) of the container (names and sources, values redacted) under %s",
 				len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
@@ -797,6 +819,18 @@ func (r *rules) containerCrashing() {
 		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, next)
 	}
+}
+
+// endedAgain reports whether the container just ended with the same error as the
+// time before. The kubelet may take about a minute to change the state from
+// terminated to CrashLoopBackOff, so this is the same loop seen earlier. The same
+// exit code is required because a pod being deleted also ends its containers, with
+// another code (143 or 137); a pod that finished is not restarted any more.
+func (r *rules) endedAgain(c evidence.Container) bool {
+	now, before := c.State.Termination, c.LastTermination
+	return c.State.Type == "terminated" && now != nil && before != nil &&
+		now.ExitCode == before.ExitCode && now.Reason != "OOMKilled" &&
+		r.pod.Phase != "Failed" && r.pod.Phase != "Succeeded"
 }
 
 // lastErrorLine returns the last line with an error pattern in a raw text file
