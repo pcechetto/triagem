@@ -2,7 +2,7 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
-## Unreleased (planned v0.5.1)
+## v0.5.1 (2026-12-18)
 
 ### Fixed: the reason why real CPU and memory usage is missing
 
