@@ -41,9 +41,24 @@ colima stop                                                # [M]
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
 
-## Release
+## Branches
+
+`main` is the only permanent branch and every release tag comes from it. Each change goes through a short branch and a pull request:
 
 ```sh
+git switch -c <short-name> main               # [M] e.g. ci-install, release-v0.x.y
+git push -u origin <short-name>               # then open the pull request
+```
+
+- GitHub refuses direct pushes to `main`. The merge requires `ci-ok`, the check that sums up the tests and the installers, and no approval.
+- Squash only: one pull request becomes one commit on `main`, and the branch is deleted.
+
+## Release
+
+A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
+
+```sh
+git switch main && git pull --ff-only
 git tag v0.x.y && git push origin v0.x.y      # triggers .github/workflows/release.yml
 ```
 
@@ -52,3 +67,19 @@ The workflow runs the tests and `govulncheck`, runs `make release` with the rele
 The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
 
 There is no code signing yet (Authenticode on Windows, Apple notarization); it would remove the SmartScreen and Gatekeeper warnings that the installers work around today.
+
+### Installers
+
+`.github/workflows/install.yml` runs `install.sh` and `install.ps1` on Linux (x86 and ARM64), macOS (Apple Silicon and Intel) and Windows. It covers the one-line command, the downloaded package, an update, the uninstall and a package that does not match `SHA256SUMS`, which must be refused.
+
+- On every push to main and on pull requests, with packages built from the commit.
+- After each release, with the published files. A failure there does not undo the release.
+- By hand: `gh workflow run install.yml -f version=v0.x.y`, with the latest version.
+
+The check itself is in `hack/install-check.sh` and `hack/install-check.ps1`. The first also runs on your machine, because it only writes to a temporary folder:
+
+```sh
+hack/install-check.sh https://github.com/pcechetto/triagem/releases/latest/download v0.x.y   # [L]
+```
+
+The second changes the user PATH, so it only runs in CI.
