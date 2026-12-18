@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-18T14:24:49Z"
+  creationTimestamp: "2026-12-18T18:08:42Z"
   generateName: readiness-855686655b-
   generation: 1
   labels:
     app: readiness
     pod-template-hash: 855686655b
-  name: readiness-855686655b-bgb2s
+  name: readiness-855686655b-p292m
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: readiness-855686655b
-    uid: f3f04367-dd3a-4fbe-b534-ef9ac622abc6
-  resourceVersion: "1124"
-  uid: 7eb94f47-2460-4a8e-9219-7674a98cb8d2
+    uid: 2fcd30fc-27b1-4552-aec2-15d48b5d7ccb
+  resourceVersion: "1233"
+  uid: 6b340972-de30-4479-a340-7fa1e3f672de
 spec:
   containers:
   - image: nginx:1.27-alpine
@@ -33,7 +33,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r5zgc
+      name: kube-api-access-7jhnv
       readOnly: true
   - command:
     - sh
@@ -64,7 +64,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r5zgc
+      name: kube-api-access-7jhnv
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -87,7 +87,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-r5zgc
+  - name: kube-api-access-7jhnv
     projected:
       defaultMode: 420
       sources:
@@ -111,31 +111,31 @@ status:
     memory: 24Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T14:24:50Z"
+    lastTransitionTime: "2026-12-18T18:08:42Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T14:24:49Z"
+    lastTransitionTime: "2026-12-18T18:08:42Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T14:24:49Z"
+    lastTransitionTime: "2026-12-18T18:08:42Z"
     message: 'containers with unready status: [sidecar]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T14:24:49Z"
+    lastTransitionTime: "2026-12-18T18:08:42Z"
     message: 'containers with unready status: [sidecar]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T14:24:49Z"
+    lastTransitionTime: "2026-12-18T18:08:42Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -143,7 +143,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://8dd319f6e3857a6d8b31e64cb23395d57f73a952905ad8b831afa6cc41304af3
+    containerID: containerd://64dff356abfea8d62abbc08aeaf62e2b1fbd99a86133735b5ad38b7364d99efb
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -159,7 +159,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-18T14:25:07Z"
+        startedAt: "2026-12-18T18:08:58Z"
     user:
       linux:
         gid: 0
@@ -169,13 +169,13 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r5zgc
+      name: kube-api-access-7jhnv
       readOnly: true
       recursiveReadOnly: Disabled
   - allocatedResources:
       cpu: 20m
       memory: 16Mi
-    containerID: containerd://797b1e9adb891d88c92e256adea1fe64db40da8f04b85b415612627e61d7fc8b
+    containerID: containerd://336c88fc14f38b7c895c1612a46e6ba5251f30993339d21ce0872a9c8daa2060
     image: docker.io/library/nginx:1.27-alpine
     imageID: docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     lastState: {}
@@ -191,7 +191,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-18T14:25:03Z"
+        startedAt: "2026-12-18T18:08:54Z"
     user:
       linux:
         gid: 0
@@ -210,7 +210,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r5zgc
+      name: kube-api-access-7jhnv
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.2
@@ -228,4 +228,4 @@ status:
     requests:
       cpu: 28m
       memory: 24Mi
-  startTime: "2026-12-18T14:24:49Z"
+  startTime: "2026-12-18T18:08:42Z"

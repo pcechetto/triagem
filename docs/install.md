@@ -144,8 +144,8 @@ tar -xzf triagem_<version>_linux_amd64.tar.gz && sh triagem_<version>_linux_amd6
 **A pinned version instead of the latest.** The one-line command installs `latest`. To install exactly a version you already assessed:
 
 ```sh
-curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.5.1/install.sh \
-  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.5.1 sh   # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.5.2/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.5.2 sh   # [M]
 ```
 
 **Remove:** `sh install.sh --uninstall` or `install.cmd -Uninstall`. The PATH line in the shell rc stays, so as not to break other tools; delete it by hand if you want.
@@ -157,13 +157,13 @@ For clusters where the cluster itself should limit the collection, the CLI can i
 The admin applies, once per cluster:
 
 ```sh
-base=https://raw.githubusercontent.com/pcechetto/triagem/v0.5.1/deploy
+base=https://raw.githubusercontent.com/pcechetto/triagem/v0.5.2/deploy
 kubectl apply -f $base/rbac-read.yaml        # [C] read ClusterRole + binding to the triagem:read group
 curl -fsSLO $base/rbac-impersonate.yaml      # [M] who can impersonate that identity: adjust the group first
 kubectl apply -f rbac-impersonate.yaml       # [C]
 ```
 
-Use the version you have installed (`triagem version`). Packages after v0.5.1 also bring these files in `deploy/`, for machines without internet access.
+Use the version you have installed (`triagem version`). Packages since v0.5.2 also bring these files in `deploy/`, for machines without internet access.
 
 In `rbac-impersonate.yaml`, adjust only the analysts' group:
 

@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-18 11:27:46
+- Coletado em: 2026-12-18 15:12:49
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.5.1
+- Versão do triagem: v0.5.2
 - Alvo recebido: `triagem-lab/pending`, resolvido como Deployment triagem-lab/pending
   - Pod triagem-lab/pending não existe
   - Deployment triagem-lab/pending existe
@@ -15,15 +15,15 @@
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### PodUnschedulable: Pod/pending-658cddc497-kbqtt
+### PodUnschedulable: Pod/pending-658cddc497-sg2h6
 
-Pod pending-658cddc497-kbqtt: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (2 Insufficient memory, 2 node(s) had untolerated taint(s)); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera (esperado nos nós do control plane).
+Pod pending-658cddc497-sg2h6: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (2 Insufficient memory, 2 node(s) had untolerated taint(s)); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera (esperado nos nós do control plane).
 
 Evidências:
 
-- `pods/pending-658cddc497-kbqtt/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
-- `pods/pending-658cddc497-kbqtt/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
-- `pods/pending-658cddc497-kbqtt/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
+- `pods/pending-658cddc497-sg2h6/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
+- `pods/pending-658cddc497-sg2h6/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
+- `pods/pending-658cddc497-sg2h6/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
 
 Próximos passos (os comandos só leem):
 
@@ -34,28 +34,28 @@ Próximos passos (os comandos só leem):
 ## Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-18 11:24:50: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-18 11:24:49: revisão atual 1 criada (app=busybox:1.36)
+- 2026-12-18 15:08:42: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-18 15:08:42: revisão atual 1 criada (app=busybox:1.36)
 
 ## Deployment
 
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
 - Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-18 11:24:49
+- Criado em: 2026-12-18 15:08:42
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Available | False | MinimumReplicasUnavailable | 2026-12-18 11:24:50 | Deployment does not have minimum availability. |
-| Progressing | True | ReplicaSetUpdated | 2026-12-18 11:24:49 | ReplicaSet "pending-658cddc497" is progressing. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-18 15:08:42 | Deployment does not have minimum availability. |
+| Progressing | True | ReplicaSetUpdated | 2026-12-18 15:08:42 | ReplicaSet "pending-658cddc497" is progressing. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-18 11:24:49 |
+| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-18 15:08:42 |
 
 ### Pods coletados
 
@@ -63,17 +63,17 @@ pods problemáticos (não prontos, com restarts ou Pending): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| pending-658cddc497-kbqtt | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-kbqtt/summary.md](pods/pending-658cddc497-kbqtt/summary.md) |
+| pending-658cddc497-sg2h6 | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-sg2h6/summary.md](pods/pending-658cddc497-sg2h6/summary.md) |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-18 11:24:49 | ReplicaSet/pending-658cddc497 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
-| 2026-12-18 11:24:49 | Deployment/pending | condição Progressing=True (ReplicaSetUpdated) |
-| 2026-12-18 11:24:49 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
-| 2026-12-18 11:24:49 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-kbqtt |
-| 2026-12-18 11:24:50 | Deployment/pending | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-18 15:08:42 | ReplicaSet/pending-658cddc497 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
+| 2026-12-18 15:08:42 | Deployment/pending | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-18 15:08:42 | Deployment/pending | condição Progressing=True (ReplicaSetUpdated) |
+| 2026-12-18 15:08:42 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
+| 2026-12-18 15:08:42 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-sg2h6 |
 
 ## Lacunas da coleta
 
