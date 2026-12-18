@@ -3,6 +3,7 @@ package collect
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -95,6 +96,11 @@ func neverStarted(st *corev1.ContainerStatus) bool {
 	return st.State.Waiting != nil && st.RestartCount == 0 && st.LastTerminationState.Terminated == nil
 }
 
+// kubeletNoLog matches the whole answer of the kubelet when the container was
+// already removed from the node. It comes with status 200, as if it were the log;
+// the lines of a real log start with the timestamp requested in the options.
+var kubeletNoLog = regexp.MustCompile(`^unable to retrieve container logs for \S+$`)
+
 func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) {
 	opts := &corev1.PodLogOptions{
 		Container:  container,
@@ -109,6 +115,9 @@ func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container str
 	}
 
 	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
+	if answer := bytes.TrimSpace(data); err == nil && kubeletNoLog.Match(answer) {
+		err = errors.New(string(answer))
+	}
 	if err != nil {
 		// E.g. 400 "previous terminated container not found" or a container in waiting.
 		text := run.msg.Tf("current log of container %s unavailable: %v", container, err)

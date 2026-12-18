@@ -79,7 +79,8 @@ var scenarios = []scenario{
 			}
 		}
 		for _, l := range p.Logs {
-			if l.Previous && strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL variable is missing") {
+			// Right after a crash the previous log may be gone; the current one has the same line.
+			if strings.Contains(strings.Join(l.Excerpt, "\n"), "DB_URL variable is missing") {
 				line = true
 			}
 		}

@@ -118,6 +118,32 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 	}
 }
 
+// The kubelet answers 200 with this text when the container is already gone. A
+// log line of the app with the same words has a timestamp, and is kept.
+func TestKubeletAnswerIsNotALog(t *testing.T) {
+	const answer = "unable to retrieve container logs for containerd://4298a8b2a250"
+	c, _ := testCollector(podOOM())
+	c.Logs = func(_ context.Context, _, _ string, o *corev1.PodLogOptions) ([]byte, error) {
+		if o.Previous {
+			return []byte(answer), nil
+		}
+		return []byte("2026-12-14T15:00:00Z " + answer + "\n"), nil
+	}
+	p, err := c.CollectPod(context.Background(), "lab", "oomkill-abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Logs) != 1 || p.Logs[0].Previous {
+		t.Errorf("logs = %+v", p.Logs)
+	}
+	for _, g := range p.Gaps {
+		if g.Code == evidence.GapLogUnavailable && strings.Contains(g.Text, "previous log of container") && strings.Contains(g.Text, answer) {
+			return
+		}
+	}
+	t.Errorf("no gap for the previous log: %+v", p.Gaps)
+}
+
 func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 	n := testNode("worker-1")
 	objs := []runtimeObject{n, podOOM(),
