@@ -77,7 +77,7 @@ The installer:
 - removes the "downloaded from the internet" mark (SmartScreen);
 - adds the folder to the user PATH.
 
-Open a new terminal after installing. The Windows installer has not been tested on a real Windows machine yet; if it fails, extract the `.zip` and run `triagem.exe` straight from the folder.
+Open a new terminal after installing. CI runs this installer on Windows Server with PowerShell 5.1; SmartScreen and company policies (GPO) are not covered. If it fails, extract the `.zip` and run `triagem.exe` straight from the folder.
 
 `install.cmd` runs `install.ps1` with `-ExecutionPolicy Bypass`, which applies only to that run and does not change the machine policy. If a company GPO enforces `AllSigned`, the script will be refused. In that case, install by hand: copy `triagem.exe` to a folder of yours and add that folder to the user PATH.
 

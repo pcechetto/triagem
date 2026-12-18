@@ -29,3 +29,19 @@ jobs:
       - run: go test ./...
       - name: build for every OS
         run: for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/triagem; done
+
+  install:
+    uses: ./.github/workflows/install.yml
+
+  # The only check the main ruleset requires: changing the jobs above does not
+  # require changing the ruleset. "always" because a skipped check counts as passed.
+  ci-ok:
+    needs: [test, install]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success" ]

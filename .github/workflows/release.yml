@@ -46,3 +46,11 @@ jobs:
           gh release create "$VERSION" dist/* examples/presentation.html examples/presentation.pt-BR.html \
             --repo "$GITHUB_REPOSITORY" --title "triagem $VERSION" --verify-tag \
             --notes "Install: see docs/install.md (em português: docs/install.pt-BR.md). Verify provenance: gh attestation verify <package> -R $GITHUB_REPOSITORY"
+
+  # The published files, installed the way a user does it. A failure here does not
+  # undo the release: it says that it needs a fix.
+  install:
+    needs: release
+    uses: ./.github/workflows/install.yml
+    with:
+      version: ${{ github.ref_name }}

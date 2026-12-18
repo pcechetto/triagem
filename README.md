@@ -20,7 +20,7 @@ Windows (PowerShell):
 irm https://github.com/pcechetto/triagem/releases/latest/download/install.ps1 | iex
 ```
 
-The installer downloads the package for your system from the [latest release](https://github.com/pcechetto/triagem/releases/latest), checks its SHA256 and installs it in your user folder. Without direct internet access, download the package in the browser and run the installer that comes inside it. The Windows installer has not been tested on a real Windows machine yet; on WSL and macOS it has.
+The installer downloads the package for your system from the [latest release](https://github.com/pcechetto/triagem/releases/latest), checks its SHA256 and installs it in your user folder. Without direct internet access, download the package in the browser and run the installer that comes inside it. CI runs the installers on Linux, macOS and Windows Server (PowerShell 5.1).
 
 To update, run the same command. To install a pinned version instead of the latest, or to verify the attestation first, see [Installer security](docs/install.md#installer-security).
 
