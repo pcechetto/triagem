@@ -1,0 +1,177 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-18T14:21:04Z"
+  generateName: oomkill-7df4bd888d-
+  generation: 1
+  labels:
+    app: oomkill
+    pod-template-hash: 7df4bd888d
+  name: oomkill-7df4bd888d-wpj56
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: oomkill-7df4bd888d
+    uid: e8401b29-32ef-4b46-8754-8f5718da4adb
+  resourceVersion: "1613"
+  uid: ee36b6d0-ea84-4850-9893-a8260dc071ce
+spec:
+  containers:
+  - command:
+    - python
+    - -c
+    - b = bytearray(128 * 1024 * 1024); import time; time.sleep(3600)
+    env:
+    - name: FAKE_PASSWORD
+      value: '[REDACTED]'
+    image: python:3.12-alpine
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-fvvxl
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-fvvxl
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 50m
+    memory: 32Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-18T14:21:04Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-18T14:21:04Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-18T14:21:05Z"
+    observedGeneration: 1
+    status: "True"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-18T14:21:05Z"
+    observedGeneration: 1
+    status: "True"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-18T14:21:04Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 50m
+      memory: 32Mi
+    containerID: containerd://c5c6cf972ea69d355c5524ee74d60e6a70129387e6bea08b86444b4d14b0d6a6
+    image: docker.io/library/python:3.12-alpine
+    imageID: docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+    lastState:
+      terminated:
+        containerID: containerd://7ffc740a26bb6fe6534a5857c7cec4b7a114e88911c34b31745d5f3cb9203726
+        exitCode: 137
+        finishedAt: "2026-12-18T14:21:04Z"
+        reason: OOMKilled
+        startedAt: "2026-12-18T14:21:04Z"
+    name: app
+    ready: true
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    restartCount: 1
+    started: true
+    state:
+      running:
+        startedAt: "2026-12-18T14:21:04Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 6
+        - 10
+        - 11
+        - 20
+        - 26
+        - 27
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-fvvxl
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.5
+  hostIPs:
+  - ip: 172.18.0.5
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.1.5
+  podIPs:
+  - ip: 10.244.1.5
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      cpu: 28m
+      memory: 32Mi
+  startTime: "2026-12-18T14:21:04Z"

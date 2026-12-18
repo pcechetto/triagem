@@ -5,7 +5,7 @@ SA_KUBECONFIG ?= $(HOME)/.kube/triagem-sa.config
 VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 
-.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e examples clean-scenarios clean-cluster
+.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e metrics examples clean-scenarios clean-cluster
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,9 @@ kubeconfig-sa: ## [M] writes the lab SA kubeconfig (SA_KUBECONFIG) with a 1h tok
 
 e2e: rbac scenarios kubeconfig-sa ## [C] applies scenarios and RBAC, then collects as the lab SA impersonating the read identity
 	TRIAGEM_KUBECONFIG=$(SA_KUBECONFIG) go test -tags e2e -count=1 -v -timeout 10m ./test/e2e
+
+metrics: ## [C] optional: installs metrics-server and its RBAC in the lab; make e2e then checks the real usage
+	CTX=$(KCTX) ./hack/metrics-server.sh
 
 examples: build e2e ## [C][M] regenerates examples/ and the presentation pages (deletes 1 lab pod)
 	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/examples.sh

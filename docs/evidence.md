@@ -41,6 +41,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `pod.claims[]`: the PersistentVolumeClaims of the pod's volumes (`persistentVolumeClaim` and `ephemeral`): `name`, `volume` (the volume in the pod spec), `missing` (the claim does not exist), `phase` (`Pending`, `Bound` or `Lost`), `storageClass`, `accessModes`, `requested`, `capacity` and `volumeName` (the bound PersistentVolume). Their events go into `events[]` with `object` `PersistentVolumeClaim/<name>`. A claim that cannot be read keeps only `name` and `volume`, plus the `ClaimNotRead` gap.
 - `deployment`: replicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` by revision (`current` marks the current one) and `podSelection` (criterion for the pods in `selectedPods`).
 - `node`: `conditions`, `info` (kernel, os, kubelet, runtime, architecture), `allocation[]` (sum of requests and limits against allocatable), `pods[]` and `podSelection`. In a pod package, `pods[]` holds only the same namespace, pods with restarts or not ready, and the largest by memory request; `podsOmitted` counts the rest.
+- `pod.metrics` and `node.metrics`: current usage from metrics-server (`timestamp`, `window`, and `containers` by name or `usage`), in the units it reports: CPU in nanocores (`24905430n`), memory in Ki. `summary.md` shows them as `25m` and `148 Mi`.
 - `events[]`: `object`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` and `lastSeen`. In a pod package, routine node events are left out.
 - `logs[]`: `file`, `lines` (total), `excerpt` (last distinct lines; repeats become `[repeated N times]`, ignoring timestamps), `errorLines` (lines with error, fatal, panic, exception, caused by or traceback before the excerpt, as `L<n>: text`) and `sameAsPrevious`.
 - `gaps[]`: what could **not** be collected and why, each with `code` and `text`.
@@ -132,7 +133,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `PodNotCollected` | deployment pod not collected |
 | `NodeNotRead` | the pod's node not read |
 | `ClaimNotRead` | a PersistentVolumeClaim of the pod not read (e.g. RBAC from before v0.5.0, without `persistentvolumeclaims`) |
-| `MetricsUnavailable` | no real CPU and memory usage (metrics-server missing or no permission) |
+| `MetricsUnavailable` | no real CPU and memory usage: metrics-server missing, no permission, or no sample of that pod or node (a pod that is not running has none) |
 | `LogUnavailable` | a container log unavailable |
 | `PodGone` | the requested pod no longer exists; the Deployment derived from the name was collected |
 | `LogsLostWithPod` | logs lost with the pod's removal |

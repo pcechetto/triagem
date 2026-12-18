@@ -124,7 +124,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 	if m, err := c.NodeMetrics(ctx, name); err == nil {
 		r.Metrics = m
 	} else {
-		metricsGap(run, err)
+		c.metricsGap(run, "Node/"+name, err)
 	}
 	return nil
 }

@@ -46,7 +46,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	if m, err := c.PodMetrics(ctx, ns, name); err == nil {
 		p.Pod.Metrics = m
 	} else {
-		metricsGap(run, err)
+		c.metricsGap(run, "Pod/"+name, err)
 	}
 
 	// A pod without a node (Pending) is not a gap: the fact already shows in keyFacts.

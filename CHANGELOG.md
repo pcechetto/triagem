@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased (planned v0.5.1)
+
+### Fixed: the reason why real CPU and memory usage is missing
+
+Found by running the collection against a real metrics-server for the first time. Codes and JSON values do not change, only texts.
+
+- Without metrics-server, the `MetricsUnavailable` gap of a collection with `--impersonate` blamed the permission on `metrics.k8s.io`. It now names metrics-server.
+- With metrics-server working, a pod that is not running (Pending, evicted, between restarts) had a gap saying that metrics-server was missing. The gap now says that there is no sample of that pod.
+- `summary.md` shows the current usage as `cpu=25m, memory=148 Mi` instead of `cpu=24905430n, memory=151528Ki`.
+
+### Lab
+
+`make metrics` installs a pinned metrics-server in the kind cluster; the e2e checks the usage with and without it.
+
 ## v0.5.0 (2026-12-16)
 
 ### Added: rules for unbound claims, evictions and node pressure

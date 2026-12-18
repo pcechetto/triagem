@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "pod",
   "target": "triagem-lab/pressure",
-  "collectedAt": "2026-12-17T02:06:43Z",
+  "collectedAt": "2026-12-18T14:21:05Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.5.0",
+  "cliVersion": "v0.5.0-dirty",
   "resolution": {
     "input": "triagem-lab/pressure",
     "resolved": "Pod triagem-lab/pressure",
@@ -57,7 +57,7 @@
       "condition": "MemoryPressure",
       "reason": "KubeletHasInsufficientMemory",
       "text": "node triagem-worker3: condition MemoryPressure=True (KubeletHasInsufficientMemory)",
-      "at": "2026-12-17T02:02:08Z"
+      "at": "2026-12-18T14:16:27Z"
     },
     {
       "code": "WarningEvent",
@@ -65,7 +65,7 @@
       "object": "Node/triagem-worker3",
       "reason": "EvictionThresholdMet",
       "text": "Node/triagem-worker3: EvictionThresholdMet 25x; last message: Attempting to reclaim memory",
-      "at": "2026-12-17T02:06:08Z"
+      "at": "2026-12-18T14:20:27Z"
     },
     {
       "code": "WarningEvent",
@@ -73,7 +73,7 @@
       "object": "Pod/pressure",
       "reason": "Evicted",
       "text": "Pod/pressure: Evicted 1x; last message: The node had condition: [MemoryPressure]. ",
-      "at": "2026-12-17T02:02:15Z"
+      "at": "2026-12-18T14:16:32Z"
     }
   ],
   "findings": [
@@ -119,14 +119,14 @@
   "pod": {
     "namespace": "triagem-lab",
     "name": "pressure",
-    "uid": "5b8c402b-d1bd-44ad-acc7-c418a5108100",
+    "uid": "6f6f0d72-9857-4e25-8120-cb3395312a1e",
     "phase": "Failed",
     "reason": "Evicted",
     "message": "Pod was rejected: The node had condition: [MemoryPressure]. ",
     "ready": "0/1",
     "nodeName": "triagem-worker3",
     "qos": "BestEffort",
-    "createdAt": "2026-12-17T02:02:15Z",
+    "createdAt": "2026-12-18T14:16:32Z",
     "conditions": null,
     "containers": [
       {
@@ -155,28 +155,28 @@
         "status": "True",
         "reason": "KubeletHasInsufficientMemory",
         "message": "kubelet has insufficient memory available",
-        "lastTransition": "2026-12-17T02:02:08Z"
+        "lastTransition": "2026-12-18T14:16:27Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-17T02:01:58Z"
+        "lastTransition": "2026-12-18T14:16:17Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-17T02:01:58Z"
+        "lastTransition": "2026-12-18T14:16:17Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-17T02:02:11Z"
+        "lastTransition": "2026-12-18T14:16:29Z"
       }
     ],
     "capacity": {
@@ -186,7 +186,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053352Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -242,7 +242,7 @@
     "pods": [
       {
         "namespace": "kube-system",
-        "name": "kindnet-54tgf",
+        "name": "kindnet-88z4k",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -250,7 +250,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kube-proxy-pzjj9",
+        "name": "kube-proxy-56dwj",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0
@@ -270,11 +270,21 @@
       "object": "Node/triagem-worker3",
       "type": "Normal",
       "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-18T14:16:17Z",
+      "lastSeen": "2026-12-18T14:16:17Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
+      "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-17T02:02:01.483183Z",
-      "lastSeen": "2026-12-17T02:02:01.483183Z"
+      "firstSeen": "2026-12-18T14:16:19.156208Z",
+      "lastSeen": "2026-12-18T14:16:19.156208Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -283,8 +293,8 @@
       "message": "Node triagem-worker3 status is now: NodeHasInsufficientMemory",
       "source": "kubelet",
       "count": 5,
-      "firstSeen": "2026-12-17T02:02:08Z",
-      "lastSeen": "2026-12-17T02:02:08Z"
+      "firstSeen": "2026-12-18T14:16:27Z",
+      "lastSeen": "2026-12-18T14:16:27Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -293,8 +303,8 @@
       "message": "Node triagem-worker3 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-17T02:02:11Z",
-      "lastSeen": "2026-12-17T02:02:11Z"
+      "firstSeen": "2026-12-18T14:16:29Z",
+      "lastSeen": "2026-12-18T14:16:29Z"
     },
     {
       "object": "Pod/pressure",
@@ -303,8 +313,8 @@
       "message": "The node had condition: [MemoryPressure]. ",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-17T02:02:15Z",
-      "lastSeen": "2026-12-17T02:02:15Z"
+      "firstSeen": "2026-12-18T14:16:32Z",
+      "lastSeen": "2026-12-18T14:16:32Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -313,14 +323,14 @@
       "message": "Attempting to reclaim memory",
       "source": "kubelet",
       "count": 25,
-      "firstSeen": "2026-12-17T02:02:08Z",
-      "lastSeen": "2026-12-17T02:06:08Z"
+      "firstSeen": "2026-12-18T14:16:27Z",
+      "lastSeen": "2026-12-18T14:20:27Z"
     }
   ],
   "gaps": [
     {
       "code": "MetricsUnavailable",
-      "text": "real CPU and memory usage unavailable (no permission on metrics.k8s.io); only configured requests and limits"
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
     }
   ],
   "rawFiles": [

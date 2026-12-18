@@ -29,6 +29,7 @@ colima start --cpu 4 --memory 6 --disk 40 --vm-type vz     # [M]
 make cluster                                               # [C] creates the kind cluster and waits for the nodes and the pressure worker
 make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
 make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
+make metrics                                               # [C] optional: installs metrics-server (pinned) and deploy/rbac-metrics.yaml; run make e2e again to check the real usage
 make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation pages (deletes 1 lab pod)
 make build && bin/triagem doctor --context kind-triagem    # [M] builds; [L] checks access
 make clean-scenarios                                       # [C] deletes the triagem-lab namespace

@@ -60,17 +60,47 @@ func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
 	}
 }
 
-// metricsGap records a single gap per package, even if both pod and node fail.
-func metricsGap(run *collectRun, err error) {
-	if run.p.HasGap(evidence.GapMetricsUnavailable) {
-		return
+// metricsServed asks the API server whether metrics.k8s.io is registered; known
+// is false when the discovery itself fails.
+func (c *Collector) metricsServed() (served, known bool) {
+	groups, err := c.CS.Discovery().ServerGroups()
+	if err != nil {
+		return false, false
 	}
+	for _, g := range groups.Groups {
+		if g.Name == "metrics.k8s.io" {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+// metricsGap records why object (Kind/name) has no real usage. The error alone
+// does not tell: without metrics-server, an identity with no permission on
+// metrics.k8s.io gets Forbidden, since RBAC comes before the missing API; and
+// with it, NotFound only means that there is no sample of that pod or node.
+// The same text is recorded once, even if both pod and node fail.
+func (c *Collector) metricsGap(run *collectRun, object string, err error) {
+	served, known := c.metricsServed()
 	cause := run.msg.T("failed to query metrics.k8s.io")
 	switch {
+	case apierrors.IsNotFound(err) && served:
+		run.gapOnce(evidence.GapMetricsUnavailable, run.msg.Tf("real CPU and memory usage of %s unavailable: metrics-server has no sample of it (pod not running or just started, or node not reached)", object))
+		return
+	case known && !served, apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
+		cause = run.msg.T("metrics-server missing or without data")
 	case apierrors.IsForbidden(err):
 		cause = run.msg.T("no permission on metrics.k8s.io")
-	case apierrors.IsNotFound(err), apierrors.IsServiceUnavailable(err):
-		cause = run.msg.T("metrics-server missing or without data")
 	}
-	run.p.Gap(evidence.GapMetricsUnavailable, run.msg.Tf("real CPU and memory usage unavailable (%s); only configured requests and limits", cause))
+	run.gapOnce(evidence.GapMetricsUnavailable, run.msg.Tf("real CPU and memory usage unavailable (%s); only configured requests and limits", cause))
+}
+
+// gapOnce records a gap unless the same one is already there.
+func (e *collectRun) gapOnce(code, text string) {
+	for _, g := range e.p.Gaps {
+		if g.Code == code && g.Text == text {
+			return
+		}
+	}
+	e.p.Gap(code, text)
 }

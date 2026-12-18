@@ -172,7 +172,7 @@ func (m *md) pod(pod *evidence.Pod) {
 	if pod.Metrics != nil {
 		m.f("### %s\n\n", m.msg.Tf("Current usage (metrics-server, %s)", m.fmtTime(&pod.Metrics.Timestamp)))
 		for _, name := range sortedKeys(pod.Metrics.Containers) {
-			m.f("- %s: %s\n", name, formatMap(pod.Metrics.Containers[name]))
+			m.f("- %s: %s\n", name, formatUsage(pod.Metrics.Containers[name]))
 		}
 		m.f("\n")
 	}
@@ -368,7 +368,7 @@ func (m *md) node(n *evidence.Node, fromPod bool) {
 		m.f("\n")
 	}
 	if n.Metrics != nil {
-		m.f("- %s\n\n", m.msg.Tf("Current usage (metrics-server, %s): %s", m.fmtTime(&n.Metrics.Timestamp), formatMap(n.Metrics.Usage)))
+		m.f("- %s\n\n", m.msg.Tf("Current usage (metrics-server, %s): %s", m.fmtTime(&n.Metrics.Timestamp), formatUsage(n.Metrics.Usage)))
 	}
 	if len(n.Pods) > 0 {
 		m.f("### %s\n\n", m.msg.T("Node pods (by restarts)"))
@@ -525,6 +525,19 @@ func orDefault(s, fallback string) string {
 		return fallback
 	}
 	return s
+}
+
+// formatUsage shows metrics-server values as kubectl top does: it reports CPU in
+// nanocores (24905430n, shown as 25m) and memory in Ki. The JSON keeps the raw values.
+func formatUsage(usage map[string]string) string {
+	out := make(map[string]string, len(usage))
+	for k, v := range usage {
+		out[k] = readable(k, v)
+		if q, err := resource.ParseQuantity(v); k == "cpu" && err == nil {
+			out[k] = fmt.Sprintf("%dm", q.MilliValue())
+		}
+	}
+	return formatMap(out)
 }
 
 func formatMap(m map[string]string) string {

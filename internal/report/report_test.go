@@ -282,3 +282,13 @@ func TestJSONGolden(t *testing.T) {
 		t.Errorf("evidence.json differs from the golden (contract change? run with -update and record it in the CHANGELOG)\n--- got ---\n%s", got)
 	}
 }
+
+func TestFormatUsage(t *testing.T) {
+	got := formatUsage(map[string]string{"cpu": "24905430n", "memory": "151528Ki"})
+	if got != "cpu=25m, memory=148 Mi" {
+		t.Errorf("usage = %s", got)
+	}
+	if got := formatUsage(map[string]string{"cpu": "0", "memory": "348Ki"}); got != "cpu=0m, memory=348Ki" {
+		t.Errorf("small usage = %s", got)
+	}
+}

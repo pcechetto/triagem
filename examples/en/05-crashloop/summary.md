@@ -1,21 +1,21 @@
-# Evidence: pod triagem-lab/crashloop-7c6cd645cc-784rw
+# Evidence: pod triagem-lab/crashloop-7c6cd645cc-6k2cj
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-16 23:06:39
+- Collected at: 2026-12-18 11:21:03
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.5.0
-- Target received: `crashloop-7c6cd645cc-784rw`, resolved as Pod triagem-lab/crashloop-7c6cd645cc-784rw
-  - namespace triagem-lab found by searching for "crashloop-7c6cd645cc-784rw" in all namespaces
-  - Pod triagem-lab/crashloop-7c6cd645cc-784rw exists
+- triagem version: v0.5.0-dirty
+- Target received: `crashloop-7c6cd645cc-6k2cj`, resolved as Pod triagem-lab/crashloop-7c6cd645cc-6k2cj
+  - namespace triagem-lab found by searching for "crashloop-7c6cd645cc-6k2cj" in all namespaces
+  - Pod triagem-lab/crashloop-7c6cd645cc-6k2cj exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ContainerCrashing: Pod/crashloop-7c6cd645cc-784rw, container app
+### ContainerCrashing: Pod/crashloop-7c6cd645cc-6k2cj, container app
 
 Container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing.
 
@@ -25,21 +25,21 @@ Evidence:
 - `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `1`
 - `evidence.json` `/pod/containers/0/lastTermination/reason`: `Error`
 - `evidence.json` `/pod/containers/0/restartCount`: `5`
-- `raw/logs/app.previous.log` `L4`: `2026-12-17T02:05:10.344179426Z error: DB_URL variable is missing`
+- `raw/logs/app.previous.log` `L4`: `2026-12-18T14:19:39.415933004Z error: DB_URL variable is missing`
 
 Next steps (the commands only read):
 
-- read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-784rw -c app --previous`
+- read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-6k2cj -c app --previous`
 - check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`
-- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-784rw`
+- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-6k2cj`
 
 ## Key facts
 
-- 2026-12-16 23:05:10: container app: last termination Error, exit 1; 5 restart(s)
+- 2026-12-18 11:19:39: container app: last termination Error, exit 1; 5 restart(s)
 - container app in waiting: CrashLoopBackOff
-- 2026-12-16 23:05:10: condition Ready=False (ContainersNotReady)
-- 2026-12-16 23:05:10: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-16 23:06:39: Pod/crashloop-7c6cd645cc-784rw: BackOff 7x; last message: Back-off restarting failed container app in pod crashloop-7c6cd645cc-784rw_triagem-lab(b0394e04-0b72-4297-8e20-d5a819495345)
+- 2026-12-18 11:19:39: condition Ready=False (ContainersNotReady)
+- 2026-12-18 11:19:39: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-18 11:21:02: Pod/crashloop-7c6cd645cc-6k2cj: BackOff 8x; last message: Back-off restarting failed container app in pod crashloop-7c6cd645cc-6k2cj_triagem-lab(0f376b0b-bd82-4170-86cb-7ce84c7a50b3)
 
 ## Pod
 
@@ -47,14 +47,14 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: triagem-worker2
 - QoS: Burstable
-- Created at: 2026-12-16 23:02:15
-- Owner: Deployment/crashloop (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/crashloop-7c6cd645cc (revision 1, created at 2026-12-16 23:02:15, replicas ready 0/1) → Pod
+- Created at: 2026-12-18 11:16:32
+- Owner: Deployment/crashloop (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/crashloop-7c6cd645cc (revision 1, created at 2026-12-18 11:16:32, replicas ready 0/1) → Pod
 
 ### Containers
 
 | Container | State | Ready | Restarts | Last termination | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | waiting (CrashLoopBackOff) | false | 5 | Error, exit 1, end 2026-12-16 23:05:10 | cpu=10m, memory=8Mi | memory=32Mi |
+| app | waiting (CrashLoopBackOff) | false | 5 | Error, exit 1, end 2026-12-18 11:19:39 | cpu=10m, memory=8Mi | memory=32Mi |
 
 ### Container configuration
 
@@ -66,11 +66,11 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-16 23:02:16 |  |
-| Initialized | True |  | 2026-12-16 23:02:15 |  |
-| Ready | False | ContainersNotReady | 2026-12-16 23:05:10 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-16 23:05:10 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-16 23:02:15 |  |
+| PodReadyToStartContainers | True |  | 2026-12-18 11:16:32 |  |
+| Initialized | True |  | 2026-12-18 11:16:32 |  |
+| Ready | False | ContainersNotReady | 2026-12-18 11:19:39 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-18 11:19:39 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-18 11:16:32 |  |
 
 ## Pod's node: triagem-worker2
 
@@ -80,10 +80,10 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-16 23:01:58 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-16 23:01:58 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-16 23:01:58 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-16 23:02:11 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-18 11:16:17 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-18 11:16:17 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-18 11:16:17 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-18 11:16:30 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
@@ -100,28 +100,28 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, and the 
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-xf6fc | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-784rw | Running | 0/1 | 5 | Error | 8 Mi |
-| kube-system/kindnet-p5cz4 | Running | 1/1 | 0 | - | 50 Mi |
-| kube-system/kube-proxy-2nxrz | Running | 1/1 | 0 | - | 0 |
+| triagem-lab/liveness-7b94f5649c-hwn94 | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-6k2cj | Running | 0/1 | 5 | Error | 8 Mi |
+| kube-system/kindnet-flktt | Running | 1/1 | 0 | - | 50 Mi |
+| kube-system/kube-proxy-78xpt | Running | 1/1 | 0 | - | 0 |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-16 23:02:01 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-16 23:02:11 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-16 23:02:15 | Pod/crashloop-7c6cd645cc-784rw | pod created |
-| 2026-12-16 23:02:15 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Scheduled: Successfully assigned triagem-lab/crashloop-7c6cd645cc-784rw to triagem-worker2 |
-| 2026-12-16 23:02:15 | ReplicaSet/crashloop-7c6cd645cc | [Normal] SuccessfulCreate: Created pod: crashloop-7c6cd645cc-784rw |
-| 2026-12-16 23:02:16 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-16 23:02:24 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 3.405s (7.887s including waiting). Image size: 1906887 bytes. |
-| 2026-12-16 23:05:10 | container/app | previous run started |
-| 2026-12-16 23:05:10 | container/app | previous run ended: Error, exit 1, end 2026-12-16 23:05:10 |
-| 2026-12-16 23:05:10 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Created: Container created (6x, first at 2026-12-16 23:02:24) |
-| 2026-12-16 23:05:10 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Started: Container started (6x, first at 2026-12-16 23:02:24) |
-| 2026-12-16 23:05:10 | Pod/crashloop-7c6cd645cc-784rw | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (5x, first at 2026-12-16 23:02:24) |
-| 2026-12-16 23:06:39 | Pod/crashloop-7c6cd645cc-784rw | [Warning] BackOff: Back-off restarting failed container app in pod crashloop-7c6cd645cc-784rw_triagem-lab(b0394e04-0b72-4297-8e20-d5a819495345) (7x, first at 2026-12-16 23:02:25) |
+| 2026-12-18 11:16:20 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-18 11:16:30 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-18 11:16:32 | Pod/crashloop-7c6cd645cc-6k2cj | pod created |
+| 2026-12-18 11:16:32 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Scheduled: Successfully assigned triagem-lab/crashloop-7c6cd645cc-6k2cj to triagem-worker2 |
+| 2026-12-18 11:16:32 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-18 11:16:32 | ReplicaSet/crashloop-7c6cd645cc | [Normal] SuccessfulCreate: Created pod: crashloop-7c6cd645cc-6k2cj |
+| 2026-12-18 11:16:41 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 3.41s (8.535s including waiting). Image size: 1906887 bytes. |
+| 2026-12-18 11:19:39 | container/app | previous run started |
+| 2026-12-18 11:19:39 | container/app | previous run ended: Error, exit 1, end 2026-12-18 11:19:39 |
+| 2026-12-18 11:19:39 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Created: Container created (6x, first at 2026-12-18 11:16:41) |
+| 2026-12-18 11:19:39 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Started: Container started (6x, first at 2026-12-18 11:16:41) |
+| 2026-12-18 11:19:39 | Pod/crashloop-7c6cd645cc-6k2cj | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (5x, first at 2026-12-18 11:16:41) |
+| 2026-12-18 11:21:02 | Pod/crashloop-7c6cd645cc-6k2cj | [Warning] BackOff: Back-off restarting failed container app in pod crashloop-7c6cd645cc-6k2cj_triagem-lab(0f376b0b-bd82-4170-86cb-7ce84c7a50b3) (8x, first at 2026-12-18 11:16:42) |
 
 ## Logs
 
@@ -136,15 +136,15 @@ Same content as the previous run, ignoring timestamps. Full log in `raw/logs/app
 4 lines in total; below, the last 4 distinct ones (repeats condensed). Full log in `raw/logs/app.previous.log` (260 bytes).
 
 ````
-2026-12-17T02:05:10.344171264Z starting application
-2026-12-17T02:05:10.344182008Z connecting to postgres://app:[MASKED]@db:5432/app
-2026-12-17T02:05:10.344183965Z Authorization: Bearer [MASKED]
-2026-12-17T02:05:10.344179426Z error: DB_URL variable is missing
+2026-12-18T14:19:39.415818964Z starting application
+2026-12-18T14:19:39.415914713Z connecting to postgres://app:[MASKED]@db:5432/app
+2026-12-18T14:19:39.415918338Z Authorization: Bearer [MASKED]
+2026-12-18T14:19:39.415933004Z error: DB_URL variable is missing
 ````
 
 ## Collection gaps
 
-- real CPU and memory usage unavailable (no permission on metrics.k8s.io); only configured requests and limits
+- real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits
 
 ## Notes
 

@@ -303,3 +303,68 @@ func TestCollect(t *testing.T) {
 		})
 	}
 }
+
+// TestMetrics holds with and without metrics-server (make metrics): with it, the
+// running pod and its node have real usage, and a pod that never ran has a gap
+// about itself; without it, the gap names metrics-server, not the permission.
+func TestMetrics(t *testing.T) {
+	kc := os.Getenv("TRIAGEM_KUBECONFIG")
+	if kc == "" {
+		t.Skip("set TRIAGEM_KUBECONFIG to the ServiceAccount kubeconfig (make kubeconfig-sa)")
+	}
+	cs, _, err := kube.NewClient(kube.Options{Kubeconfig: kc, UserAgent: "triagem-e2e", Impersonate: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, err := cs.Discovery().ServerGroups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := false
+	for _, g := range groups.Groups {
+		served = served || g.Name == "metrics.k8s.io"
+	}
+	t.Logf("metrics.k8s.io served: %t", served)
+	gap := func(p *evidence.Package) string {
+		var texts []string
+		for _, g := range p.Gaps {
+			if g.Code == evidence.GapMetricsUnavailable {
+				texts = append(texts, g.Text)
+			}
+		}
+		return strings.Join(texts, "; ")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+
+	// readiness: the only scenario whose containers keep running.
+	var p *evidence.Package
+	for {
+		if p, err = collectByApp(ctx, cs, "readiness"); err != nil {
+			t.Fatal(err)
+		}
+		if !served || (p.Pod.Metrics != nil && p.Node != nil && p.Node.Metrics != nil) {
+			break
+		}
+		select { // metrics-server needs two scrapes of a new container
+		case <-ctx.Done():
+			t.Fatalf("no real usage in time; gap: %s", gap(p))
+		case <-time.After(5 * time.Second):
+		}
+	}
+	if !served {
+		if !strings.Contains(gap(p), "metrics-server missing") {
+			t.Errorf("gap without metrics-server: %q", gap(p))
+		}
+		return
+	}
+	if gap(p) != "" || len(p.Pod.Metrics.Containers) != 2 || p.Node.Metrics.Usage["memory"] == "" {
+		t.Errorf("pod usage %+v, node usage %+v, gap %q", p.Pod.Metrics, p.Node.Metrics, gap(p))
+	}
+	if p, err = collectByApp(ctx, cs, "pending"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gap(p), "no sample of it") {
+		t.Errorf("gap of a pod that never ran: %q", gap(p))
+	}
+}
