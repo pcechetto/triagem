@@ -4,7 +4,7 @@ metadata:
   annotations:
     node.alpha.kubernetes.io/ttl: "0"
     volumes.kubernetes.io/controller-managed-attach-detach: "true"
-  creationTimestamp: "2026-12-18T14:24:33Z"
+  creationTimestamp: "2026-12-18T18:07:55Z"
   labels:
     beta.kubernetes.io/arch: arm64
     beta.kubernetes.io/os: linux
@@ -13,12 +13,12 @@ metadata:
     kubernetes.io/os: linux
     triagem-lab/pressure: "true"
   name: triagem-worker3
-  resourceVersion: "654"
-  uid: 5fe787bf-711a-493c-97f1-0aea824e62ef
+  resourceVersion: "1571"
+  uid: fe8ac367-7a61-43ef-9c77-4ece1a85ad1a
 spec:
-  podCIDR: 10.244.3.0/24
+  podCIDR: 10.244.2.0/24
   podCIDRs:
-  - 10.244.3.0/24
+  - 10.244.2.0/24
   providerID: kind://docker/triagem/triagem-worker3
   taints:
   - effect: NoSchedule
@@ -26,10 +26,10 @@ spec:
     value: "true"
   - effect: NoSchedule
     key: node.kubernetes.io/memory-pressure
-    timeAdded: "2026-12-18T14:24:43Z"
+    timeAdded: "2026-12-18T18:08:06Z"
 status:
   addresses:
-  - address: 172.18.0.4
+  - address: 172.18.0.3
     type: InternalIP
   - address: triagem-worker3
     type: Hostname
@@ -49,29 +49,29 @@ status:
     hugepages-2Mi: "0"
     hugepages-32Mi: "0"
     hugepages-64Ki: "0"
-    memory: 6053348Ki
+    memory: 6053344Ki
     pods: "110"
   conditions:
-  - lastHeartbeatTime: "2026-12-18T14:24:46Z"
-    lastTransitionTime: "2026-12-18T14:24:43Z"
+  - lastHeartbeatTime: "2026-12-18T18:12:41Z"
+    lastTransitionTime: "2026-12-18T18:08:06Z"
     message: kubelet has insufficient memory available
     reason: KubeletHasInsufficientMemory
     status: "True"
     type: MemoryPressure
-  - lastHeartbeatTime: "2026-12-18T14:24:46Z"
-    lastTransitionTime: "2026-12-18T14:24:33Z"
+  - lastHeartbeatTime: "2026-12-18T18:12:41Z"
+    lastTransitionTime: "2026-12-18T18:07:55Z"
     message: kubelet has no disk pressure
     reason: KubeletHasNoDiskPressure
     status: "False"
     type: DiskPressure
-  - lastHeartbeatTime: "2026-12-18T14:24:46Z"
-    lastTransitionTime: "2026-12-18T14:24:33Z"
+  - lastHeartbeatTime: "2026-12-18T18:12:41Z"
+    lastTransitionTime: "2026-12-18T18:07:55Z"
     message: kubelet has sufficient PID available
     reason: KubeletHasSufficientPID
     status: "False"
     type: PIDPressure
-  - lastHeartbeatTime: "2026-12-18T14:24:46Z"
-    lastTransitionTime: "2026-12-18T14:24:46Z"
+  - lastHeartbeatTime: "2026-12-18T18:12:41Z"
+    lastTransitionTime: "2026-12-18T18:08:07Z"
     message: kubelet is posting ready status
     reason: KubeletReady
     status: "True"
@@ -88,16 +88,16 @@ status:
     supplementalGroupsPolicy: true
   nodeInfo:
     architecture: arm64
-    bootID: c581137b-2c54-47d3-8dc9-4cd27bd8a90a
+    bootID: 0805a1a4-d42d-45a3-ba58-1a7d3a6946c6
     containerRuntimeVersion: containerd://2.3.4
     kernelVersion: 6.8.0-117-generic
     kubeProxyVersion: ""
     kubeletVersion: v1.37.0
-    machineID: db9f621e2c574875bd7f52d07eca2738
+    machineID: 29ff2a49929a4a1fbfd157a20f591615
     operatingSystem: linux
     osImage: Debian GNU/Linux 13 (trixie)
     runningInUserNamespace: false
-    systemUUID: 98a2d903-57c0-4af3-a1ef-759677043487
+    systemUUID: 7815e312-eadf-4179-990a-05cc00426e0a
   runtimeHandlers:
   - features:
       recursiveReadOnlyMounts: true

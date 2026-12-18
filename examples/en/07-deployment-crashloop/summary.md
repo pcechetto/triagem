@@ -2,11 +2,11 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-18 11:27:46
+- Collected at: 2026-12-18 15:12:49
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.5.1
+- triagem version: v0.5.2
 - Target received: `crashloop`, resolved as Deployment triagem-lab/crashloop
   - namespace triagem-lab found by searching for "crashloop" in all namespaces
   - Pod triagem-lab/crashloop does not exist
@@ -16,51 +16,51 @@
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ContainerCrashing: Pod/crashloop-7c6cd645cc-fpjbj, container app
+### ContainerCrashing: Pod/crashloop-7c6cd645cc-hzr5p, container app
 
-Pod crashloop-7c6cd645cc-fpjbj: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing.
+Pod crashloop-7c6cd645cc-hzr5p: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing.
 
 Evidence:
 
-- `pods/crashloop-7c6cd645cc-fpjbj/evidence.json` `/pod/containers/0/state/reason`: `CrashLoopBackOff`
-- `pods/crashloop-7c6cd645cc-fpjbj/evidence.json` `/pod/containers/0/lastTermination/exitCode`: `1`
-- `pods/crashloop-7c6cd645cc-fpjbj/evidence.json` `/pod/containers/0/lastTermination/reason`: `Error`
-- `pods/crashloop-7c6cd645cc-fpjbj/evidence.json` `/pod/containers/0/restartCount`: `4`
-- `pods/crashloop-7c6cd645cc-fpjbj/raw/logs/app.previous.log` `L3`: `2026-12-18T14:26:31.245693488Z error: DB_URL variable is missing`
+- `pods/crashloop-7c6cd645cc-hzr5p/evidence.json` `/pod/containers/0/state/reason`: `CrashLoopBackOff`
+- `pods/crashloop-7c6cd645cc-hzr5p/evidence.json` `/pod/containers/0/lastTermination/exitCode`: `1`
+- `pods/crashloop-7c6cd645cc-hzr5p/evidence.json` `/pod/containers/0/lastTermination/reason`: `Error`
+- `pods/crashloop-7c6cd645cc-hzr5p/evidence.json` `/pod/containers/0/restartCount`: `5`
+- `pods/crashloop-7c6cd645cc-hzr5p/raw/logs/app.previous.log` `L4`: `2026-12-18T18:11:27.648990299Z error: DB_URL variable is missing`
 
 Next steps (the commands only read):
 
-- read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-fpjbj -c app --previous`
+- read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-hzr5p -c app --previous`
 - check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`
-- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-fpjbj`
+- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-hzr5p`
 
 ## Key facts
 
 - deployment with 0 of 1 replicas ready
-- 2026-12-18 11:26:31: condition Available=False (MinimumReplicasUnavailable)
-- 2026-12-18 11:24:49: current revision 1 created (app=busybox:1.36)
-- 2026-12-18 11:26:31: pod crashloop-7c6cd645cc-fpjbj: container app: last termination Error, exit 1; 4 restart(s)
-- pod crashloop-7c6cd645cc-fpjbj: container app in waiting: CrashLoopBackOff
+- 2026-12-18 15:11:28: condition Available=False (MinimumReplicasUnavailable)
+- 2026-12-18 15:08:42: current revision 1 created (app=busybox:1.36)
+- 2026-12-18 15:11:27: pod crashloop-7c6cd645cc-hzr5p: container app: last termination Error, exit 1; 5 restart(s)
+- pod crashloop-7c6cd645cc-hzr5p: container app in waiting: CrashLoopBackOff
 
 ## Deployment
 
 - Replicas: desired 1, ready 0, updated 1, available 0, unavailable 1
 - Current revision: 1
 - Strategy: RollingUpdate
-- Created at: 2026-12-18 11:24:49
+- Created at: 2026-12-18 15:08:42
 
 ### Deployment conditions
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-18 11:24:49 | ReplicaSet "crashloop-7c6cd645cc" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-18 11:26:31 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-18 15:08:42 | ReplicaSet "crashloop-7c6cd645cc" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-18 15:11:28 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (newest revision first)
 
 | ReplicaSet | Revision | Current | Ready | Images | Created at |
 |---|---|---|---|---|---|
-| crashloop-7c6cd645cc | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-18 11:24:49 |
+| crashloop-7c6cd645cc | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-18 15:08:42 |
 
 ### Collected pods
 
@@ -68,17 +68,17 @@ problematic pods (not ready, with restarts or Pending): 1 of 1.
 
 | Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
-| crashloop-7c6cd645cc-fpjbj | Running | 0/1 | 4 | Error | [pods/crashloop-7c6cd645cc-fpjbj/summary.md](pods/crashloop-7c6cd645cc-fpjbj/summary.md) |
+| crashloop-7c6cd645cc-hzr5p | Running | 0/1 | 5 | Error | [pods/crashloop-7c6cd645cc-hzr5p/summary.md](pods/crashloop-7c6cd645cc-hzr5p/summary.md) |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-18 11:24:49 | ReplicaSet/crashloop-7c6cd645cc | ReplicaSet created (revision 1: app=busybox:1.36) |
-| 2026-12-18 11:24:49 | Deployment/crashloop | condition Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-18 11:24:49 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-7c6cd645cc from 0 to 1 |
-| 2026-12-18 11:24:49 | ReplicaSet/crashloop-7c6cd645cc | [Normal] SuccessfulCreate: Created pod: crashloop-7c6cd645cc-fpjbj |
-| 2026-12-18 11:26:31 | Deployment/crashloop | condition Available=False (MinimumReplicasUnavailable) |
+| 2026-12-18 15:08:42 | ReplicaSet/crashloop-7c6cd645cc | ReplicaSet created (revision 1: app=busybox:1.36) |
+| 2026-12-18 15:08:42 | Deployment/crashloop | condition Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-18 15:08:42 | Deployment/crashloop | [Normal] ScalingReplicaSet: Scaled up replica set crashloop-7c6cd645cc from 0 to 1 |
+| 2026-12-18 15:08:42 | ReplicaSet/crashloop-7c6cd645cc | [Normal] SuccessfulCreate: Created pod: crashloop-7c6cd645cc-hzr5p |
+| 2026-12-18 15:11:28 | Deployment/crashloop | condition Available=False (MinimumReplicasUnavailable) |
 
 ## Collection gaps
 
