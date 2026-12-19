@@ -5,10 +5,17 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"io"
 	"log/slog"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +23,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -79,7 +87,7 @@ func newFixture(t *testing.T, change func(*Config)) fixture {
 		Dir: dir, Location: time.UTC,
 		AlertTokenFile: writeFile(t, filepath.Join(secrets, "alert"), alertToken+"\n"),
 		ReadTokenFile:  writeFile(t, filepath.Join(secrets, "read"), downloadToken),
-		Keep:           10, MaxAge: 24 * time.Hour, Cooldown: 30 * time.Minute, Timeout: 5 * time.Second,
+		Keep:           10, MaxAge: 24 * time.Hour, MaxSize: 1 << 30, Cooldown: 30 * time.Minute, Timeout: 5 * time.Second,
 		Workers: 1, QueueSize: 10, Log: slog.New(slog.NewJSONHandler(logs, nil)), Now: clk.now,
 	}
 	if change != nil {
@@ -192,13 +200,25 @@ func TestTargetFromLabels(t *testing.T) {
 		{"the exporter itself", map[string]string{"namespace": "monitoring", "pod": "kube-state-metrics-0"}, "pod monitoring/kube-state-metrics-0"},
 		{"node", map[string]string{"node": "worker-1.example"}, "node worker-1.example"},
 		{"pod without namespace", map[string]string{"pod": "api-1"}, ""},
+		// The pod is the one that was scraped, in another namespace.
+		{"exported namespace only", map[string]string{"namespace": "ops", "pod": "operator-0", "exported_namespace": "shop"}, ""},
+		{"exported namespace and deployment", map[string]string{"namespace": "ops", "pod": "operator-0", "exported_namespace": "shop", "deployment": "web"}, "deploy shop/web"},
 		{"nothing", map[string]string{"severity": "none"}, ""},
+		// Labels of kube-prometheus-stack, where pod is the one of kube-state-metrics.
+		{"KubeStatefulSetReplicasMismatch", map[string]string{"namespace": "shop", "statefulset": "db", "pod": "kps-kube-state-metrics-6d5f7b9c8d-x2k4q", "container": "kube-state-metrics"}, ""},
+		{"KubeDaemonSetRolloutStuck", map[string]string{"namespace": "shop", "daemonset": "agent", "pod": "kps-kube-state-metrics-6d5f7b9c8d-x2k4q"}, ""},
+		{"KubeJobFailed", map[string]string{"namespace": "shop", "job_name": "report-28394120", "pod": "kps-kube-state-metrics-6d5f7b9c8d-x2k4q"}, ""},
+		{"KubeHpaMaxedOut", map[string]string{"namespace": "shop", "horizontalpodautoscaler": "web", "pod": "kps-kube-state-metrics-6d5f7b9c8d-x2k4q"}, ""},
+		{"a pod of a StatefulSet", map[string]string{"namespace": "shop", "statefulset": "db", "pod": "db-0"}, "pod shop/db-0"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, ok := targetFromLabels(c.labels)
-			if ok != (c.want != "") || ok && got.String() != c.want {
-				t.Errorf("target = %v %v, want %q", got, ok, c.want)
+			got, reason := targetFromLabels(c.labels)
+			if (reason == "") != (c.want != "") || reason == "" && got.String() != c.want {
+				t.Errorf("target = %v %q, want %q", got, reason, c.want)
+			}
+			if c.labels["job_name"] != "" && !strings.Contains(reason, "not collected (Job)") {
+				t.Errorf("the reason does not say what the alert is about: %q", reason)
 			}
 		})
 	}
@@ -226,9 +246,13 @@ func TestGeneric(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			w := newFixture(t, nil).do("POST", "/v1/collect", alertToken, c.body)
+			f := newFixture(t, nil)
+			w := f.do("POST", "/v1/collect", alertToken, c.body)
 			if w.Code != c.status {
 				t.Fatalf("status %d, want %d: %s", w.Code, c.status, w.Body)
+			}
+			if refused := strings.Contains(f.logs.String(), `"alert refused"`); refused != (c.status >= 400) {
+				t.Errorf("refusal in the log: %v\n%s", refused, f.logs)
 			}
 			if c.want != "" {
 				if r := decode[response](t, w); len(r.Accepted) != 1 || r.Accepted[0].Target != c.want {
@@ -296,7 +320,7 @@ func TestNewRefusesBadTokens(t *testing.T) {
 	d := t.TempDir()
 	good, other := writeFile(t, filepath.Join(d, "good"), alertToken), writeFile(t, filepath.Join(d, "same"), alertToken)
 	short := writeFile(t, filepath.Join(d, "short"), "short")
-	base := Config{Dir: t.TempDir(), Keep: 1, MaxAge: 1, Timeout: 1, Workers: 1, QueueSize: 1}
+	base := Config{Dir: t.TempDir(), Keep: 1, MaxAge: 1, MaxSize: 1, Timeout: 1, Workers: 1, QueueSize: 1}
 	for name, files := range map[string][2]string{
 		"none": {"", ""}, "missing file": {good, filepath.Join(d, "nope")}, "short": {good, short}, "equal": {good, other},
 	} {
@@ -346,6 +370,10 @@ func TestQueue(t *testing.T) {
 	step("in the cooldown", "shop/api", 0)
 	step("same name, other namespace", "bank/api", 202)
 	f.drain()
+	step("a Job", "shop/backup-postgres-x2k4q", 202)
+	f.drain()
+	step("another Job with a similar name", "shop/backup-mongodb-9fjwl", 202)
+	f.drain()
 	f.clk.add(2 * time.Minute)
 	step("after the cooldown", "shop/api", 202)
 	if n := f.queue.close(); n != 1 {
@@ -390,6 +418,74 @@ func TestPrune(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(f.dir, n)); err != nil {
 			t.Errorf("%s is not a package and was removed", n)
 		}
+	}
+}
+
+// addPackage creates a package with one file of size bytes, which takes 2 blocks
+// more than that: its directory and the rounding.
+func (f fixture) addPackage(t *testing.T, name string, size int) {
+	t.Helper()
+	if err := os.Mkdir(filepath.Join(f.dir, name), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(f.dir, name, "evidence.json"), strings.Repeat("x", size))
+}
+
+func TestPruneBySize(t *testing.T) {
+	const a, b, c, d = "20261218T150000Z_pod_shop_a", "20261218T140000Z_pod_shop_b", "20261218T130000Z_pod_shop_c", "20261218T120000Z_pod_shop_d"
+	for _, tc := range []struct {
+		name    string
+		maxSize int64
+		want    string // removed
+	}{
+		{"fits", 1 << 20, ""},
+		// d alone would fit, but it is older than what was removed.
+		{"over", 250 << 10, c + " " + d},
+		{"the newest stays", 1 << 10, b + " " + c + " " + d},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, func(c *Config) { c.MaxSize = tc.maxSize })
+			for _, n := range []string{a, b, c} {
+				f.addPackage(t, n, 100<<10)
+			}
+			f.addPackage(t, d, 1)
+			removed, err := f.store.prune()
+			if got := strings.Join(removed, " "); err != nil || got != tc.want {
+				t.Errorf("removed %q (%v), want %q", got, err, tc.want)
+			}
+		})
+	}
+}
+
+// TestNoSpace simulates a volume smaller than the size limit.
+func TestNoSpace(t *testing.T) {
+	old := []string{"20261218T100000Z_pod_shop_a", "20261218T110000Z_pod_shop_b", "20261218T120000Z_pod_shop_c", "20261218T130000Z_pod_shop_d"}
+	run := func(capacity int, size int, failure error) (kept []string, logs string) {
+		f := newFixture(t, nil)
+		for _, n := range old {
+			f.addPackage(t, n, size)
+		}
+		save := f.store.save
+		f.store.save = func(base string, p *evidence.Package, loc *time.Location) (string, error) {
+			if n, _ := f.store.names(); len(n) >= capacity {
+				return "", &os.PathError{Op: "write", Path: "x", Err: failure}
+			}
+			return save(base, p, loc)
+		}
+		f.do("POST", "/v1/collect", alertToken, `{"target":"shop/api"}`)
+		f.drain()
+		kept, _ = f.store.names()
+		return kept, f.logs.String()
+	}
+	if kept, logs := run(3, 1, syscall.ENOSPC); len(kept) != 3 || kept[1] != old[3] || kept[2] != old[2] || !strings.Contains(logs, "no space left") {
+		t.Errorf("full volume: kept %v\n%s", kept, logs)
+	}
+	// Full because of something else: give up before removing everything.
+	if kept, logs := run(0, 600<<10, syscall.ENOSPC); len(kept) != 2 || !strings.Contains(logs, "writing package") {
+		t.Errorf("volume full of something else: kept %v\n%s", kept, logs)
+	}
+	if kept, _ := run(0, 1, syscall.EACCES); len(kept) != 4 {
+		t.Errorf("another error removed packages: kept %v", kept)
 	}
 }
 
@@ -518,5 +614,78 @@ func TestRun(t *testing.T) {
 	}
 	if n, _ := f.store.names(); len(n) != 1 {
 		t.Errorf("packages after the stop: %v", n)
+	}
+}
+
+// TestTLS serves HTTPS and picks up a renewed certificate without a restart.
+func TestTLS(t *testing.T) {
+	d := t.TempDir()
+	certFile, keyFile := filepath.Join(d, "tls.crt"), filepath.Join(d, "tls.key")
+	pool := x509.NewCertPool()
+	issue := func(serial int64) {
+		t.Helper()
+		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(serial), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
+			NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		}
+		der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pool.AddCert(cert)
+		k, err := x509.MarshalPKCS8PrivateKey(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, certFile, string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})))
+		writeFile(t, keyFile, string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: k})))
+	}
+	issue(1)
+	f := newFixture(t, func(c *Config) { c.TLSCert, c.TLSKey = certFile, keyFile })
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	ended := make(chan error, 1)
+	go func() { ended <- f.Run(ctx, ln) }()
+	get := func(scheme string, c *tls.Config) (*http.Response, error) {
+		req, _ := http.NewRequest("GET", scheme+"://"+ln.Addr().String()+"/v1/packages", nil)
+		req.Header.Set("Authorization", "Bearer "+downloadToken)
+		resp, err := (&http.Client{Transport: &http.Transport{TLSClientConfig: c, DisableKeepAlives: true}}).Do(req)
+		if err == nil {
+			resp.Body.Close()
+		}
+		return resp, err
+	}
+	for serial := int64(1); serial <= 2; serial++ {
+		if serial == 2 {
+			issue(serial)
+		}
+		resp, err := get("https", &tls.Config{RootCAs: pool})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := resp.TLS.PeerCertificates[0].SerialNumber.Int64(); resp.StatusCode != 200 || got != serial {
+			t.Errorf("status %d with certificate %d, want 200 with %d", resp.StatusCode, got, serial)
+		}
+	}
+	if resp, err := get("http", nil); err == nil && resp.StatusCode == 200 {
+		t.Error("plain HTTP answered on the HTTPS port")
+	}
+	if _, err := get("https", &tls.Config{RootCAs: pool, MaxVersion: tls.VersionTLS11, MinVersion: tls.VersionTLS10}); err == nil {
+		t.Error("TLS 1.1 accepted")
+	}
+	stop()
+	if err := <-ended; err != nil {
+		t.Fatal(err)
 	}
 }

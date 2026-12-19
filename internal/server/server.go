@@ -40,6 +40,7 @@ type Config struct {
 	TLSKey         string
 	Keep           int
 	MaxAge         time.Duration
+	MaxSize        int64 // bytes
 	Cooldown       time.Duration
 	Timeout        time.Duration
 	Workers        int
@@ -60,7 +61,7 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	if cfg.Keep < 1 || cfg.MaxAge <= 0 || cfg.Cooldown < 0 || cfg.Timeout <= 0 || cfg.Workers < 1 || cfg.QueueSize < 1 {
+	if cfg.Keep < 1 || cfg.MaxAge <= 0 || cfg.MaxSize < 1 || cfg.Cooldown < 0 || cfg.Timeout <= 0 || cfg.Workers < 1 || cfg.QueueSize < 1 {
 		return nil, errors.New("the limits must be positive")
 	}
 	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
@@ -71,7 +72,7 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	var err error
-	if s.store, err = openStore(cfg.Dir, cfg.Location, cfg.Keep, cfg.MaxAge, cfg.Now); err != nil {
+	if s.store, err = openStore(cfg.Dir, cfg.Location, limits{cfg.Keep, cfg.MaxAge, cfg.MaxSize}, cfg.Now); err != nil {
 		return nil, err
 	}
 	s.queue = newQueue(cfg.QueueSize, cfg.Cooldown, cfg.Now)
@@ -133,10 +134,10 @@ type response struct {
 }
 
 func (s *Server) postAlertmanager(w http.ResponseWriter, r *http.Request) {
-	if body, ok := readBody(w, r); ok {
+	if body, ok := s.readBody(w, r); ok {
 		alerts, err := parseAlertmanager(body, s.cfg.Now())
 		if err != nil {
-			fail(w, http.StatusBadRequest, err.Error())
+			s.refuse(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		s.enqueue(w, alerts)
@@ -144,10 +145,10 @@ func (s *Server) postAlertmanager(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) postCollect(w http.ResponseWriter, r *http.Request) {
-	if body, ok := readBody(w, r); ok {
+	if body, ok := s.readBody(w, r); ok {
 		a, err := parseGeneric(body, s.cfg.Now())
 		if err != nil {
-			fail(w, http.StatusBadRequest, err.Error())
+			s.refuse(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		s.enqueue(w, []alert{a})
@@ -314,7 +315,10 @@ func (s *Server) collect(ctx context.Context, a alert) (ok bool) {
 		return false
 	}
 	p.Trigger = &a.trigger
-	name, err := s.store.write(p)
+	name, removed, err := s.store.write(p)
+	if len(removed) > 0 {
+		log.Warn("no space left: oldest packages removed", "packages", removed)
+	}
 	if err != nil {
 		log.Error("writing package", "error", err)
 		return false
@@ -334,17 +338,24 @@ func (s *Server) prune() {
 	}
 }
 
-func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+func (s *Server) readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err == nil {
 		return b, true
 	}
 	if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
-		fail(w, http.StatusRequestEntityTooLarge, "body larger than 1 MiB")
+		s.refuse(w, r, http.StatusRequestEntityTooLarge, "body larger than 1 MiB")
 	} else {
-		fail(w, http.StatusBadRequest, "cannot read the body")
+		s.refuse(w, r, http.StatusBadRequest, "cannot read the body")
 	}
 	return nil, false
+}
+
+// refuse answers an alert that will not be sent again (Alertmanager does not repeat
+// after a 4xx), so the log is the only trace of it. The reason never has the body.
+func (s *Server) refuse(w http.ResponseWriter, r *http.Request, status int, reason string) {
+	s.cfg.Log.Warn("alert refused", "path", r.Pattern, "remote", r.RemoteAddr, "status", status, "reason", reason)
+	fail(w, status, reason)
 }
 
 func reply(w http.ResponseWriter, status int, v any) {

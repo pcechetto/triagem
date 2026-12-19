@@ -179,4 +179,4 @@ triagem --impersonate doctor --context <cluster>                            # [L
 triagem --impersonate --context <cluster> collect <alvo>                    # [M] grava o pacote local
 ```
 
-`deploy/rbac-read.yaml` também é a base da fase 3 (execução automática a partir do alerta), em que não há uma pessoa por trás e a garantia precisa ser do cluster. `deploy/rbac-metrics.yaml` [C] libera `metrics.k8s.io` (uso real de CPU e memória) e é opcional.
+`deploy/rbac-read.yaml` também é a base do [modo webhook](webhook.md) (execução automática a partir do alerta), em que não há uma pessoa por trás e a garantia precisa ser do cluster. `deploy/rbac-metrics.yaml` [C] libera `metrics.k8s.io` (uso real de CPU e memória) e é opcional.

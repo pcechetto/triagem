@@ -30,10 +30,10 @@ The chart never creates nor receives tokens. All values are in [`values.yaml`](h
 
 | Value | Default | For |
 |---|---|---|
-| `serve.cooldown`, `serve.keep`, `serve.maxAge` | `30m`, `200`, `168h` | the limits described in [Run outside the chart](#run-outside-the-chart) |
+| `serve.cooldown`, `serve.keep`, `serve.maxAge`, `serve.maxSize` | `30m`, `200`, `168h`, `4Gi` | the limits described in [Run outside the chart](#run-outside-the-chart) |
 | `clusterName` | none | the cluster name in the packages; without it they only say `in-cluster` |
 | `serve.timezone`, `serve.lang` | `UTC`, `en` | `summary.md` |
-| `persistence.size`, `persistence.storageClass` | `5Gi`, the cluster's default | the volume |
+| `persistence.size`, `persistence.storageClass` | `5Gi`, the cluster's default | the volume. Keep `serve.maxSize` below its size |
 | `rbac.metrics` | `false` | also read CPU and memory usage from metrics-server |
 | `networkPolicy.enabled`, `networkPolicy.from` | `false` | accept requests only from these sources, e.g. the namespace of Alertmanager. `kubectl port-forward` keeps working |
 
@@ -79,6 +79,7 @@ Before listening, the server runs the checks of `triagem doctor --impersonate` a
 | `--cooldown` | `30m` | time without collecting the same workload again |
 | `--keep` | `200` | packages kept; the oldest are removed |
 | `--max-age` | `168h` | age after which a package is removed |
+| `--max-size` | `4Gi` | total size of the packages; the oldest are removed. The newest always stays |
 | `--tls-cert`, `--tls-key` | none | serve HTTPS; the files are read again when they change |
 
 The global flags also apply: `--output-dir`, `--max-pods`, `--tail`, `--timeout` (per collection), `--timezone` and `--lang`.
@@ -114,6 +115,8 @@ The answer comes before the collection, with what was `accepted` and what was `s
 | 413 | body larger than 1 MiB |
 | 503 | queue full. Alertmanager tries again; what was already accepted is not collected twice |
 
+Alertmanager does not repeat after a 4xx, so the server log has each refusal (`alert refused`) with the reason. Skipped alerts are also there.
+
 ## Alertmanager
 
 ```yaml
@@ -142,9 +145,20 @@ The target comes from the labels of each alert, in this order:
 Two details of how Prometheus fills those labels:
 
 - `exported_namespace` and `exported_pod` win over `namespace` and `pod`. Without `honor_labels`, Prometheus renames the labels of the metric to `exported_*`, and `pod` is the exporter.
-- `pod` is ignored when it is kube-state-metrics or node-exporter and the alert also has `deployment` or `node`: the alert is about those.
+- `pod` is ignored when it is kube-state-metrics or node-exporter and the alert also names another object, such as `deployment`, `node` or `statefulset`: the alert is about that object.
 
-Alerts about a StatefulSet, DaemonSet or Job work when they bring the `pod` label.
+Alerts about a StatefulSet, DaemonSet, Job, HorizontalPodAutoscaler or PodDisruptionBudget itself, such as `KubeStatefulSetReplicasMismatch`, are skipped: triagem collects pods, Deployments and nodes. The alerts about their pods, such as `KubePodCrashLooping` and `KubePodNotReady`, bring the pod and are collected.
+
+The alerts of node-exporter, such as `NodeFilesystemAlmostOutOfSpace`, do not name the node: their `pod` is the exporter, and that pod is what triagem collects. To collect the node instead, add the `node` label when scraping. In kube-prometheus-stack:
+
+```yaml
+prometheus-node-exporter:
+  prometheus:
+    monitor:
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+```
 
 ## Generic format: `POST /v1/collect`
 
@@ -186,6 +200,6 @@ Datadog sends webhooks from its own network, so it would have to reach the serve
 - **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A collection that fails releases the workload.
 - **Two collections at a time, 100 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting. One replica only.
 - **On SIGTERM,** the collections in progress have 20 s to finish.
-- **Cleanup** only touches directories with a package name.
+- **Cleanup** only touches directories with a package name. If the volume fills up before `--max-size`, the oldest packages give room to the new one.
 - **The names in an alert are not trusted:** anything that is not a valid Kubernetes name is refused. Labels are masked like the rest of the package, and limited to 50, with 256 characters each.
 - **The server log** (JSON, stderr) has the alert name, the target and the result of each collection, never tokens or the alert body.

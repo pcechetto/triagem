@@ -179,4 +179,4 @@ triagem --impersonate doctor --context <cluster>                            # [L
 triagem --impersonate --context <cluster> collect <target>                  # [M] writes the package locally
 ```
 
-`deploy/rbac-read.yaml` is also the basis of phase 3 (automatic runs from the alert), where there is no person behind the collection and the guarantee must come from the cluster. `deploy/rbac-metrics.yaml` [C] grants `metrics.k8s.io` (real CPU and memory usage) and is optional.
+`deploy/rbac-read.yaml` is also the basis of the [webhook mode](webhook.md) (automatic runs from the alert), where there is no person behind the collection and the guarantee must come from the cluster. `deploy/rbac-metrics.yaml` [C] grants `metrics.k8s.io` (real CPU and memory usage) and is optional.

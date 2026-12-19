@@ -63,6 +63,12 @@ jobs:
         run: |
           docker buildx rm triagem-publish
           hack/publish.sh localhost:5000 "$VERSION" | tee /dev/stderr | grep -c "already published" | grep -x 2
+      - name: a registry that does not answer is not taken for an empty one
+        run: |
+          docker buildx rm triagem-publish
+          if hack/publish.sh localhost:5999 "$VERSION" > out.log 2>&1; then cat out.log; exit 1; fi
+          cat out.log
+          grep -F "cannot tell whether localhost:5999/triagem:$VERSION is already published" out.log
 
   install:
     uses: ./.github/workflows/install.yml

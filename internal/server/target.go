@@ -102,13 +102,13 @@ func parseAlertmanager(body []byte, now time.Time) ([]alert, error) {
 			s := a.StartsAt.UTC()
 			al.trigger.StartsAt = &s
 		}
-		t, ok := targetFromLabels(a.Labels)
+		t, reason := targetFromLabels(a.Labels)
 		al.target = t
 		switch {
 		case a.Status != "firing":
 			al.skip = "alert is not firing"
-		case !ok:
-			al.skip = "no target in the labels: expected namespace and pod, namespace and deployment, or node"
+		case reason != "":
+			al.skip = reason
 		default:
 			if err := t.validate(); err != nil {
 				al.skip = err.Error()
@@ -125,30 +125,49 @@ func parseAlertmanager(body []byte, now time.Time) ([]alert, error) {
 // pod="kube-state-metrics-...", which is not what the alert is about.
 var exporterPod = regexp.MustCompile(`kube-state-metrics|node-exporter`)
 
-// targetFromLabels picks the target: the pod, the Deployment or the node. The
-// exported_ labels win: without honor_labels, Prometheus renames the labels of
-// the metric to exported_* and keeps pod and namespace for the exporter.
-func targetFromLabels(l map[string]string) (Target, bool) {
-	ns := l["exported_namespace"]
-	if ns == "" {
-		ns = l["namespace"]
-	}
-	pod, deploy, node := l["exported_pod"], l["deployment"], l["node"]
-	if pod == "" {
-		pod = l["pod"]
-		if exporterPod.MatchString(pod) && (deploy != "" || node != "") {
-			pod = ""
+// otherObjects are the labels with which kube-state-metrics names the objects that
+// triagem does not collect, and their kinds. Alerts about their pods have the pod.
+var otherObjects = [][2]string{
+	{"statefulset", "StatefulSet"}, {"daemonset", "DaemonSet"}, {"job_name", "Job"}, {"cronjob", "CronJob"},
+	{"horizontalpodautoscaler", "HorizontalPodAutoscaler"}, {"poddisruptionbudget", "PodDisruptionBudget"},
+	{"replicaset", "ReplicaSet"}, {"replicationcontroller", "ReplicationController"},
+	{"persistentvolumeclaim", "PersistentVolumeClaim"}, {"persistentvolume", "PersistentVolume"},
+	{"resourcequota", "ResourceQuota"}, {"ingress", "Ingress"},
+}
+
+// targetFromLabels picks the target: the pod, the Deployment or the node. Without
+// one, it returns the reason. The exported_ labels win: without honor_labels,
+// Prometheus renames the labels of the metric to exported_* and keeps namespace and
+// pod for the exporter, so exported_namespace never goes with pod.
+func targetFromLabels(l map[string]string) (t Target, reason string) {
+	other := ""
+	for _, o := range otherObjects {
+		if l[o[0]] != "" {
+			other = o[1]
+			break
 		}
+	}
+	ns, pod, deploy, node := l["namespace"], l["pod"], l["deployment"], l["node"]
+	if exporterPod.MatchString(pod) && (deploy != "" || node != "" || other != "") {
+		pod = ""
+	}
+	if e := l["exported_namespace"]; e != "" {
+		ns, pod = e, ""
+	}
+	if e := l["exported_pod"]; e != "" {
+		pod = e
 	}
 	switch {
 	case pod != "" && ns != "":
-		return Target{collect.KindPod, ns, pod}, true
+		return Target{collect.KindPod, ns, pod}, ""
 	case deploy != "" && ns != "":
-		return Target{collect.KindDeploy, ns, deploy}, true
+		return Target{collect.KindDeploy, ns, deploy}, ""
 	case node != "":
-		return Target{KindNode, "", node}, true
+		return Target{KindNode, "", node}, ""
+	case other != "":
+		return Target{}, "the alert is about an object that is not collected (" + other + "): only pods, Deployments and nodes are"
 	}
-	return Target{}, false
+	return Target{}, "no target in the labels: expected namespace and pod, namespace and deployment, or node"
 }
 
 // genericPayload is the format for tools where the user writes the JSON, such as

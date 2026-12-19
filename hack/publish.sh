@@ -5,8 +5,10 @@
 #
 # The image is made from the Linux packages already in dist/. A version that is
 # already in the registry is never replaced: running again after a failure only does
-# what is missing. CI rehearses it on every pull request with a throwaway registry
-# on localhost.
+# what is missing, and if the registry does not say whether the version exists, it
+# stops. That includes a package name never used in ghcr.io, which may answer "denied"
+# instead of "not found". CI rehearses it on every pull request with a throwaway
+# registry on localhost.
 #
 # Effect: PUBLISHES to the registry, which must already be logged in. Meant for CI.
 # With GITHUB_OUTPUT, writes image-digest and chart-digest there.
@@ -26,8 +28,21 @@ HELM_OPTS=()
 # The default builder cannot build for two architectures. Host network, to reach
 # the registry on localhost.
 docker buildx create --name triagem-publish --driver docker-container --driver-opt network=host --use >/dev/null
-digest() { docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}' 2>/dev/null; }
-if digest >/dev/null; then
+
+# published <what> <command that reads it>: 0 if it is there, 1 if the registry said
+# that it is not. Any other error (network, login, rate limit) ends the script: taking
+# it for "not there" would replace a published version.
+published() {
+  local what="$1" out
+  shift
+  if out="$("$@" 2>&1)"; then return 0; fi
+  if grep -qE ': not found$' <<<"$out"; then return 1; fi
+  echo "cannot tell whether $what is already published, so it was not sent: $out" >&2
+  exit 1
+}
+
+digest() { docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}'; }
+if published "$IMAGE:$VERSION" digest; then
   echo "$IMAGE:$VERSION already published, kept as is"
 else
   # The provenance is attested by the workflow (attest-build-provenance), as for the packages.
@@ -37,7 +52,7 @@ fi
 image_digest="$(digest)"
 
 pull() { helm pull "oci://$CHART" --version "$CHART_VERSION" --destination "$TMP" ${HELM_OPTS[@]+"${HELM_OPTS[@]}"} 2>&1; }
-if pull >/dev/null; then
+if published "$CHART:$CHART_VERSION" pull; then
   echo "$CHART:$CHART_VERSION already published, kept as is"
 else
   helm package charts/triagem --version "$CHART_VERSION" --app-version "$VERSION" --destination "$TMP"

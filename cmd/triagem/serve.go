@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/collect"
@@ -30,6 +31,7 @@ func cmdServe(o *options) *cobra.Command {
 	msg := o.msg
 	var listen, clusterName string
 	cfg := server.Config{Workers: serveWorkers, QueueSize: serveQueueSize}
+	maxSize := resource.QuantityValue{Quantity: resource.MustParse("4Gi")}
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: msg.T("Receives alerts over HTTP (webhook) and collects their targets"),
@@ -55,6 +57,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 			}
 			c := o.collector(cs, true)
 			cfg.Dir, cfg.Location, cfg.Timeout, cfg.Log = o.outputDir, loc, o.timeout, log
+			cfg.MaxSize = maxSize.Value()
 			cfg.Collect = func(ctx context.Context, t server.Target) (p *evidence.Package, err error) {
 				if t.Kind == server.KindNode {
 					p, err = c.CollectNode(ctx, t.Name)
@@ -91,6 +94,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 	f.StringVar(&cfg.TLSKey, "tls-key", "", msg.T("TLS key file"))
 	f.IntVar(&cfg.Keep, "keep", 200, msg.T("packages kept; the oldest are removed"))
 	f.DurationVar(&cfg.MaxAge, "max-age", 7*24*time.Hour, msg.T("age after which a package is removed"))
+	f.Var(&maxSize, "max-size", msg.T("total size of the packages, e.g. 500Mi or 4Gi; the oldest are removed"))
 	f.DurationVar(&cfg.Cooldown, "cooldown", 30*time.Minute, msg.T("time without collecting the same workload again"))
 	return cmd
 }

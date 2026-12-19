@@ -13,10 +13,16 @@ import (
 func TestDeploymentFromPod(t *testing.T) {
 	cases := map[string]string{
 		"api-7c9f8d6b5-x2k4q":          "api",
-		"loja-portal-6b8f9c7d4f-abcde": "loja-portal",
+		"loja-portal-6b8f9c7d4f-bcd2f": "loja-portal",
 		"api":                          "",
 		"redis-0":                      "", // StatefulSet does not match
 		"api-7c9f8d6b5":                "",
+		// Kubernetes draws hashes and suffixes without vowels, 0, 1 and 3: these are
+		// the pods of a Job, a DaemonSet and a CronJob, not of Deployments.
+		"backup-postgres-x2k4q":      "",
+		"node-exporter-x2k4q":        "",
+		"report-28394120-x7k2p":      "",
+		"crashloop-7c6cd645cc-aei01": "",
 	}
 	for input, want := range cases {
 		got, ok := DeploymentFromPod(input)
