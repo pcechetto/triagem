@@ -53,7 +53,9 @@ spec:
             - --cooldown={{ .cooldown }}
             - --keep={{ int .keep }}
             - --max-age={{ .maxAge }}
-            - --max-size={{ .maxSize }}
+            {{- with .maxSize }}{{/* newer than the others: missing after an upgrade with --reuse-values */}}
+            - --max-size={{ . }}
+            {{- end }}
             - --max-pods={{ int .maxPods }}
             - --tail={{ int .tail }}
             - --timeout={{ .timeout }}

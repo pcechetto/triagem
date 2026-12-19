@@ -125,6 +125,22 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
+// TestValueMissing covers helm upgrade --reuse-values, which keeps the values of the
+// installed chart: one that is new in this chart does not exist, and an empty flag
+// would not let the server start. null removes the value, with the same result.
+func TestValueMissing(t *testing.T) {
+	objs, err := render(t, "--set", "existingSecret=x,serve.maxSize=null")
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := decode[appsv1.Deployment](t, objs["Deployment"])[0].Spec.Template.Spec.Containers[0].Args
+	for _, a := range args {
+		if strings.HasSuffix(a, "=") || strings.HasPrefix(a, "--max-size") {
+			t.Errorf("argument %q in %v", a, args)
+		}
+	}
+}
+
 func TestValues(t *testing.T) {
 	cases := []struct {
 		name, set string
