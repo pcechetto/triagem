@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/pcechetto/triagem/internal/evidence"
@@ -24,15 +27,24 @@ var packageName = regexp.MustCompile(`^(\d{8}T\d{6}Z)_(pod|deploy|node)_[A-Za-z0
 // store keeps the packages in one folder. Every access by name goes through
 // os.Root, which does not leave the folder, not even through a symbolic link.
 type store struct {
-	dir    string
-	root   *os.Root
-	loc    *time.Location
-	keep   int
-	maxAge time.Duration
-	now    func() time.Time
+	dir  string
+	root *os.Root
+	loc  *time.Location
+	limits
+	now  func() time.Time
+	save func(base string, p *evidence.Package, loc *time.Location) (string, error) // report.Write, except in tests
+
+	removing sync.Mutex // one removal at a time: two would count the same packages
 }
 
-func openStore(dir string, loc *time.Location, keep int, maxAge time.Duration, now func() time.Time) (*store, error) {
+// limits of what the store keeps.
+type limits struct {
+	keep    int
+	maxAge  time.Duration
+	maxSize int64 // bytes
+}
+
+func openStore(dir string, loc *time.Location, l limits, now func() time.Time) (*store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -40,7 +52,7 @@ func openStore(dir string, loc *time.Location, keep int, maxAge time.Duration, n
 	if err != nil {
 		return nil, err
 	}
-	s := &store{dir: dir, root: root, loc: loc, keep: keep, maxAge: maxAge, now: now}
+	s := &store{dir: dir, root: root, loc: loc, limits: l, now: now, save: report.Write}
 	// Half-written packages of a process that was killed.
 	entries, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
@@ -56,12 +68,64 @@ func openStore(dir string, loc *time.Location, keep int, maxAge time.Duration, n
 	return s, nil
 }
 
-func (s *store) write(p *evidence.Package) (string, error) {
-	dir, err := report.Write(s.dir, p, s.loc)
-	if err != nil {
-		return "", err
+// write saves the package and returns its name. When there is no space left, which
+// happens if the volume is smaller than maxSize, it removes the oldest packages and
+// tries again, and returns what it removed. It gives up after freeing more than the
+// package needs: then something else fills the volume, and removing all would not help.
+func (s *store) write(p *evidence.Package) (name string, removed []string, err error) {
+	need, freed := 2*rawSize(p)+1<<20, int64(0) // twice: evidence.json repeats part of the files
+	for {
+		dir, err := s.save(s.dir, p, s.loc)
+		if err == nil {
+			return path.Base(strings.ReplaceAll(dir, string(os.PathSeparator), "/")), removed, nil
+		}
+		if !errors.Is(err, syscall.ENOSPC) && !errors.Is(err, syscall.EDQUOT) || freed > need {
+			return "", removed, err
+		}
+		oldest, size, rmErr := s.removeOldest()
+		if rmErr != nil || oldest == "" {
+			return "", removed, errors.Join(err, rmErr)
+		}
+		removed, freed = append(removed, oldest), freed+size
 	}
-	return path.Base(strings.ReplaceAll(dir, string(os.PathSeparator), "/")), nil
+}
+
+func rawSize(p *evidence.Package) (n int64) {
+	for _, f := range p.Files {
+		n += int64(len(f.Content))
+	}
+	for _, sub := range p.Subpackages {
+		n += rawSize(sub.Package)
+	}
+	return n
+}
+
+func (s *store) removeOldest() (name string, size int64, err error) {
+	s.removing.Lock()
+	defer s.removing.Unlock()
+	names, err := s.names()
+	if err != nil || len(names) == 0 {
+		return "", 0, err
+	}
+	name = names[len(names)-1]
+	size = s.size(name)
+	return name, size, s.root.RemoveAll(name)
+}
+
+// size is the space a package takes, counting whole blocks of 4 KiB: most of its
+// files are small. What cannot be read counts as zero.
+func (s *store) size(name string) (n int64) {
+	const block = 4 << 10
+	_ = fs.WalkDir(s.root.FS(), name, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			n += max(1, (info.Size()+block-1)/block) * block
+		}
+		return nil
+	})
+	return n
 }
 
 // names returns the packages, newest first (the name starts with the UTC time).
@@ -81,24 +145,33 @@ func (s *store) names() ([]string, error) {
 	return out, nil
 }
 
-// prune removes what exceeds the count or the age, and returns what it removed.
+// prune removes what exceeds the count, the age or the total size, from the oldest,
+// and returns what it removed. The size alone never removes the newest package: a
+// package larger than the limit is better than none. One that cannot be removed
+// does not keep the others.
 func (s *store) prune() ([]string, error) {
+	s.removing.Lock()
+	defer s.removing.Unlock()
 	names, err := s.names()
 	if err != nil {
 		return nil, err
 	}
 	var removed []string
+	var errs []error
+	var total int64
 	for i, n := range names {
 		at, err := time.Parse("20060102T150405Z", packageName.FindStringSubmatch(n)[1])
-		if i < s.keep && (err != nil || s.now().Sub(at) <= s.maxAge) {
+		total += s.size(n)
+		if i < s.keep && (i == 0 || total <= s.maxSize) && (err != nil || s.now().Sub(at) <= s.maxAge) {
 			continue
 		}
 		if err := s.root.RemoveAll(n); err != nil {
-			return removed, err
+			errs = append(errs, err)
+			continue
 		}
 		removed = append(removed, n)
 	}
-	return removed, nil
+	return removed, errors.Join(errs...)
 }
 
 // entry is one item of GET /v1/packages.

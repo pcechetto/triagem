@@ -11,7 +11,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -159,14 +158,21 @@ func TestWebhookInCluster(t *testing.T) {
 	before := l.packages(url, readToken)
 
 	am := l.forward("deploy/alertmanager", "9093")
-	fire := func(name string) {
+	fire := func(name, pod string, extra ...string) {
 		t.Helper()
-		body := fmt.Appendf(nil, `[{"labels":{"alertname":%q,"namespace":%q,"pod":%q,"run":%q}}]`, name, ns, pod, time.Now().Format(time.RFC3339Nano))
+		labels := map[string]string{"alertname": name, "namespace": ns, "pod": pod, "run": time.Now().Format(time.RFC3339Nano)}
+		for i := 0; i < len(extra); i += 2 {
+			labels[extra[i]] = extra[i+1]
+		}
+		body, err := json.Marshal([]any{map[string]any{"labels": labels}})
+		if err != nil {
+			t.Fatal(err)
+		}
 		if code, b := l.call("POST", am+"/api/v2/alerts", "", body); code != http.StatusOK {
 			t.Fatalf("Alertmanager: %d %s", code, b)
 		}
 	}
-	fire("KubePodCrashLooping")
+	fire("KubePodCrashLooping", pod)
 	var name string
 	l.wait("a package from the alert", func() bool {
 		for _, n := range l.packages(url, readToken) {
@@ -178,10 +184,20 @@ func TestWebhookInCluster(t *testing.T) {
 	})
 
 	// Another alert about the same pod arrives, and is skipped.
-	fire("KubePodNotReady")
-	l.wait("the second alert skipped", func() bool {
-		return strings.Contains(l.kubectl("-n", "triagem", "logs", "deploy/triagem"), `"msg":"alert skipped","alert":"KubePodNotReady"`)
+	fire("KubePodNotReady", pod)
+	// With the labels of kube-prometheus-stack, where pod is the one of kube-state-metrics.
+	const exporter = "kps-kube-state-metrics-6d5f7b9c8d-x2k4q"
+	fire("KubeStatefulSetReplicasMismatch", exporter, "statefulset", "db", "container", "kube-state-metrics", "job", "kube-state-metrics")
+	fire("KubeJobFailed", exporter, "job_name", "report-29964254", "container", "kube-state-metrics", "job", "kube-state-metrics")
+	var logs string
+	l.wait("the other alerts skipped", func() bool {
+		logs = l.kubectl("-n", "triagem", "logs", "deploy/triagem")
+		return strings.Contains(logs, `"msg":"alert skipped","alert":"KubePodNotReady"`) &&
+			strings.Contains(logs, "not collected (StatefulSet)") && strings.Contains(logs, "not collected (Job)")
 	})
+	if strings.Contains(logs, "collection failed") {
+		t.Errorf("a skipped alert started a collection:\n%s", logs)
+	}
 	if n := len(l.packages(url, readToken)); n != len(before)+1 {
 		t.Errorf("%d packages after two alerts of the same pod, want %d", n, len(before)+1)
 	}

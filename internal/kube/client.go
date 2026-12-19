@@ -30,7 +30,7 @@ type Options struct {
 
 // NewClient uses the default kubeconfig rules, including exec plugins (EKS:
 // aws eks get-token) and Rancher tokens. Without a kubeconfig, it falls back to
-// the in-cluster configuration (phase 3). It also returns the effective context name.
+// the in-cluster configuration (triagem serve). It also returns the effective context name.
 func NewClient(o Options) (kubernetes.Interface, string, error) {
 	cfg, kubeContext, err := Config(o)
 	if err != nil {

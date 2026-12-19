@@ -33,8 +33,11 @@ type Request struct {
 }
 
 // Deployment pod: <deployment>-<pod-template-hash>-<5-char suffix>. The hash
-// identifies the ReplicaSet, so it changes on every rollout.
-var deploymentPodPattern = regexp.MustCompile(`^(.+)-[a-z0-9]{6,10}-[a-z0-9]{5}$`)
+// identifies the ReplicaSet, so it changes on every rollout. Both only have the
+// characters Kubernetes draws from (k8s.io/apimachinery/pkg/util/rand: no vowels,
+// 0, 1 or 3); accepting any letter would take backup-postgres-x2k4q, a pod of the
+// Job backup-postgres, for a pod of a Deployment called backup.
+var deploymentPodPattern = regexp.MustCompile(`^(.+)-[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}$`)
 
 // DeploymentFromPod derives the Deployment name from a pod name, if it matches the pattern.
 func DeploymentFromPod(name string) (string, bool) {

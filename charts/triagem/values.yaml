@@ -20,6 +20,7 @@ serve:
   cooldown: 30m     # time without collecting the same workload again
   keep: 200         # packages kept
   maxAge: 168h      # age after which a package is removed
+  maxSize: 4Gi      # total size of the packages; keep it below persistence.size
   maxPods: 5        # pods per Deployment package
   tail: 500         # log lines per container
   timeout: 60s      # per collection
@@ -65,6 +66,7 @@ resources:
     memory: 512Mi   # measured peak: 132 MiB, with 5 pods of several MB of logs each
 
 podAnnotations: {}
-nodeSelector: {}
+nodeSelector:
+  kubernetes.io/os: linux   # the image is only for Linux
 tolerations: []
 affinity: {}

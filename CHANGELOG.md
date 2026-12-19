@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed: webhook mode
+
+- Alerts of different workloads were taken for the same one when their names start alike (`backup-postgres-x2k4q` and `backup-mongodb-9fjwl`), and the second was skipped during the cooldown. A pod name now only counts as one of a Deployment when its hash and suffix have the characters Kubernetes uses. In the CLI, `triagem collect` no longer derives a wrong Deployment from such names.
+- With the volume full, every new collection failed until the packages reached `--max-age`. The new `--max-size` (`serve.maxSize` in the chart, default `4Gi`) limits the total size, and a write without space removes the oldest packages and tries again.
+- Alerts about a StatefulSet, DaemonSet, Job and others, which arrive with the pod of kube-state-metrics, made the server look for that pod in the wrong namespace. They are now skipped, and the reason says why.
+- Refused alerts (400 and 413) are now in the server log, with the reason.
+
+### Changed
+
+- The chart only schedules the pod on Linux nodes (`nodeSelector`).
+- The packages bring `docs/evidence.md`, `CHANGELOG.md` and `SECURITY.md`, which the guides link to.
+
 ## v0.6.0 (2026-12-18)
 
 ### Added: webhook mode

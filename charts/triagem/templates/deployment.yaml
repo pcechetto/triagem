@@ -53,6 +53,7 @@ spec:
             - --cooldown={{ .cooldown }}
             - --keep={{ int .keep }}
             - --max-age={{ .maxAge }}
+            - --max-size={{ .maxSize }}
             - --max-pods={{ int .maxPods }}
             - --tail={{ int .tail }}
             - --timeout={{ .timeout }}

@@ -4,7 +4,7 @@
 // ServiceAccount (TRIAGEM_KUBECONFIG, produced by hack/kubeconfig-sa.sh), which
 // has no read access of its own, only impersonation: the collection impersonates
 // triagem/triagem:read (--impersonate), which proves the minimal RBAC of the
-// collection and of phase 3. The client-side guard applies in both modes. The
+// collection and of triagem serve. The client-side guard applies in both modes. The
 // test checks the evidence that characterizes each scenario in scenarios/.
 // Prerequisite: make rbac scenarios kubeconfig-sa (the make e2e target already does it).
 package e2e
@@ -280,7 +280,7 @@ func TestCollect(t *testing.T) {
 		{"crashloop", "deploy", "Deployment " + ns + "/crashloop"},
 		{ns + "/oomkill", "deploy", "Deployment " + ns + "/oomkill"},
 		{podCrash, "pod", "Pod " + ns + "/" + podCrash},
-		{"crashloop-aaaaaaaaaa-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derived from pod crashloop-aaaaaaaaaa-zzzzz)"},
+		{"crashloop-bbbbbbbbbb-zzzzz", "deploy", "Deployment " + ns + "/crashloop (derived from pod crashloop-bbbbbbbbbb-zzzzz)"},
 	}
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
 	for _, c := range cases {

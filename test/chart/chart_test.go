@@ -140,6 +140,8 @@ func TestValues(t *testing.T) {
 		{"existing claim", "existingSecret=x,persistence.existingClaim=mine", "", "Deployment", "claimName: mine\n"},
 		{"large number", "existingSecret=x,serve.keep=2000000", "", "Deployment", "--keep=2000000\n"},
 		{"no volume", "existingSecret=x,persistence.enabled=false", "", "Deployment", "emptyDir:"},
+		{"size limit", "existingSecret=x,serve.maxSize=800Mi", "", "Deployment", "- --max-size=800Mi\n"},
+		{"only Linux nodes", "existingSecret=x,nodeSelector.pool=ops", "", "Deployment", "nodeSelector:\n        kubernetes.io/os: linux\n        pool: ops\n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

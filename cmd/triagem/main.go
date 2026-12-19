@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	_ "time/tzdata" // timezone data available even in a distroless image (phase 3)
+	_ "time/tzdata" // timezone data available even in a distroless image
 
 	"github.com/spf13/cobra"
 	"k8s.io/client-go/kubernetes"
