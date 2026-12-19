@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- Chart: `helm upgrade --reuse-values` from v0.6.0 to v0.6.1 left `--max-size` empty, and the server did not start. Without the value, the server now uses its default (`4Gi`). With the v0.6.1 chart, use `--reset-then-reuse-values`.
+
 ## v0.6.1 (2026-12-19)
 
 ### Fixed: webhook mode

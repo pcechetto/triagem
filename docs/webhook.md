@@ -44,6 +44,15 @@ kubectl -n triagem port-forward svc/triagem 8080:8080
 curl -H "Authorization: Bearer $(cat read-token)" http://localhost:8080/v1/packages
 ```
 
+To upgrade, keeping your values:
+
+```sh
+helm upgrade triagem oci://ghcr.io/pcechetto/charts/triagem --version 0.6.1 \
+  --namespace triagem --reset-then-reuse-values
+```
+
+Prefer it to `--reuse-values`, which also keeps the old defaults and leaves out the values that are new in the chart. The packages stay in the volume, the pod is replaced, and the collections that were waiting in the queue are lost.
+
 To check, before installing, that the image and the chart were built by this repository (with [GitHub CLI](https://cli.github.com)):
 
 ```sh
