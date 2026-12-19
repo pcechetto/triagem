@@ -13,7 +13,7 @@ LABEL org.opencontainers.image.title="triagem" \
       org.opencontainers.image.description="Read-only evidence collection for Kubernetes incidents" \
       org.opencontainers.image.source="https://github.com/pcechetto/triagem" \
       org.opencontainers.image.licenses="Apache-2.0"
-COPY --from=package /triagem_*/LICENSE /LICENSE
+COPY --from=package /triagem_*/LICENSE /triagem_*/THIRD_PARTY_NOTICES /
 COPY --from=package /triagem_*/triagem /triagem
 # A number, not a name: the kubelet needs it to check runAsNonRoot.
 USER 65532:65532

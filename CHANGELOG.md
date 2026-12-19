@@ -14,6 +14,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Changed
 
 - The chart only schedules the pod on Linux nodes (`nodeSelector`).
+- The packages and the image bring `THIRD_PARTY_NOTICES`, with the licenses of the Go modules in the binary.
 - The packages bring `docs/evidence.md`, `CHANGELOG.md` and `SECURITY.md`, which the guides link to.
 
 ## v0.6.0 (2026-12-18)

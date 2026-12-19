@@ -1,0 +1,22 @@
+# Weekly pull requests with new versions. They go through the same CI as any other
+# and are merged by a person. The cooldown skips versions that have just come out,
+# the window in which a compromised release is usually found.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      kubernetes:   # released together, and only work together
+        patterns: ["k8s.io/*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker   # base image of the Dockerfile
+    directory: /
+    schedule: {interval: weekly}
