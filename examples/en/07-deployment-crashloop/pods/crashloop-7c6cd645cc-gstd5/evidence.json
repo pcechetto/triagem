@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-lab/crashloop-7c6cd645cc-gstd5",
+  "collectedAt": "2026-12-19T03:37:51Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "container": "app",
+      "reason": "Error",
+      "text": "container app: last termination Error, exit 1; 9 restart(s)",
+      "at": "2026-12-19T03:36:27Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "container app in waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-19T03:36:28Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-19T03:36:28Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "reason": "BackOff",
+      "text": "Pod/crashloop-7c6cd645cc-gstd5: BackOff 21x; last message: Back-off restarting failed container app in pod crashloop-7c6cd645cc-gstd5_triagem-lab(945b3c30-9a4c-4bc2-8aa9-5c5786f09814)",
+      "at": "2026-12-19T03:37:49Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "ContainerCrashing",
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "container": "app",
+      "text": "container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "CrashLoopBackOff"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "1"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Error"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "9"
+        },
+        {
+          "file": "raw/logs/app.previous.log",
+          "path": "L2",
+          "value": "2026-12-19T03:36:27.756655880Z error: DB_URL variable is missing"
+        }
+      ],
+      "nextSteps": [
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-gstd5 -c app --previous`",
+        "check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-gstd5`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "crashloop-7c6cd645cc-gstd5",
+    "uid": "945b3c30-9a4c-4bc2-8aa9-5c5786f09814",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker2",
+    "qos": "Burstable",
+    "createdAt": "2026-12-19T03:14:43Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "crashloop-7c6cd645cc",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-19T03:14:43Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "crashloop",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-19T03:14:43Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-19T03:14:43Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-19T03:36:28Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-19T03:36:28Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-19T03:14:43Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 9,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 5m0s restarting failed container=app pod=crashloop-7c6cd645cc-gstd5_triagem-lab(945b3c30-9a4c-4bc2-8aa9-5c5786f09814)"
+        },
+        "lastTermination": {
+          "reason": "Error",
+          "exitCode": 1,
+          "startedAt": "2026-12-19T03:36:27Z",
+          "finishedAt": "2026-12-19T03:36:27Z"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "8Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-19T03:14:21Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-19T03:14:21Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-19T03:14:21Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-19T03:14:34Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "140m",
+        "pctRequests": 3.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053352Ki",
+        "requests": "106Mi",
+        "pctRequests": 1.8,
+        "limits": "224Mi",
+        "pctLimits": 3.8
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "5",
+        "pctRequests": 4.5
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "liveness-7b94f5649c-dnwbz",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 12,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-7c6cd645cc-gstd5",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 9,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-xljkl",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kube-proxy-jwk48",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "triagem",
+        "name": "alertmanager-8445495cc-frr54",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-lab, pods with restarts or not ready, and the 5 largest by memory request"
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:24.638526Z",
+      "lastSeen": "2026-12-19T03:14:24.638526Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:34Z",
+      "lastSeen": "2026-12-19T03:14:34Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/crashloop-7c6cd645cc-gstd5 to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:43Z",
+      "lastSeen": "2026-12-19T03:14:43Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"busybox:1.36\"",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:43Z",
+      "lastSeen": "2026-12-19T03:14:43Z"
+    },
+    {
+      "object": "ReplicaSet/crashloop-7c6cd645cc",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: crashloop-7c6cd645cc-gstd5",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:43Z",
+      "lastSeen": "2026-12-19T03:14:43Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"busybox:1.36\" in 3.375s (8.309s including waiting). Image size: 1906887 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-19T03:14:52Z",
+      "lastSeen": "2026-12-19T03:14:52Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 9,
+      "firstSeen": "2026-12-19T03:14:52Z",
+      "lastSeen": "2026-12-19T03:31:04Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 9,
+      "firstSeen": "2026-12-19T03:14:52Z",
+      "lastSeen": "2026-12-19T03:31:04Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 9,
+      "firstSeen": "2026-12-19T03:14:52Z",
+      "lastSeen": "2026-12-19T03:36:27Z"
+    },
+    {
+      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod crashloop-7c6cd645cc-gstd5_triagem-lab(945b3c30-9a4c-4bc2-8aa9-5c5786f09814)",
+      "source": "kubelet",
+      "count": 21,
+      "firstSeen": "2026-12-19T03:14:53Z",
+      "lastSeen": "2026-12-19T03:37:49Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": false,
+      "file": "raw/logs/app.log",
+      "bytes": 260,
+      "lines": 4,
+      "excerpt": [],
+      "sameAsPrevious": true
+    },
+    {
+      "container": "app",
+      "previous": true,
+      "file": "raw/logs/app.previous.log",
+      "bytes": 260,
+      "lines": 4,
+      "excerpt": [
+        "2026-12-19T03:36:27.756612754Z starting application",
+        "2026-12-19T03:36:27.756655880Z error: DB_URL variable is missing",
+        "2026-12-19T03:36:27.756663088Z connecting to postgres://app:[MASKED]@db:5432/app",
+        "2026-12-19T03:36:27.756664088Z Authorization: Bearer [MASKED]"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.log",
+    "raw/logs/app.previous.log"
+  ]
+}

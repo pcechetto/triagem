@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-18T22:22:58Z"
+  creationTimestamp: "2026-12-19T03:14:43Z"
   generateName: readiness-855686655b-
   generation: 1
   labels:
     app: readiness
     pod-template-hash: 855686655b
-  name: readiness-855686655b-gk7fq
+  name: readiness-855686655b-5qbv5
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: readiness-855686655b
-    uid: 437448fe-e035-4e52-be30-25c6af2e1188
-  resourceVersion: "1155"
-  uid: 1e79000f-0c57-42f0-85c3-bcc138559aaa
+    uid: 77f266b7-59b8-4d5e-87dd-64585a3c7816
+  resourceVersion: "1428"
+  uid: f7202abb-9c05-4958-97f2-efcb3162c655
 spec:
   containers:
   - image: nginx:1.27-alpine
@@ -33,7 +33,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pdcmz
+      name: kube-api-access-pllpm
       readOnly: true
   - command:
     - sh
@@ -64,11 +64,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pdcmz
+      name: kube-api-access-pllpm
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker2
+  nodeName: triagem-worker
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -87,7 +87,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-pdcmz
+  - name: kube-api-access-pllpm
     projected:
       defaultMode: 420
       sources:
@@ -111,31 +111,31 @@ status:
     memory: 24Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T22:22:59Z"
+    lastTransitionTime: "2026-12-19T03:14:44Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T22:22:58Z"
+    lastTransitionTime: "2026-12-19T03:14:43Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T22:22:58Z"
+    lastTransitionTime: "2026-12-19T03:14:43Z"
     message: 'containers with unready status: [sidecar]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T22:22:58Z"
+    lastTransitionTime: "2026-12-19T03:14:43Z"
     message: 'containers with unready status: [sidecar]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-18T22:22:58Z"
+    lastTransitionTime: "2026-12-19T03:14:43Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -143,7 +143,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://a66ff9ec4c6443cbf1a2db01fc0941f7514e55fb4da8e35900149d7280362079
+    containerID: containerd://69323fde4c7606be313a9e39501ba6688d7984cb74646154da1c1bea5961bd95
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -159,7 +159,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-18T22:23:13Z"
+        startedAt: "2026-12-19T03:14:57Z"
     user:
       linux:
         gid: 0
@@ -169,13 +169,13 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pdcmz
+      name: kube-api-access-pllpm
       readOnly: true
       recursiveReadOnly: Disabled
   - allocatedResources:
       cpu: 20m
       memory: 16Mi
-    containerID: containerd://c01478220b84e83cf834f09eeaa685bc902dc1e08bed2ac5e087312be0585601
+    containerID: containerd://8bfbac8642cb6925a5e3ae393b3b4f2a7d35370ac16225366acd8764d4e112b8
     image: docker.io/library/nginx:1.27-alpine
     imageID: docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     lastState: {}
@@ -191,7 +191,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-18T22:23:08Z"
+        startedAt: "2026-12-19T03:14:53Z"
     user:
       linux:
         gid: 0
@@ -210,17 +210,17 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pdcmz
+      name: kube-api-access-pllpm
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.5
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.5
+  - ip: 172.18.0.2
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.2.3
+  podIP: 10.244.1.4
   podIPs:
-  - ip: 10.244.2.3
+  - ip: 10.244.1.4
   qosClass: Burstable
   resources:
     limits:
@@ -228,4 +228,4 @@ status:
     requests:
       cpu: 28m
       memory: 24Mi
-  startTime: "2026-12-18T22:22:58Z"
+  startTime: "2026-12-19T03:14:43Z"

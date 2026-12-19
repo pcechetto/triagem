@@ -13,7 +13,7 @@ kubectl create namespace triagem
 (umask 077; openssl rand -hex 32 > alert-token; openssl rand -hex 32 > read-token)
 kubectl -n triagem create secret generic triagem-tokens --from-file=alert-token --from-file=read-token
 
-helm install triagem oci://ghcr.io/pcechetto/charts/triagem --version 0.6.0 \
+helm install triagem oci://ghcr.io/pcechetto/charts/triagem --version 0.6.1 \
   --namespace triagem --set existingSecret=triagem-tokens,clusterName=<cluster>
 ```
 
@@ -47,8 +47,8 @@ curl -H "Authorization: Bearer $(cat read-token)" http://localhost:8080/v1/packa
 To check, before installing, that the image and the chart were built by this repository (with [GitHub CLI](https://cli.github.com)):
 
 ```sh
-gh attestation verify oci://ghcr.io/pcechetto/triagem:v0.6.0 -R pcechetto/triagem
-gh attestation verify oci://ghcr.io/pcechetto/charts/triagem:0.6.0 -R pcechetto/triagem
+gh attestation verify oci://ghcr.io/pcechetto/triagem:v0.6.1 -R pcechetto/triagem
+gh attestation verify oci://ghcr.io/pcechetto/charts/triagem:0.6.1 -R pcechetto/triagem
 ```
 
 ## Run outside the chart
