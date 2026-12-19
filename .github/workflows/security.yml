@@ -1,0 +1,41 @@
+# Looks for known vulnerabilities every week, because new ones are published without
+# any change in this repository. It checks main and the latest release, which is what
+# runs in the clusters. A failure sends an email to whoever last changed the schedule.
+name: security
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"   # Mondays, 09:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [main, latest release]
+    steps:
+      - id: code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ matrix.code }}
+        run: |
+          ref=main
+          if [ "$CODE" = "latest release" ]; then
+            ref="refs/tags/$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          fi
+          echo "ref=$ref" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.code.outputs.ref }}
+          persist-credentials: false
+      # The Go version of that code: the standard library is also checked.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

@@ -54,6 +54,7 @@ jobs:
       - name: run the published image
         run: |
           docker run --rm --read-only --cap-drop ALL "localhost:5000/triagem:$VERSION" version | tee /dev/stderr | grep -F "$VERSION"
+          docker cp "$(docker create "localhost:5000/triagem:$VERSION"):/THIRD_PARTY_NOTICES" - | tar -xO | grep -F "k8s.io/client-go@"
           docker buildx imagetools inspect "localhost:5000/triagem:$VERSION" | tee /dev/stderr | grep -c 'Platform: *linux/a[mr][dm]64' | grep -x 2
       - name: render the published chart
         run: |

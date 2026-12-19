@@ -50,6 +50,7 @@ for plat in $PLATFORMS; do
   mkdir -p "$dir/docs" "$dir/deploy"
   cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/README.pt-BR.md" "$ROOT/CHANGELOG.md" "$ROOT/SECURITY.md" "$dir/"
   cp "$ROOT"/docs/{install.md,install.pt-BR.md,webhook.md,evidence.md} "$dir/docs/"
+  "$ROOT/hack/notices.sh" "$plat" > "$dir/THIRD_PARTY_NOTICES"
   cp "$ROOT"/deploy/rbac-{read,impersonate,metrics}.yaml "$dir/deploy/"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$dir/"

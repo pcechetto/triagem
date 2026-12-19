@@ -10,7 +10,7 @@ Only Go is needed. The tests use the client-go fake clientset and golden files:
 make test          # [L] go test ./...
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck` a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the image and the chart.
+CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the image and the chart.
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
@@ -61,6 +61,11 @@ git push -u origin <short-name>               # then open the pull request
 - GitHub refuses direct pushes to `main`. The merge requires `ci-ok`, the check that sums up the tests and the installers, and no approval.
 - Squash only: one pull request becomes one commit on `main`, and the branch is deleted.
 
+## Dependencies
+
+- **Updates:** Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the Go modules, the actions and the base image. They need the same green CI, and a person merges them. The versions of `govulncheck` and `staticcheck` and the images used only in tests are updated by hand.
+- **Vulnerabilities:** `.github/workflows/security.yml` runs `govulncheck` every Monday on `main` and on the latest release; GitHub sends an email if it fails. By hand: `gh workflow run security.yml`. GitHub turns off scheduled workflows after 60 days without activity in the repository, and they are turned on again in the Actions tab.
+
 ## Release
 
 A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address) and in `docs/webhook.md` and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
@@ -70,9 +75,11 @@ git switch main && git pull --ff-only
 git tag v0.x.y && git push origin v0.x.y      # triggers .github/workflows/release.yml
 ```
 
-The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and the presentation pages (`examples/presentation.html` in English, `examples/presentation.pt-BR.html` in Portuguese) on the release. Locally, `make release VERSION=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, license, changelog, security policy, READMEs, the user guides and the RBAC manifests), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release DIST_URL=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
+The workflow runs the tests and `govulncheck`, runs `make release` with the release URL written into the installers, generates the build provenance attestations and publishes `dist/` and the presentation pages (`examples/presentation.html` in English, `examples/presentation.pt-BR.html` in Portuguese) on the release. Locally, `make release VERSION=v0.x.y` [M] builds the same `dist/`: one package per platform (binary, installer, license, third-party notices, changelog, security policy, READMEs, the user guides and the RBAC manifests), `install.sh`, `install.ps1` and `SHA256SUMS`. To publish somewhere else (an internal server, for example), use `make release DIST_URL=<address>` and publish the whole folder. Without a URL written in, the one-command mode requires `TRIAGEM_URL=<address>` (or `$env:TRIAGEM_URL`).
 
 The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
+
+`THIRD_PARTY_NOTICES`, in the packages and in the image, has the licenses of the code inside the binary. `hack/notices.sh` generates it at each build from the modules in use, so it is not in the repository, and the build fails if a module has no license.
 
 There is no code signing yet (Authenticode on Windows, Apple notarization); it would remove the SmartScreen and Gatekeeper warnings that the installers work around today.
 
@@ -82,7 +89,7 @@ After the release, `.github/workflows/publish.yml` takes the Linux packages from
 
 - A published version is never replaced. If something fails halfway, `gh workflow run publish.yml -f version=v0.x.y` does what is missing.
 - CI runs the same script on every pull request, with a registry that only exists in that job.
-- A new package in GHCR starts private: make it public once, in its settings on GitHub.
+- A new package may start private in GHCR; the two of this repository were public from the first version. Check with `docker pull` after `docker logout ghcr.io`.
 
 ### Installers
 
