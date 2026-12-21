@@ -39,10 +39,14 @@ type options struct {
 	msg         i18n.Printer
 }
 
-// withHint appends the likely next step (credential, VPN, RBAC) to the error.
+// withHint appends the likely next step (credential, VPN, RBAC, a target of
+// another kind) to the error.
 func withHint(err error, msg i18n.Printer) error {
 	if d := doctor.AuthHint(err, msg); d != "" {
 		return fmt.Errorf("%w\n  -> %s", err, d)
+	}
+	if h := collect.TargetHint(err, msg); h != "" {
+		return fmt.Errorf("%w\n  -> %s", err, h)
 	}
 	return err
 }
@@ -131,11 +135,12 @@ func cmdCollect(o *options) *cobra.Command {
 		Short: msg.T("Collects from what came in the alert: ns/pod, pod, ns/deployment or deployment"),
 		Long: msg.T(`Resolves the target in this order: existing pod, existing deployment and, if the name
 has the <deployment>-<hash>-<suffix> format of a pod that was already replaced, the
-deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp),
+deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp) + "\n\n" + msg.T(kubectlFormHelp),
 		Example: `  triagem collect api-7c9f8d6b5-x2k4q
   triagem collect api
   triagem collect shop/api-7c9f8d6b5-x2k4q
-  triagem collect api -n shop --context prod-shop`,
+  triagem collect api -n shop --context prod-shop
+  triagem collect deploy/api -n shop`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, kind)
@@ -147,6 +152,10 @@ deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp),
 }
 
 var namespaceFlagHelp = i18n.N("target namespace (default: the context's; if not found, all)")
+
+var kubectlFormHelp = i18n.N(`kubectl's <type>/<name> form also works: pod/<pod>, deploy/<deployment>,
+deployment.apps/<deployment> and node/<node>, with the namespace in -n. A StatefulSet,
+DaemonSet, Job or CronJob is collected through one of its pods.`)
 
 func cmdPod(o *options) *cobra.Command {
 	msg := o.msg
@@ -204,8 +213,15 @@ func cmdNode(o *options) *cobra.Command {
 		Example: "  triagem node worker-03",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			name := args[0]
+			if kind, n, ok := collect.KubectlType(name); ok { // node/worker-03, as kubectl writes it
+				if kind != collect.KindNode {
+					return fmt.Errorf(o.msg.T("conflicting type: the target %q is not a %s"), name, "node")
+				}
+				name = n
+			}
 			return run(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
-				return c.CollectNode(ctx, args[0])
+				return c.CollectNode(ctx, name)
 			})
 		},
 	}

@@ -13,13 +13,86 @@ import (
 	"k8s.io/apimachinery/pkg/fields"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 const (
 	KindAuto   = "auto"
 	KindPod    = "pod"
 	KindDeploy = "deploy"
+	// KindNode only comes from kubectl's node/<name> form: a Request takes auto,
+	// pod or deploy.
+	KindNode = "node"
 )
+
+// kubectlTypes are the names kubectl accepts in its <type>/<name> form for the
+// objects triagem collects.
+var kubectlTypes = map[string]string{
+	"po": KindPod, "pod": KindPod, "pods": KindPod,
+	"deploy": KindDeploy, "deployment": KindDeploy, "deployments": KindDeploy,
+	"deployment.apps": KindDeploy, "deployments.apps": KindDeploy,
+	"no": KindNode, "node": KindNode, "nodes": KindNode,
+}
+
+// typeNames name the kinds in messages.
+var typeNames = map[string]string{KindPod: "pod", KindDeploy: "deployment", KindNode: "node"}
+
+// otherTypes are kubectl names of workloads triagem does not collect. Only used
+// to explain a target such as statefulset/db, read as namespace statefulset,
+// when it is not found.
+var otherTypes = map[string]string{}
+
+func init() {
+	for kind, names := range map[string][]string{
+		"StatefulSet": {"sts", "statefulset", "statefulsets", "statefulset.apps", "statefulsets.apps"},
+		"DaemonSet":   {"ds", "daemonset", "daemonsets", "daemonset.apps", "daemonsets.apps"},
+		"ReplicaSet":  {"rs", "replicaset", "replicasets", "replicaset.apps", "replicasets.apps"},
+		"Job":         {"job", "jobs", "job.batch", "jobs.batch"},
+		"CronJob":     {"cj", "cronjob", "cronjobs", "cronjob.batch", "cronjobs.batch"},
+	} {
+		for _, n := range names {
+			otherTypes[n] = kind
+		}
+	}
+}
+
+// KubectlType reads kubectl's <type>/<name> form: pod/api-7c9f8d6b5-x2k4q,
+// deploy/api, deployment.apps/api, node/worker-1. ok is false when the part
+// before the slash is not one of these types: as in an alert, it is then the
+// namespace. A namespace with one of these names is reached with -n.
+func KubectlType(target string) (kind, name string, ok bool) {
+	t, n, found := strings.Cut(strings.TrimSpace(target), "/")
+	kind, ok = kubectlTypes[strings.ToLower(t)]
+	if !found || !ok || n == "" {
+		return "", "", false
+	}
+	return kind, n, true
+}
+
+// TargetError is a target that was not found, or whose namespace conflicts
+// with -n. Prefix is the part before the slash, when the target had one.
+type TargetError struct {
+	msg, Input, Prefix string
+	NotFound           bool
+}
+
+func (e *TargetError) Error() string { return e.msg }
+
+// TargetHint is the next step after a TargetError ("" for other errors): a
+// StatefulSet, DaemonSet or Job is reached through one of its pods.
+func TargetHint(err error, msg i18n.Printer) string {
+	var te *TargetError
+	if !errors.As(err, &te) {
+		return ""
+	}
+	if kind, ok := otherTypes[strings.ToLower(te.Prefix)]; ok {
+		return msg.Tf("%q was read as <namespace>/<name>; triagem collects pods, Deployments and nodes, not a %s: pass the name of one of its pods", te.Input, kind)
+	}
+	if te.NotFound {
+		return msg.T("triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods")
+	}
+	return ""
+}
 
 // Request describes the target as it comes from the alert: "ns/pod", "pod", "ns/deployment" or "deployment".
 type Request struct {
@@ -61,18 +134,38 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 		return nil, fmt.Errorf(c.Msg.T("invalid type %q (use auto, pod or deploy)"), req.Kind)
 	}
 	ns, name := strings.TrimSpace(req.Namespace), strings.TrimSpace(req.Input)
-	if a, b, ok := strings.Cut(name, "/"); ok {
-		if ns != "" && ns != a {
-			return nil, fmt.Errorf(c.Msg.T("conflicting namespace: %q in the target and %q in --namespace"), a, ns)
+	res := &evidence.Resolution{Input: req.Input}
+	step := func(text string) { res.Steps = append(res.Steps, text) }
+	prefix := "" // the namespace written in the target, for the not-found hint
+	if kind, n, ok := KubectlType(name); ok {
+		if req.Kind != KindAuto && req.Kind != kind {
+			return nil, fmt.Errorf(c.Msg.T("conflicting type: the target %q is not a %s"), name, typeNames[req.Kind])
 		}
-		ns, name = a, b
+		step(c.Msg.Tf("%q read as kubectl's <type>/<name>", name))
+		if kind == KindNode {
+			p, err := c.CollectNode(ctx, n)
+			if err != nil {
+				return nil, err
+			}
+			res.Resolved = "Node " + n
+			p.Resolution = res
+			return p, nil
+		}
+		req.Kind, name = kind, n
+	} else if a, b, ok := strings.Cut(name, "/"); ok {
+		if ns != "" && ns != a {
+			return nil, &TargetError{Input: req.Input, Prefix: a,
+				msg: fmt.Sprintf(c.Msg.T("conflicting namespace: %q in the target and %q in --namespace"), a, ns)}
+		}
+		ns, name, prefix = a, b, a
 	}
 	if name == "" {
 		return nil, errors.New(c.Msg.T("empty target"))
 	}
-
-	res := &evidence.Resolution{Input: req.Input}
-	step := func(text string) { res.Steps = append(res.Steps, text) }
+	notFound := func(ns string) error {
+		return &TargetError{Input: req.Input, Prefix: prefix, NotFound: true,
+			msg: fmt.Sprintf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, ns, strings.Join(res.Steps, "; "))}
+	}
 	contextNS := strings.TrimSpace(req.ContextNamespace)
 
 	searchAll := func() (*evidence.Package, error) {
@@ -86,7 +179,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 		step(c.Msg.Tf("namespace %s found by searching for %q in all namespaces", found, name))
 		p, ok, err := c.resolveNode(ctx, found, name, req, res, step)
 		if err == nil && !ok {
-			err = fmt.Errorf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, found, strings.Join(res.Steps, "; "))
+			err = notFound(found)
 		}
 		return p, err
 	}
@@ -95,7 +188,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 	case ns != "":
 		p, ok, err := c.resolveNode(ctx, ns, name, req, res, step)
 		if err == nil && !ok {
-			err = fmt.Errorf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, ns, strings.Join(res.Steps, "; "))
+			err = notFound(ns)
 		}
 		return p, err
 	case contextNS != "":
@@ -215,7 +308,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 
 	switch len(candidates) {
 	case 0:
-		return "", fmt.Errorf(c.Msg.T("%q not found as a pod or deployment in any namespace (check the context)"), name)
+		return "", &TargetError{Input: name, NotFound: true, msg: fmt.Sprintf(c.Msg.T("%q not found as a pod or deployment in any namespace (check the context)"), name)}
 	case 1:
 		for ns := range candidates {
 			return ns, nil

@@ -13,10 +13,11 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// TestCollectDefaultOutputDir runs collect as most people do, without
-// --output-dir, against a fake API that only knows one pod. v0.6.0 and v0.6.1
-// failed here: the writer refused every file under the default ./triagem-out.
-func TestCollectDefaultOutputDir(t *testing.T) {
+// fakeCluster serves a fake API that knows the pod lab/app and the node n1, and
+// returns the kubeconfig that points to it. Anything else is not found, which
+// becomes a gap in the package, not a failure.
+func fakeCluster(t *testing.T) string {
+	t.Helper()
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -27,12 +28,20 @@ func TestCollectDefaultOutputDir(t *testing.T) {
 				"metadata":{"name":"app","namespace":"lab","uid":"u1","creationTimestamp":"2026-12-20T00:00:00Z"},
 				"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},
 				"status":{"phase":"Pending"}}`)
-		default: // anything else becomes a gap in the package, not a failure
+		case "/api/v1/nodes/n1":
+			fmt.Fprint(w, `{"kind":"Node","apiVersion":"v1",
+				"metadata":{"name":"n1","uid":"n1","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"status":{"conditions":[{"type":"Ready","status":"True"}]}}`)
+		case "/api/v1/pods": // search by name and pods of a node: none
+			fmt.Fprint(w, `{"kind":"PodList","apiVersion":"v1","items":[]}`)
+		case "/apis/apps/v1/deployments":
+			fmt.Fprint(w, `{"kind":"DeploymentList","apiVersion":"apps/v1","items":[]}`)
+		default:
 			w.WriteHeader(http.StatusNotFound)
 			fmt.Fprint(w, `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404}`)
 		}
 	}))
-	defer api.Close()
+	t.Cleanup(api.Close)
 
 	kubeconfig := filepath.Join(t.TempDir(), "config")
 	config := fmt.Sprintf(`apiVersion: v1
@@ -45,28 +54,76 @@ current-context: fake
 	if err := os.WriteFile(kubeconfig, []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	return kubeconfig
+}
 
-	work := t.TempDir()
-	t.Chdir(work)
+// triagem runs the CLI in the current directory and returns stdout and the error.
+func triagem(t *testing.T, args ...string) (string, error) {
+	t.Helper()
 	var stdout, stderr bytes.Buffer
 	root := newRoot(i18n.Printer{})
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)
-	root.SetArgs([]string{"collect", "lab/app", "--kubeconfig", kubeconfig, "--timezone", "UTC"})
-	if err := root.ExecuteContext(t.Context()); err != nil {
-		t.Fatalf("collect without --output-dir: %v\n%s", err, stderr.String())
+	root.SetArgs(args)
+	err := root.ExecuteContext(t.Context())
+	return stdout.String(), err
+}
+
+// TestCollectDefaultOutputDir runs collect as most people do, without
+// --output-dir. v0.6.0 and v0.6.1 failed here: the writer refused every file
+// under the default ./triagem-out.
+func TestCollectDefaultOutputDir(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	work := t.TempDir()
+	t.Chdir(work)
+	stdout, err := triagem(t, "collect", "lab/app", "--kubeconfig", kubeconfig, "--timezone", "UTC")
+	if err != nil {
+		t.Fatalf("collect without --output-dir: %v", err)
 	}
 
 	written, _ := filepath.Glob(filepath.Join(work, "triagem-out", "*_pod_lab_app"))
 	if len(written) != 1 {
-		t.Fatalf("expected one package in ./triagem-out, found %v\nstdout: %s", written, stdout.String())
+		t.Fatalf("expected one package in ./triagem-out, found %v\nstdout: %s", written, stdout)
 	}
 	for _, f := range []string{"summary.md", "evidence.json", "raw/pod.yaml"} {
 		if _, err := os.Stat(filepath.Join(written[0], f)); err != nil {
 			t.Errorf("file %s missing: %v", f, err)
 		}
 	}
-	if !strings.Contains(stdout.String(), "package written: ") {
-		t.Errorf("stdout without the package path: %q", stdout.String())
+	if !strings.Contains(stdout, "package written: ") {
+		t.Errorf("stdout without the package path: %q", stdout)
+	}
+}
+
+// kubectl's <type>/<name> form, and the hint when a target is not found
+// (exploratory lab of 2026-12-20, situations A11, B3 and B7).
+func TestKubectlForm(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	out := t.TempDir()
+	flags := []string{"--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC"}
+
+	for _, args := range [][]string{{"collect", "node/n1"}, {"node", "node/n1"}, {"collect", "pod/app", "-n", "lab"}} {
+		if _, err := triagem(t, append(args, flags...)...); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	for pattern, want := range map[string]int{"*_node_n1*": 2, "*_pod_lab_app*": 1} {
+		if got, _ := filepath.Glob(filepath.Join(out, pattern)); len(got) != want {
+			t.Errorf("%s: %d packages, want %d", pattern, len(got), want)
+		}
+	}
+
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"node", "pod/app"}, `conflicting type: the target "pod/app" is not a node`},
+		{[]string{"pod", "node/n1"}, `conflicting type: the target "node/n1" is not a pod`},
+		{[]string{"collect", "db"}, "not found as a pod or deployment in any namespace (check the context)\n  -> triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods"},
+		{[]string{"collect", "statefulset/db"}, `-> "statefulset/db" was read as <namespace>/<name>; triagem collects pods, Deployments and nodes, not a StatefulSet`},
+	} {
+		if _, err := triagem(t, append(c.args, flags...)...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: error %v, want %q", c.args, err, c.want)
+		}
 	}
 }

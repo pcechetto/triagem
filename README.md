@@ -43,6 +43,8 @@ Copy the name from the alert and pick the cluster with `--context`:
 | namespace and deployment | `triagem --context <cluster> collect shop/api` |
 | only the deployment | `triagem --context <cluster> collect api` |
 
+kubectl's `<type>/<name>` form also works, with the namespace in `-n`: `pod/<pod>`, `deploy/<deployment>`, `deployment.apps/<deployment>` and `node/<node>`. A StatefulSet, DaemonSet, Job or CronJob is collected through one of its pods.
+
 Target resolution:
 1. an existing pod;
 2. otherwise, an existing deployment;
@@ -61,7 +63,7 @@ Other commands:
 ```
 triagem pod [<namespace>/]<pod> [-n <namespace>]
 triagem deploy [<namespace>/]<deployment> [-n <namespace>]
-triagem node <node>
+triagem node [node/]<node>
 triagem doctor
 triagem serve      # webhook mode, see below
 triagem version

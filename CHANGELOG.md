@@ -4,6 +4,14 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Added
+
+- `collect` accepts kubectl's `<type>/<name>` form, with the namespace in `-n`: `pod/<pod>` (also `po/` and `pods/`), `deploy/<deployment>` (also `deployment/`, `deployments/` and `deployment.apps/`) and `node/<node>`; `pod`, `deploy` and `node` accept their own type. Before, `pod/x` was taken as namespace `pod`. A namespace with one of these names is still reached with `-n`.
+
+### Changed
+
+- A target that exists neither as a pod nor as a Deployment now says that triagem collects pods, Deployments and nodes, and that a StatefulSet, DaemonSet, Job or CronJob is collected through one of its pods. A target written like kubectl's `statefulset/db` names the kind.
+
 ### Fixed
 
 - `ReadinessProbeFailing` was raised for a container in a crash loop, ahead of the right hypothesis: once the container exits, the kubelet reports the readiness probe as errored (`container is in CONTAINER_EXITED state`). With a liveness probe, the same event raised `LivenessProbeFailing` and hid `ContainerCrashing`. A probe that errored only because the container was stopped no longer counts, and the readiness rule only looks at running containers.

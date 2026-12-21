@@ -43,6 +43,8 @@ Copie o nome que veio no alerta e escolha o cluster com `--context`:
 | namespace e deployment | `triagem --context <cluster> collect loja/api` |
 | só o deployment | `triagem --context <cluster> collect api` |
 
+O formato `<tipo>/<nome>` do kubectl também funciona, com o namespace em `-n`: `pod/<pod>`, `deploy/<deployment>`, `deployment.apps/<deployment>` e `node/<nó>`. Um StatefulSet, DaemonSet, Job ou CronJob é coletado por um dos pods dele.
+
 Resolução do alvo:
 1. pod existente;
 2. senão, deployment existente;
@@ -61,7 +63,7 @@ Outros comandos:
 ```
 triagem pod [<namespace>/]<pod> [-n <namespace>]
 triagem deploy [<namespace>/]<deployment> [-n <namespace>]
-triagem node <nó>
+triagem node [node/]<nó>
 triagem doctor
 triagem serve      # modo webhook, veja abaixo
 triagem version
