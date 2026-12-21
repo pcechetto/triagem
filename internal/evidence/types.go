@@ -204,7 +204,7 @@ type Pod struct {
 	Phase      string      `json:"phase"`
 	Reason     string      `json:"reason,omitempty"`
 	Message    string      `json:"message,omitempty"`
-	Ready      string      `json:"ready"` // ready regular containers, e.g. "1/2"
+	Ready      string      `json:"ready"` // ready containers, counted like kubectl's READY (regular ones and native sidecars), e.g. "1/2"
 	NodeName   string      `json:"nodeName,omitempty"`
 	QoS        string      `json:"qos,omitempty"`
 	CreatedAt  time.Time   `json:"createdAt"`
@@ -250,6 +250,7 @@ type Condition struct {
 type Container struct {
 	Name            string            `json:"name"`
 	Init            bool              `json:"init,omitempty"`
+	Sidecar         bool              `json:"sidecar,omitempty"` // native sidecar: an init container with restartPolicy Always
 	Image           string            `json:"image"`
 	ImageID         string            `json:"imageId,omitempty"` // digest actually running
 	Ready           bool              `json:"ready"`

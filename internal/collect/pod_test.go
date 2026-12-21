@@ -383,3 +383,42 @@ func TestCollectPodLogsForbidden(t *testing.T) {
 		t.Errorf("log gaps: %q", logGaps)
 	}
 }
+
+// kubectl counts native sidecars in READY (exploratory lab, situation A5): a
+// pod with a crashing sidecar showed 1/1 where kubectl shows 1/2.
+func TestReadyCountsSidecars(t *testing.T) {
+	always := corev1.ContainerRestartPolicyAlways
+	pod := &corev1.Pod{
+		Spec: corev1.PodSpec{
+			InitContainers: []corev1.Container{{Name: "migrate"}, {Name: "proxy", RestartPolicy: &always}},
+			Containers:     []corev1.Container{{Name: "app"}},
+		},
+		Status: corev1.PodStatus{
+			InitContainerStatuses: []corev1.ContainerStatus{{Name: "migrate", Ready: true}, {Name: "proxy", Ready: false, Started: ptr(false)}},
+			ContainerStatuses:     []corev1.ContainerStatus{{Name: "app", Ready: true}},
+		},
+	}
+	if got := readyCount(pod); got != "1/2" {
+		t.Errorf("crashing sidecar: %s, want 1/2", got)
+	}
+	pod.Status.InitContainerStatuses[1] = corev1.ContainerStatus{Name: "proxy", Ready: true, Started: ptr(true)}
+	if got := readyCount(pod); got != "2/2" {
+		t.Errorf("running sidecar: %s, want 2/2", got)
+	}
+	r := summarizePod(pod)
+	if r.Ready != "2/2" || !r.Containers[1].Sidecar || !r.Containers[1].Init || r.Containers[0].Sidecar {
+		t.Errorf("summary: ready %s, containers %+v", r.Ready, r.Containers)
+	}
+	if got := nodePods([]corev1.Pod{*pod}, 5)[0].Ready; got != "2/2" {
+		t.Errorf("node pod list: %s", got)
+	}
+}
+
+// The cause of a long event message is at its end (exploratory lab, A7).
+func TestKeyFactKeepsTheCause(t *testing.T) {
+	m := `Error: failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: "/app/server": stat /app/server: no such file or directory: unknown`
+	got := clipMiddle(m, 200)
+	if !strings.HasPrefix(got, "Error: failed to create containerd task") || !strings.HasSuffix(got, "no such file or directory: unknown") {
+		t.Errorf("clipMiddle = %q", got)
+	}
+}

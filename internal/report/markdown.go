@@ -45,8 +45,15 @@ type md struct {
 
 func (m *md) f(format string, args ...any) { fmt.Fprintf(&m.b, format, args...) }
 
+// unset tells whether a time is missing. A container that never ran gets the
+// Unix epoch as its start (1970-01-01T00:00:00Z), which would read as 1969 west
+// of UTC; evidence.json keeps the value Kubernetes reported.
+func unset(t *time.Time) bool {
+	return t == nil || t.IsZero() || t.Unix() <= 0
+}
+
 func (m *md) fmtTime(t *time.Time) string {
-	if t == nil || t.IsZero() {
+	if unset(t) {
 		return "-"
 	}
 	return t.In(m.loc).Format("2006-01-02 15:04:05")
@@ -164,7 +171,10 @@ func (m *md) pod(pod *evidence.Pod) {
 	m.f("|---|---|---|---|---|---|---|\n")
 	for _, c := range pod.Containers {
 		name := c.Name
-		if c.Init {
+		switch {
+		case c.Sidecar:
+			name += " (sidecar)"
+		case c.Init:
 			name += " (init)"
 		}
 		m.f("| %s | %s | %t | %d | %s | %s | %s |\n",
@@ -172,6 +182,7 @@ func (m *md) pod(pod *evidence.Pod) {
 			cell(m.termination(c.LastTermination)), formatMap(c.Requests), formatMap(c.Limits))
 	}
 	m.f("\n")
+	m.terminationMessages(pod.Containers)
 	m.containerConfig(pod.Containers)
 	m.claims(pod.Claims)
 	m.conditions(m.msg.T("Pod conditions"), pod.Conditions)
@@ -182,6 +193,50 @@ func (m *md) pod(pod *evidence.Pod) {
 		}
 		m.f("\n")
 	}
+}
+
+// terminationMessages shows what the runtime or the container wrote when it
+// ended (e.g. exec: "/app/server": no such file or directory), which the
+// table leaves out.
+func (m *md) terminationMessages(cs []evidence.Container) {
+	var lines []string
+	for _, c := range cs {
+		var last, current string
+		if t := c.LastTermination; t != nil {
+			last = strings.TrimSpace(t.Message)
+		}
+		if t := c.State.Termination; t != nil {
+			current = strings.TrimSpace(t.Message)
+		}
+		if current != "" {
+			lines = append(lines, m.msg.Tf("%s, termination message: %s", c.Name, cell(clipMiddle(current, maxTerminationMessage))))
+		}
+		if last != "" && last != current {
+			lines = append(lines, m.msg.Tf("%s, message of the last termination: %s", c.Name, cell(clipMiddle(last, maxTerminationMessage))))
+		}
+	}
+	for _, l := range lines {
+		m.f("- %s\n", l)
+	}
+	if len(lines) > 0 {
+		m.f("\n")
+	}
+}
+
+// maxTerminationMessage bounds a termination message in summary.md; the
+// kubelet keeps up to 4096 bytes of it, all in evidence.json.
+const maxTerminationMessage = 600
+
+// clipMiddle shortens s to about n runes by cutting the middle: the start
+// says what failed and the end usually says why.
+func clipMiddle(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	head := n * 2 / 5
+	return string(r[:head]) + " … " + string(r[len(r)-(n-head):])
 }
 
 func (m *md) claims(cs []evidence.Claim) {
@@ -399,7 +454,7 @@ type timelineEntry struct {
 func (m *md) timeline(p *evidence.Package) {
 	var facts []timelineEntry
 	add := func(t *time.Time, source, text string) {
-		if t != nil && !t.IsZero() {
+		if !unset(t) {
 			facts = append(facts, timelineEntry{*t, source, text})
 		}
 	}

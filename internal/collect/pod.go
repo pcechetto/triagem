@@ -200,18 +200,44 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 		status[pod.Status.ContainerStatuses[i].Name] = &pod.Status.ContainerStatuses[i]
 	}
 	for _, ct := range pod.Spec.InitContainers {
-		r.Containers = append(r.Containers, summarizeContainer(ct, status[ct.Name], true))
-	}
-	ready := 0
-	for _, ct := range pod.Spec.Containers {
-		rc := summarizeContainer(ct, status[ct.Name], false)
-		if rc.Ready {
-			ready++
-		}
+		rc := summarizeContainer(ct, status[ct.Name], true)
+		rc.Sidecar = isSidecar(ct)
 		r.Containers = append(r.Containers, rc)
 	}
-	r.Ready = fmt.Sprintf("%d/%d", ready, len(pod.Spec.Containers))
+	for _, ct := range pod.Spec.Containers {
+		r.Containers = append(r.Containers, summarizeContainer(ct, status[ct.Name], false))
+	}
+	r.Ready = readyCount(pod)
 	return r
+}
+
+// isSidecar tells a native sidecar: an init container that keeps running
+// beside the others (restartPolicy Always).
+func isSidecar(ct corev1.Container) bool {
+	return ct.RestartPolicy != nil && *ct.RestartPolicy == corev1.ContainerRestartPolicyAlways
+}
+
+// readyCount counts like kubectl's READY column: the regular containers and
+// the native sidecars, a sidecar being ready once started and ready.
+func readyCount(pod *corev1.Pod) string {
+	sidecars := map[string]bool{}
+	for _, ct := range pod.Spec.InitContainers {
+		if isSidecar(ct) {
+			sidecars[ct.Name] = true
+		}
+	}
+	ready := 0
+	for _, st := range pod.Status.ContainerStatuses {
+		if st.Ready {
+			ready++
+		}
+	}
+	for _, st := range pod.Status.InitContainerStatuses {
+		if sidecars[st.Name] && st.Ready && st.Started != nil && *st.Started {
+			ready++
+		}
+	}
+	return fmt.Sprintf("%d/%d", ready, len(pod.Spec.Containers)+len(sidecars))
 }
 
 func summarizeContainer(ct corev1.Container, st *corev1.ContainerStatus, init bool) evidence.Container {

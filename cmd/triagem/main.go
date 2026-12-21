@@ -97,6 +97,19 @@ evidence.json and the raw files (raw/). Read-only: every request goes through a
 client-side guard that allows only GET and HEAD and blocks secrets, configmaps, exec, attach,
 portforward and proxy.`),
 		SilenceUsage: true,
+		// Checked before any command: a negative --tail reached the API as a
+		// rejected request, and --max-pods 0 collected no pod in silence.
+		PersistentPreRunE: func(*cobra.Command, []string) error {
+			switch {
+			case o.tail < 1:
+				return errors.New(msg.Tf("--tail must be at least 1 (got %d)", o.tail))
+			case o.maxPods < 1:
+				return errors.New(msg.Tf("--max-pods must be at least 1 (got %d)", o.maxPods))
+			case o.timeout <= 0:
+				return errors.New(msg.Tf("--timeout must be greater than zero (got %s)", o.timeout))
+			}
+			return nil
+		},
 	}
 	f := root.PersistentFlags()
 	f.StringVar(&o.kubeconfig, "kubeconfig", "", msg.T("kubeconfig path (default: KUBECONFIG or ~/.kube/config)"))
