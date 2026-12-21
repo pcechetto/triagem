@@ -37,6 +37,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.readinessProbeFailing()
 		// Last: OOM, liveness and startup already explain the restarts of their containers.
 		r.containerCrashing()
+		r.containerCompletesInLoop()
 	}
 	r.nodeUnderPressure()
 	return r.out
@@ -1123,6 +1124,119 @@ func (r *rules) containerCrashing() {
 		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, next)
 	}
+}
+
+// --- ContainerCompletesInLoop ----------------------------------------------
+
+// containerCompletesInLoop: the pods of Deployments, StatefulSets, DaemonSets
+// and ReplicaSets always have restartPolicy Always, so the kubelet restarts a
+// container even when it ends with code 0, and the back-off grows into
+// CrashLoopBackOff. Usually a task that ends (batch, migration, script) runs
+// under a controller made for services, or a server's main process goes to the
+// background and PID 1 returns. A regular init container ends with 0 by design.
+//
+// A liveness or startup kill of an app that handles SIGTERM also ends with 0.
+// Those rules mark the container as explained; once their events expire, a run
+// long enough for such a kill raises nothing, as the cause is not clear.
+func (r *rules) containerCompletesInLoop() {
+	for i, c := range r.pod.Containers {
+		t := c.LastTermination
+		if r.explained[c.Name] || (c.Init && !c.Sidecar) || t == nil || t.ExitCode != 0 || t.Reason == "OOMKilled" {
+			continue
+		}
+		var ev []evidence.Citation
+		run := t // the run that ended last
+		ended := r.endedAgain(c)
+		switch {
+		case c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff":
+			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
+		case ended:
+			run = c.State.Termination
+			ev = append(ev, at(itoa(run.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+		default:
+			continue
+		}
+		if probeCouldKill(c, run) {
+			continue
+		}
+		ev = append(ev, at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"))
+		if t.Reason != "" {
+			ev = append(ev, at(t.Reason, "pod", "containers", i, "lastTermination", "reason"))
+		}
+		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
+		if k := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+			return e.Type == "Warning" && e.Reason == "BackOff" && strings.Contains(e.Message, " container "+c.Name+" in pod ")
+		}); k >= 0 {
+			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"), at(itoa(r.p.Events[k].Count), "events", k, "count"))
+		}
+
+		// The same choice of log as ContainerCrashing: while the state is still
+		// terminated, the current log is the one of the run that just ended.
+		current, previous := "logs/"+c.Name+".log", "logs/"+c.Name+".previous.log"
+		first, second := previous, current
+		if ended {
+			first, second = current, previous
+		}
+		file := first
+		line, n := r.lastLine(file)
+		if l, m := r.lastLine(second); n == 0 && m > 0 {
+			file, line, n = second, l, m
+		}
+		var text string
+		switch {
+		case n > 0 && file == current:
+			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the last line of the last run is: %s",
+				c.Name, orDash(t.Reason), c.RestartCount, clip(kubeletTimestamp.ReplaceAllString(line, "")))
+		case n > 0:
+			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the last line of the previous run is: %s",
+				c.Name, orDash(t.Reason), c.RestartCount, clip(kubeletTimestamp.ReplaceAllString(line, "")))
+		default:
+			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the collected logs have no lines",
+				c.Name, orDash(t.Reason), c.RestartCount)
+		}
+		if n > 0 {
+			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
+		}
+
+		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
+		if file == current {
+			next[0] = r.msg.Tf("read the whole log of the last run: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name))
+		}
+		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
+		switch {
+		case c.Sidecar:
+			next = append(next, r.msg.T("a native sidecar (an init container with restartPolicy Always) is restarted whenever it ends; if its work is done once, make it a regular init container, without restartPolicy"))
+		case len(r.pod.Owners) == 0:
+			next = append(next, r.msg.T("a pod without restartPolicy uses Always; for a task that ends, use restartPolicy OnFailure or Never, or a Job"))
+		default:
+			kind := r.pod.Owners[len(r.pod.Owners)-1].Kind // the farthest owner, e.g. the Deployment
+			next = append(next, r.msg.Tf("if it is a task that ends (batch, migration, script), run it as a Job or CronJob: the pods of a %s restart their containers even when they end with code 0", kind))
+		}
+		next = append(next, r.msg.T("if it is a server, check that its command keeps it in the foreground: a process that goes to the background (daemon mode) or an entrypoint script that returns ends the container with code 0"))
+		r.add(evidence.FindingContainerCompletesInLoop, c.Name, text, ev, next)
+	}
+}
+
+// probeCouldKill tells whether the run could have ended in a liveness or startup
+// kill: the container has such a probe and the run lasted at least probeKillAfter
+// it, or its duration is unknown.
+func probeCouldKill(c evidence.Container, run *evidence.Termination) bool {
+	for _, p := range c.Probes {
+		if p.Type != "liveness" && p.Type != "startup" {
+			continue
+		}
+		if run == nil || run.StartedAt == nil || run.FinishedAt == nil || run.FinishedAt.Sub(*run.StartedAt) >= probeKillAfter(p) {
+			return true
+		}
+	}
+	return false
+}
+
+// probeKillAfter is the shortest run after which the kubelet can kill a container
+// for a probe: the first check runs after initialDelaySeconds, and the kill comes
+// with the failureThreshold-th failure in a row, periodSeconds apart.
+func probeKillAfter(p evidence.Probe) time.Duration {
+	return time.Duration(p.InitialDelay+max(p.FailureThreshold-1, 0)*p.Period) * time.Second
 }
 
 // endedAgain reports whether the container just ended with the same error as the

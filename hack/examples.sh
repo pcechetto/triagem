@@ -86,6 +86,8 @@ wait_for initwait '^PodInitializing$' state.waiting.reason
 collect 13-init-waits            "$NS/$(pod_of initwait)"
 wait_for startup  '^[1-9]' restartCount
 collect 14-startup-probe         "$NS/$(pod_of startup)"
+wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
+collect 15-exits-zero            "$NS/$(pod_of exitszero)"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 

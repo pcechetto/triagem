@@ -20,7 +20,7 @@ Every user-facing phrase goes through `internal/i18n`: the English text is the k
 
 ## Local lab
 
-kind on Colima, with eleven failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
+kind on Colima, with twelve failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
 
 ```sh
 brew install go colima docker kind kubectl helm            # [M]

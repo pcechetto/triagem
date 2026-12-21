@@ -115,6 +115,13 @@ var scenarios = []scenario{
 		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].RestartCount > 0 &&
 			hasEvent(p, "Unhealthy", "Startup probe failed") && hasEvent(p, "Killing", "failed startup probe")
 	}, nil},
+	{"exitszero", func(p *evidence.Package) bool {
+		if len(p.Pod.Containers) != 1 {
+			return false
+		}
+		c := p.Pod.Containers[0]
+		return c.RestartCount > 0 && c.LastTermination != nil && c.LastTermination.ExitCode == 0
+	}, nil},
 	{"node-pressure", func(p *evidence.Package) bool {
 		for _, c := range p.Node.Conditions {
 			if c.Type == "MemoryPressure" && c.Status == "True" {
@@ -143,6 +150,7 @@ var wantFinding = map[string]string{
 	"configmap": evidence.FindingConfigMapOrSecretMissing,
 	"initwait":  evidence.FindingInitContainerNotFinishing,
 	"startup":   evidence.FindingStartupProbeFailing,
+	"exitszero": evidence.FindingContainerCompletesInLoop,
 	// The node package: the pod packages of the pressure scenario cite the
 	// condition in PodEvicted instead.
 	"node-pressure": evidence.FindingNodeUnderPressure,

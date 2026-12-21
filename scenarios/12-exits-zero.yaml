@@ -1,0 +1,29 @@
+# Scenario 12: a batch task that ends with code 0 runs under a Deployment.
+# The pods of a Deployment always have restartPolicy Always, so the kubelet
+# restarts the container even after a clean exit, and the back-off grows into
+# CrashLoopBackOff. Each run ends as Completed with code 0; the right home for a
+# task that ends is a Job or a CronJob.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exitszero
+  namespace: triagem-lab
+  labels: {app: exitszero, triagem-scenario: "12"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: exitszero}
+  template:
+    metadata:
+      labels: {app: exitszero}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'batch finished: 120 records'"]
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 16Mi, cpu: 10m}
+            limits: {memory: 32Mi}
