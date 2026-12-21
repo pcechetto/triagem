@@ -2,9 +2,12 @@ package collect
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
 	"github.com/pcechetto/triagem/internal/evidence"
@@ -261,5 +264,43 @@ func TestTargetHint(t *testing.T) {
 	}
 	if _, err := c.Collect(context.Background(), Request{Input: "prod/api", Namespace: "hml"}); err == nil || TargetHint(err, c.Msg) != "" {
 		t.Errorf("a plain namespace conflict should not get a hint: %v", err)
+	}
+}
+
+// A pod and a Deployment with the same name: the pod comes first, as before,
+// and the package says the Deployment was left out (lab situation B5).
+func TestCollectSameNamePodAndDeployment(t *testing.T) {
+	objs := append(fixtureDeploy("prod"), &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "prod", UID: "bare-pod"},
+		Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Image: "api:2"}}},
+		Status:     corev1.PodStatus{Phase: corev1.PodRunning},
+	})
+	cases := []struct {
+		req          Request
+		kind         string
+		notCollected []string
+	}{
+		{Request{Input: "prod/api"}, "pod", []string{"Deployment prod/api"}},
+		{Request{Input: "api"}, "pod", []string{"Deployment prod/api"}},
+		{Request{Input: "prod/api", Kind: KindPod}, "pod", nil},
+		{Request{Input: "prod/api", Kind: KindDeploy}, "deploy", nil},
+		{Request{Input: "deploy/api"}, "deploy", nil},
+		{Request{Input: "prod/api-7c9f8d6b5-aaaaa"}, "pod", nil},
+	}
+	for _, cs := range cases {
+		t.Run(cs.req.Input+"/"+cs.req.Kind, func(t *testing.T) {
+			c, _ := testCollector(objs...)
+			p, err := c.Collect(context.Background(), cs.req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Kind != cs.kind || !reflect.DeepEqual(p.Resolution.NotCollected, cs.notCollected) {
+				t.Fatalf("kind %s, notCollected %v; want %s, %v", p.Kind, p.Resolution.NotCollected, cs.kind, cs.notCollected)
+			}
+			mentions := strings.Contains(strings.Join(p.Resolution.Steps, "; "), "Deployment prod/api also exists and was not collected")
+			if mentions != (cs.notCollected != nil) {
+				t.Errorf("steps %v", p.Resolution.Steps)
+			}
+		})
 	}
 }

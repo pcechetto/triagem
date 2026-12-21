@@ -116,6 +116,9 @@ type Resolution struct {
 	Input    string   `json:"input"`
 	Resolved string   `json:"resolved"`
 	Steps    []string `json:"steps"`
+	// NotCollected names other objects with the target's name in the same
+	// namespace, left out because the pod comes first: "Deployment shop/web".
+	NotCollected []string `json:"notCollected,omitempty"`
 }
 
 // AddSubpackage attaches a child package to be written to dir.

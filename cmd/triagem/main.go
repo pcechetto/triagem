@@ -320,6 +320,9 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 		dir = abs
 	}
 	fmt.Fprintln(cmd.OutOrStdout(), o.msg.Tf("package written: %s", dir))
+	if r := p.Resolution; r != nil && len(r.NotCollected) > 0 {
+		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("note: %s has the same name and was not collected; to collect it, use --type deploy", strings.Join(r.NotCollected, ", ")))
+	}
 	if n := len(p.Gaps); n > 0 {
 		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("%d gap(s) recorded; see the \"%s\" section in summary.md", n, o.msg.T("Collection gaps")))
 	}

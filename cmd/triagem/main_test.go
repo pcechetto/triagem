@@ -13,7 +13,8 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
-// fakeCluster serves a fake API that knows the pod lab/app and the node n1, and
+// fakeCluster serves a fake API that knows the pod lab/app, the pod and the
+// Deployment lab/web (same name), and the node n1, and
 // returns the kubeconfig that points to it. Anything else is not found, which
 // becomes a gap in the package, not a failure.
 func fakeCluster(t *testing.T) string {
@@ -28,6 +29,14 @@ func fakeCluster(t *testing.T) string {
 				"metadata":{"name":"app","namespace":"lab","uid":"u1","creationTimestamp":"2026-12-20T00:00:00Z"},
 				"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},
 				"status":{"phase":"Pending"}}`)
+		case "/api/v1/namespaces/lab/pods/web":
+			fmt.Fprint(w, `{"kind":"Pod","apiVersion":"v1",
+				"metadata":{"name":"web","namespace":"lab","uid":"u2","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"spec":{"containers":[{"name":"web","image":"nginx:1.27-alpine"}]},
+				"status":{"phase":"Running"}}`)
+		case "/apis/apps/v1/namespaces/lab/deployments/web":
+			fmt.Fprint(w, `{"kind":"Deployment","apiVersion":"apps/v1",
+				"metadata":{"name":"web","namespace":"lab","uid":"d1","creationTimestamp":"2026-12-20T00:00:00Z"}}`)
 		case "/api/v1/nodes/n1":
 			fmt.Fprint(w, `{"kind":"Node","apiVersion":"v1",
 				"metadata":{"name":"n1","uid":"n1","creationTimestamp":"2026-12-20T00:00:00Z"},
@@ -57,8 +66,8 @@ current-context: fake
 	return kubeconfig
 }
 
-// triagem runs the CLI in the current directory and returns stdout and the error.
-func triagem(t *testing.T, args ...string) (string, error) {
+// triagem runs the CLI in the current directory and returns stdout, stderr and the error.
+func triagem(t *testing.T, args ...string) (string, string, error) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	root := newRoot(i18n.Printer{})
@@ -66,7 +75,7 @@ func triagem(t *testing.T, args ...string) (string, error) {
 	root.SetErr(&stderr)
 	root.SetArgs(args)
 	err := root.ExecuteContext(t.Context())
-	return stdout.String(), err
+	return stdout.String(), stderr.String(), err
 }
 
 // TestCollectDefaultOutputDir runs collect as most people do, without
@@ -76,7 +85,7 @@ func TestCollectDefaultOutputDir(t *testing.T) {
 	kubeconfig := fakeCluster(t)
 	work := t.TempDir()
 	t.Chdir(work)
-	stdout, err := triagem(t, "collect", "lab/app", "--kubeconfig", kubeconfig, "--timezone", "UTC")
+	stdout, _, err := triagem(t, "collect", "lab/app", "--kubeconfig", kubeconfig, "--timezone", "UTC")
 	if err != nil {
 		t.Fatalf("collect without --output-dir: %v", err)
 	}
@@ -103,7 +112,7 @@ func TestKubectlForm(t *testing.T) {
 	flags := []string{"--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC"}
 
 	for _, args := range [][]string{{"collect", "node/n1"}, {"node", "node/n1"}, {"collect", "pod/app", "-n", "lab"}} {
-		if _, err := triagem(t, append(args, flags...)...); err != nil {
+		if _, _, err := triagem(t, append(args, flags...)...); err != nil {
 			t.Errorf("%v: %v", args, err)
 		}
 	}
@@ -122,8 +131,25 @@ func TestKubectlForm(t *testing.T) {
 		{[]string{"collect", "db"}, "not found as a pod or deployment in any namespace (check the context)\n  -> triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods"},
 		{[]string{"collect", "statefulset/db"}, `-> "statefulset/db" was read as <namespace>/<name>; triagem collects pods, Deployments and nodes, not a StatefulSet`},
 	} {
-		if _, err := triagem(t, append(c.args, flags...)...); err == nil || !strings.Contains(err.Error(), c.want) {
+		if _, _, err := triagem(t, append(c.args, flags...)...); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%v: error %v, want %q", c.args, err, c.want)
 		}
+	}
+}
+
+// A pod and a Deployment with the same name: the pod is collected, and the
+// terminal says the Deployment was left out (exploratory lab, situation B5).
+func TestSameNameNote(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	flags := []string{"--kubeconfig", kubeconfig, "--output-dir", t.TempDir(), "--timezone", "UTC"}
+	want := "note: Deployment lab/web has the same name and was not collected; to collect it, use --type deploy"
+
+	_, stderr, err := triagem(t, append([]string{"collect", "lab/web"}, flags...)...)
+	if err != nil || !strings.Contains(stderr, want) {
+		t.Errorf("collect lab/web: error %v, stderr %q", err, stderr)
+	}
+	_, stderr, err = triagem(t, append([]string{"pod", "lab/web"}, flags...)...)
+	if err != nil || strings.Contains(stderr, "note:") {
+		t.Errorf("triagem pod asks for the pod, no note expected: error %v, stderr %q", err, stderr)
 	}
 }
