@@ -27,6 +27,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		// Before nodeUnderPressure: a pressure eviction already cites the node condition.
 		r.podEvicted()
 		r.imagePullFailing()
+		r.configMapOrSecretMissing()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
 		r.readinessProbeFailing()
@@ -615,6 +616,161 @@ func (r *rules) owner(kind string) string {
 		}
 	}
 	return ""
+}
+
+// --- ConfigMapOrSecretMissing ----------------------------------------------
+
+// How the kubelet says it cannot find a ConfigMap or a Secret the pod
+// references: `configmap "x" not found` (also configmaps, secret, secrets) and,
+// for a key, `couldn't find key k in ConfigMap ns/x`. An optional reference
+// never fails, so it never shows up here.
+var (
+	objectNotFound = regexp.MustCompile(`(?i)\b(configmaps?|secrets?) "([^"]+)" not found`)
+	keyNotFound    = regexp.MustCompile(`couldn't find key (\S+) in (ConfigMap|Secret) [^/\s]+/([^\s,\]]+)`)
+	mountVolume    = regexp.MustCompile(`for volume "([^"]+)"`)
+)
+
+type missingRef struct{ kind, name, key string } // kind: ConfigMap or Secret
+
+func missingRefs(msg string) []missingRef {
+	var out []missingRef
+	seen := map[missingRef]bool{}
+	add := func(m missingRef) {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	for _, m := range objectNotFound.FindAllStringSubmatch(msg, -1) {
+		kind := "ConfigMap"
+		if strings.HasPrefix(strings.ToLower(m[1]), "secret") {
+			kind = "Secret"
+		}
+		add(missingRef{kind: kind, name: m[2]})
+	}
+	for _, m := range keyNotFound.FindAllStringSubmatch(msg, -1) {
+		add(missingRef{kind: m[2], name: m[3], key: m[1]})
+	}
+	return out
+}
+
+// usedBy tells whether an env[].source, as the collection writes it ("configMap
+// x/key", "envFrom secret x"), uses the reference.
+func (m missingRef) usedBy(source string) bool {
+	kw := map[string]string{"ConfigMap": "configMap", "Secret": "secret"}[m.kind]
+	if m.key != "" {
+		return source == kw+" "+m.name+"/"+m.key
+	}
+	return strings.HasPrefix(source, kw+" "+m.name+"/") || source == "envFrom "+kw+" "+m.name
+}
+
+func (r *rules) describeRefs(refs []missingRef) string {
+	var parts []string
+	for _, m := range refs {
+		if m.key != "" {
+			parts = append(parts, r.msg.Tf("key %s of %s %s", m.key, m.kind, m.name))
+		} else {
+			parts = append(parts, m.kind+" "+m.name)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+func (r *rules) missingRefSteps(refs []missingRef) []string {
+	var next []string
+	for i, m := range refs {
+		if i == 3 {
+			break
+		}
+		if m.key != "" {
+			next = append(next, r.msg.Tf("see which keys %s %s has (for a Secret, only names and sizes): %s", m.kind, m.name, r.kubectl("describe %s %s", strings.ToLower(m.kind), m.name)))
+		} else {
+			next = append(next, r.msg.Tf("check whether %s %s exists in the namespace: %s", m.kind, m.name, r.kubectl("get %s %s", strings.ToLower(m.kind), m.name)))
+		}
+	}
+	next = append(next, r.msg.T("if a deploy step creates it (Helm, Kustomize, External Secrets or another operator), check that step for this namespace; triagem does not read ConfigMaps or Secrets"))
+	if dep := r.owner("Deployment"); dep != "" {
+		next = append(next, r.msg.Tf("see whether the reference came with a new revision: %s", r.kubectl("rollout history deployment/%s", dep)))
+	}
+	return next
+}
+
+func (r *rules) configMapOrSecretMissing() {
+	// In the container's configuration (env, envFrom): the kubelet does not
+	// create the container, which waits in CreateContainerConfigError.
+	for i, c := range r.pod.Containers {
+		if c.State.Type != "waiting" || c.State.Reason != "CreateContainerConfigError" {
+			continue
+		}
+		ev := []evidence.Citation{at(c.State.Reason, "pod", "containers", i, "state", "reason")}
+		refs := missingRefs(c.State.Message)
+		if len(refs) > 0 {
+			ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
+		}
+		// The Failed event repeats the message, without naming the container.
+		k := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+			msg := strings.TrimPrefix(e.Message, "Error: ")
+			return e.Type == "Warning" && e.Reason == "Failed" && len(missingRefs(msg)) > 0 &&
+				(c.State.Message == "" || msg == c.State.Message)
+		})
+		if k >= 0 {
+			if len(refs) == 0 {
+				refs = missingRefs(r.p.Events[k].Message)
+			}
+			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
+		}
+		if len(refs) == 0 {
+			continue // another configuration error, e.g. runAsNonRoot with an image that runs as root
+		}
+		for j, e := range c.Env {
+			for _, m := range refs {
+				if m.usedBy(e.Source) {
+					ev = append(ev, at(e.Source, "pod", "containers", i, "env", j, "source"))
+					break
+				}
+			}
+		}
+		text := r.msg.Tf("container %s does not start: it references %s, not found in namespace %s", c.Name, r.describeRefs(refs), r.pod.Namespace)
+		if len(refs) > 1 {
+			text = r.msg.Tf("container %s does not start: it references %s, none of them found in namespace %s", c.Name, r.describeRefs(refs), r.pod.Namespace)
+		}
+		r.add(evidence.FindingConfigMapOrSecretMissing, c.Name, text, ev, r.missingRefSteps(refs))
+	}
+
+	// In a volume: the kubelet cannot mount it, and the containers wait to be
+	// created. Only while one still waits, as the event outlives the fix.
+	waiting := -1
+	for i, c := range r.pod.Containers {
+		if c.State.Type == "waiting" && (c.State.Reason == "ContainerCreating" || c.State.Reason == "PodInitializing") {
+			waiting = i
+			break
+		}
+	}
+	if waiting < 0 {
+		return
+	}
+	k := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		return e.Type == "Warning" && e.Reason == "FailedMount" && len(missingRefs(e.Message)) > 0
+	})
+	if k < 0 {
+		return
+	}
+	e := r.p.Events[k]
+	refs := missingRefs(e.Message)
+	ev := []evidence.Citation{
+		at(e.Message, "events", k, "message"),
+		at(strconv.Itoa(int(e.Count)), "events", k, "count"),
+		at(r.pod.Containers[waiting].State.Reason, "pod", "containers", waiting, "state", "reason"),
+	}
+	volume := r.msg.T("a volume")
+	if v := mountVolume.FindStringSubmatch(e.Message); v != nil {
+		volume = r.msg.Tf("volume %s", v[1])
+	}
+	text := r.msg.Tf("the pod does not start: %s references %s, not found in namespace %s", volume, r.describeRefs(refs), r.pod.Namespace)
+	if len(refs) > 1 {
+		text = r.msg.Tf("the pod does not start: %s references %s, none of them found in namespace %s", volume, r.describeRefs(refs), r.pod.Namespace)
+	}
+	r.add(evidence.FindingConfigMapOrSecretMissing, "", text, ev, r.missingRefSteps(refs))
 }
 
 // --- MemoryLimitExceeded ---------------------------------------------------

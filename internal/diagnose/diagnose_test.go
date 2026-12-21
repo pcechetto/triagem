@@ -148,6 +148,19 @@ func TestLabScenarios(t *testing.T) {
 		}},
 		// From the exploratory lab (situation A9): a new revision that crashes. The
 		// readiness probe "errored" only because the container had exited.
+		{"13-configmap-missing", []string{"ConfigMapOrSecretMissing/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "ConfigMap app-config, not found in namespace triagem-explore") ||
+				!hasCitation(f, "evidence.json", "configMap app-config/db-host") || !hasCitation(f, "evidence.json", `Error: configmap "app-config" not found`) ||
+				!hasStep(f, "get configmap app-config") || !hasStep(f, "rollout history deployment/cm-missing") {
+				t.Errorf("missing ConfigMap: %+v", f)
+			}
+		}},
+		{"14-secret-volume-missing", []string{"ConfigMapOrSecretMissing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "volume tls references Secret app-tls, not found in namespace triagem-explore") ||
+				!hasCitation(f, "evidence.json", "ContainerCreating") || !hasStep(f, "get secret app-tls") {
+				t.Errorf("missing Secret volume: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -175,7 +188,7 @@ func TestLabScenarios(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -246,6 +259,54 @@ func TestRules(t *testing.T) {
 		want  []string
 		check func(t *testing.T, fs []evidence.Finding)
 	}{
+		{"missing key of a Secret, cited in env", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError",
+				Message: "couldn't find key password in Secret lab/db"},
+				Env: []evidence.EnvRef{{Name: "DB_USER", Source: "secret db/user"}, {Name: "DB_PASSWORD", Source: "secret db/password"}}})
+			p.Events = []evidence.Event{warning("Failed", "Error: couldn't find key password in Secret lab/db")}
+			return p
+		}, []string{"ConfigMapOrSecretMissing/api"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "key password of Secret db") || !hasCitation(f, "evidence.json", "secret db/password") ||
+				hasCitation(f, "evidence.json", "secret db/user") || !hasStep(f, "describe secret db") {
+				t.Errorf("missing key: %+v", f)
+			}
+		}},
+		{"missing ConfigMap in envFrom, known only from the event", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError"},
+				Env: []evidence.EnvRef{{Name: "*", Source: "envFrom configMap settings"}}})
+			p.Events = []evidence.Event{warning("Failed", `Error: configmap "settings" not found`)}
+			return p
+		}, []string{"ConfigMapOrSecretMissing/api"}, func(t *testing.T, fs []evidence.Finding) {
+			if !hasCitation(fs[0], "evidence.json", "envFrom configMap settings") || !strings.Contains(fs[0].Text, "ConfigMap settings") {
+				t.Errorf("envFrom: %+v", fs[0])
+			}
+		}},
+		{"another configuration error raises nothing", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError",
+				Message: "container has runAsNonRoot and image will run as root (pod: \"x_lab\", container: api)"}})
+			p.Events = []evidence.Event{warning("Failed", "Error: container has runAsNonRoot and image will run as root")}
+			return p
+		}, []string{}, nil},
+		{"a volume of a missing ConfigMap and Secret", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Events = []evidence.Event{warning("FailedMount", `MountVolume.SetUp failed for volume "cfg" : [configmap "a" not found, secret "b" not found]`)}
+			return p
+		}, []string{"ConfigMapOrSecretMissing/"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "volume cfg references ConfigMap a, Secret b, none of them found") || !hasStep(fs[0], "get configmap a") || !hasStep(fs[0], "get secret b") {
+				t.Errorf("projected volume: %+v", fs[0])
+			}
+		}},
+		{"an old FailedMount once the containers run raises nothing", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", Ready: true, State: evidence.State{Type: "running"}})
+			p.Events = []evidence.Event{warning("FailedMount", `MountVolume.SetUp failed for volume "tls" : secret "app-tls" not found`)}
+			return p
+		}, []string{}, nil},
+		{"a FailedMount of another cause raises nothing", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Events = []evidence.Event{warning("FailedMount", "MountVolume.MountDevice failed for volume \"pvc-1\" : rpc error: code = DeadlineExceeded")}
+			return p
+		}, []string{}, nil},
 		{"healthy pod", func() *evidence.Package {
 			return pod(evidence.Container{Name: "app", Ready: true, State: evidence.State{Type: "running"}})
 		}, []string{}, nil},

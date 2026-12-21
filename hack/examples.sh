@@ -79,6 +79,8 @@ for i in $(seq 60); do   # the kubelet of the pressure worker rejects the pod on
 done
 collect 10-pod-evicted           "$NS/pressure"
 collect 11-node-pressure         "node/triagem-worker3"
+wait_for configmap '^CreateContainerConfigError$' state.waiting.reason
+collect 12-configmap-missing     "$NS/$(pod_of configmap)"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 

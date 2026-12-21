@@ -72,6 +72,7 @@ A citation is valid when reading `path` in `file` gives `value`; the tests check
 | `LivenessProbeFailing` | `Unhealthy` Warning event with `Liveness probe failed` or `errored`, and a container with a liveness probe that has restarted | event message and count, probe action, `restartCount` |
 | `ReadinessProbeFailing` | `Unhealthy` Warning event with `Readiness probe failed` or `errored`, and a container with a readiness probe that is not ready | event message and count, probe action, condition `Ready=False`, container `ready` |
 | `ContainerCrashing` | container in `CrashLoopBackOff`, or just `terminated` with the same exit code as the time before (the kubelet may take about a minute to report the back-off), whose last termination had an exit code other than 0, not `OOMKilled`, and whose restarts no other rule explains (memory, liveness) | state, exit code, reason, `restartCount` and the last error line of the log of the run that ended (`raw/logs/<container>.previous.log`, or `<container>.log` while `terminated`, `L<n>`). Exit codes 126 and 127 get their own text |
+| `ConfigMapOrSecretMissing` | a container in waiting with `CreateContainerConfigError` whose state message or `Failed` event says a ConfigMap or Secret was not found (`configmap "x" not found`, `secret "x" not found`) or lacks a key (`couldn't find key k in ConfigMap ns/x`); or a `FailedMount` Warning event that says the same about a volume, while a container still waits in `ContainerCreating` or `PodInitializing`. Another configuration error, such as `runAsNonRoot`, raises nothing | state reason and message, the `Failed` or `FailedMount` event (with its count), and the `env[].source` that references the missing object. triagem never reads ConfigMaps or Secrets: the hypothesis rests on what the kubelet reported |
 | `NodeUnderPressure` | node condition `MemoryPressure`, `DiskPressure` or `PIDPressure` with status `True`, unless `PodEvicted` already cites it | condition type, status and message, the matching `node.kubernetes.io/*-pressure` taint and, for memory, allocatable and current usage. `object` is the node. The kubelet's eviction thresholds are not in the package (reading them needs `nodes/proxy`), so the next steps point to them |
 
 ## Codes
@@ -110,6 +111,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `VolumeClaimNotBound` | a PersistentVolumeClaim of the pod has no volume, so the pod waits |
 | `PodEvicted` | the kubelet evicted or rejected the pod |
 | `NodeUnderPressure` | a node reports memory, disk or PID pressure |
+| `ConfigMapOrSecretMissing` | a container or a volume references a ConfigMap, Secret or key that was not found, so the pod does not start |
 
 ### Notes (`notes[].code`)
 
