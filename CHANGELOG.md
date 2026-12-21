@@ -15,6 +15,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
+- The name of a replaced pod of a Deployment with a long name now leads to the Deployment, in `collect` and in webhook alerts. Kubernetes cuts pod names to 63 characters, and with a Deployment name of about 47 characters or more the cut removes the `-<hash>-` the derivation looked for: the old name gave `not found`. A 63-character name that no longer exists is now matched against the Deployments of the namespace (or of all namespaces, without one); more than one match is an error that names them. In the webhook, alerts for pods of the same ReplicaSet now share the cooldown.
 - `ReadinessProbeFailing` was raised for a container in a crash loop, ahead of the right hypothesis: once the container exits, the kubelet reports the readiness probe as errored (`container is in CONTAINER_EXITED state`). With a liveness probe, the same event raised `LivenessProbeFailing` and hid `ContainerCrashing`. A probe that errored only because the container was stopped no longer counts, and the readiness rule only looks at running containers.
 
 ## v0.6.2 (2026-12-20)

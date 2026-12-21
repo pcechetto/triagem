@@ -48,7 +48,7 @@ kubectl's `<type>/<name>` form also works, with the namespace in `-n`: `pod/<pod
 Target resolution:
 1. an existing pod;
 2. otherwise, an existing deployment;
-3. otherwise, if the name has the `<deployment>-<hash>-<suffix>` format of a pod that was already replaced, the deployment derived from it. Events of the old pod are still looked up by name; its logs are gone.
+3. otherwise, if the name has the `<deployment>-<hash>-<suffix>` format of a pod that was already replaced, the deployment derived from it. Events of the old pod are still looked up by name; its logs are gone. A Deployment with a long name gets pods with 63-character names, cut by Kubernetes without the `-<hash>-`: for those, the deployment whose name matches the part kept.
 
 Namespace, in order:
 1. the target's (`shop/api`);

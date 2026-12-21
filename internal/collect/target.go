@@ -11,6 +11,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
+	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
@@ -119,6 +120,61 @@ func DeploymentFromPod(name string) (string, bool) {
 		return "", false
 	}
 	return m[1], true
+}
+
+// The API server keeps at most 58 characters of a generateName and adds 5
+// random ones (k8s.io/apiserver/pkg/storage/names). The pods of a ReplicaSet
+// whose name has 58 characters or more get exactly 63, and lose the
+// -<hash>- separator: the pattern above no longer finds the Deployment.
+const generatedNameBase = 58
+
+var (
+	generatedSuffix = regexp.MustCompile(`^[bcdfghjklmnpqrstvwxz2456789]{5}$`)
+	partialHash     = regexp.MustCompile(`^[bcdfghjklmnpqrstvwxz2456789]{0,10}$`)
+)
+
+// TruncatedPodBase returns the 58 characters a pod name kept from the name of
+// its ReplicaSet, when the API server cut it: a 63-character name that ends
+// in the 5 random characters. The pods of one ReplicaSet share it.
+func TruncatedPodBase(name string) (string, bool) {
+	if len(name) != generatedNameBase+5 || !generatedSuffix.MatchString(name[generatedNameBase:]) {
+		return "", false
+	}
+	return name[:generatedNameBase], true
+}
+
+// ownsTruncated tells whether the pods of Deployment dep get names that start
+// with base: its ReplicaSet, <dep>-<hash>, cut to 58 characters.
+func ownsTruncated(dep, base string) bool {
+	if len(dep) >= len(base) {
+		return strings.HasPrefix(dep, base)
+	}
+	hash, ok := strings.CutPrefix(base, dep+"-")
+	return ok && partialHash.MatchString(hash)
+}
+
+// deploymentsOwning lists the Deployments in ns (all, if empty) whose pods get
+// names that start with base, sorted.
+func (c *Collector) deploymentsOwning(ctx context.Context, ns, base string) ([]types.NamespacedName, error) {
+	var out []types.NamespacedName
+	opts := metav1.ListOptions{Limit: 500}
+	for {
+		list, err := c.CS.AppsV1().Deployments(ns).List(ctx, opts)
+		if err != nil {
+			return nil, fmt.Errorf(c.Msg.T("listing deployments: %w"), err)
+		}
+		for _, d := range list.Items {
+			if ownsTruncated(d.Name, base) {
+				out = append(out, types.NamespacedName{Namespace: d.Namespace, Name: d.Name})
+			}
+		}
+		if list.Continue == "" {
+			break
+		}
+		opts.Continue = list.Continue
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].String() < out[j].String() })
+	return out, nil
 }
 
 // Collect resolves the target and collects. Namespace, in order: the target's
@@ -249,21 +305,47 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		step(c.Msg.Tf("Deployment %s/%s does not exist", ns, name))
 	}
 
-	if dep, ok := DeploymentFromPod(name); ok && req.Kind != KindDeploy {
+	if req.Kind == KindDeploy {
+		return nil, false, nil
+	}
+	derived := func(dep string) (*evidence.Package, bool, error) {
+		p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name)
+		if err == nil {
+			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
+			p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
+		}
+		return finish(p, err, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
+	}
+	if dep, ok := DeploymentFromPod(name); ok {
 		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, dep, metav1.GetOptions{})
 		switch {
 		case err == nil:
 			step(c.Msg.Tf("name matches <deployment>-<hash>-<suffix>; derived Deployment %s/%s exists", ns, dep))
-			p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name)
-			if err == nil {
-				p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
-				p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
-			}
-			return finish(p, err, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
+			return derived(dep)
 		case !apierrors.IsNotFound(err):
 			return nil, false, fmt.Errorf(c.Msg.T("reading deployment %s/%s: %w"), ns, dep, err)
 		}
 		step(c.Msg.Tf("derived Deployment %s/%s does not exist", ns, dep))
+	}
+	if base, ok := TruncatedPodBase(name); ok {
+		deps, err := c.deploymentsOwning(ctx, ns, base)
+		if err != nil {
+			return nil, false, err
+		}
+		switch len(deps) {
+		case 0:
+			step(c.Msg.Tf("the name has 63 characters, where Kubernetes cuts the ReplicaSet name; no Deployment in %s matches the part kept", ns))
+		case 1:
+			step(c.Msg.Tf("the name has 63 characters, where Kubernetes cuts the ReplicaSet name; Deployment %s/%s matches the part kept", ns, deps[0].Name))
+			return derived(deps[0].Name)
+		default:
+			var names []string
+			for _, d := range deps {
+				names = append(names, d.Name)
+			}
+			return nil, false, fmt.Errorf(c.Msg.T("pod %q has a name cut by Kubernetes that matches more than one Deployment in %s (%s); pass the Deployment"),
+				name, ns, strings.Join(names, ", "))
+		}
 	}
 	return nil, false, nil
 }
@@ -309,6 +391,15 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 			if err := findDeploy(dep, c.Msg.T("derived Deployment")); err != nil {
 				return "", err
 			}
+		}
+	}
+	if base, ok := TruncatedPodBase(name); ok && len(candidates) == 0 && kind != KindDeploy {
+		deps, err := c.deploymentsOwning(ctx, metav1.NamespaceAll, base)
+		if err != nil {
+			return "", err
+		}
+		for _, d := range deps {
+			candidates[d.Namespace] = append(candidates[d.Namespace], c.Msg.T("derived Deployment")+" "+d.String())
 		}
 	}
 

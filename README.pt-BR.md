@@ -48,7 +48,7 @@ O formato `<tipo>/<nome>` do kubectl também funciona, com o namespace em `-n`: 
 Resolução do alvo:
 1. pod existente;
 2. senão, deployment existente;
-3. senão, se o nome tiver o formato `<deployment>-<hash>-<sufixo>` de um pod já substituído, o deployment derivado. Os eventos do pod antigo ainda são buscados pelo nome; os logs dele se perderam.
+3. senão, se o nome tiver o formato `<deployment>-<hash>-<sufixo>` de um pod já substituído, o deployment derivado. Os eventos do pod antigo ainda são buscados pelo nome; os logs dele se perderam. Um Deployment de nome longo tem pods com nome de 63 caracteres, cortado pelo Kubernetes sem o `-<hash>-`: para esses, o deployment cujo nome bate com a parte que ficou.
 
 Namespace, em ordem:
 1. o do alvo (`loja/api`);

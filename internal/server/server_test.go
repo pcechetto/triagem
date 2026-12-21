@@ -374,6 +374,12 @@ func TestQueue(t *testing.T) {
 	f.drain()
 	step("another Job with a similar name", "shop/backup-mongodb-9fjwl", 202)
 	f.drain()
+	// A long Deployment name: Kubernetes cuts the pod names to 63 characters, and
+	// the pods of one ReplicaSet share the first 58 (exploratory lab, situation B4).
+	long := "shop/payments-reconciliation-service-worker-eu-west-primary1-d9t5q"
+	step("a pod of a long Deployment", long+"t8", 202)
+	f.drain()
+	step("another pod of the same ReplicaSet", long+"x2", 0)
 	f.clk.add(2 * time.Minute)
 	step("after the cooldown", "shop/api", 202)
 	if n := f.queue.close(); n != 1 {
