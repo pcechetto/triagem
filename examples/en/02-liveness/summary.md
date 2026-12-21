@@ -1,58 +1,58 @@
-# Evidence: pod triagem-lab/liveness-7b94f5649c-dnwbz
+# Evidence: pod triagem-lab/liveness-7b94f5649c-p8zpm
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-19 00:37:21
+- Collected at: 2026-12-20 21:23:31
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.6.1
-- Target received: `triagem-lab/liveness-7b94f5649c-dnwbz`, resolved as Pod triagem-lab/liveness-7b94f5649c-dnwbz
-  - Pod triagem-lab/liveness-7b94f5649c-dnwbz exists
+- triagem version: v0.6.2
+- Target received: `triagem-lab/liveness-7b94f5649c-p8zpm`, resolved as Pod triagem-lab/liveness-7b94f5649c-p8zpm
+  - Pod triagem-lab/liveness-7b94f5649c-p8zpm exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### LivenessProbeFailing: Pod/liveness-7b94f5649c-dnwbz, container web
+### LivenessProbeFailing: Pod/liveness-7b94f5649c-p8zpm, container web
 
 The kubelet restarts container web because its liveness probe fails (HTTP probe failed with statuscode: 404): the probe (httpGet http :80/does-not-exist) likely does not match what the app serves, or the app does not answer in time.
 
 Evidence:
 
-- `evidence.json` `/events/9/message`: `Liveness probe failed: HTTP probe failed with statuscode: 404`
-- `evidence.json` `/events/9/count`: `16`
+- `evidence.json` `/events/10/message`: `Liveness probe failed: HTTP probe failed with statuscode: 404`
+- `evidence.json` `/events/10/count`: `14`
 - `evidence.json` `/pod/containers/0/probes/0/action`: `httpGet http :80/does-not-exist`
-- `evidence.json` `/pod/containers/0/restartCount`: `11`
+- `evidence.json` `/pod/containers/0/restartCount`: `6`
 
 Next steps (the commands only read):
 
-- see the probe settings and the recent events: `kubectl -n triagem-lab describe pod liveness-7b94f5649c-dnwbz`
-- see what the app logged before the restart: `kubectl -n triagem-lab logs liveness-7b94f5649c-dnwbz -c web --previous`
+- see the probe settings and the recent events: `kubectl -n triagem-lab describe pod liveness-7b94f5649c-p8zpm`
+- see what the app logged before the restart: `kubectl -n triagem-lab logs liveness-7b94f5649c-p8zpm -c web --previous`
 - check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time
 
 ## Key facts
 
 - container web in waiting: CrashLoopBackOff
-- 2026-12-19 00:32:39: condition Ready=False (ContainersNotReady)
-- 2026-12-19 00:32:39: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-19 00:35:12: Pod/liveness-7b94f5649c-dnwbz: BackOff 25x; last message: Back-off restarting failed container web in pod liveness-7b94f5649c-dnwbz_triagem-lab(cc24a4fa-175a-41c4-ac65-a73adc248503)
-- 2026-12-19 00:21:38: Pod/liveness-7b94f5649c-dnwbz: Unhealthy 16x; last message: Liveness probe failed: HTTP probe failed with statuscode: 404
+- 2026-12-20 21:23:11: condition Ready=False (ContainersNotReady)
+- 2026-12-20 21:23:11: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-20 21:23:10: Pod/liveness-7b94f5649c-p8zpm: Unhealthy 14x; last message: Liveness probe failed: HTTP probe failed with statuscode: 404
+- 2026-12-20 21:23:11: Pod/liveness-7b94f5649c-p8zpm: BackOff 8x; last message: Back-off restarting failed container web in pod liveness-7b94f5649c-p8zpm_triagem-lab(915d78c6-7c1c-40a4-85ea-fe3b9eff7bbf)
 
 ## Pod
 
 - Phase: Running
 - Ready containers: 0/1
-- Node: triagem-worker2
+- Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-19 00:14:43
-- Owner: Deployment/liveness (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/liveness-7b94f5649c (revision 1, created at 2026-12-19 00:14:43, replicas ready 0/1) → Pod
+- Created at: 2026-12-20 21:19:10
+- Owner: Deployment/liveness (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/liveness-7b94f5649c (revision 1, created at 2026-12-20 21:19:10, replicas ready 0/1) → Pod
 
 ### Containers
 
 | Container | State | Ready | Restarts | Last termination | Requests | Limits |
 |---|---|---|---|---|---|---|
-| web | waiting (CrashLoopBackOff) | false | 11 | Completed, exit 0, end 2026-12-19 00:32:38 | cpu=20m, memory=16Mi | memory=64Mi |
+| web | waiting (CrashLoopBackOff) | false | 6 | Completed, exit 0, end 2026-12-20 21:23:10 | cpu=20m, memory=16Mi | memory=64Mi |
 
 ### Container configuration
 
@@ -64,13 +64,13 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-19 00:14:43 |  |
-| Initialized | True |  | 2026-12-19 00:14:43 |  |
-| Ready | False | ContainersNotReady | 2026-12-19 00:32:39 | containers with unready status: [web] |
-| ContainersReady | False | ContainersNotReady | 2026-12-19 00:32:39 | containers with unready status: [web] |
-| PodScheduled | True |  | 2026-12-19 00:14:43 |  |
+| PodReadyToStartContainers | True |  | 2026-12-20 21:19:10 |  |
+| Initialized | True |  | 2026-12-20 21:19:10 |  |
+| Ready | False | ContainersNotReady | 2026-12-20 21:23:11 | containers with unready status: [web] |
+| ContainersReady | False | ContainersNotReady | 2026-12-20 21:23:11 | containers with unready status: [web] |
+| PodScheduled | True |  | 2026-12-20 21:19:10 |  |
 
-## Pod's node: triagem-worker2
+## Pod's node: triagem-worker
 
 - Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
@@ -78,19 +78,19 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-19 00:14:21 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-19 00:14:21 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-19 00:14:21 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-19 00:14:34 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-20 21:18:52 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-20 21:18:52 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-20 21:18:52 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-20 21:19:05 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 140m | 3.5% | 0 | 0.0% |
-| memory | 5.8 Gi | 106 Mi | 1.8% | 224 Mi | 3.8% |
+| cpu | 4 | 130m | 3.3% | 0 | 0.0% |
+| memory | 5.8 Gi | 74 Mi | 1.3% | 96 Mi | 1.6% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 5 | 4.5% | - | - |
+| pods | 110 | 4 | 3.6% | - | - |
 
 ### Node pods (by restarts)
 
@@ -98,31 +98,30 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, and the 
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-dnwbz | Running | 0/1 | 11 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-gstd5 | Running | 0/1 | 9 | Error | 8 Mi |
-| kube-system/kindnet-xljkl | Running | 1/1 | 0 | - | 50 Mi |
-| kube-system/kube-proxy-jwk48 | Running | 1/1 | 0 | - | 0 |
-| triagem/alertmanager-8445495cc-frr54 | Running | 1/1 | 0 | - | 32 Mi |
+| triagem-lab/liveness-7b94f5649c-p8zpm | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-bcn6m | Running | 0/1 | 5 | Error | 8 Mi |
+| kube-system/kindnet-n6rph | Running | 1/1 | 0 | - | 50 Mi |
+| kube-system/kube-proxy-b4nlf | Running | 1/1 | 0 | - | 0 |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-19 00:14:24 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-19 00:14:34 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-19 00:14:43 | Pod/liveness-7b94f5649c-dnwbz | pod created |
-| 2026-12-19 00:14:43 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Scheduled: Successfully assigned triagem-lab/liveness-7b94f5649c-dnwbz to triagem-worker2 |
-| 2026-12-19 00:14:43 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Pulling: Pulling image "nginx:1.27-alpine" |
-| 2026-12-19 00:14:43 | ReplicaSet/liveness-7b94f5649c | [Normal] SuccessfulCreate: Created pod: liveness-7b94f5649c-dnwbz |
-| 2026-12-19 00:14:48 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Pulled: Successfully pulled image "nginx:1.27-alpine" in 4.939s (4.939s including waiting). Image size: 21832241 bytes. |
-| 2026-12-19 00:16:59 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Created: Container created (6x, first at 2026-12-19 00:14:48) |
-| 2026-12-19 00:16:59 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Started: Container started (6x, first at 2026-12-19 00:14:48) |
-| 2026-12-19 00:17:08 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Killing: Container web failed liveness probe, will be restarted (6x, first at 2026-12-19 00:14:58) |
-| 2026-12-19 00:21:38 | Pod/liveness-7b94f5649c-dnwbz | [Warning] Unhealthy: Liveness probe failed: HTTP probe failed with statuscode: 404 (16x, first at 2026-12-19 00:14:53) |
-| 2026-12-19 00:32:17 | Pod/liveness-7b94f5649c-dnwbz | [Normal] Pulled: Container image "nginx:1.27-alpine" already present on machine and can be accessed by the pod (10x, first at 2026-12-19 00:14:58) |
-| 2026-12-19 00:32:28 | container/web | previous run started |
-| 2026-12-19 00:32:38 | container/web | previous run ended: Completed, exit 0, end 2026-12-19 00:32:38 |
-| 2026-12-19 00:35:12 | Pod/liveness-7b94f5649c-dnwbz | [Warning] BackOff: Back-off restarting failed container web in pod liveness-7b94f5649c-dnwbz_triagem-lab(cc24a4fa-175a-41c4-ac65-a73adc248503) (25x, first at 2026-12-19 00:15:28) |
+| 2026-12-20 21:18:55 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-20 21:19:05 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-20 21:19:10 | Pod/liveness-7b94f5649c-p8zpm | pod created |
+| 2026-12-20 21:19:10 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Scheduled: Successfully assigned triagem-lab/liveness-7b94f5649c-p8zpm to triagem-worker |
+| 2026-12-20 21:19:10 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Pulling: Pulling image "nginx:1.27-alpine" |
+| 2026-12-20 21:19:10 | ReplicaSet/liveness-7b94f5649c | [Normal] SuccessfulCreate: Created pod: liveness-7b94f5649c-p8zpm |
+| 2026-12-20 21:19:15 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Pulled: Successfully pulled image "nginx:1.27-alpine" in 4.674s (4.674s including waiting). Image size: 21832241 bytes. |
+| 2026-12-20 21:21:18 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Created: Container created (6x, first at 2026-12-20 21:19:15) |
+| 2026-12-20 21:21:18 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Started: Container started (6x, first at 2026-12-20 21:19:15) |
+| 2026-12-20 21:21:18 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Pulled: Container image "nginx:1.27-alpine" already present on machine and can be accessed by the pod (5x, first at 2026-12-20 21:19:25) |
+| 2026-12-20 21:21:30 | Pod/liveness-7b94f5649c-p8zpm | [Normal] Killing: Container web failed liveness probe, will be restarted (6x, first at 2026-12-20 21:19:25) |
+| 2026-12-20 21:23:00 | container/web | previous run started |
+| 2026-12-20 21:23:10 | container/web | previous run ended: Completed, exit 0, end 2026-12-20 21:23:10 |
+| 2026-12-20 21:23:10 | Pod/liveness-7b94f5649c-p8zpm | [Warning] Unhealthy: Liveness probe failed: HTTP probe failed with statuscode: 404 (14x, first at 2026-12-20 21:19:20) |
+| 2026-12-20 21:23:11 | Pod/liveness-7b94f5649c-p8zpm | [Warning] BackOff: Back-off restarting failed container web in pod liveness-7b94f5649c-p8zpm_triagem-lab(915d78c6-7c1c-40a4-85ea-fe3b9eff7bbf) (8x, first at 2026-12-20 21:19:55) |
 
 ## Logs
 
@@ -130,43 +129,43 @@ Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest o
 
 ### web, current run
 
-Same content as the previous run, ignoring timestamps. Full log in `raw/logs/web.log` (4784 bytes).
+Same content as the previous run, ignoring timestamps. Full log in `raw/logs/web.log` (4590 bytes).
 
 ### web, previous run (previous)
 
-46 lines in total; below, the last 30 distinct ones (repeats condensed). Full log in `raw/logs/web.previous.log` (4784 bytes).
+44 lines in total; below, the last 30 distinct ones (repeats condensed). Full log in `raw/logs/web.previous.log` (4590 bytes).
 
 ````
-2026-12-19T03:32:28.970912659Z 2026/12/19 03:32:28 [notice] 1#1: start worker processes
-2026-12-19T03:32:28.970915117Z 2026/12/19 03:32:28 [notice] 1#1: start worker process 37
-2026-12-19T03:32:28.970915784Z 2026/12/19 03:32:28 [notice] 1#1: start worker process 38
-2026-12-19T03:32:28.970916284Z 2026/12/19 03:32:28 [notice] 1#1: start worker process 39
-2026-12-19T03:32:28.970916700Z 2026/12/19 03:32:28 [notice] 1#1: start worker process 40
-2026-12-19T03:32:33.846665661Z 2026/12/19 03:32:33 [error] 37#37: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
-2026-12-19T03:32:38.846404239Z 2026/12/19 03:32:38 [error] 38#38: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
-2026-12-19T03:32:38.846515363Z 10.244.3.1 - - [19/Dec/2026:03:32:38 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"  [repeated 2 times]
-2026-12-19T03:32:38.856878549Z 2026/12/19 03:32:38 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
-2026-12-19T03:32:38.856918299Z 2026/12/19 03:32:38 [notice] 37#37: gracefully shutting down
-2026-12-19T03:32:38.856921632Z 2026/12/19 03:32:38 [notice] 38#38: gracefully shutting down
-2026-12-19T03:32:38.856925632Z 2026/12/19 03:32:38 [notice] 38#38: exiting
-2026-12-19T03:32:38.856927465Z 2026/12/19 03:32:38 [notice] 39#39: gracefully shutting down
-2026-12-19T03:32:38.856928757Z 2026/12/19 03:32:38 [notice] 39#39: exiting
-2026-12-19T03:32:38.856929882Z 2026/12/19 03:32:38 [notice] 37#37: exiting
-2026-12-19T03:32:38.856935632Z 2026/12/19 03:32:38 [notice] 38#38: exit
-2026-12-19T03:32:38.856936924Z 2026/12/19 03:32:38 [notice] 37#37: exit
-2026-12-19T03:32:38.856938715Z 2026/12/19 03:32:38 [notice] 39#39: exit
-2026-12-19T03:32:38.857161380Z 2026/12/19 03:32:38 [notice] 40#40: gracefully shutting down
-2026-12-19T03:32:38.857758499Z 2026/12/19 03:32:38 [notice] 40#40: exiting
-2026-12-19T03:32:38.857765707Z 2026/12/19 03:32:38 [notice] 40#40: exit
-2026-12-19T03:32:38.874611369Z 2026/12/19 03:32:38 [notice] 1#1: signal 17 (SIGCHLD) received from 37
-2026-12-19T03:32:38.874625494Z 2026/12/19 03:32:38 [notice] 1#1: worker process 37 exited with code 0
-2026-12-19T03:32:38.876511641Z 2026/12/19 03:32:38 [notice] 1#1: signal 17 (SIGCHLD) received from 39
-2026-12-19T03:32:38.876518183Z 2026/12/19 03:32:38 [notice] 1#1: worker process 39 exited with code 0
-2026-12-19T03:32:38.876522183Z 2026/12/19 03:32:38 [notice] 1#1: signal 29 (SIGIO) received  [repeated 2 times]
-2026-12-19T03:32:38.876671098Z 2026/12/19 03:32:38 [notice] 1#1: signal 17 (SIGCHLD) received from 40
-2026-12-19T03:32:38.877367341Z 2026/12/19 03:32:38 [notice] 1#1: worker process 38 exited with code 0
-2026-12-19T03:32:38.877377007Z 2026/12/19 03:32:38 [notice] 1#1: worker process 40 exited with code 0
-2026-12-19T03:32:38.877379132Z 2026/12/19 03:32:38 [notice] 1#1: exit
+2026-12-21T00:23:00.633763114Z 2026/12/21 00:23:00 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2026-12-21T00:23:00.633763656Z 2026/12/21 00:23:00 [notice] 1#1: start worker processes
+2026-12-21T00:23:00.633764156Z 2026/12/21 00:23:00 [notice] 1#1: start worker process 38
+2026-12-21T00:23:00.633766324Z 2026/12/21 00:23:00 [notice] 1#1: start worker process 39
+2026-12-21T00:23:00.633766824Z 2026/12/21 00:23:00 [notice] 1#1: start worker process 40
+2026-12-21T00:23:00.633767325Z 2026/12/21 00:23:00 [notice] 1#1: start worker process 41
+2026-12-21T00:23:05.397088366Z 2026/12/21 00:23:05 [error] 38#38: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.2.2:80"
+2026-12-21T00:23:10.396979902Z 2026/12/21 00:23:10 [error] 41#41: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.2.2:80"
+2026-12-21T00:23:10.398264827Z 10.244.2.1 - - [21/Dec/2026:00:23:10 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"  [repeated 2 times]
+2026-12-21T00:23:10.409557234Z 2026/12/21 00:23:10 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
+2026-12-21T00:23:10.410227542Z 2026/12/21 00:23:10 [notice] 38#38: gracefully shutting down
+2026-12-21T00:23:10.410233629Z 2026/12/21 00:23:10 [notice] 41#41: gracefully shutting down
+2026-12-21T00:23:10.410236255Z 2026/12/21 00:23:10 [notice] 38#38: exiting
+2026-12-21T00:23:10.410237797Z 2026/12/21 00:23:10 [notice] 41#41: exiting
+2026-12-21T00:23:10.410239298Z 2026/12/21 00:23:10 [notice] 41#41: exit
+2026-12-21T00:23:10.410240924Z 2026/12/21 00:23:10 [notice] 38#38: exit
+2026-12-21T00:23:10.410321419Z 2026/12/21 00:23:10 [notice] 39#39: gracefully shutting down
+2026-12-21T00:23:10.410334508Z 2026/12/21 00:23:10 [notice] 39#39: exiting
+2026-12-21T00:23:10.410471113Z 2026/12/21 00:23:10 [notice] 39#39: exit
+2026-12-21T00:23:10.410590585Z 2026/12/21 00:23:10 [notice] 40#40: gracefully shutting down
+2026-12-21T00:23:10.410741487Z 2026/12/21 00:23:10 [notice] 40#40: exiting
+2026-12-21T00:23:10.410745031Z 2026/12/21 00:23:10 [notice] 40#40: exit
+2026-12-21T00:23:10.427098935Z 2026/12/21 00:23:10 [notice] 1#1: signal 17 (SIGCHLD) received from 38
+2026-12-21T00:23:10.427125072Z 2026/12/21 00:23:10 [notice] 1#1: worker process 38 exited with code 0
+2026-12-21T00:23:10.427143038Z 2026/12/21 00:23:10 [notice] 1#1: signal 29 (SIGIO) received
+2026-12-21T00:23:10.431928450Z 2026/12/21 00:23:10 [notice] 1#1: signal 17 (SIGCHLD) received from 39
+2026-12-21T00:23:10.431942206Z 2026/12/21 00:23:10 [notice] 1#1: worker process 39 exited with code 0
+2026-12-21T00:23:10.432052715Z 2026/12/21 00:23:10 [notice] 1#1: worker process 40 exited with code 0
+2026-12-21T00:23:10.432059885Z 2026/12/21 00:23:10 [notice] 1#1: worker process 41 exited with code 0
+2026-12-21T00:23:10.432231214Z 2026/12/21 00:23:10 [notice] 1#1: exit
 ````
 
 ## Collection gaps

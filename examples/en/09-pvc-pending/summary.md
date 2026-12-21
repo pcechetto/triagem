@@ -1,14 +1,14 @@
-# Evidence: pod triagem-lab/pvc-7d4775484d-kqdr8
+# Evidence: pod triagem-lab/pvc-7d4775484d-hhp98
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-19 00:37:58
+- Collected at: 2026-12-20 21:23:34
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.6.1
-- Target received: `triagem-lab/pvc-7d4775484d-kqdr8`, resolved as Pod triagem-lab/pvc-7d4775484d-kqdr8
-  - Pod triagem-lab/pvc-7d4775484d-kqdr8 exists
+- triagem version: v0.6.2
+- Target received: `triagem-lab/pvc-7d4775484d-hhp98`, resolved as Pod triagem-lab/pvc-7d4775484d-hhp98
+  - Pod triagem-lab/pvc-7d4775484d-hhp98 exists
 
 ## Hypotheses
 
@@ -35,9 +35,9 @@ Next steps (the commands only read):
 
 - pod without an assigned node (phase Pending)
 - PersistentVolumeClaim pvc-data (volume data) in phase Pending
-- 2026-12-19 00:14:43: condition PodScheduled=False (Unschedulable)
-- 2026-12-19 00:34:46: PersistentVolumeClaim/pvc-data: ProvisioningFailed 82x; last message: storageclass.storage.k8s.io "does-not-exist" not found
-- 2026-12-19 00:34:11: Pod/pvc-7d4775484d-kqdr8: FailedScheduling 10x; last message: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
+- 2026-12-20 21:19:10: condition PodScheduled=False (Unschedulable)
+- 2026-12-20 21:23:32: PersistentVolumeClaim/pvc-data: ProvisioningFailed 19x; last message: storageclass.storage.k8s.io "does-not-exist" not found
+- 2026-12-20 21:19:10: Pod/pvc-7d4775484d-hhp98: FailedScheduling 1x; last message: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
 
 ## Pod
 
@@ -45,8 +45,8 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: not scheduled
 - QoS: Burstable
-- Created at: 2026-12-19 00:14:43
-- Owner: Deployment/pvc (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/pvc-7d4775484d (revision 1, created at 2026-12-19 00:14:43, replicas ready 0/1) → Pod
+- Created at: 2026-12-20 21:19:10
+- Owner: Deployment/pvc (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/pvc-7d4775484d (revision 1, created at 2026-12-20 21:19:10, replicas ready 0/1) → Pod
 
 ### Containers
 
@@ -71,16 +71,16 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodScheduled | False | Unschedulable | 2026-12-19 00:14:43 | 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
+| PodScheduled | False | Unschedulable | 2026-12-20 21:19:10 | 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-19 00:14:43 | Pod/pvc-7d4775484d-kqdr8 | pod created |
-| 2026-12-19 00:14:43 | ReplicaSet/pvc-7d4775484d | [Normal] SuccessfulCreate: Created pod: pvc-7d4775484d-kqdr8 |
-| 2026-12-19 00:34:11 | Pod/pvc-7d4775484d-kqdr8 | [Warning] FailedScheduling: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found (10x, first at 2026-12-19 00:14:43) |
-| 2026-12-19 00:34:46 | PersistentVolumeClaim/pvc-data | [Warning] ProvisioningFailed: storageclass.storage.k8s.io "does-not-exist" not found (82x, first at 2026-12-19 00:14:43) |
+| 2026-12-20 21:19:10 | Pod/pvc-7d4775484d-hhp98 | pod created |
+| 2026-12-20 21:19:10 | Pod/pvc-7d4775484d-hhp98 | [Warning] FailedScheduling: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
+| 2026-12-20 21:19:10 | ReplicaSet/pvc-7d4775484d | [Normal] SuccessfulCreate: Created pod: pvc-7d4775484d-hhp98 |
+| 2026-12-20 21:23:32 | PersistentVolumeClaim/pvc-data | [Warning] ProvisioningFailed: storageclass.storage.k8s.io "does-not-exist" not found (19x, first at 2026-12-20 21:19:10) |
 
 ## Collection gaps
 

@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-19T03:14:43Z"
+  creationTimestamp: "2026-12-21T00:19:10Z"
   generation: 1
   labels:
     app: crashloop
     triagem-scenario: "5"
   name: crashloop
   namespace: triagem-lab
-  resourceVersion: "4728"
-  uid: e8be2cb5-66a1-45f5-b546-6ad71d09867e
+  resourceVersion: "1392"
+  uid: 56fb021a-5797-45f5-9313-6a7ba7a4207b
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -61,14 +61,14 @@ spec:
       terminationGracePeriodSeconds: 30
 status:
   conditions:
-  - lastTransitionTime: "2026-12-19T03:14:43Z"
-    lastUpdateTime: "2026-12-19T03:14:52Z"
+  - lastTransitionTime: "2026-12-21T00:19:10Z"
+    lastUpdateTime: "2026-12-21T00:19:18Z"
     message: ReplicaSet "crashloop-7c6cd645cc" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-19T03:36:28Z"
-    lastUpdateTime: "2026-12-19T03:36:28Z"
+  - lastTransitionTime: "2026-12-21T00:22:14Z"
+    lastUpdateTime: "2026-12-21T00:22:14Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"
