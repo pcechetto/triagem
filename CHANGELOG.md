@@ -11,6 +11,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Changed
 
+- The key facts of a deployment package now include, for each collected pod, the pod's own `Warning` event with the most occurrences, apart from `BackOff`, which only restates the crash loop. The cause of a failure no rule covers is often there, and the deployment summary missed it: `configmap "app-config" not found`, a `FailedMount` of a missing Secret, `Startup probe failed`.
 - `pod.ready` and `node.pods[].ready` count like kubectl's `READY` column, native sidecars included: a pod with a crashing sidecar showed `1/1` where kubectl shows `1/2`. A native sidecar (an init container with `restartPolicy: Always`) gets `sidecar: true` in `pod.containers[]` (new optional field; `schemaVersion` stays 3) and `(sidecar)` in `summary.md`, instead of `(init)`.
 - Long event and pod messages in the key facts are cut in the middle, not at the end, so the cause stays: `failed to create containerd task: … no such file or directory: unknown`. `summary.md` shows the termination message of each container below the containers table.
 - `--tail`, `--max-pods` and `--timeout` must be at least 1 (above zero for `--timeout`): a negative `--tail` reached the API as a rejected request, and `--max-pods 0` collected no pod without a word. Without any kubeconfig, the error says where to put one, instead of client-go's `KUBERNETES_MASTER`.
