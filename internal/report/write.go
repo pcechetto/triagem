@@ -142,7 +142,10 @@ func writeFile(dir, rel string, content []byte) error {
 }
 
 // within prevents a name coming from the cluster from escaping the package directory.
+// dir is cleaned first, as Join cleans path: os.MkdirTemp keeps a base like
+// ./triagem-out (the default --output-dir) as given.
 func within(dir, rel string) (string, error) {
+	dir = filepath.Clean(dir)
 	path := filepath.Join(dir, rel)
 	if !strings.HasPrefix(path, dir+string(os.PathSeparator)) {
 		return "", fmt.Errorf("invalid path in package: %q", rel)

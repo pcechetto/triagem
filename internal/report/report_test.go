@@ -233,6 +233,27 @@ func TestWriteSubpackages(t *testing.T) {
 	}
 }
 
+// The default --output-dir is ./triagem-out. A base that is relative or not
+// clean (./, //, ..) must write like any other: since v0.6.0 the path check
+// compared the temporary directory, which keeps the ./, with a cleaned path,
+// and refused every file.
+func TestWriteRelativeBase(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, base := range []string{"./triagem-out", "out", "out/", "a/../b", "./c//d"} {
+		t.Run(base, func(t *testing.T) {
+			dir, err := Write(base, oomPackage(i18n.Printer{}), saoPaulo(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range []string{"summary.md", "evidence.json", "raw/pod.yaml", "raw/logs/app.previous.log"} {
+				if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+					t.Errorf("file %s missing: %v", f, err)
+				}
+			}
+		})
+	}
+}
+
 // Two collections of the same target in the same second produce the same name:
 // the second must neither fail after collecting nor overwrite the first.
 func TestWriteCollision(t *testing.T) {

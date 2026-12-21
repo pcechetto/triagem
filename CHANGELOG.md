@@ -6,6 +6,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
+- Since v0.6.0, `triagem collect`, `pod`, `deploy` and `node` failed with `invalid path in package` when `--output-dir` was left at its default (`./triagem-out`), or started with `./` or had `..` or `//` in it. With v0.6.0 or v0.6.1, pass `--output-dir triagem-out` (without `./`) or an absolute path.
 - Chart: `helm upgrade --reuse-values` from v0.6.0 to v0.6.1 left `--max-size` empty, and the server did not start. Without the value, the server now uses its default (`4Gi`). With the v0.6.1 chart, use `--reset-then-reuse-values`.
 
 ## v0.6.1 (2026-12-19)
