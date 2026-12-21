@@ -1,0 +1,579 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-explore/startup-fails-b64d97cc7-sq5sg",
+  "collectedAt": "2026-12-20T23:42:33Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "container": "web",
+      "reason": "CrashLoopBackOff",
+      "text": "container web in waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-20T23:40:49Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-20T23:40:49Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "reason": "Unhealthy",
+      "text": "Pod/startup-fails-b64d97cc7-sq5sg: Unhealthy 15x; last message: Startup probe failed: Get \"http://10.244.3.6:8080/healthz\": dial tcp 10.244.3.6:8080: connect: connection refused",
+      "at": "2026-12-20T23:41:46Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "reason": "BackOff",
+      "text": "Pod/startup-fails-b64d97cc7-sq5sg: BackOff 4x; last message: Back-off restarting failed container web in pod startup-fails-b64d97cc7-sq5sg_triagem-explore(1dfdcf6d-19ca-4a21-bf0c-926ca15c4808)",
+      "at": "2026-12-20T23:41:47Z"
+    }
+  ],
+  "findings": [],
+  "pod": {
+    "namespace": "triagem-explore",
+    "name": "startup-fails-b64d97cc7-sq5sg",
+    "uid": "1dfdcf6d-19ca-4a21-bf0c-926ca15c4808",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker2",
+    "qos": "Burstable",
+    "createdAt": "2026-12-20T23:40:49Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "startup-fails-b64d97cc7",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "web=nginx:1.27-alpine"
+        ],
+        "createdAt": "2026-12-20T23:40:49Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "startup-fails",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [web]",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [web]",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "web",
+        "image": "nginx:1.27-alpine",
+        "imageId": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+        "ready": false,
+        "restartCount": 4,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 40s restarting failed container=web pod=startup-fails-b64d97cc7-sq5sg_triagem-explore(1dfdcf6d-19ca-4a21-bf0c-926ca15c4808)"
+        },
+        "lastTermination": {
+          "reason": "Completed",
+          "exitCode": 0,
+          "startedAt": "2026-12-20T23:41:37Z",
+          "finishedAt": "2026-12-20T23:41:46Z"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+        },
+        "limits": {
+          "memory": "64Mi"
+        },
+        "probes": [
+          {
+            "type": "startup",
+            "action": "httpGet http :8080/healthz",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 3,
+            "timeoutSeconds": 1,
+            "successThreshold": 1,
+            "failureThreshold": 3
+          }
+        ],
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-20T23:39:18Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-20T23:39:18Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-20T23:39:18Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-20T23:39:30Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "260m",
+        "pctRequests": 6.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053344Ki",
+        "requests": "282Mi",
+        "pctRequests": 4.8,
+        "limits": "928Mi",
+        "pctLimits": 15.7
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "16",
+        "pctRequests": 14.5
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "liveness-7b94f5649c-xvmw2",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "no-command-58776745bd-4ddwv",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "StartError",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "payments-reconciliation-service-worker-eu-west-primary1-d9t5qt8",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "startup-fails-b64d97cc7-sq5sg",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "web-86cdc59ff8-fjzv5",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-7c6cd645cc-s52n6",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "sidecar-fails-ddf5f4744-q2c9s",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 3,
+        "lastReason": "Error",
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-pmwjr",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "agent-k4mzc",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "cm-missing-c64855f96-tn5kv",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "debug",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "init-waits-76b94bc65-bs5h5",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "PodInitializing",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "report-29963502-kgf8s",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "rollout-5b64bd5756-82299",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "web",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-explore, pods with restarts or not ready, and the 5 largest by memory request",
+    "podsOmitted": 2
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:39:17Z",
+      "lastSeen": "2026-12-20T23:39:17Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:39:19.766122Z",
+      "lastSeen": "2026-12-20T23:39:19.766122Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:39:30Z",
+      "lastSeen": "2026-12-20T23:39:30Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-explore/startup-fails-b64d97cc7-sq5sg to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:40:49Z"
+    },
+    {
+      "object": "ReplicaSet/startup-fails-b64d97cc7",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: startup-fails-b64d97cc7-sq5sg",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:40:49Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"nginx:1.27-alpine\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 5,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:41:37Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 5,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:41:37Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 5,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:41:37Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Warning",
+      "reason": "Unhealthy",
+      "message": "Startup probe failed: Get \"http://10.244.3.6:8080/healthz\": dial tcp 10.244.3.6:8080: connect: connection refused",
+      "source": "kubelet",
+      "count": 15,
+      "firstSeen": "2026-12-20T23:40:52Z",
+      "lastSeen": "2026-12-20T23:41:46Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Normal",
+      "reason": "Killing",
+      "message": "Container web failed startup probe, will be restarted",
+      "source": "kubelet",
+      "count": 5,
+      "firstSeen": "2026-12-20T23:40:58Z",
+      "lastSeen": "2026-12-20T23:41:46Z"
+    },
+    {
+      "object": "Pod/startup-fails-b64d97cc7-sq5sg",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container web in pod startup-fails-b64d97cc7-sq5sg_triagem-explore(1dfdcf6d-19ca-4a21-bf0c-926ca15c4808)",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-20T23:41:16Z",
+      "lastSeen": "2026-12-20T23:41:47Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "web",
+      "previous": false,
+      "file": "raw/logs/web.log",
+      "bytes": 3992,
+      "lines": 42,
+      "excerpt": [],
+      "sameAsPrevious": true
+    },
+    {
+      "container": "web",
+      "previous": true,
+      "file": "raw/logs/web.previous.log",
+      "bytes": 3992,
+      "lines": 42,
+      "excerpt": [
+        "2026-12-20T23:41:37.704950632Z 2026/12/20 23:41:37 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) ",
+        "2026-12-20T23:41:37.704951257Z 2026/12/20 23:41:37 [notice] 1#1: OS: Linux 6.8.0-117-generic",
+        "2026-12-20T23:41:37.704954798Z 2026/12/20 23:41:37 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816",
+        "2026-12-20T23:41:37.704966756Z 2026/12/20 23:41:37 [notice] 1#1: start worker processes",
+        "2026-12-20T23:41:37.705022920Z 2026/12/20 23:41:37 [notice] 1#1: start worker process 37",
+        "2026-12-20T23:41:37.705066543Z 2026/12/20 23:41:37 [notice] 1#1: start worker process 38",
+        "2026-12-20T23:41:37.705119916Z 2026/12/20 23:41:37 [notice] 1#1: start worker process 39",
+        "2026-12-20T23:41:37.705204745Z 2026/12/20 23:41:37 [notice] 1#1: start worker process 40",
+        "2026-12-20T23:41:46.588646564Z 2026/12/20 23:41:46 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down",
+        "2026-12-20T23:41:46.588712061Z 2026/12/20 23:41:46 [notice] 37#37: gracefully shutting down",
+        "2026-12-20T23:41:46.588717227Z 2026/12/20 23:41:46 [notice] 38#38: gracefully shutting down",
+        "2026-12-20T23:41:46.588720811Z 2026/12/20 23:41:46 [notice] 40#40: gracefully shutting down",
+        "2026-12-20T23:41:46.588724561Z 2026/12/20 23:41:46 [notice] 38#38: exiting",
+        "2026-12-20T23:41:46.588726769Z 2026/12/20 23:41:46 [notice] 39#39: gracefully shutting down",
+        "2026-12-20T23:41:46.588728852Z 2026/12/20 23:41:46 [notice] 40#40: exiting",
+        "2026-12-20T23:41:46.588731144Z 2026/12/20 23:41:46 [notice] 39#39: exiting",
+        "2026-12-20T23:41:46.588733393Z 2026/12/20 23:41:46 [notice] 38#38: exit",
+        "2026-12-20T23:41:46.588736227Z 2026/12/20 23:41:46 [notice] 37#37: exiting",
+        "2026-12-20T23:41:46.588738435Z 2026/12/20 23:41:46 [notice] 37#37: exit",
+        "2026-12-20T23:41:46.588741185Z 2026/12/20 23:41:46 [notice] 40#40: exit",
+        "2026-12-20T23:41:46.588743310Z 2026/12/20 23:41:46 [notice] 39#39: exit",
+        "2026-12-20T23:41:46.598780794Z 2026/12/20 23:41:46 [notice] 1#1: signal 17 (SIGCHLD) received from 40",
+        "2026-12-20T23:41:46.598811335Z 2026/12/20 23:41:46 [notice] 1#1: worker process 40 exited with code 0",
+        "2026-12-20T23:41:46.602817262Z 2026/12/20 23:41:46 [notice] 1#1: signal 17 (SIGCHLD) received from 38",
+        "2026-12-20T23:41:46.602850803Z 2026/12/20 23:41:46 [notice] 1#1: worker process 38 exited with code 0",
+        "2026-12-20T23:41:46.602860469Z 2026/12/20 23:41:46 [notice] 1#1: signal 29 (SIGIO) received  [repeated 2 times]",
+        "2026-12-20T23:41:46.606670362Z 2026/12/20 23:41:46 [notice] 1#1: signal 17 (SIGCHLD) received from 39",
+        "2026-12-20T23:41:46.606721110Z 2026/12/20 23:41:46 [notice] 1#1: worker process 39 exited with code 0",
+        "2026-12-20T23:41:46.607252590Z 2026/12/20 23:41:46 [notice] 1#1: worker process 37 exited with code 0",
+        "2026-12-20T23:41:46.607265214Z 2026/12/20 23:41:46 [notice] 1#1: exit"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/web.log",
+    "raw/logs/web.previous.log"
+  ]
+}

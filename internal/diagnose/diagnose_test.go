@@ -173,6 +173,17 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("init container that waits: %+v", f)
 			}
 		}},
+		// From the exploratory lab (situation A6): nginx listens on 80, the startup
+		// probe asks 8080, and nginx ends with code 0 each time the kubelet kills it.
+		{"16-startup-probe", []string{"StartupProbeFailing/web"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "startup probe fails (Get \"http://10.244.3.6:8080/healthz\": dial tcp 10.244.3.6:8080: connect: connection refused)") ||
+				!strings.Contains(f.Text, "gives it 9 s to start (initialDelaySeconds 0 + failureThreshold 3 × periodSeconds 3)") ||
+				!strings.HasSuffix(f.Text, "its last termination (Completed, code 0) is the kubelet stopping it, not the app failing on its own") ||
+				!hasCitation(f, "evidence.json", "Container web failed startup probe, will be restarted") ||
+				!hasStep(f, "logs startup-fails-b64d97cc7-sq5sg -c web --previous") {
+				t.Errorf("startup probe on the wrong port: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -200,7 +211,7 @@ func TestLabScenarios(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -284,6 +295,49 @@ func TestRules(t *testing.T) {
 		want  []string
 		check func(t *testing.T, fs []evidence.Finding)
 	}{
+		{"startup probe kills an app that ends with 143, still in its first back-off", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", RestartCount: 2, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 143},
+				Probes:          []evidence.Probe{{Type: "readiness", Action: "httpGet http :8080/ready"}, {Type: "startup", Action: "httpGet http :8080/started", InitialDelay: 10, Period: 10, FailureThreshold: 6}}})
+			p.Events = []evidence.Event{
+				warning("Unhealthy", "Startup probe failed: HTTP probe failed with statuscode: 503"),
+				{Object: "Pod/x", Type: "Normal", Reason: "Killing", Message: "Container api failed startup probe, will be restarted", Count: 2},
+			}
+			p.AddFile("logs/api.previous.log", []byte("2026-12-16T11:59:00Z ERROR: still loading the cache\n"))
+			return p
+		}, []string{"StartupProbeFailing/api"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "gives it 70 s to start (initialDelaySeconds 10 + failureThreshold 6 × periodSeconds 10)") ||
+				!strings.Contains(f.Text, "(Error, code 143) is the kubelet stopping it") || !hasCitation(f, "evidence.json", "143") ||
+				!hasCitation(f, "evidence.json", "httpGet http :8080/started") || hasCitation(f, "evidence.json", "httpGet http :8080/ready") {
+				t.Errorf("kill with 143: %+v", f)
+			}
+		}},
+		{"startup probe failing, the Killing event already expired", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", RestartCount: 9, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Completed", ExitCode: 0},
+				Probes:          []evidence.Probe{{Type: "startup", Action: "tcpSocket :5432", Period: 5, FailureThreshold: 3}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Startup probe failed: dial tcp 10.0.0.9:5432: connect: connection refused")}
+			return p
+		}, []string{"StartupProbeFailing/api"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if strings.Contains(f.Text, "last termination") || !strings.HasSuffix(f.Text, "or the probe's port or path is wrong") {
+				t.Errorf("without the Killing event, nothing about the last termination: %+v", f)
+			}
+		}},
+		{"startup probe errored only because the container had exited", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", RestartCount: 3, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1},
+				Probes:          []evidence.Probe{{Type: "startup", Action: "httpGet http :8080/started", Period: 10, FailureThreshold: 30}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Startup probe errored: rpc error: code = NotFound desc = failed to exec in container: container is in CONTAINER_EXITED state")}
+			return p
+		}, []string{"ContainerCrashing/api"}, nil},
+		{"startup probe failing before the first kill", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", State: evidence.State{Type: "running"},
+				Probes: []evidence.Probe{{Type: "startup", Action: "httpGet http :8080/started", Period: 10, FailureThreshold: 30}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Startup probe failed: HTTP probe failed with statuscode: 503")}
+			return p
+		}, []string{}, nil},
 		{"second init container running for two hours, after the first ended", func() *evidence.Package {
 			done := evidence.Container{Name: "wait-db", Init: true, State: evidence.State{Type: "terminated", Reason: "Completed",
 				Termination: &evidence.Termination{Reason: "Completed"}}}

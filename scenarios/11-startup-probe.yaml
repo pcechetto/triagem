@@ -1,0 +1,32 @@
+# Scenario 11: the startup probe asks a port the app does not listen on.
+# nginx listens on 80; the probe asks 8080. While a startup probe has not
+# succeeded, the kubelet runs no liveness or readiness probe; after
+# failureThreshold failures (3 x 3 s) it kills the container, which is restarted.
+# nginx handles SIGTERM and ends with code 0, so each run ends as Completed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: startup
+  namespace: triagem-lab
+  labels: {app: startup, triagem-scenario: "11"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: startup}
+  template:
+    metadata:
+      labels: {app: startup}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {memory: 16Mi, cpu: 10m}
+            limits: {memory: 64Mi}

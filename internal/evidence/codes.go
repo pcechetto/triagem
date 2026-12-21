@@ -42,6 +42,7 @@ const (
 	FindingNodeUnderPressure         = "NodeUnderPressure"
 	FindingConfigMapOrSecretMissing  = "ConfigMapOrSecretMissing"
 	FindingInitContainerNotFinishing = "InitContainerNotFinishing"
+	FindingStartupProbeFailing       = "StartupProbeFailing"
 )
 
 // Fixed interpretation notes.
@@ -86,7 +87,7 @@ var Codes = map[string][]string{
 		FindingMemoryLimitExceeded, FindingLivenessProbeFailing, FindingReadinessProbeFailing,
 		FindingImagePullFailing, FindingContainerCrashing, FindingPodUnschedulable,
 		FindingVolumeClaimNotBound, FindingPodEvicted, FindingNodeUnderPressure,
-		FindingConfigMapOrSecretMissing, FindingInitContainerNotFinishing,
+		FindingConfigMapOrSecretMissing, FindingInitContainerNotFinishing, FindingStartupProbeFailing,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted,
