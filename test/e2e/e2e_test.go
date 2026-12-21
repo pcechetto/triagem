@@ -103,6 +103,14 @@ var scenarios = []scenario{
 		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].State.Reason == "CreateContainerConfigError" &&
 			hasEvent(p, "Failed", `configmap "app-settings" not found`)
 	}, nil},
+	{"initwait", func(p *evidence.Package) bool {
+		for _, c := range p.Pod.Containers {
+			if c.Init && c.Name == "wait-db" {
+				return c.State.Type == "running" && p.Pod.Phase == "Pending"
+			}
+		}
+		return false
+	}, nil},
 	{"node-pressure", func(p *evidence.Package) bool {
 		for _, c := range p.Node.Conditions {
 			if c.Type == "MemoryPressure" && c.Status == "True" {
@@ -129,6 +137,7 @@ var wantFinding = map[string]string{
 	"pvc":       evidence.FindingVolumeClaimNotBound,
 	"pressure":  evidence.FindingPodEvicted,
 	"configmap": evidence.FindingConfigMapOrSecretMissing,
+	"initwait":  evidence.FindingInitContainerNotFinishing,
 	// The node package: the pod packages of the pressure scenario cite the
 	// condition in PodEvicted instead.
 	"node-pressure": evidence.FindingNodeUnderPressure,

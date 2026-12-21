@@ -81,6 +81,9 @@ collect 10-pod-evicted           "$NS/pressure"
 collect 11-node-pressure         "node/triagem-worker3"
 wait_for configmap '^CreateContainerConfigError$' state.waiting.reason
 collect 12-configmap-missing     "$NS/$(pod_of configmap)"
+# make examples runs the e2e first, which waits until the init container has run for over a minute.
+wait_for initwait '^PodInitializing$' state.waiting.reason
+collect 13-init-waits            "$NS/$(pod_of initwait)"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 
