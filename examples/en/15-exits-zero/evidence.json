@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-lab/exitszero-6765dbb7cb-n6tsp",
+  "collectedAt": "2026-12-21T22:49:24Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.7.0",
+  "resolution": {
+    "input": "triagem-lab/exitszero-6765dbb7cb-n6tsp",
+    "resolved": "Pod triagem-lab/exitszero-6765dbb7cb-n6tsp",
+    "steps": [
+      "Pod triagem-lab/exitszero-6765dbb7cb-n6tsp exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "container app in waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-21T22:47:43Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-21T22:47:43Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "reason": "BackOff",
+      "text": "Pod/exitszero-6765dbb7cb-n6tsp: BackOff 7x; last message: Back-off restarting failed container app in pod exitszero-6765dbb7cb-n6tsp_triagem-lab(a4211579-61e1-4d2e-a535-04d5a9353245)",
+      "at": "2026-12-21T22:49:11Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "ContainerCompletesInLoop",
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "container": "app",
+      "text": "container app ends with code 0 (Completed) and is restarted in a loop (5 restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the last line of the previous run is: batch finished: 120 records",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "CrashLoopBackOff"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "0"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Completed"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "5"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/events/7/message",
+          "value": "Back-off restarting failed container app in pod exitszero-6765dbb7cb-n6tsp_triagem-lab(a4211579-61e1-4d2e-a535-04d5a9353245)"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/events/7/count",
+          "value": "7"
+        },
+        {
+          "file": "raw/logs/app.previous.log",
+          "path": "L1",
+          "value": "2026-12-21T22:47:43.683461980Z batch finished: 120 records"
+        }
+      ],
+      "nextSteps": [
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs exitszero-6765dbb7cb-n6tsp -c app --previous`",
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod exitszero-6765dbb7cb-n6tsp`",
+        "if it is a task that ends (batch, migration, script), run it as a Job or CronJob: the pods of a Deployment restart their containers even when they end with code 0",
+        "if it is a server, check that its command keeps it in the foreground: a process that goes to the background (daemon mode) or an entrypoint script that returns ends the container with code 0"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "exitszero-6765dbb7cb-n6tsp",
+    "uid": "a4211579-61e1-4d2e-a535-04d5a9353245",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "Burstable",
+    "createdAt": "2026-12-21T22:45:04Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "exitszero-6765dbb7cb",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-21T22:45:04Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "exitszero",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-21T22:45:05Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T22:47:43Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T22:47:43Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 5,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 2m40s restarting failed container=app pod=exitszero-6765dbb7cb-n6tsp_triagem-lab(a4211579-61e1-4d2e-a535-04d5a9353245)"
+        },
+        "lastTermination": {
+          "reason": "Completed",
+          "exitCode": 0,
+          "startedAt": "2026-12-21T22:47:43Z",
+          "finishedAt": "2026-12-21T22:47:43Z"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-21T22:40:08Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "200m",
+        "pctRequests": 5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053348Ki",
+        "requests": "138Mi",
+        "pctRequests": 2.3,
+        "limits": "224Mi",
+        "pctLimits": 3.8
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "7",
+        "pctRequests": 6.4
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "liveness-7b94f5649c-gwvt2",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-7c6cd645cc-9clz8",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "exitszero-6765dbb7cb-n6tsp",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "oomkill-7df4bd888d-9d4s4",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 1,
+        "lastReason": "OOMKilled",
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-hgw64",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "configmap-7d9f8c569f-4k8xw",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError",
+        "memoryRequest": "16Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-lab, pods with restarts or not ready, and the 5 largest by memory request",
+    "podsOmitted": 1
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:39:58.485815Z",
+      "lastSeen": "2026-12-21T22:39:58.485815Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:40:08Z",
+      "lastSeen": "2026-12-21T22:40:08Z"
+    },
+    {
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/exitszero-6765dbb7cb-n6tsp to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:04Z",
+      "lastSeen": "2026-12-21T22:45:04Z"
+    },
+    {
+      "object": "ReplicaSet/exitszero-6765dbb7cb",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: exitszero-6765dbb7cb-n6tsp",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:04Z",
+      "lastSeen": "2026-12-21T22:45:04Z"
+    },
+    {
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:47:43Z"
+    },
+    {
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:47:43Z"
+    },
+    {
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:47:43Z"
+    },
+    {
+      "object": "Pod/exitszero-6765dbb7cb-n6tsp",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod exitszero-6765dbb7cb-n6tsp_triagem-lab(a4211579-61e1-4d2e-a535-04d5a9353245)",
+      "source": "kubelet",
+      "count": 7,
+      "firstSeen": "2026-12-21T22:45:06Z",
+      "lastSeen": "2026-12-21T22:49:11Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": false,
+      "file": "raw/logs/app.log",
+      "bytes": 59,
+      "lines": 1,
+      "excerpt": [],
+      "sameAsPrevious": true
+    },
+    {
+      "container": "app",
+      "previous": true,
+      "file": "raw/logs/app.previous.log",
+      "bytes": 59,
+      "lines": 1,
+      "excerpt": [
+        "2026-12-21T22:47:43.683461980Z batch finished: 120 records"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.log",
+    "raw/logs/app.previous.log"
+  ]
+}
