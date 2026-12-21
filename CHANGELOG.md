@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- `ContainerCrashing` said that a container that ends with code 137 "exits on its own". The code means SIGKILL: something killed it. The text now says so and gives the likely causes: the container's memory limit (Kubernetes sometimes reports an OOM kill as `Error` instead of `OOMKilled`), the node's memory, or a liveness or startup probe. The hypothesis cites the memory limit or the node, and its next steps look for who killed the container. Its code does not change: `MemoryLimitExceeded` stays only for a reported `OOMKilled`.
+
 ## v0.7.0 (2026-12-21)
 
 ### Added

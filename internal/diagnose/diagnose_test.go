@@ -194,6 +194,14 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("batch under a Deployment: %+v", f)
 			}
 		}},
+		// From the kind lab: a child process gets kill -9 and the container ends with
+		// "Error" 137. The package cannot tell it from an OOM kill reported as Error.
+		{"19-sigkill", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "is killed with SIGKILL (code 137)") || !strings.Contains(f.Text, "more memory than its limit (64Mi), although Kubernetes did not report OOMKilled") ||
+				!hasCitation(f, "evidence.json", "64Mi") || !hasStep(f, "top pod kill9-limit --containers") || !hasStep(f, "logs kill9-limit -c app`") {
+				t.Errorf("SIGKILL with a limit: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -234,7 +242,7 @@ func TestNodeLost(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "19-sigkill"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -319,8 +327,17 @@ func completedLoop(name string, d time.Duration) evidence.Container {
 		LastTermination: &evidence.Termination{Reason: "Completed", ExitCode: 0, StartedAt: &start, FinishedAt: &end}}
 }
 
+// ran is the end of a run that lasted d, with the reason "Error".
+func ran(d time.Duration, exitCode int32) *evidence.Termination {
+	start := evidenceTime.Add(-10 * time.Minute)
+	end := start.Add(d)
+	return &evidence.Termination{Reason: "Error", ExitCode: exitCode, StartedAt: &start, FinishedAt: &end}
+}
+
 func TestRules(t *testing.T) {
 	crashLoop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
+	// The kubelet can only kill for this probe after 20 s.
+	liveness := []evidence.Probe{{Type: "liveness", Action: "httpGet http :8080/health", Period: 10, FailureThreshold: 3}}
 	cases := []struct {
 		name  string
 		p     func() *evidence.Package
@@ -630,6 +647,59 @@ func TestRules(t *testing.T) {
 				t.Errorf("text: %s", fs[0].Text)
 			}
 		}},
+		{"SIGKILL with a memory limit points to memory, without OOMKilled", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 137},
+				Limits:          map[string]string{"memory": "64Mi"},
+				Env:             []evidence.EnvRef{{Name: "DB_URL", Source: "secret db/url"}}})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if strings.Contains(f.Text, "exits on its own") || !strings.Contains(f.Text, "SIGKILL (code 137)") ||
+				!strings.Contains(f.Text, "more memory than its limit (64Mi)") || strings.Contains(f.Text, "kubelet") {
+				t.Errorf("text: %s", f.Text)
+			}
+			if !hasCitation(f, "evidence.json", "64Mi") || !hasStep(f, "top pod") || !hasStep(f, "Killing") || !hasStep(f, "--previous") || hasStep(f, "/env") {
+				t.Errorf("citations or steps: %+v", f)
+			}
+		}},
+		{"SIGKILL after a run too short for a probe kill does not blame the probe", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: ran(5*time.Second, 137), Limits: map[string]string{"memory": "64Mi"}, Probes: liveness})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if strings.Contains(fs[0].Text, "kubelet") {
+				t.Errorf("text: %s", fs[0].Text)
+			}
+		}},
+		{"SIGKILL after a run long enough for a probe kill gives both causes", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: ran(time.Minute, 137), Limits: map[string]string{"memory": "64Mi"}, Probes: liveness})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "liveness or startup probe") || !strings.Contains(fs[0].Text, "limit (64Mi)") {
+				t.Errorf("text: %s", fs[0].Text)
+			}
+		}},
+		{"SIGKILL again, with a probe and no limit: the last run decides", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: evidence.State{Type: "terminated", Termination: ran(time.Minute, 137)},
+				LastTermination: ran(5*time.Second, 137), Probes: liveness})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "liveness or startup probe") || !strings.Contains(fs[0].Text, "the node may have run out of memory") {
+				t.Errorf("text: %s", fs[0].Text)
+			}
+		}},
+		{"SIGKILL without a limit or a probe points to the node", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 137}})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "no memory limit") || !hasCitation(f, "evidence.json", "n1") || !hasStep(f, "describe node n1") || hasStep(f, "top pod") {
+				t.Errorf("no-limit variant: %+v", f)
+			}
+		}},
+		{"an OOMKilled run after a SIGKILL reported as Error is memory", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: evidence.State{Type: "terminated",
+				Termination: &evidence.Termination{Reason: "OOMKilled", ExitCode: 137}},
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 137}, Limits: map[string]string{"memory": "64Mi"}})
+		}, []string{"MemoryLimitExceeded/app"}, nil},
 		{"crash loop without log points to configuration", func() *evidence.Package {
 			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
 				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 2},

@@ -36,18 +36,26 @@ func TestServe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	// Waiting for another OOMKilled may take a whole back-off (up to 5 minutes).
+	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Minute)
 	defer cancel()
 
+	// Built before the wait: the collection follows the OOMKilled right away.
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "triagem")
+	if out, err := exec.CommandContext(ctx, "go", "build", "-o", bin, "../../cmd/triagem").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+
 	var pod string
-	for pod == "" { // the scenario may have just been applied: wait for the first OOMKilled
+	for pod == "" { // the scenario may have just been applied: wait for an OOMKilled, as the runtime reports some OOM kills as Error
 		pods, err := cs.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{LabelSelector: "app=oomkill"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, p := range pods.Items {
 			for _, c := range p.Status.ContainerStatuses {
-				if c.LastTerminationState.Terminated != nil {
+				if end := c.LastTerminationState.Terminated; end != nil && end.Reason == "OOMKilled" {
 					pod = p.Name
 				}
 			}
@@ -57,11 +65,6 @@ func TestServe(t *testing.T) {
 		}
 	}
 
-	dir := t.TempDir()
-	bin := filepath.Join(dir, "triagem")
-	if out, err := exec.CommandContext(ctx, "go", "build", "-o", bin, "../../cmd/triagem").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
 	alertToken, readToken := strings.Repeat("a", 64), strings.Repeat("b", 64)
 	alertFile, readFile := filepath.Join(dir, "alert"), filepath.Join(dir, "read")
 	for f, v := range map[string]string{alertFile: alertToken, readFile: readToken} {

@@ -1080,12 +1080,14 @@ func (r *rules) containerCrashing() {
 			continue
 		}
 		var ev []evidence.Citation
+		run := t // the run that ended last
 		ended := r.endedAgain(c)
 		switch {
 		case c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff":
 			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
 		case ended:
-			ev = append(ev, at(itoa(c.State.Termination.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+			run = c.State.Termination
+			ev = append(ev, at(itoa(run.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
 		default:
 			continue
 		}
@@ -1116,6 +1118,10 @@ func (r *rules) containerCrashing() {
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
 		case t.ExitCode == 127:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
+		case t.ExitCode == 137:
+			var cited []evidence.Citation
+			text, cited = r.killed(i, c, run)
+			ev = append(ev, cited...)
 		case n > 0 && file == current:
 			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s",
 				c.Name, t.ExitCode, clip(kubeletTimestamp.ReplaceAllString(line, "")))
@@ -1129,6 +1135,10 @@ func (r *rules) containerCrashing() {
 		if file == current {
 			next[0] = r.msg.Tf("read the whole log of the last run: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name))
 		}
+		if t.ExitCode == 137 {
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, r.killedSteps(c, next[0]))
+			continue
+		}
 		if len(c.Env) > 0 {
 			next = append(next, r.msg.Tf("check the configuration the app expects: the pod's evidence.json lists %d environment variable(s) of the container (names and sources, values redacted) under %s",
 				len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
@@ -1136,6 +1146,46 @@ func (r *rules) containerCrashing() {
 		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, next)
 	}
+}
+
+// killed words the crash of a container that ends with code 137 (128 + 9): the
+// process got a SIGKILL. The code does not tell who sent it: the kernel for lack
+// of memory, the kubelet after the grace period of a probe kill whose events
+// expired, or a process of the container. The runtime sometimes reports an OOM
+// kill as "Error", but MemoryLimitExceeded is only for a reported OOMKilled, so
+// memory is given here as a likely cause.
+func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination) (string, []evidence.Citation) {
+	lim, probe := c.Limits["memory"], probeCouldKill(c, run)
+	var ev []evidence.Citation
+	if lim != "" {
+		ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
+	} else if r.pod.NodeName != "" {
+		ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
+	}
+	switch {
+	case probe && lim != "":
+		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
+	case probe:
+		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory", c.Name, run.ExitCode), ev
+	case lim != "":
+		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
+	default:
+		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: it has no memory limit, so the node may have run out of memory", c.Name, run.ExitCode), ev
+	}
+}
+
+// killedSteps are the next steps of a SIGKILL: who sent it, then the log. The
+// environment does not help here.
+func (r *rules) killedSteps(c evidence.Container, readLog string) []string {
+	var next []string
+	if c.Limits["memory"] != "" {
+		next = append(next, r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)))
+	}
+	next = append(next, r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", r.kubectl("describe pod %s", r.pod.Name)))
+	if r.pod.NodeName != "" {
+		next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
+	}
+	return append(next, readLog)
 }
 
 // --- ContainerCompletesInLoop ----------------------------------------------

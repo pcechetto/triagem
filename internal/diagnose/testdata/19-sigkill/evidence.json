@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-check/kill9-limit",
+  "collectedAt": "2026-12-21T23:09:04Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "dev-137",
+  "resolution": {
+    "input": "kill9-limit",
+    "resolved": "Pod triagem-check/kill9-limit",
+    "steps": [
+      "Pod triagem-check/kill9-limit exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/kill9-limit",
+      "container": "app",
+      "reason": "Error",
+      "text": "container app: last termination Error, exit 137; 3 restart(s)",
+      "at": "2026-12-21T23:07:52Z"
+    },
+    {
+      "code": "ContainerTerminated",
+      "category": "container",
+      "object": "Pod/kill9-limit",
+      "container": "app",
+      "reason": "Error",
+      "text": "container app terminated: Error, exit 137",
+      "at": "2026-12-21T23:08:20Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/kill9-limit",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-21T23:08:21Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/kill9-limit",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-21T23:08:21Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/kill9-limit",
+      "reason": "BackOff",
+      "text": "Pod/kill9-limit: BackOff 3x; last message: Back-off restarting failed container app in pod kill9-limit_triagem-check(7704e6a9-29b6-470e-bd41-fd2eb14edfa3)",
+      "at": "2026-12-21T23:08:21Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "ContainerCrashing",
+      "object": "Pod/kill9-limit",
+      "container": "app",
+      "text": "container app is killed with SIGKILL (code 137) and is restarted in a loop, it does not exit on its own: the most likely cause is using more memory than its limit (64Mi), although Kubernetes did not report OOMKilled",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/termination/exitCode",
+          "value": "137"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "137"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Error"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "3"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/limits/memory",
+          "value": "64Mi"
+        }
+      ],
+      "nextSteps": [
+        "compare the current usage with the limit: `kubectl -n triagem-check top pod kill9-limit --containers`",
+        "look for a Killing event, which tells that the kubelet killed it for a probe: `kubectl -n triagem-check describe pod kill9-limit`",
+        "check memory pressure and allocation on the node: `kubectl describe node triagem-worker2`",
+        "read the whole log of the last run: `kubectl -n triagem-check logs kill9-limit -c app`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-check",
+    "name": "kill9-limit",
+    "uid": "7704e6a9-29b6-470e-bd41-fd2eb14edfa3",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker2",
+    "qos": "Guaranteed",
+    "createdAt": "2026-12-21T23:07:34Z",
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-21T23:07:34Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-21T23:07:34Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T23:08:21Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T23:08:21Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-21T23:07:34Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 3,
+        "state": {
+          "type": "terminated",
+          "reason": "Error",
+          "termination": {
+            "reason": "Error",
+            "exitCode": 137,
+            "startedAt": "2026-12-21T23:08:19Z",
+            "finishedAt": "2026-12-21T23:08:20Z"
+          }
+        },
+        "lastTermination": {
+          "reason": "Error",
+          "exitCode": 137,
+          "startedAt": "2026-12-21T23:07:51Z",
+          "finishedAt": "2026-12-21T23:07:52Z"
+        },
+        "requests": {
+          "cpu": "100m",
+          "memory": "64Mi"
+        },
+        "limits": {
+          "cpu": "100m",
+          "memory": "64Mi"
+        }
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-21T22:40:07Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "470m",
+        "pctRequests": 11.8,
+        "limits": "300m",
+        "pctLimits": 7.5
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053348Ki",
+        "requests": "314Mi",
+        "pctRequests": 5.3,
+        "limits": "448Mi",
+        "pctLimits": 7.6
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "9",
+        "pctRequests": 8.2
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-j4pwf",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 13,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-check",
+        "name": "liveness-137",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "64Mi"
+      },
+      {
+        "namespace": "triagem-check",
+        "name": "kill9-limit",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "Error",
+        "memoryRequest": "64Mi"
+      },
+      {
+        "namespace": "triagem-check",
+        "name": "kill9-probe",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "Error",
+        "memoryRequest": "64Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-h4jgn",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-254gf",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-check, pods with restarts or not ready, and the 5 largest by memory request",
+    "podsOmitted": 3
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:39:57.211351Z",
+      "lastSeen": "2026-12-21T22:39:57.211351Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:40:07Z",
+      "lastSeen": "2026-12-21T22:40:07Z"
+    },
+    {
+      "object": "Pod/kill9-limit",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-check/kill9-limit to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-21T23:07:34Z",
+      "lastSeen": "2026-12-21T23:07:34Z"
+    },
+    {
+      "object": "Pod/kill9-limit",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-21T23:07:34Z",
+      "lastSeen": "2026-12-21T23:08:19Z"
+    },
+    {
+      "object": "Pod/kill9-limit",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-21T23:07:34Z",
+      "lastSeen": "2026-12-21T23:08:19Z"
+    },
+    {
+      "object": "Pod/kill9-limit",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-21T23:07:34Z",
+      "lastSeen": "2026-12-21T23:08:19Z"
+    },
+    {
+      "object": "Pod/kill9-limit",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod kill9-limit_triagem-check(7704e6a9-29b6-470e-bd41-fd2eb14edfa3)",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-21T23:07:38Z",
+      "lastSeen": "2026-12-21T23:08:21Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": false,
+      "file": "raw/logs/app.log",
+      "bytes": 84,
+      "lines": 2,
+      "excerpt": [
+        "2026-12-21T23:08:19.702465712Z worker started",
+        "2026-12-21T23:08:20.702943060Z Killed"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "LogUnavailable",
+      "text": "previous log of container app unavailable: unable to retrieve container logs for containerd://1243a931a36157588ffde26096b40d50aa90ffe1a1ce9e1e908f55a06551c6f7"
+    },
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.log"
+  ]
+}
