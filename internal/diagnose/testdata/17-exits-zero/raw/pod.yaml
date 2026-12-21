@@ -1,0 +1,175 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-20T23:40:49Z"
+  generateName: exits-zero-d4bc6f87-
+  generation: 1
+  labels:
+    app: exits-zero
+    pod-template-hash: d4bc6f87
+  name: exits-zero-d4bc6f87-bsfh6
+  namespace: triagem-explore
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: exits-zero-d4bc6f87
+    uid: 3cc3ab02-c324-403b-a93d-5f5c3039dd4f
+  resourceVersion: "2209"
+  uid: 72880911-433d-42e8-a7fe-4b722f20171a
+spec:
+  containers:
+  - command:
+    - sh
+    - -c
+    - 'echo ''batch finished: 120 records''; exit 0'
+    env:
+    - name: FAKE_PASSWORD
+      value: '[REDACTED]'
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-wxqch
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-wxqch
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 10m
+    memory: 16Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:40:50Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:40:49Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:42:13Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:42:13Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:40:49Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 10m
+      memory: 16Mi
+    containerID: containerd://2a1d56997abb5c43b6ca638c96ddabb094f1e58fb3d677103616f2a1962f90d1
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState:
+      terminated:
+        containerID: containerd://e7b93df242acdd672fd4b39b979ac5e604846671fe7f571098b27e346f415c27
+        exitCode: 0
+        finishedAt: "2026-12-20T23:41:28Z"
+        reason: Completed
+        startedAt: "2026-12-20T23:41:28Z"
+    name: app
+    ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    restartCount: 4
+    started: false
+    state:
+      terminated:
+        containerID: containerd://2a1d56997abb5c43b6ca638c96ddabb094f1e58fb3d677103616f2a1962f90d1
+        exitCode: 0
+        finishedAt: "2026-12-20T23:42:12Z"
+        reason: Completed
+        startedAt: "2026-12-20T23:42:12Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-wxqch
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.3
+  hostIPs:
+  - ip: 172.18.0.3
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.2.9
+  podIPs:
+  - ip: 10.244.2.9
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      memory: 16Mi
+  startTime: "2026-12-20T23:40:49Z"

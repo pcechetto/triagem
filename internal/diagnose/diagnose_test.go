@@ -184,6 +184,16 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("startup probe on the wrong port: %+v", f)
 			}
 		}},
+		// From the exploratory lab (situation A8): a batch that ends with code 0
+		// under a Deployment, restarted 4 times.
+		{"17-exits-zero", []string{"ContainerCompletesInLoop/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "container app ends with code 0 (Completed) and is restarted in a loop (4 restarts)") ||
+				!strings.HasSuffix(f.Text, "the last line of the last run is: batch finished: 120 records") ||
+				!hasCitation(f, "raw/logs/app.log", "batch finished: 120 records") || !hasCitation(f, "evidence.json", "Back-off restarting failed container app") ||
+				!hasStep(f, "logs exits-zero-d4bc6f87-bsfh6 -c app`") || !hasStep(f, "the pods of a Deployment restart") || !hasStep(f, "daemon mode") {
+				t.Errorf("batch under a Deployment: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -211,7 +221,7 @@ func TestLabScenarios(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -287,6 +297,15 @@ func initializing(running time.Duration, cs ...evidence.Container) *evidence.Pac
 	return p
 }
 
+// completedLoop is a container in CrashLoopBackOff whose last run ended with
+// code 0 after lasting d.
+func completedLoop(name string, d time.Duration) evidence.Container {
+	start := evidenceTime.Add(-time.Minute)
+	end := start.Add(d)
+	return evidence.Container{Name: name, RestartCount: 5, State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"},
+		LastTermination: &evidence.Termination{Reason: "Completed", ExitCode: 0, StartedAt: &start, FinishedAt: &end}}
+}
+
 func TestRules(t *testing.T) {
 	crashLoop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
 	cases := []struct {
@@ -295,6 +314,77 @@ func TestRules(t *testing.T) {
 		want  []string
 		check func(t *testing.T, fs []evidence.Finding)
 	}{
+		{"pod without an owner ends with 0 in a loop", func() *evidence.Package {
+			p := pod(completedLoop("app", 0))
+			p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:59:00Z report sent\n"))
+			return p
+		}, []string{"ContainerCompletesInLoop/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.HasSuffix(f.Text, "the last line of the previous run is: report sent") || !hasCitation(f, "evidence.json", "CrashLoopBackOff") ||
+				!hasStep(f, "--previous") || !hasStep(f, "restartPolicy OnFailure or Never") || hasStep(f, "the pods of a") {
+				t.Errorf("bare pod: %+v", f)
+			}
+		}},
+		{"StatefulSet container that just ended with 0 again, without logs", func() *evidence.Package {
+			c := completedLoop("app", 0)
+			c.State = evidence.State{Type: "terminated", Reason: "Completed", Termination: &evidence.Termination{Reason: "Completed", ExitCode: 0}}
+			p := pod(c)
+			p.Pod.Phase = "Running"
+			p.Pod.Owners = []evidence.Owner{{Kind: "StatefulSet", Name: "db"}}
+			return p
+		}, []string{"ContainerCompletesInLoop/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.HasSuffix(f.Text, "the collected logs have no lines") || !hasStep(f, "the pods of a StatefulSet") || !hasStep(f, "logs x -c app`") {
+				t.Errorf("StatefulSet: %+v", f)
+			}
+		}},
+		{"native sidecar ends with 0 in a loop", func() *evidence.Package {
+			c := completedLoop("proxy", 0)
+			c.Init, c.Sidecar = true, true
+			return pod(c, evidence.Container{Name: "app", State: evidence.State{Type: "running"}})
+		}, []string{"ContainerCompletesInLoop/proxy"}, func(t *testing.T, fs []evidence.Finding) {
+			if !hasStep(fs[0], "regular init container") || hasStep(fs[0], "a pod without restartPolicy") {
+				t.Errorf("sidecar step: %v", fs[0].NextSteps)
+			}
+		}},
+		{"liveness probe, but the run ended before any kill was possible", func() *evidence.Package {
+			c := completedLoop("app", 2*time.Second)
+			c.Probes = []evidence.Probe{{Type: "liveness", Action: "httpGet http :80/healthz", InitialDelay: 3, Period: 5, FailureThreshold: 2}}
+			return pod(c)
+		}, []string{"ContainerCompletesInLoop/app"}, nil},
+		{"liveness kill with its event, even if the run looks too short for one", func() *evidence.Package {
+			c := completedLoop("web", time.Second)
+			c.Probes = []evidence.Probe{{Type: "liveness", Action: "httpGet http :80/healthz", InitialDelay: 3, Period: 5, FailureThreshold: 2}}
+			p := pod(c)
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: HTTP probe failed with statuscode: 404")}
+			return p
+		}, []string{"LivenessProbeFailing/web"}, nil},
+		{"liveness probe, a run long enough for a kill and no event left", func() *evidence.Package {
+			c := completedLoop("app", 8*time.Second)
+			c.Probes = []evidence.Probe{{Type: "liveness", Action: "httpGet http :80/healthz", InitialDelay: 3, Period: 5, FailureThreshold: 2}}
+			return pod(c)
+		}, []string{}, nil},
+		{"startup probe and a run of unknown duration", func() *evidence.Package {
+			c := completedLoop("app", 0)
+			c.LastTermination.FinishedAt = nil
+			c.Probes = []evidence.Probe{{Type: "startup", Action: "tcpSocket :5432", Period: 5, FailureThreshold: 3}}
+			return pod(c)
+		}, []string{}, nil},
+		{"regular init container that ended with 0", func() *evidence.Package {
+			c := completedLoop("setup", 0)
+			c.Init = true
+			return pod(c)
+		}, []string{}, nil},
+		{"ended with 0 once, not restarted", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", State: evidence.State{Type: "terminated", Reason: "Completed", Termination: &evidence.Termination{Reason: "Completed", ExitCode: 0}}})
+		}, []string{}, nil},
+		{"failed before, ended with 0 now", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 1,
+				State:           evidence.State{Type: "terminated", Reason: "Completed", Termination: &evidence.Termination{Reason: "Completed", ExitCode: 0}},
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1}})
+			p.Pod.Phase = "Running"
+			return p
+		}, []string{}, nil},
 		{"startup probe kills an app that ends with 143, still in its first back-off", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "api", RestartCount: 2, State: crashLoop,
 				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 143},
