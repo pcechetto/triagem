@@ -663,7 +663,15 @@ func (r *rules) memoryLimitExceeded() {
 // probeFailing finds the containers with a failing probe of the type (liveness
 // or readiness) and the Unhealthy event that shows it. keep filters the candidates.
 func (r *rules) probeFailing(probeType, eventPrefix string, keep func(evidence.Container) bool) (k int, cands []int, ev []evidence.Citation) {
-	k = r.latestEvent("Unhealthy", eventPrefix+" probe failed", eventPrefix+" probe errored")
+	k = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		if e.Type != "Warning" || e.Reason != "Unhealthy" {
+			return false
+		}
+		if strings.HasPrefix(e.Message, eventPrefix+" probe errored") {
+			return !containerWasStopped(e.Message)
+		}
+		return strings.HasPrefix(e.Message, eventPrefix+" probe failed")
+	})
 	if k < 0 {
 		return -1, nil, nil
 	}
@@ -693,6 +701,21 @@ func (r *rules) probeSummary(cands []int, probeType string) (names, actions stri
 		}
 	}
 	return strings.Join(ns, ", "), strings.Join(as, "; "), ns[0]
+}
+
+// containerWasStopped tells whether a probe that errored only found the
+// container stopped (containerd: "container is in CONTAINER_EXITED state" or
+// "no running task found"; CRI-O: "not created or running"; others: "not
+// running"). The probe did not fail: the container had already exited, which
+// other rules explain.
+func containerWasStopped(message string) bool {
+	m := strings.ToLower(message)
+	for _, s := range []string{"container_exited", "no running task", "not created or running", "not running"} {
+		if strings.Contains(m, s) {
+			return true
+		}
+	}
+	return false
 }
 
 func probeMessage(m, prefix string) string {
@@ -726,7 +749,11 @@ func (r *rules) livenessProbeFailing() {
 }
 
 func (r *rules) readinessProbeFailing() {
-	k, cands, ev := r.probeFailing("readiness", "Readiness", func(c evidence.Container) bool { return !c.Ready })
+	// Only a running container is held back by its readiness probe; one that is
+	// waiting or has exited is not ready for another reason.
+	k, cands, ev := r.probeFailing("readiness", "Readiness", func(c evidence.Container) bool {
+		return !c.Ready && c.State.Type == "running"
+	})
 	if len(cands) == 0 {
 		return
 	}

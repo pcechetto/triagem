@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- `ReadinessProbeFailing` was raised for a container in a crash loop, ahead of the right hypothesis: once the container exits, the kubelet reports the readiness probe as errored (`container is in CONTAINER_EXITED state`). With a liveness probe, the same event raised `LivenessProbeFailing` and hid `ContainerCrashing`. A probe that errored only because the container was stopped no longer counts, and the readiness rule only looks at running containers.
+
 ## v0.6.2 (2026-12-20)
 
 ### Fixed
