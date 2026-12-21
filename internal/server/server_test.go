@@ -399,6 +399,29 @@ func TestPanicDoesNotStopTheServer(t *testing.T) {
 	}
 }
 
+// A collection that --timeout ended says so in the log (exploratory lab of
+// 2026-12-20, situation C7); another failure does not.
+func TestTimeoutInTheLog(t *testing.T) {
+	for _, slow := range []bool{true, false} {
+		f := newFixture(t, func(c *Config) {
+			c.Timeout = 20 * time.Millisecond
+			c.Collect = func(ctx context.Context, _ Target) (*evidence.Package, error) {
+				if slow {
+					<-ctx.Done()
+					return nil, ctx.Err()
+				}
+				return nil, errors.New("forbidden")
+			}
+		})
+		f.do("POST", "/v1/collect", alertToken, `{"target":"shop/api"}`)
+		f.drain()
+		logs := f.logs.String()
+		if !strings.Contains(logs, `"msg":"collection failed"`) || strings.Contains(logs, `"timeout":"20ms"`) != slow {
+			t.Errorf("slow %v:\n%s", slow, logs)
+		}
+	}
+}
+
 func TestPrune(t *testing.T) {
 	f := newFixture(t, func(c *Config) { c.Keep = 2 })
 	for _, n := range []string{
