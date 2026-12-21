@@ -37,28 +37,32 @@ type Input struct {
 	Own         kubernetes.Interface
 	Effective   kubernetes.Interface
 	Impersonate bool
-	Msg         i18n.Printer // report language; the zero value is English
+	// Namespace where the namespaced permissions are checked: -n or the
+	// context's. Empty: all namespaces, which a target without one needs.
+	Namespace string
+	Msg       i18n.Printer // report language; the zero value is English
 }
 
 type permission struct {
 	verb, group, resource, sub string
 	want                       bool
 	missingEffect              string // effect on the collection when missing; empty: the collection does not work
+	cluster                    bool   // cluster-scoped resource: checked without the namespace
 }
 
 // Permissions the collection uses, and those the read identity must NOT have.
 var permissions = []permission{
-	{"list", "", "pods", "", true, ""},
-	{"get", "", "pods", "log", true, i18n.N("the package will have no logs")},
-	{"list", "", "events", "", true, i18n.N("the package will have no events")},
-	{"list", "", "nodes", "", true, i18n.N("the package will have no node data")},
-	{"get", "", "persistentvolumeclaims", "", true, i18n.N("the package will have no PersistentVolumeClaim data")},
-	{"get", "apps", "replicasets", "", true, i18n.N("the package will have no owner chain")},
-	{"get", "apps", "deployments", "", true, i18n.N("deployment targets do not work")},
-	{"get", "", "secrets", "", false, ""},
-	{"get", "", "configmaps", "", false, ""},
-	{"create", "", "pods", "exec", false, ""},
-	{"delete", "", "pods", "", false, ""},
+	{"list", "", "pods", "", true, "", false},
+	{"get", "", "pods", "log", true, i18n.N("the package will have no logs"), false},
+	{"list", "", "events", "", true, i18n.N("the package will have no events"), false},
+	{"list", "", "nodes", "", true, i18n.N("the package will have no node data"), true},
+	{"get", "", "persistentvolumeclaims", "", true, i18n.N("the package will have no PersistentVolumeClaim data"), false},
+	{"get", "apps", "replicasets", "", true, i18n.N("the package will have no owner chain"), false},
+	{"get", "apps", "deployments", "", true, i18n.N("deployment targets do not work"), false},
+	{"get", "", "secrets", "", false, "", false},
+	{"get", "", "configmaps", "", false, "", false},
+	{"create", "", "pods", "exec", false, "", false},
+	{"delete", "", "pods", "", false, "", false},
 }
 
 // Run performs the checks. The access reviews (SelfSubjectAccessReview) use
@@ -107,11 +111,16 @@ func Run(ctx context.Context, e Input) []Item {
 		who = msg.Tf("%s (group %s)", kube.ReadUser, kube.ReadGroup)
 	}
 	for _, p := range permissions {
-		ok, err := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: p.verb, Group: p.group, Resource: p.resource, Subresource: p.sub})
+		attr := authv1.ResourceAttributes{Verb: p.verb, Group: p.group, Resource: p.resource, Subresource: p.sub}
 		name := p.resource
 		if p.sub != "" {
 			name += "/" + p.sub
 		}
+		if !p.cluster && e.Namespace != "" {
+			attr.Namespace = e.Namespace
+			name = msg.Tf("%s in namespace %s", name, e.Namespace)
+		}
+		ok, err := allowed(ctx, e.Effective, attr)
 		switch {
 		case err != nil:
 			add(Fail, AuthHint(err, msg), msg.Tf("%s %s: check failed (%v)", p.verb, name, err))
@@ -121,8 +130,12 @@ func Run(ctx context.Context, e Input) []Item {
 			add(OK, "", msg.Tf("%s cannot %s %s", who, p.verb, name))
 		case p.want && e.Impersonate:
 			add(Fail, msg.T("ask the cluster admin to apply deploy/rbac-read.yaml"), msg.Tf("%s cannot %s %s, which the collection uses", who, p.verb, name))
+		case p.want && p.missingEffect == "" && e.Namespace != "":
+			add(Fail, msg.Tf("ask for read access to namespace %s, or run triagem doctor -n with a namespace you can read", e.Namespace),
+				msg.Tf("%s cannot %s %s: the collection does not work", who, p.verb, name))
 		case p.want && p.missingEffect == "":
-			add(Fail, msg.T("ask for read access to this cluster"), msg.Tf("%s cannot %s %s: the collection does not work", who, p.verb, name))
+			add(Fail, msg.T("ask for read access to this cluster; if your access is limited to some namespaces, run triagem doctor -n <namespace>"),
+				msg.Tf("%s cannot %s %s: the collection does not work", who, p.verb, name))
 		case p.want:
 			add(Warn, "", msg.Tf("%s cannot %s %s: %s", who, p.verb, name, msg.T(p.missingEffect)))
 		case !e.Impersonate:
@@ -130,6 +143,19 @@ func Run(ctx context.Context, e Input) []Item {
 		default:
 			add(Fail, msg.Tf("the read identity has too many permissions; review the bindings of group %s", kube.ReadGroup),
 				msg.Tf("%s can %s %s", who, p.verb, name))
+		}
+	}
+
+	if e.Namespace != "" {
+		// A target without a namespace is searched in all of them.
+		ok, err := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Resource: "pods"})
+		switch {
+		case err != nil:
+			add(Fail, AuthHint(err, msg), msg.Tf("%s %s: check failed (%v)", "list", msg.T("pods in all namespaces"), err))
+		case ok:
+			add(OK, "", msg.Tf("%s can list pods in all namespaces: a target without a namespace is searched in all of them", who))
+		default:
+			add(Warn, "", msg.Tf("%s cannot list pods in all namespaces: give each target its namespace (<namespace>/<name> or -n)", who))
 		}
 	}
 
@@ -141,7 +167,7 @@ func Run(ctx context.Context, e Input) []Item {
 		}
 	}
 	if metrics {
-		ok, _ := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods"})
+		ok, _ := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods", Namespace: e.Namespace})
 		if ok {
 			add(OK, "", msg.T("metrics.k8s.io available and allowed: the package will have real CPU and memory usage"))
 		} else {

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/diagnose"
@@ -117,6 +118,12 @@ func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container str
 	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
 	if answer := bytes.TrimSpace(data); err == nil && kubeletNoLog.Match(answer) {
 		err = errors.New(string(answer))
+	}
+	if apierrors.IsForbidden(err) {
+		// The API answers 403 with no message ("unknown"); every container and
+		// the previous logs get the same answer, so the pod gets one gap.
+		run.gapOnce(evidence.GapLogUnavailable, run.msg.T("logs of this pod unavailable: no permission to get pods/log"))
+		return
 	}
 	if err != nil {
 		// E.g. 400 "previous terminated container not found" or a container in waiting.

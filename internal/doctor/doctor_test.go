@@ -20,7 +20,8 @@ import (
 )
 
 // testClient returns a fake whose SelfSubjectAccessReview allows what is in
-// allowed, keyed as "verb group resource/sub name".
+// allowed, keyed as "verb group resource/sub name", plus " @namespace" for a
+// review in one namespace.
 func testClient(allowed ...string) *fake.Clientset {
 	cs := fake.NewClientset()
 	cs.Discovery().(*fakediscovery.FakeDiscovery).FakedServerVersion = &version.Info{GitVersion: "v1.37.0"}
@@ -37,6 +38,9 @@ func testClient(allowed ...string) *fake.Clientset {
 		}
 		key := strings.TrimSpace(at.Verb + " " + at.Group + " " + rec + " " + at.Name)
 		key = strings.Join(strings.Fields(key), " ")
+		if at.Namespace != "" {
+			key += " @" + at.Namespace
+		}
 		r.Status.Allowed = ok[key]
 		return true, r, nil
 	})
@@ -161,5 +165,62 @@ func TestDoctorPortuguese(t *testing.T) {
 	}
 	if d := AuthHint(apierrors.NewUnauthorized("x"), pt); !strings.Contains(d, "baixe de novo") {
 		t.Errorf("pt-BR hint: %q", d)
+	}
+}
+
+// Access to one namespace only (exploratory lab of 2026-12-20, situation C1):
+// with -n or the context's namespace the doctor checks there, passes, and
+// warns that targets need their namespace.
+func TestDoctorNamespaceOnly(t *testing.T) {
+	var inShop []string
+	for _, p := range readPerms {
+		if p != "list nodes" {
+			inShop = append(inShop, p+" @shop")
+		}
+	}
+	items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(inShop...), Namespace: "shop"})
+	if f := failures(items); len(f) > 0 {
+		t.Fatalf("collecting in shop works, no failure expected: %v", f)
+	}
+	var b bytes.Buffer
+	Print(&b, items, i18n.Printer{})
+	for _, want := range []string{
+		"[ok   ] your user can list pods in namespace shop",
+		"[ok   ] your user can get pods/log in namespace shop",
+		"[ok   ] your user cannot get secrets in namespace shop",
+		"[warn ] your user cannot list nodes: the package will have no node data",
+		"[warn ] your user cannot list pods in all namespaces: give each target its namespace",
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, b.String())
+		}
+	}
+
+	// The same access without a namespace: the search in all namespaces fails,
+	// and the hint points to -n.
+	items = Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(inShop...)})
+	b.Reset()
+	Print(&b, items, i18n.Printer{})
+	if !strings.Contains(b.String(), "[fail ] your user cannot list pods: the collection does not work") ||
+		!strings.Contains(b.String(), "run triagem doctor -n <namespace>") {
+		t.Errorf("without a namespace:\n%s", b.String())
+	}
+
+	// In a namespace the user cannot read.
+	items = Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(inShop...), Namespace: "bank"})
+	b.Reset()
+	Print(&b, items, i18n.Printer{})
+	if !strings.Contains(b.String(), "cannot list pods in namespace bank: the collection does not work") ||
+		!strings.Contains(b.String(), "ask for read access to namespace bank") {
+		t.Errorf("namespace bank:\n%s", b.String())
+	}
+
+	// Cluster-wide access with a namespace: the search line is ok.
+	all := append(append([]string{}, inShop...), "list pods", "list nodes")
+	items = Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(all...), Namespace: "shop"})
+	b.Reset()
+	Print(&b, items, i18n.Printer{})
+	if !strings.Contains(b.String(), "[ok   ] your user can list pods in all namespaces") || len(failures(items)) > 0 {
+		t.Errorf("cluster-wide access:\n%s", b.String())
 	}
 }

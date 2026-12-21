@@ -7,9 +7,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Added
 
 - `collect` accepts kubectl's `<type>/<name>` form, with the namespace in `-n`: `pod/<pod>` (also `po/` and `pods/`), `deploy/<deployment>` (also `deployment/`, `deployments/` and `deployment.apps/`) and `node/<node>`; `pod`, `deploy` and `node` accept their own type. Before, `pod/x` was taken as namespace `pod`. A namespace with one of these names is still reached with `-n`.
+- `triagem doctor` accepts `-n <namespace>` and, without it, uses the context's namespace: the permissions are checked there, so access limited to some namespaces no longer fails the doctor while the collection works. A line says whether targets without a namespace can be searched in all namespaces. With neither, the checks stay cluster-wide, and the hint for a missing `list pods` points to `-n`.
 
 ### Changed
 
+- A target without a namespace, with access to only some namespaces, now says that the search across namespaces is not allowed and to pass `<namespace>/<name>` or `-n`, instead of the API's `forbidden` and a hint to run the doctor.
+- Without `pods/log`, the pod gets one `LogUnavailable` gap that names the missing permission, instead of one `unknown` per log.
 - When a pod and a Deployment have the same name in the namespace, the pod is still collected first, and the package now says the Deployment was left out: `resolution.notCollected` in `evidence.json` (new optional field, e.g. `["Deployment shop/web"]`; `schemaVersion` stays 3), a line under the target in `summary.md`, and a note in the terminal that points to `--type deploy`. `triagem pod` and `--type pod` ask for the pod and get no note.
 - A target that exists neither as a pod nor as a Deployment now says that triagem collects pods, Deployments and nodes, and that a StatefulSet, DaemonSet, Job or CronJob is collected through one of its pods. A target written like kubectl's `statefulset/db` names the kind.
 
