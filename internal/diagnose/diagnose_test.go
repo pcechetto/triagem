@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -202,6 +203,14 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("SIGKILL with a limit: %+v", f)
 			}
 		}},
+		// From the kind lab: the kubelet stops an app that ends with 143 on SIGTERM, as
+		// the JVM does, for its liveness probe; the events were removed, as if expired.
+		{"20-sigterm-probe", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "is stopped by SIGTERM (code 143)") || !strings.Contains(f.Text, "failing liveness probe (exec false), although the package has no event of that") ||
+				!hasCitation(f, "evidence.json", "exec false") || !hasStep(f, "Killing") || !hasStep(f, "logs term-liveness -c app --previous`") {
+				t.Errorf("SIGTERM of a probe kill: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -242,7 +251,7 @@ func TestNodeLost(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "19-sigkill"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "19-sigkill", "20-sigterm-probe"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -700,6 +709,35 @@ func TestRules(t *testing.T) {
 				Termination: &evidence.Termination{Reason: "OOMKilled", ExitCode: 137}},
 				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 137}, Limits: map[string]string{"memory": "64Mi"}})
 		}, []string{"MemoryLimitExceeded/app"}, nil},
+		{"SIGTERM after a run long enough for a probe kill points to the probe", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: ran(time.Minute, 143), Limits: map[string]string{"memory": "64Mi"},
+				Probes: append([]evidence.Probe{{Type: "readiness", Action: "exec true"}}, liveness...),
+				Env:    []evidence.EnvRef{{Name: "DB_URL", Source: "secret db/url"}}})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "SIGTERM (code 143)") || !strings.Contains(f.Text, "failing liveness probe (httpGet http :8080/health)") ||
+				strings.Contains(f.Text, "memory") || strings.Contains(f.Text, "exits on its own") {
+				t.Errorf("text: %s", f.Text)
+			}
+			if !slices.ContainsFunc(f.Evidence, func(c evidence.Citation) bool { return c.Path == "/pod/containers/0/probes/1/action" }) ||
+				!hasStep(f, "Killing") || !hasStep(f, "--previous") || hasStep(f, "/env") {
+				t.Errorf("citations or steps: %+v", f)
+			}
+		}},
+		{"SIGTERM after a run too short for a probe kill points to the container", func() *evidence.Package {
+			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
+				LastTermination: ran(5*time.Second, 143), Probes: liveness})
+		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
+			if !strings.Contains(fs[0].Text, "comes from the container itself") || !hasStep(fs[0], "command and arguments") || hasStep(fs[0], "Killing") {
+				t.Errorf("finding: %+v", fs[0])
+			}
+		}},
+		{"SIGTERM with the liveness event is only the probe", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop, LastTermination: ran(time.Minute, 143), Probes: liveness})
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: HTTP probe failed with statuscode: 503")}
+			return p
+		}, []string{"LivenessProbeFailing/app"}, nil},
 		{"crash loop without log points to configuration", func() *evidence.Package {
 			return pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop,
 				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 2},

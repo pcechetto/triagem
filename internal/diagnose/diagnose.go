@@ -1122,6 +1122,10 @@ func (r *rules) containerCrashing() {
 			var cited []evidence.Citation
 			text, cited = r.killed(i, c, run)
 			ev = append(ev, cited...)
+		case t.ExitCode == 143:
+			var cited []evidence.Citation
+			text, cited = r.stopped(i, c, run)
+			ev = append(ev, cited...)
 		case n > 0 && file == current:
 			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s",
 				c.Name, t.ExitCode, clip(kubeletTimestamp.ReplaceAllString(line, "")))
@@ -1137,6 +1141,10 @@ func (r *rules) containerCrashing() {
 		}
 		if t.ExitCode == 137 {
 			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, r.killedSteps(c, next[0]))
+			continue
+		}
+		if t.ExitCode == 143 {
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, r.stoppedSteps(c, run, next[0]))
 			continue
 		}
 		if len(c.Env) > 0 {
@@ -1186,6 +1194,32 @@ func (r *rules) killedSteps(c evidence.Container, readLog string) []string {
 		next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
 	}
 	return append(next, readLog)
+}
+
+// stopped words the crash of a container that ends with code 143 (128 + 15): the
+// process got a SIGTERM, a request to stop. The kernel does not send it for lack
+// of memory. The kubelet sends it before a probe kill, whose events may have
+// expired; without such a probe, it comes from the container itself.
+func (r *rules) stopped(i int, c evidence.Container, run *evidence.Termination) (string, []evidence.Citation) {
+	if j := killingProbe(c, run); j >= 0 {
+		return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is the kubelet stopping it for a failing %s probe (%s), although the package has no event of that",
+				c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action),
+			[]evidence.Citation{at(c.Probes[j].Action, "pod", "containers", i, "probes", j, "action")}
+	}
+	return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: no liveness or startup probe explains it, so the signal likely comes from the container itself (a script, a supervisor or a timeout command)",
+		c.Name, run.ExitCode), nil
+}
+
+func (r *rules) stoppedSteps(c evidence.Container, run *evidence.Termination, readLog string) []string {
+	describe := r.kubectl("describe pod %s", r.pod.Name)
+	if killingProbe(c, run) >= 0 {
+		return []string{
+			r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", describe),
+			readLog,
+			r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"),
+		}
+	}
+	return []string{r.msg.Tf("look for what sends the signal in the command and arguments of the container: %s", describe), readLog}
 }
 
 // --- ContainerCompletesInLoop ----------------------------------------------
@@ -1283,15 +1317,21 @@ func (r *rules) containerCompletesInLoop() {
 // kill: the container has such a probe and the run lasted at least probeKillAfter
 // it, or its duration is unknown.
 func probeCouldKill(c evidence.Container, run *evidence.Termination) bool {
-	for _, p := range c.Probes {
+	return killingProbe(c, run) >= 0
+}
+
+// killingProbe is the index of the first probe that could have ended the run
+// (see probeCouldKill), or -1.
+func killingProbe(c evidence.Container, run *evidence.Termination) int {
+	for j, p := range c.Probes {
 		if p.Type != "liveness" && p.Type != "startup" {
 			continue
 		}
 		if run == nil || run.StartedAt == nil || run.FinishedAt == nil || run.FinishedAt.Sub(*run.StartedAt) >= probeKillAfter(p) {
-			return true
+			return j
 		}
 	}
-	return false
+	return -1
 }
 
 // probeKillAfter is the shortest run after which the kubelet can kill a container
