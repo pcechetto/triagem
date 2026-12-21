@@ -27,11 +27,12 @@ type Collector struct {
 	PodMetrics  PodMetricsSource
 	NodeMetrics NodeMetricsSource
 
-	TailLines    int64  // lines requested from the kubelet per log
-	LogByteLimit int64  // byte cap per log
-	ExcerptLines int    // distinct log lines copied to the summary and the JSON
-	MaxNodePods  int    // pods from other namespaces listed on the pod's node, by memory request
-	Access       string // how the collection authenticated (AccessPersonal or AccessImpersonated); translated into parameters.access
+	TailLines    int64         // lines requested from the kubelet per log
+	LogByteLimit int64         // byte cap per log
+	ExcerptLines int           // distinct log lines copied to the summary and the JSON
+	MaxNodePods  int           // pods from other namespaces listed on the pod's node, by memory request
+	Access       string        // how the collection authenticated (AccessPersonal or AccessImpersonated); translated into parameters.access
+	Timeout      time.Duration // the deadline the caller sets (--timeout), named by MarkTimeout
 	Now          func() time.Time
 	Msg          i18n.Printer // language of the package text; the zero value is English
 }

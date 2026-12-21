@@ -282,6 +282,7 @@ func (o *options) collector(cs kubernetes.Interface, impersonated bool) *collect
 	c := collect.New(cs)
 	c.Msg = o.msg
 	c.TailLines = o.tail
+	c.Timeout = o.timeout
 	if impersonated {
 		c.Access = collect.AccessImpersonated
 	}
@@ -312,10 +313,15 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	ctx, cancel := context.WithTimeout(cmd.Context(), o.timeout)
 	defer cancel()
 
-	p, err := collectFn(ctx, o.collector(cs, o.impersonate))
+	c := o.collector(cs, o.impersonate)
+	p, err := collectFn(ctx, c)
 	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf("%w\n  -> %s", err, o.msg.Tf("the collection reached --timeout (%s) before finishing: check VPN and proxy (HTTPS_PROXY/NO_PROXY), or raise --timeout", o.timeout))
+		}
 		return withHint(err, o.msg)
 	}
+	timedOut := c.MarkTimeout(ctx, p) > 0
 	o.stamp(p, cs, kubeContext)
 
 	if v, err := os.ReadFile("/proc/version"); err == nil {
@@ -336,6 +342,9 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	}
 	if n := len(p.Gaps); n > 0 {
 		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("%d gap(s) recorded; see the \"%s\" section in summary.md", n, o.msg.T("Collection gaps")))
+	}
+	if timedOut {
+		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("note: the collection reached --timeout (%s) before finishing, and the package is partial; raise --timeout to collect the rest", o.timeout))
 	}
 	return nil
 }

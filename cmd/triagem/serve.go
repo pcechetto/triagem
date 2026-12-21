@@ -67,6 +67,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 				if err != nil {
 					return nil, err
 				}
+				c.MarkTimeout(ctx, p)
 				o.stamp(p, cs, kubeContext)
 				return p, nil
 			}

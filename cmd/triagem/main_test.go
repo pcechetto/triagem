@@ -37,6 +37,20 @@ func fakeCluster(t *testing.T) string {
 		case "/apis/apps/v1/namespaces/lab/deployments/web":
 			fmt.Fprint(w, `{"kind":"Deployment","apiVersion":"apps/v1",
 				"metadata":{"name":"web","namespace":"lab","uid":"d1","creationTimestamp":"2026-12-20T00:00:00Z"}}`)
+		case "/api/v1/namespaces/lab/pods/slow": // an API that does not answer in time
+			<-r.Context().Done()
+			return
+		case "/api/v1/namespaces/lab/pods/partial":
+			fmt.Fprint(w, `{"kind":"Pod","apiVersion":"v1",
+				"metadata":{"name":"partial","namespace":"lab","uid":"u3","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},
+				"status":{"phase":"Pending"}}`)
+		case "/api/v1/namespaces/lab/events": // the events of pod partial take too long
+			if strings.Contains(r.URL.Query().Get("fieldSelector"), "u3") {
+				<-r.Context().Done()
+				return
+			}
+			fmt.Fprint(w, `{"kind":"EventList","apiVersion":"v1","items":[]}`)
 		case "/api/v1/nodes/n1":
 			fmt.Fprint(w, `{"kind":"Node","apiVersion":"v1",
 				"metadata":{"name":"n1","uid":"n1","creationTimestamp":"2026-12-20T00:00:00Z"},
@@ -151,5 +165,45 @@ func TestSameNameNote(t *testing.T) {
 	_, stderr, err = triagem(t, append([]string{"pod", "lab/web"}, flags...)...)
 	if err != nil || strings.Contains(stderr, "note:") {
 		t.Errorf("triagem pod asks for the pod, no note expected: error %v, stderr %q", err, stderr)
+	}
+}
+
+// A short --timeout (exploratory lab of 2026-12-20, situation C7): the error
+// and the gaps said only "context deadline exceeded".
+func TestTimeoutMessages(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	out := t.TempDir()
+	flags := []string{"--kubeconfig", kubeconfig, "--output-dir", out, "--timeout", "300ms", "--timezone", "UTC"}
+
+	_, _, err := triagem(t, append([]string{"collect", "lab/slow"}, flags...)...)
+	if err == nil || !strings.Contains(err.Error(), "context deadline exceeded") ||
+		!strings.Contains(err.Error(), "-> the collection reached --timeout (300ms) before finishing: check VPN and proxy") {
+		t.Errorf("collect lab/slow: %v", err)
+	}
+
+	// The pod is read, its events are not: a partial package.
+	_, stderr, err := triagem(t, append([]string{"collect", "lab/partial"}, flags...)...)
+	if err != nil {
+		t.Fatalf("collect lab/partial: %v", err)
+	}
+	if !strings.Contains(stderr, "note: the collection reached --timeout (300ms) before finishing, and the package is partial") {
+		t.Errorf("stderr: %q", stderr)
+	}
+	files, _ := filepath.Glob(filepath.Join(out, "*_pod_lab_partial", "evidence.json"))
+	if len(files) != 1 {
+		t.Fatalf("package: %v", files)
+	}
+	b, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "--timeout of 300ms reached") || strings.Contains(string(b), "context deadline exceeded") {
+		t.Errorf("gaps of the partial package:\n%s", b)
+	}
+
+	// Within the time, no note.
+	_, stderr, err = triagem(t, "collect", "lab/app", "--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC")
+	if err != nil || strings.Contains(stderr, "--timeout") {
+		t.Errorf("collect lab/app: %v, %q", err, stderr)
 	}
 }

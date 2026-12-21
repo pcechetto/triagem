@@ -311,6 +311,9 @@ func (s *Server) collect(ctx context.Context, a alert) (ok bool) {
 	defer cancel()
 	p, err := s.cfg.Collect(ctx, a.target)
 	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			log = log.With("timeout", s.cfg.Timeout.String()) // --timeout ended it
+		}
 		log.Error("collection failed", "error", err)
 		return false
 	}
