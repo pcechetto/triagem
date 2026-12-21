@@ -38,6 +38,8 @@ func (t Target) workload() string {
 	if t.Kind != collect.KindDeploy {
 		if d, ok := collect.DeploymentFromPod(name); ok {
 			name = d
+		} else if base, ok := collect.TruncatedPodBase(name); ok {
+			name = base // a long Deployment name: the pods of one ReplicaSet share it
 		}
 	}
 	return "ns/" + t.Namespace + "/" + name

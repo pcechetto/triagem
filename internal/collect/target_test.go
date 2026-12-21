@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -302,5 +303,96 @@ func TestCollectSameNamePodAndDeployment(t *testing.T) {
 				t.Errorf("steps %v", p.Resolution.Steps)
 			}
 		})
+	}
+}
+
+// Pod names cut by the API server (exploratory lab of 2026-12-20, situation
+// B4): the ReplicaSet of a 55-character Deployment has more than 58
+// characters, and its pods get 63, without the -<hash>- separator.
+const (
+	longDeploy = "payments-reconciliation-service-worker-eu-west-primary1"
+	longPod    = "payments-reconciliation-service-worker-eu-west-primary1-d9t5qt8" // collected in the lab
+)
+
+func TestTruncatedPodBase(t *testing.T) {
+	if _, ok := DeploymentFromPod(longPod); ok {
+		t.Fatal("the <deployment>-<hash>-<suffix> pattern finds it: this test no longer covers the cut")
+	}
+	base, ok := TruncatedPodBase(longPod)
+	if !ok || base != longPod[:58] {
+		t.Fatalf("TruncatedPodBase = %q, %v", base, ok)
+	}
+	for _, name := range []string{"api-7c9f8d6b5-x2k4q", longPod[:62], longPod[:58] + "aei01", longPod + "b"} {
+		if _, ok := TruncatedPodBase(name); ok {
+			t.Errorf("%q is not a cut name", name)
+		}
+	}
+
+	cases := []struct {
+		dep, base string
+		want      bool
+	}{
+		{longDeploy, base, true},
+		{"payments-reconciliation-service-worker-eu-west-primary", base, false}, // "1-d9" is not a hash
+		{"payments-reconciliation-service-worker-eu-west", base, false},
+		{"payments", base, false},
+		{strings.Repeat("a", 57), strings.Repeat("a", 57) + "-", true}, // 57 characters and the dash fill the 58
+		{strings.Repeat("a", 70), strings.Repeat("a", 58), true},       // the Deployment name itself was cut
+		{strings.Repeat("a", 70), strings.Repeat("b", 58), false},
+	}
+	for _, c := range cases {
+		if got := ownsTruncated(c.dep, c.base); got != c.want {
+			t.Errorf("ownsTruncated(%q, %q) = %v, want %v", c.dep, c.base, got, c.want)
+		}
+	}
+}
+
+func TestCollectTruncatedPodName(t *testing.T) {
+	deploy := func(ns, name string) *appsv1.Deployment {
+		return &appsv1.Deployment{
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns, UID: typesUID(ns + "-" + name), CreationTimestamp: metav1.NewTime(t0)},
+			Spec:       appsv1.DeploymentSpec{Replicas: ptr(int32(1)), Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "payments"}}},
+		}
+	}
+	objs := []runtime.Object{deploy("prod", longDeploy), deploy("prod", "payments-reconciliation-service-worker-eu-west-primary")}
+	for _, req := range []Request{{Input: "prod/" + longPod}, {Input: longPod}, {Input: longPod, Kind: KindPod}} {
+		t.Run(req.Input+"/"+req.Kind, func(t *testing.T) {
+			c, _ := testCollector(objs...)
+			p, err := c.Collect(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := "Deployment prod/" + longDeploy + " (derived from pod " + longPod + ")"
+			if p.Kind != "deploy" || p.Resolution.Resolved != want {
+				t.Fatalf("kind %s, resolved %q", p.Kind, p.Resolution.Resolved)
+			}
+			if !p.HasGap(evidence.GapPodGone) || !p.HasGap(evidence.GapLogsLostWithPod) {
+				t.Errorf("gaps: %v", p.Gaps)
+			}
+			if !strings.Contains(strings.Join(p.Resolution.Steps, "; "), "the name has 63 characters") {
+				t.Errorf("steps: %v", p.Resolution.Steps)
+			}
+		})
+	}
+
+	// --type deploy asks for a Deployment with that name: nothing is derived.
+	c, _ := testCollector(objs...)
+	if _, err := c.Collect(context.Background(), Request{Input: "prod/" + longPod, Kind: KindDeploy}); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Errorf("--type deploy: %v", err)
+	}
+
+	// No Deployment matches the part kept.
+	c, _ = testCollector(deploy("prod", "payments"))
+	_, err := c.Collect(context.Background(), Request{Input: "prod/" + longPod})
+	if err == nil || !strings.Contains(err.Error(), "no Deployment in prod matches the part kept") {
+		t.Errorf("no match: %v", err)
+	}
+
+	// Two Deployments that keep the same 58 characters.
+	long := strings.Repeat("a", 60)
+	c, _ = testCollector(deploy("prod", long+"-x"), deploy("prod", long+"-y"))
+	_, err = c.Collect(context.Background(), Request{Input: "prod/" + strings.Repeat("a", 58) + "bcdfg"})
+	if err == nil || !strings.Contains(err.Error(), "matches more than one Deployment in prod") {
+		t.Errorf("ambiguity: %v", err)
 	}
 }
