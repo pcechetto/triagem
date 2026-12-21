@@ -161,6 +161,18 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("missing Secret volume: %+v", f)
 			}
 		}},
+		// From the exploratory lab (situation A4): an init container that waits for
+		// a database that does not exist, collected 1 min 43 s after it started.
+		{"15-init-container-waits", []string{"InitContainerNotFinishing/wait-db"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "init container wait-db has been running for 1 min without finishing") ||
+				!strings.HasSuffix(f.Text, "the last line of its log is: waiting for db:5432") ||
+				!hasCitation(f, "raw/logs/wait-db.log", "waiting for db:5432") ||
+				!hasCitation(f, "evidence.json", "containers with incomplete status: [wait-db]") ||
+				!hasCitation(f, "evidence.json", "PodInitializing") ||
+				!hasStep(f, "logs init-waits-76b94bc65-bs5h5 -c wait-db -f") || !hasStep(f, "rollout history deployment/init-waits") {
+				t.Errorf("init container that waits: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -188,7 +200,7 @@ func TestLabScenarios(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -251,6 +263,19 @@ func crashed(now, before int32, phase, log string) *evidence.Package {
 	return p
 }
 
+// initializing is a Pending pod whose app waits for its init containers; the
+// last one, migrate, has been running for the given time.
+func initializing(running time.Duration, cs ...evidence.Container) *evidence.Package {
+	started := evidenceTime.Add(-running)
+	cs = append(cs,
+		evidence.Container{Name: "migrate", Init: true, State: evidence.State{Type: "running", StartedAt: &started}},
+		evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "PodInitializing"}})
+	p := pod(cs...)
+	p.Pod.Phase = "Pending"
+	p.Pod.Conditions = []evidence.Condition{{Type: "Initialized", Status: "False", Reason: "ContainersNotInitialized", Message: "containers with incomplete status: [migrate]"}}
+	return p
+}
+
 func TestRules(t *testing.T) {
 	crashLoop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
 	cases := []struct {
@@ -259,6 +284,48 @@ func TestRules(t *testing.T) {
 		want  []string
 		check func(t *testing.T, fs []evidence.Finding)
 	}{
+		{"second init container running for two hours, after the first ended", func() *evidence.Package {
+			done := evidence.Container{Name: "wait-db", Init: true, State: evidence.State{Type: "terminated", Reason: "Completed",
+				Termination: &evidence.Termination{Reason: "Completed"}}}
+			p := initializing(2*time.Hour+5*time.Minute+40*time.Second, done)
+			p.Pod.Owners = []evidence.Owner{{Kind: "ReplicaSet", Name: "app-1"}, {Kind: "Deployment", Name: "app"}}
+			p.AddFile("logs/migrate.log", []byte("2026-12-16T09:55:00Z applying 0041_orders\n2026-12-16T09:55:01Z applying 0042_invoices\n\n"))
+			return p
+		}, []string{"InitContainerNotFinishing/migrate"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "migrate has been running for 2 h 5 min") || !strings.HasSuffix(f.Text, "is: applying 0042_invoices") ||
+				!hasCitation(f, "raw/logs/migrate.log", "0042_invoices") || !hasStep(f, "rollout history deployment/app") {
+				t.Errorf("long migration: %+v", f)
+			}
+			for _, c := range f.Evidence {
+				if c.Path == "L3" {
+					t.Errorf("cited the empty line: %+v", c)
+				}
+			}
+		}},
+		{"init container running without a log", func() *evidence.Package {
+			return initializing(3 * time.Minute)
+		}, []string{"InitContainerNotFinishing/migrate"}, func(t *testing.T, fs []evidence.Finding) {
+			f := fs[0]
+			if !strings.Contains(f.Text, "the collected log has no lines") || hasCitation(f, "raw/logs/migrate.log", "") || hasStep(f, "rollout history") {
+				t.Errorf("no log, no Deployment: %+v", f)
+			}
+		}},
+		{"init container running for less than a minute", func() *evidence.Package {
+			return initializing(50 * time.Second)
+		}, []string{}, nil},
+		{"native sidecar running for an hour while the pod is Pending", func() *evidence.Package {
+			started := evidenceTime.Add(-time.Hour)
+			p := pod(evidence.Container{Name: "proxy", Init: true, Sidecar: true, State: evidence.State{Type: "running", StartedAt: &started}},
+				evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Pod.Phase = "Pending"
+			return p
+		}, []string{}, nil},
+		{"init container running in a pod that is not Pending", func() *evidence.Package {
+			p := initializing(time.Hour)
+			p.Pod.Phase = "Failed"
+			return p
+		}, []string{}, nil},
 		{"missing key of a Secret, cited in env", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "api", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError",
 				Message: "couldn't find key password in Secret lab/db"},

@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
@@ -28,6 +29,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.podEvicted()
 		r.imagePullFailing()
 		r.configMapOrSecretMissing()
+		r.initContainerNotFinishing()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
 		r.readinessProbeFailing()
@@ -773,6 +775,80 @@ func (r *rules) configMapOrSecretMissing() {
 	r.add(evidence.FindingConfigMapOrSecretMissing, "", text, ev, r.missingRefSteps(refs))
 }
 
+// --- InitContainerNotFinishing ---------------------------------------------
+
+// initRunningFor is how long an init container must have been running before
+// the rule raises it. Kubernetes sets no time limit on init containers, and they
+// are meant for short tasks (wait for a dependency, migrate, render a file);
+// the text says for how long, so a long migration can be told from a wait.
+const initRunningFor = time.Minute
+
+// initContainerNotFinishing: init containers run one at a time, each must end
+// with code 0 before the next starts, and the pod's containers start only after
+// the last one. One that keeps running holds the pod in Pending
+// (Initialized=False), with its containers waiting in PodInitializing. A native
+// sidecar (restartPolicy Always) never ends, by design, so it is left out. An
+// init container that fails is restarted, and ContainerCrashing explains that.
+func (r *rules) initContainerNotFinishing() {
+	if r.pod.Phase != "Pending" {
+		return
+	}
+	for i, c := range r.pod.Containers {
+		if !c.Init || c.Sidecar || c.State.Type != "running" || c.State.StartedAt == nil {
+			continue
+		}
+		running := r.p.CollectedAt.Sub(*c.State.StartedAt)
+		if running < initRunningFor {
+			continue
+		}
+		ev := []evidence.Citation{
+			at(c.State.StartedAt.Format(time.RFC3339Nano), "pod", "containers", i, "state", "startedAt"),
+			at(r.p.CollectedAt.Format(time.RFC3339Nano), "collectedAt"), // as encoding/json writes them
+		}
+		for k, cond := range r.pod.Conditions {
+			if cond.Type == "Initialized" && cond.Status == "False" && cond.Message != "" {
+				ev = append(ev, at(cond.Message, "pod", "conditions", k, "message"))
+			}
+		}
+		for j, w := range r.pod.Containers {
+			if !w.Init && w.State.Type == "waiting" && w.State.Reason == "PodInitializing" {
+				ev = append(ev, at(w.State.Reason, "pod", "containers", j, "state", "reason"))
+				break
+			}
+		}
+		file := "logs/" + c.Name + ".log"
+		line, n := r.lastLine(file)
+		var text string
+		if n > 0 {
+			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
+			text = r.msg.Tf("init container %s has been running for %s without finishing, and the pod's containers only start after it ends; the last line of its log is: %s",
+				c.Name, minutes(running), clip(kubeletTimestamp.ReplaceAllString(line, "")))
+		} else {
+			text = r.msg.Tf("init container %s has been running for %s without finishing, and the pod's containers only start after it ends; the collected log has no lines, so its command says what it is doing",
+				c.Name, minutes(running))
+		}
+		next := []string{
+			r.msg.Tf("follow its log to see whether it is waiting or making progress: %s", r.kubectl("logs %s -c %s -f --tail=20", r.pod.Name, c.Name)),
+			r.msg.Tf("see its command and arguments, which say what it waits for: %s", r.kubectl("describe pod %s", r.pod.Name)),
+			r.msg.Tf("if it waits for a dependency, such as a database or another Service, check that its Service exists and has ready endpoints: %s", r.kubectl("get service,endpointslices")),
+		}
+		if dep := r.owner("Deployment"); dep != "" {
+			next = append(next, r.msg.Tf("see whether the init container came with a new revision: %s", r.kubectl("rollout history deployment/%s", dep)))
+		}
+		r.add(evidence.FindingInitContainerNotFinishing, c.Name, text, ev, next)
+	}
+}
+
+// minutes writes a duration as whole minutes ("1 min", "2 h 5 min"), the same in
+// every language of the catalog.
+func minutes(d time.Duration) string {
+	m := int(d / time.Minute)
+	if m < 60 {
+		return strconv.Itoa(m) + " min"
+	}
+	return strconv.Itoa(m/60) + " h " + strconv.Itoa(m%60) + " min"
+}
+
 // --- MemoryLimitExceeded ---------------------------------------------------
 
 func (r *rules) memoryLimitExceeded() {
@@ -1019,13 +1095,25 @@ func (r *rules) endedAgain(c evidence.Container) bool {
 // lastErrorLine returns the last line with an error pattern in a raw text file
 // of the package and its line number (1-based); 0 if there is none.
 func (r *rules) lastErrorLine(name string) (string, int) {
+	return r.lastLineWhere(name, IsErrorLine)
+}
+
+// lastLine returns the last line with text in a raw text file of the package and
+// its line number (1-based); 0 if there is none.
+func (r *rules) lastLine(name string) (string, int) {
+	return r.lastLineWhere(name, func(s string) bool {
+		return strings.TrimSpace(kubeletTimestamp.ReplaceAllString(s, "")) != ""
+	})
+}
+
+func (r *rules) lastLineWhere(name string, keep func(string) bool) (string, int) {
 	for _, f := range r.p.Files {
 		if f.Name != name {
 			continue
 		}
 		lines := strings.Split(strings.TrimRight(string(f.Content), "\n"), "\n")
 		for i := len(lines) - 1; i >= 0; i-- {
-			if IsErrorLine(lines[i]) {
+			if keep(lines[i]) {
 				return lines[i], i + 1
 			}
 		}
