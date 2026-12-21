@@ -16,12 +16,15 @@ var ptBR = map[string]string{
 	"%s %s: check failed (%v)": "%s %s: verificação falhou (%v)",
 	"%s (group %s)":            "%s (grupo %s)",
 	"%s can %s %s":             "%s pode %s %s",
-	"%s can %s %s, but the client-side guard blocks it": "%s pode %s %s, mas a trava do cliente bloqueia",
+	"%s can %s %s, but the client-side guard blocks it":                                           "%s pode %s %s, mas a trava do cliente bloqueia",
+	"%s can list pods in all namespaces: a target without a namespace is searched in all of them": "%s pode listar pods em todos os namespaces: um alvo sem namespace é procurado em todos",
 	"%s cannot %s %s": "%s não pode %s %s",
-	"%s cannot %s %s, which the collection uses":                       "%s não pode %s %s, que a coleta usa",
-	"%s cannot %s %s: %s":                                              "%s não pode %s %s: %s",
-	"%s cannot %s %s: the collection does not work":                    "%s não pode %s %s: a coleta não funciona",
-	"%s: %s %dx; last message: %s":                                     "%s: %s %dx; última mensagem: %s",
+	"%s cannot %s %s, which the collection uses":    "%s não pode %s %s, que a coleta usa",
+	"%s cannot %s %s: %s":                           "%s não pode %s %s: %s",
+	"%s cannot %s %s: the collection does not work": "%s não pode %s %s: a coleta não funciona",
+	"%s cannot list pods in all namespaces: give each target its namespace (<namespace>/<name> or -n)": "%s não pode listar pods em todos os namespaces: informe o namespace de cada alvo (<namespace>/<nome> ou -n)",
+	"%s in namespace %s":           "%s no namespace %s",
+	"%s: %s %dx; last message: %s": "%s: %s %dx; última mensagem: %s",
 	"%s: %s (initial delay %ds, period %ds, timeout %ds, failures %d)": "%s: %s (início %ds, período %ds, timeout %ds, falhas %d)",
 	"%w; the context points to namespace %s":                           "%w; o contexto aponta para o namespace %s",
 	"**%s**: image `%s`":                                               "**%s**: imagem `%s`",
@@ -31,7 +34,8 @@ var ptBR = map[string]string{
 	"Deployment %s/%s also exists and was not collected: the pod comes first; for the Deployment, use deploy/%s or --type deploy": "Deployment %s/%s também existe e não foi coletado: o pod vem primeiro; para o Deployment, use deploy/%s ou --type deploy",
 	"access denied: run triagem doctor to see which permission is missing":                                                        "acesso negado: rode triagem doctor para ver qual permissão falta",
 	"Allocation (sum of non-terminated pods against allocatable)":                                                                 "Alocação (soma dos pods não terminados contra allocatable)",
-	"ask for read access to this cluster":                                                                                         "peça acesso de leitura a esse cluster",
+	"ask for read access to namespace %s, or run triagem doctor -n with a namespace you can read":                                 "peça acesso de leitura ao namespace %s, ou rode triagem doctor -n com um namespace que você consegue ler",
+	"ask for read access to this cluster; if your access is limited to some namespaces, run triagem doctor -n <namespace>":        "peça acesso de leitura a esse cluster; se o seu acesso se limita a alguns namespaces, rode triagem doctor -n <namespace>",
 	"ask the cluster admin to apply deploy/rbac-impersonate.yaml with your team's group (see docs/install.md)":                    "peça ao admin do cluster para aplicar deploy/rbac-impersonate.yaml com o grupo da sua equipe (ver docs/install.pt-BR.md)",
 	"ask the cluster admin to apply deploy/rbac-read.yaml":                                                                        "peça ao admin do cluster para aplicar deploy/rbac-read.yaml",
 	"auto, pod or deploy": "auto, pod ou deploy",
@@ -40,12 +44,21 @@ var ptBR = map[string]string{
 	`Checks API reachability, the credential and the permissions the collection uses. With
 --impersonate, also checks impersonation of the read identity and that it does not
 have too many permissions. Uses SelfSubjectAccessReview, like kubectl auth can-i:
-nothing is written to the cluster.`: `Confere alcance da API e credencial e as permissões que a coleta usa. Com
+nothing is written to the cluster.
+
+The permissions are checked in the namespace from -n or, without it, in the
+context's; with neither, in all namespaces. For access limited to some
+namespaces, pass -n with one of them.`: `Confere alcance da API e credencial e as permissões que a coleta usa. Com
 --impersonate, confere também a impersonation da identidade de leitura e se ela
 não tem permissão demais. Usa SelfSubjectAccessReview, como o kubectl auth can-i:
-nada é gravado no cluster.`,
-	"Checks, without changing anything, whether this workstation can collect from the cluster": "Verifica, sem alterar nada, se esta estação consegue coletar no cluster",
-	"cluster API unreachable: check VPN, proxy (HTTPS_PROXY/NO_PROXY) and the chosen context":  "API do cluster inalcançável: confira VPN, proxy (HTTPS_PROXY/NO_PROXY) e o contexto escolhido",
+nada é gravado no cluster.
+
+As permissões são conferidas no namespace de -n ou, sem ele, no do contexto;
+sem nenhum dos dois, em todos os namespaces. Para acesso limitado a alguns
+namespaces, passe -n com um deles.`,
+	"Checks, without changing anything, whether this workstation can collect from the cluster":                                  "Verifica, sem alterar nada, se esta estação consegue coletar no cluster",
+	"cannot search all namespaces for %q: no permission to list %s at the cluster scope; pass <namespace>/%s or -n <namespace>": "não foi possível procurar %q em todos os namespaces: sem permissão para list %s no escopo do cluster; passe <namespace>/%s ou -n <namespace>",
+	"cluster API unreachable: check VPN, proxy (HTTPS_PROXY/NO_PROXY) and the chosen context":                                   "API do cluster inalcançável: confira VPN, proxy (HTTPS_PROXY/NO_PROXY) e o contexto escolhido",
 	"cluster version not obtained: %v": "versão do cluster não obtida: %v",
 	"Cluster version: %s":              "Versão do cluster: %s",
 	"collect [<namespace>/]<target>":   "collect [<namespace>/]<alvo>",
@@ -135,15 +148,16 @@ deployment.apps/<deployment> e node/<nó>, com o namespace em -n. Um StatefulSet
 DaemonSet, Job ou CronJob é coletado por um dos pods dele.`,
 	"language of messages and summary.md: en or pt-BR (default: TRIAGEM_LANG, then the system locale)": "idioma das mensagens e do summary.md: en ou pt-BR (padrão: TRIAGEM_LANG, depois o locale do sistema)",
 	"Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest of this summary.":  "As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto deste resumo.",
-	"Listed: %s. Omitted: %d.":                          "Listados: %s. Omitidos: %d.",
-	"listing deployments: %w":                           "listando deployments: %w",
-	"listing pods: %w":                                  "listando pods: %w",
-	"loading cluster configuration: %w":                 "carregando configuração do cluster: %w",
-	"log lines per container (current and previous)":    "linhas de log por container (atual e previous)",
-	"logs of pod %s were lost when the pod was removed": "logs do pod %s se perderam com a remoção do pod",
-	"maximum collection time":                           "tempo máximo da coleta",
-	"Message: %s":                                       "Mensagem: %s",
-	"metrics-server missing or without data":            "metrics-server ausente ou sem dados",
+	"Listed: %s. Omitted: %d.":                                    "Listados: %s. Omitidos: %d.",
+	"listing deployments: %w":                                     "listando deployments: %w",
+	"listing pods: %w":                                            "listando pods: %w",
+	"loading cluster configuration: %w":                           "carregando configuração do cluster: %w",
+	"log lines per container (current and previous)":              "linhas de log por container (atual e previous)",
+	"logs of pod %s were lost when the pod was removed":           "logs do pod %s se perderam com a remoção do pod",
+	"logs of this pod unavailable: no permission to get pods/log": "logs deste pod indisponíveis: sem permissão para get pods/log",
+	"maximum collection time":                                     "tempo máximo da coleta",
+	"Message: %s":                                                 "Mensagem: %s",
+	"metrics-server missing or without data":                      "metrics-server ausente ou sem dados",
 	"metrics.k8s.io available and allowed: the package will have real CPU and memory usage":       "metrics.k8s.io disponível e permitido: o pacote terá uso real de CPU e memória",
 	"metrics.k8s.io available, but no permission: the package will have only requests and limits": "metrics.k8s.io disponível, mas sem permissão: o pacote terá só requests e limits",
 	"metrics.k8s.io missing in the cluster: the package will have only requests and limits":       "metrics.k8s.io ausente no cluster: o pacote terá só requests e limits",
@@ -157,16 +171,18 @@ all namespaces. Without --context, uses the current-context.`: `Namespace, em or
 pelo kubens ou por kubectl config set-context --current --namespace) e, se o alvo
 não estiver no namespace do contexto ou o contexto não tiver namespace, a busca
 em todos os namespaces. Sem --context, usa o current-context.`,
-	"never started (%s); no logs":                                                                                                            "nunca iniciou (%s); sem logs",
-	"No abnormal termination, bad condition or Warning event recorded.":                                                                      "Nenhum término anormal, condição ruim ou evento Warning registrado.",
-	"no events left for pod %s (events expire, 1h by default)":                                                                               "nenhum evento restante do pod %s (eventos expiram, padrão 1h)",
-	"note: %s has the same name and was not collected; to collect it, use --type deploy":                                                     "aviso: %s tem o mesmo nome e não foi coletado; para coletá-lo, use --type deploy",
-	"pod %q has a name cut by Kubernetes that matches more than one Deployment in %s (%s); pass the Deployment":                              "o pod %q tem um nome cortado pelo Kubernetes que bate com mais de um Deployment em %s (%s); passe o Deployment",
+	"No abnormal termination, bad condition or Warning event recorded.":                               "Nenhum término anormal, condição ruim ou evento Warning registrado.",
+	"namespace where the permissions are checked (default: the context's; with none, all namespaces)": "namespace onde as permissões são conferidas (padrão: o do contexto; sem ele, todos)",
+	"never started (%s); no logs":                                                                               "nunca iniciou (%s); sem logs",
+	"no events left for pod %s (events expire, 1h by default)":                                                  "nenhum evento restante do pod %s (eventos expiram, padrão 1h)",
+	"note: %s has the same name and was not collected; to collect it, use --type deploy":                        "aviso: %s tem o mesmo nome e não foi coletado; para coletá-lo, use --type deploy",
+	"pod %q has a name cut by Kubernetes that matches more than one Deployment in %s (%s); pass the Deployment": "o pod %q tem um nome cortado pelo Kubernetes que bate com mais de um Deployment em %s (%s); passe o Deployment",
+	"pods in all namespaces": "pods em todos os namespaces",
 	"real CPU and memory usage of %s unavailable: metrics-server has no sample of it (pod not running or just started, or node not reached)": "uso real de CPU e memória de %s indisponível: o metrics-server não tem amostra dele (pod que não está rodando ou acabou de iniciar, ou nó não alcançado)",
-	"no permission on metrics.k8s.io":                                                                                                        "sem permissão em metrics.k8s.io",
-	"no pods found for the deployment":                                                                                                       "nenhum pod encontrado para o deployment",
-	"no probes":                                                                                                                              "sem probes",
-	"no problematic pods among %d; 1 collected as reference":                                                                                 "nenhum pod problemático entre %d; 1 coletado como referência",
+	"no permission on metrics.k8s.io":                        "sem permissão em metrics.k8s.io",
+	"no pods found for the deployment":                       "nenhum pod encontrado para o deployment",
+	"no probes":                                              "sem probes",
+	"no problematic pods among %d; 1 collected as reference": "nenhum pod problemático entre %d; 1 coletado como referência",
 	"no reason":                             "sem reason",
 	"no status":                             "sem status",
 	"No timestamped facts collected.":       "Nenhum fato com horário coletado.",

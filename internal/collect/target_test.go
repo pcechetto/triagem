@@ -2,14 +2,19 @@ package collect
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -394,5 +399,32 @@ func TestCollectTruncatedPodName(t *testing.T) {
 	_, err = c.Collect(context.Background(), Request{Input: "prod/" + strings.Repeat("a", 58) + "bcdfg"})
 	if err == nil || !strings.Contains(err.Error(), "matches more than one Deployment in prod") {
 		t.Errorf("ambiguity: %v", err)
+	}
+}
+
+// Access to some namespaces only (exploratory lab, situation C1): a target
+// without a namespace cannot be searched, and the error says what to pass.
+func TestCollectSearchDenied(t *testing.T) {
+	for _, kind := range []string{KindAuto, KindDeploy} {
+		c, _ := testCollector(fixtureDeploy("prod")...)
+		c.CS.(*fake.Clientset).PrependReactor("list", "*", func(a k8stesting.Action) (bool, runtime.Object, error) {
+			if a.GetNamespace() != "" {
+				return false, nil, nil
+			}
+			return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: a.GetResource().Resource}, "", errors.New("RBAC"))
+		})
+		_, err := c.Collect(context.Background(), Request{Input: "api", Kind: kind})
+		resource := map[string]string{KindAuto: "pods", KindDeploy: "deployments"}[kind]
+		want := `cannot search all namespaces for "api": no permission to list ` + resource + ` at the cluster scope; pass <namespace>/api or -n <namespace>`
+		if err == nil || err.Error() != want {
+			t.Errorf("%s: %v", kind, err)
+		}
+		if apierrors.IsForbidden(err) {
+			t.Errorf("%s: the generic access hint would be added", kind)
+		}
+		// With the namespace, the same access collects.
+		if _, err := c.Collect(context.Background(), Request{Input: "prod/api", Kind: kind}); err != nil {
+			t.Errorf("%s with the namespace: %v", kind, err)
+		}
 	}
 }

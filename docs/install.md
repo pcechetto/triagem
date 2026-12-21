@@ -90,6 +90,8 @@ triagem --context <cluster> collect <name-from-the-alert>   # [M] writes the pac
 
 `doctor` uses SelfSubjectAccessReview, the same API as `kubectl auth can-i`, and writes nothing. It shows what is missing and its effect on the package. For example: without `pods/log`, the package has no logs. Only missing `list pods` prevents the collection.
 
+If your access is limited to some namespaces, check one of them with `triagem doctor --context <cluster> -n <namespace>` (without `-n`, the context's namespace, or else all namespaces). The collection works there, as long as each target carries its namespace (`<namespace>/<name>` or `-n`): a target without one is searched in all namespaces, which needs `list pods` across the cluster.
+
 Common problems:
 
 | Symptom | Likely cause |

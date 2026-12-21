@@ -359,3 +359,27 @@ func TestCollectPodClaimForbidden(t *testing.T) {
 		t.Errorf("an unread claim raises nothing: %+v", p.Findings)
 	}
 }
+
+// Without pods/log (exploratory lab, situation C3) the API answers 403 with no
+// message: one gap says the permission is missing, instead of "unknown" for
+// each log.
+func TestCollectPodLogsForbidden(t *testing.T) {
+	rs, d := ownerObjects()
+	c, _ := testCollector(podOOM(), rs, d, testNode("worker-1"))
+	c.Logs = func(_ context.Context, _, name string, _ *corev1.PodLogOptions) ([]byte, error) {
+		return nil, apierrors.NewForbidden(schema.GroupResource{Resource: "pods/log"}, name, errors.New("unknown"))
+	}
+	p, err := c.CollectPod(context.Background(), "lab", "oomkill-abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logGaps []string
+	for _, g := range p.Gaps {
+		if g.Code == evidence.GapLogUnavailable {
+			logGaps = append(logGaps, g.Text)
+		}
+	}
+	if len(logGaps) != 1 || logGaps[0] != "logs of this pod unavailable: no permission to get pods/log" {
+		t.Errorf("log gaps: %q", logGaps)
+	}
+}

@@ -359,6 +359,9 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	}
 	findDeploy := func(n, label string) error {
 		list, err := c.CS.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, byName(n))
+		if apierrors.IsForbidden(err) {
+			return c.searchDenied(name, "deployments")
+		}
 		if err != nil {
 			return fmt.Errorf(c.Msg.T("listing deployments: %w"), err)
 		}
@@ -372,6 +375,9 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 
 	if kind != KindDeploy {
 		list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, byName(name))
+		if apierrors.IsForbidden(err) {
+			return "", c.searchDenied(name, "pods")
+		}
 		if err != nil {
 			return "", fmt.Errorf(c.Msg.T("listing pods: %w"), err)
 		}
@@ -418,4 +424,11 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	sort.Strings(all)
 	return "", fmt.Errorf(c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s"),
 		name, name, strings.Join(all, ", "))
+}
+
+// searchDenied explains a target without a namespace when the credential reads
+// only some namespaces: the search needs to list in all of them. The API error
+// is left out, so the generic "run triagem doctor" hint is not added.
+func (c *Collector) searchDenied(name, resource string) error {
+	return fmt.Errorf(c.Msg.T("cannot search all namespaces for %q: no permission to list %s at the cluster scope; pass <namespace>/%s or -n <namespace>"), name, resource, name)
 }

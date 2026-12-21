@@ -229,13 +229,18 @@ func cmdNode(o *options) *cobra.Command {
 
 func cmdDoctor(o *options) *cobra.Command {
 	msg := o.msg
-	return &cobra.Command{
+	var namespace string
+	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: msg.T("Checks, without changing anything, whether this workstation can collect from the cluster"),
 		Long: msg.T(`Checks API reachability, the credential and the permissions the collection uses. With
 --impersonate, also checks impersonation of the read identity and that it does not
 have too many permissions. Uses SelfSubjectAccessReview, like kubectl auth can-i:
-nothing is written to the cluster.`),
+nothing is written to the cluster.
+
+The permissions are checked in the namespace from -n or, without it, in the
+context's; with neither, in all namespaces. For access limited to some
+namespaces, pass -n with one of them.`),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfgOwn, kubeContext, err := kube.Config(o.kubeOptions(false))
@@ -256,7 +261,11 @@ nothing is written to the cluster.`),
 			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Second)
 			defer cancel()
-			items := doctor.Run(ctx, doctor.Input{Context: kubeContext, Own: own, Effective: effective, Impersonate: o.impersonate, Msg: msg})
+			ns := strings.TrimSpace(namespace)
+			if ns == "" {
+				ns = kube.ContextNamespace(o.kubeOptions(false))
+			}
+			items := doctor.Run(ctx, doctor.Input{Context: kubeContext, Own: own, Effective: effective, Impersonate: o.impersonate, Namespace: ns, Msg: msg})
 			if !doctor.Print(cmd.OutOrStdout(), items, msg) {
 				return errors.New(msg.T("some checks failed; the collection may not work in this context"))
 			}
@@ -264,6 +273,8 @@ nothing is written to the cluster.`),
 			return nil
 		},
 	}
+	cmd.Flags().StringVarP(&namespace, "namespace", "n", "", msg.T("namespace where the permissions are checked (default: the context's; with none, all namespaces)"))
+	return cmd
 }
 
 // collector applies the global flags to a collector; used by the CLI and by serve.
