@@ -158,3 +158,42 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 		t.Errorf("expected 1 reference pod: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
 	}
 }
+
+// The cause of a pod that no rule reads is often in its events (exploratory
+// lab of 2026-12-20, situations A1, A2 and A6): the deployment summary showed
+// only CreateContainerConfigError, or nothing at all.
+func TestDeploymentLiftsPodEvent(t *testing.T) {
+	objs := fixtureDeploy("prod")
+	ev := func(name, pod, uid, reason, msg string, n int32) runtime.Object {
+		e := testEvent(name, "prod", "Pod", pod, uid, reason, msg, t0.Add(9*time.Minute))
+		e.Type, e.Count = "Warning", n
+		return e
+	}
+	objs = append(objs,
+		ev("aaaaa-backoff", "api-7c9f8d6b5-aaaaa", "prod-api-7c9f8d6b5-aaaaa", "BackOff", "Back-off restarting failed container app", 20),
+		ev("aaaaa-failed", "api-7c9f8d6b5-aaaaa", "prod-api-7c9f8d6b5-aaaaa", "Failed", `Error: configmap "app-config" not found`, 9),
+		ev("ccccc-backoff", "api-7c9f8d6b5-ccccc", "prod-api-7c9f8d6b5-ccccc", "BackOff", "Back-off restarting failed container app", 3),
+	)
+	c, _ := testCollector(objs...)
+	p, err := c.CollectDeployment(context.Background(), "prod", "api", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lifted []string
+	for _, f := range p.KeyFacts {
+		if f.Code == evidence.FactWarningEvent && strings.HasPrefix(f.Object, "Pod/") {
+			lifted = append(lifted, f.Object+" "+f.Reason)
+		}
+	}
+	// aaaaa: Failed, ahead of a BackOff with more occurrences; ccccc: only a
+	// BackOff, which the container facts already tell.
+	want := []string{"Pod/api-7c9f8d6b5-aaaaa Failed"}
+	if strings.Join(lifted, ", ") != strings.Join(want, ", ") {
+		t.Errorf("lifted events %v, want %v", lifted, want)
+	}
+	for _, f := range p.KeyFacts {
+		if f.Reason == "Failed" && !strings.Contains(f.Text, `configmap "app-config" not found`) {
+			t.Errorf("lifted text: %q", f.Text)
+		}
+	}
+}

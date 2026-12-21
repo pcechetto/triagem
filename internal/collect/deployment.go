@@ -151,6 +151,12 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 				p.KeyFacts = append(p.KeyFacts, f)
 			}
 		}
+		// And the pod's strongest Warning event, which often holds the cause
+		// no rule reads: configmap "x" not found, FailedMount, a startup probe.
+		// Its text already names the pod.
+		if f, ok := strongestPodEvent(sp.Package); ok {
+			p.KeyFacts = append(p.KeyFacts, f)
+		}
 		// The same for the hypotheses, with the citations pointing into the subpackage.
 		for _, h := range sp.Package.Findings {
 			h.Text = c.Msg.Tf("pod %s: %s", sp.Package.Pod.Name, h.Text)
@@ -164,6 +170,22 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		}
 	}
 	return p, nil
+}
+
+// strongestPodEvent picks, among the pod's own Warning events (not those of
+// its claims or node), the one with the most occurrences; the facts come
+// sorted that way. BackOff is skipped: it only restates the crash loop or the
+// image pull the container facts already show.
+func strongestPodEvent(pp *evidence.Package) (evidence.Fact, bool) {
+	if pp.Pod == nil {
+		return evidence.Fact{}, false
+	}
+	for _, f := range pp.KeyFacts {
+		if f.Code == evidence.FactWarningEvent && f.Object == "Pod/"+pp.Pod.Name && f.Reason != "BackOff" {
+			return f, true
+		}
+	}
+	return evidence.Fact{}, false
 }
 
 func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.ReplicaSetSummary {
