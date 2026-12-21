@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-lab/initwait-8699d6c4b4-6vpzg",
+  "collectedAt": "2026-12-21T22:49:24Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.7.0",
+  "resolution": {
+    "input": "triagem-lab/initwait-8699d6c4b4-6vpzg",
+    "resolved": "Pod triagem-lab/initwait-8699d6c4b4-6vpzg",
+    "steps": [
+      "Pod triagem-lab/initwait-8699d6c4b4-6vpzg exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "condition": "Initialized",
+      "reason": "ContainersNotInitialized",
+      "text": "condition Initialized=False (ContainersNotInitialized)",
+      "at": "2026-12-21T22:45:04Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-21T22:45:04Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-21T22:45:04Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "InitContainerNotFinishing",
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "container": "wait-db",
+      "text": "init container wait-db has been running for 4 min without finishing, and the pod's containers only start after it ends; the last line of its log is: waiting for db:5432",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/startedAt",
+          "value": "2026-12-21T22:45:05Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/collectedAt",
+          "value": "2026-12-21T22:49:24Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/1/message",
+          "value": "containers with incomplete status: [wait-db]"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/1/state/reason",
+          "value": "PodInitializing"
+        },
+        {
+          "file": "raw/logs/wait-db.log",
+          "path": "L52",
+          "value": "2026-12-21T22:49:20.510417126Z waiting for db:5432"
+        }
+      ],
+      "nextSteps": [
+        "follow its log to see whether it is waiting or making progress: `kubectl -n triagem-lab logs initwait-8699d6c4b4-6vpzg -c wait-db -f --tail=20`",
+        "see its command and arguments, which say what it waits for: `kubectl -n triagem-lab describe pod initwait-8699d6c4b4-6vpzg`",
+        "if it waits for a dependency, such as a database or another Service, check that its Service exists and has ready endpoints: `kubectl -n triagem-lab get service,endpointslices`",
+        "see whether the init container came with a new revision: `kubectl -n triagem-lab rollout history deployment/initwait`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "initwait-8699d6c4b4-6vpzg",
+    "uid": "34c5b805-d135-49b6-9f9b-ff4f0132e8dc",
+    "phase": "Pending",
+    "ready": "0/1",
+    "nodeName": "triagem-worker2",
+    "qos": "Burstable",
+    "createdAt": "2026-12-21T22:45:04Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "initwait-8699d6c4b4",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-21T22:45:04Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "initwait",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-21T22:45:05Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "False",
+        "reason": "ContainersNotInitialized",
+        "message": "containers with incomplete status: [wait-db]",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-21T22:45:04Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "wait-db",
+        "init": true,
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "running",
+          "startedAt": "2026-12-21T22:45:05Z"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ]
+      },
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "waiting",
+          "reason": "PodInitializing"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "logNote": "never started (PodInitializing); no logs"
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-21T22:39:55Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-21T22:40:07Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053348Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "170m",
+        "pctRequests": 4.3,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053348Ki",
+        "requests": "122Mi",
+        "pctRequests": 2.1,
+        "limits": "256Mi",
+        "pctLimits": 4.3
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "6",
+        "pctRequests": 5.5
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-j4pwf",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-h4jgn",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "imagepull-949f7965b-htnkw",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ImagePullBackOff",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "initwait-8699d6c4b4-6vpzg",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "PodInitializing",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-254gf",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-lab, pods with restarts or not ready, and the 5 largest by memory request",
+    "podsOmitted": 1
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:39:57.211351Z",
+      "lastSeen": "2026-12-21T22:39:57.211351Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:40:07Z",
+      "lastSeen": "2026-12-21T22:40:07Z"
+    },
+    {
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/initwait-8699d6c4b4-6vpzg to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:04Z",
+      "lastSeen": "2026-12-21T22:45:04Z"
+    },
+    {
+      "object": "ReplicaSet/initwait-8699d6c4b4",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: initwait-8699d6c4b4-6vpzg",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:04Z",
+      "lastSeen": "2026-12-21T22:45:04Z"
+    },
+    {
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:45:05Z"
+    },
+    {
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:45:05Z"
+    },
+    {
+      "object": "Pod/initwait-8699d6c4b4-6vpzg",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-21T22:45:05Z",
+      "lastSeen": "2026-12-21T22:45:05Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "wait-db",
+      "previous": false,
+      "file": "raw/logs/wait-db.log",
+      "bytes": 2652,
+      "lines": 52,
+      "excerpt": [
+        "2026-12-21T22:49:20.510417126Z waiting for db:5432  [repeated 52 times]"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/wait-db.log"
+  ]
+}
