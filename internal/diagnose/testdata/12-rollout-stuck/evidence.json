@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-explore/rollout-6dfc879dfd-8v5gt",
+  "collectedAt": "2026-12-20T23:42:41Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "container": "app",
+      "reason": "Error",
+      "text": "container app: last termination Error, exit 1; 3 restart(s)",
+      "at": "2026-12-20T23:42:01Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "container app in waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-20T23:41:22Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-20T23:41:22Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "reason": "BackOff",
+      "text": "Pod/rollout-6dfc879dfd-8v5gt: BackOff 6x; last message: Back-off restarting failed container app in pod rollout-6dfc879dfd-8v5gt_triagem-explore(f7799844-8184-4f9b-aa41-cb807c20e5ef)",
+      "at": "2026-12-20T23:42:03Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "reason": "Unhealthy",
+      "text": "Pod/rollout-6dfc879dfd-8v5gt: Unhealthy 4x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "at": "2026-12-20T23:42:01Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "ReadinessProbeFailing",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "container": "app",
+      "text": "container app is not ready because its readiness probe fails (Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state), so the pod gets no traffic from its Services: the probe (exec true) likely checks a state the app has not reached, or the wrong port or path",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/events/8/message",
+          "value": "Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/events/8/count",
+          "value": "4"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/probes/0/action",
+          "value": "exec true"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/2/status",
+          "value": "False"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/ready",
+          "value": "false"
+        }
+      ],
+      "nextSteps": [
+        "see the probe settings and the recent events: `kubectl -n triagem-explore describe pod rollout-6dfc879dfd-8v5gt`",
+        "see what the container is logging: `kubectl -n triagem-explore logs rollout-6dfc879dfd-8v5gt -c app`",
+        "check that the pod is out of its Services' endpoints: `kubectl -n triagem-explore get endpointslices -o wide`"
+      ]
+    },
+    {
+      "code": "ContainerCrashing",
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "container": "app",
+      "text": "container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: FATAL: missing env PAYMENT_GATEWAY_URL",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "CrashLoopBackOff"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "1"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Error"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "3"
+        },
+        {
+          "file": "raw/logs/app.previous.log",
+          "path": "L2",
+          "value": "2026-12-20T23:42:01.864778662Z FATAL: missing env PAYMENT_GATEWAY_URL"
+        }
+      ],
+      "nextSteps": [
+        "read the whole log of the previous run: `kubectl -n triagem-explore logs rollout-6dfc879dfd-8v5gt -c app --previous`",
+        "check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
+        "see the command, arguments and recent events: `kubectl -n triagem-explore describe pod rollout-6dfc879dfd-8v5gt`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-explore",
+    "name": "rollout-6dfc879dfd-8v5gt",
+    "uid": "f7799844-8184-4f9b-aa41-cb807c20e5ef",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "Burstable",
+    "createdAt": "2026-12-20T23:41:22Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "rollout-6dfc879dfd",
+        "detail": "replicas ready 0/1",
+        "revision": "3",
+        "images": [
+          "app=busybox:1.37"
+        ],
+        "createdAt": "2026-12-20T23:41:22Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "rollout",
+        "detail": "replicas ready 3/3, updated 1",
+        "revision": "3"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:41:22Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:41:22Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-20T23:41:22Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-20T23:41:22Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-20T23:41:22Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.37",
+        "imageId": "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028",
+        "ready": false,
+        "restartCount": 3,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 40s restarting failed container=app pod=rollout-6dfc879dfd-8v5gt_triagem-explore(f7799844-8184-4f9b-aa41-cb807c20e5ef)"
+        },
+        "lastTermination": {
+          "reason": "Error",
+          "exitCode": 1,
+          "startedAt": "2026-12-20T23:42:01Z",
+          "finishedAt": "2026-12-20T23:42:01Z"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+        },
+        "limits": {
+          "memory": "64Mi"
+        },
+        "probes": [
+          {
+            "type": "readiness",
+            "action": "exec true",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 2,
+            "timeoutSeconds": 1,
+            "successThreshold": 1,
+            "failureThreshold": 3
+          }
+        ],
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-20T23:39:17Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-20T23:39:17Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-20T23:39:17Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-20T23:39:30Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "290m",
+        "pctRequests": 7.3,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053344Ki",
+        "requests": "266Mi",
+        "pctRequests": 4.5,
+        "limits": "800Mi",
+        "pctLimits": 13.5
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "14",
+        "pctRequests": 12.7
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "oomkill-7df4bd888d-zh27h",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "db-0",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "exits-zero-d4bc6f87-bsfh6",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "init-fails-8674f48856-pxvst",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "rollout-6dfc879dfd-8v5gt",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "Error",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-4rrb2",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "agent-bsd6d",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "api-b6d5498d8-ljqm8",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "migrate-jmnl2",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "migrate-nm78r",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "rollout-5b64bd5756-48j7t",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "rollout-5b64bd5756-8t9pr",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-explore",
+        "name": "secret-missing-778d957f6-gcnxc",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-s7vd8",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      }
+    ],
+    "podSelection": "pods in namespace triagem-explore, pods with restarts or not ready, and the 5 largest by memory request",
+    "podsOmitted": 2
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:39:20.355326Z",
+      "lastSeen": "2026-12-20T23:39:20.355326Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:39:30Z",
+      "lastSeen": "2026-12-20T23:39:30Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-explore/rollout-6dfc879dfd-8v5gt to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:41:22Z",
+      "lastSeen": "2026-12-20T23:41:22Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"busybox:1.37\"",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:41:22Z",
+      "lastSeen": "2026-12-20T23:41:22Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-6dfc879dfd",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-6dfc879dfd-8v5gt",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:41:22Z",
+      "lastSeen": "2026-12-20T23:41:22Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"busybox:1.37\" in 3.863s (3.863s including waiting). Image size: 1911167 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:41:26Z",
+      "lastSeen": "2026-12-20T23:41:26Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-20T23:41:26Z",
+      "lastSeen": "2026-12-20T23:42:01Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-20T23:41:26Z",
+      "lastSeen": "2026-12-20T23:42:01Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Warning",
+      "reason": "Unhealthy",
+      "message": "Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-20T23:41:26Z",
+      "lastSeen": "2026-12-20T23:42:01Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.37\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-20T23:41:27Z",
+      "lastSeen": "2026-12-20T23:42:01Z"
+    },
+    {
+      "object": "Pod/rollout-6dfc879dfd-8v5gt",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod rollout-6dfc879dfd-8v5gt_triagem-explore(f7799844-8184-4f9b-aa41-cb807c20e5ef)",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-20T23:41:28Z",
+      "lastSeen": "2026-12-20T23:42:03Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": false,
+      "file": "raw/logs/app.log",
+      "bytes": 113,
+      "lines": 2,
+      "excerpt": [],
+      "sameAsPrevious": true
+    },
+    {
+      "container": "app",
+      "previous": true,
+      "file": "raw/logs/app.previous.log",
+      "bytes": 113,
+      "lines": 2,
+      "excerpt": [
+        "2026-12-20T23:42:01.864729289Z v2 starting",
+        "2026-12-20T23:42:01.864778662Z FATAL: missing env PAYMENT_GATEWAY_URL"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.log",
+    "raw/logs/app.previous.log"
+  ]
+}

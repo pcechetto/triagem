@@ -146,6 +146,13 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("steps: %v", f.NextSteps)
 			}
 		}},
+		// From the exploratory lab (situation A9): a new revision that crashes. The
+		// readiness probe "errored" only because the container had exited.
+		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
+				t.Errorf("text without the error line: %s", f.Text)
+			}
+		}},
 		{"11-node-pressure", []string{"NodeUnderPressure/"}, func(t *testing.T, f evidence.Finding) {
 			if f.Object != "Node/triagem-worker3" || !hasCitation(f, "evidence.json", "memory-pressure:NoSchedule") {
 				t.Errorf("node variant: %+v", f)
@@ -276,6 +283,40 @@ func TestRules(t *testing.T) {
 			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: timeout")}
 			return p
 		}, []string{}, nil},
+		{"readiness errored because the container exited is not raised", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1},
+				Probes:          []evidence.Probe{{Type: "readiness", Action: "exec true"}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"liveness errored because the container exited does not hide the crash", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1},
+				Probes:          []evidence.Probe{{Type: "liveness", Action: "exec true"}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe errored: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"liveness errored on a task already gone does not hide the crash", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1},
+				Probes:          []evidence.Probe{{Type: "liveness", Action: "exec true"}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe errored and resulted in unknown state: rpc error: code = NotFound desc = failed to exec in container: failed to load task: no running task found: task 1e90 not found")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"readiness of a container that is not running is not raised", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: crashLoop,
+				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1},
+				Probes:          []evidence.Probe{{Type: "readiness", Action: "httpGet http :8080/ready"}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Readiness probe failed: Get \"http://10.0.0.1:8080/ready\": connect: connection refused")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"readiness errored on a running container is raised", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "web", State: evidence.State{Type: "running"},
+				Probes: []evidence.Probe{{Type: "readiness", Action: "exec /check"}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Readiness probe errored: rpc error: code = DeadlineExceeded desc = failed to exec in container: timeout 1s exceeded: context deadline exceeded")}
+			return p
+		}, []string{"ReadinessProbeFailing/web"}, nil},
 		{"readiness passing again", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "web", Ready: true, State: evidence.State{Type: "running"},
 				Probes: []evidence.Probe{{Type: "readiness", Action: "exec cat /tmp/ready"}}})
