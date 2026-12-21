@@ -7,6 +7,7 @@ package diagnose
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,8 +33,9 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.initContainerNotFinishing()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
+		r.startupProbeFailing()
 		r.readinessProbeFailing()
-		// Last: OOM and liveness already explain the restarts of their containers.
+		// Last: OOM, liveness and startup already explain the restarts of their containers.
 		r.containerCrashing()
 	}
 	r.nodeUnderPressure()
@@ -892,8 +894,8 @@ func (r *rules) memoryLimitExceeded() {
 
 // --- probes --------------------------------------------------------------
 
-// probeFailing finds the containers with a failing probe of the type (liveness
-// or readiness) and the Unhealthy event that shows it. keep filters the candidates.
+// probeFailing finds the containers with a failing probe of the type (liveness,
+// startup or readiness) and the Unhealthy event that shows it. keep filters the candidates.
 func (r *rules) probeFailing(probeType, eventPrefix string, keep func(evidence.Container) bool) (k int, cands []int, ev []evidence.Citation) {
 	k = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
 		if e.Type != "Warning" || e.Reason != "Unhealthy" {
@@ -978,6 +980,49 @@ func (r *rules) livenessProbeFailing() {
 		r.msg.Tf("see what the app logged before the restart: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, first)),
 		r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"),
 	})
+}
+
+// startupProbeFailing: while a startup probe has not succeeded, the kubelet
+// runs no liveness or readiness probe; once it fails failureThreshold times in a
+// row, the kubelet kills the container ("Container x failed startup probe, will
+// be restarted") and restarts it. An app that handles SIGTERM then ends with
+// code 0 (Completed), which reads like a clean exit but is the kubelet's kill.
+func (r *rules) startupProbeFailing() {
+	k, cands, _ := r.probeFailing("startup", "Startup", func(c evidence.Container) bool { return c.RestartCount > 0 })
+	for _, i := range cands {
+		c := r.pod.Containers[i]
+		j := slices.IndexFunc(c.Probes, func(p evidence.Probe) bool { return p.Type == "startup" })
+		p := c.Probes[j]
+		e := r.p.Events[k]
+		ev := []evidence.Citation{
+			at(e.Message, "events", k, "message"),
+			at(itoa(e.Count), "events", k, "count"),
+			at(p.Action, "pod", "containers", i, "probes", j, "action"),
+			at(itoa(p.InitialDelay), "pod", "containers", i, "probes", j, "initialDelaySeconds"),
+			at(itoa(p.FailureThreshold), "pod", "containers", i, "probes", j, "failureThreshold"),
+			at(itoa(p.Period), "pod", "containers", i, "probes", j, "periodSeconds"),
+			at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"),
+		}
+		r.explained[c.Name] = true
+		budget := p.InitialDelay + p.FailureThreshold*p.Period
+		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
+			c.Name, probeMessage(e.Message, "Startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+		killed := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+			return e.Reason == "Killing" && strings.Contains(e.Message, "Container "+c.Name+" failed startup probe")
+		})
+		if killed >= 0 {
+			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
+			if t := c.LastTermination; t != nil {
+				ev = append(ev, at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"))
+				text += r.msg.Tf("; its last termination (%s, code %d) is the kubelet stopping it, not the app failing on its own", orDash(t.Reason), t.ExitCode)
+			}
+		}
+		r.add(evidence.FindingStartupProbeFailing, c.Name, text, ev, []string{
+			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
+			r.msg.Tf("see how far the app got before the kubelet stopped it: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)),
+			r.msg.T("check that the probe's port and path exist in the app, and that failureThreshold × periodSeconds covers its real start time; liveness and readiness probes only run after the startup probe succeeds"),
+		})
+	}
 }
 
 func (r *rules) readinessProbeFailing() {

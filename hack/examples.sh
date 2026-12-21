@@ -84,6 +84,8 @@ collect 12-configmap-missing     "$NS/$(pod_of configmap)"
 # make examples runs the e2e first, which waits until the init container has run for over a minute.
 wait_for initwait '^PodInitializing$' state.waiting.reason
 collect 13-init-waits            "$NS/$(pod_of initwait)"
+wait_for startup  '^[1-9]' restartCount
+collect 14-startup-probe         "$NS/$(pod_of startup)"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 
