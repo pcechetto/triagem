@@ -99,6 +99,10 @@ var scenarios = []scenario{
 		return p.Pod.Reason == "Evicted" &&
 			(strings.Contains(p.Pod.Message, "[MemoryPressure]") || strings.Contains(p.Pod.Message, "low on resource: memory"))
 	}, nil},
+	{"configmap", func(p *evidence.Package) bool {
+		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].State.Reason == "CreateContainerConfigError" &&
+			hasEvent(p, "Failed", `configmap "app-settings" not found`)
+	}, nil},
 	{"node-pressure", func(p *evidence.Package) bool {
 		for _, c := range p.Node.Conditions {
 			if c.Type == "MemoryPressure" && c.Status == "True" {
@@ -124,6 +128,7 @@ var wantFinding = map[string]string{
 	"pending":   evidence.FindingPodUnschedulable,
 	"pvc":       evidence.FindingVolumeClaimNotBound,
 	"pressure":  evidence.FindingPodEvicted,
+	"configmap": evidence.FindingConfigMapOrSecretMissing,
 	// The node package: the pod packages of the pressure scenario cite the
 	// condition in PodEvicted instead.
 	"node-pressure": evidence.FindingNodeUnderPressure,

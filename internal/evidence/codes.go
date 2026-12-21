@@ -31,15 +31,16 @@ const (
 
 // Hypotheses of the rules in internal/diagnose.
 const (
-	FindingMemoryLimitExceeded   = "MemoryLimitExceeded"
-	FindingLivenessProbeFailing  = "LivenessProbeFailing"
-	FindingReadinessProbeFailing = "ReadinessProbeFailing"
-	FindingImagePullFailing      = "ImagePullFailing"
-	FindingContainerCrashing     = "ContainerCrashing"
-	FindingPodUnschedulable      = "PodUnschedulable"
-	FindingVolumeClaimNotBound   = "VolumeClaimNotBound"
-	FindingPodEvicted            = "PodEvicted"
-	FindingNodeUnderPressure     = "NodeUnderPressure"
+	FindingMemoryLimitExceeded      = "MemoryLimitExceeded"
+	FindingLivenessProbeFailing     = "LivenessProbeFailing"
+	FindingReadinessProbeFailing    = "ReadinessProbeFailing"
+	FindingImagePullFailing         = "ImagePullFailing"
+	FindingContainerCrashing        = "ContainerCrashing"
+	FindingPodUnschedulable         = "PodUnschedulable"
+	FindingVolumeClaimNotBound      = "VolumeClaimNotBound"
+	FindingPodEvicted               = "PodEvicted"
+	FindingNodeUnderPressure        = "NodeUnderPressure"
+	FindingConfigMapOrSecretMissing = "ConfigMapOrSecretMissing"
 )
 
 // Fixed interpretation notes.
@@ -84,6 +85,7 @@ var Codes = map[string][]string{
 		FindingMemoryLimitExceeded, FindingLivenessProbeFailing, FindingReadinessProbeFailing,
 		FindingImagePullFailing, FindingContainerCrashing, FindingPodUnschedulable,
 		FindingVolumeClaimNotBound, FindingPodEvicted, FindingNodeUnderPressure,
+		FindingConfigMapOrSecretMissing,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted,
