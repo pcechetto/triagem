@@ -222,6 +222,12 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		switch {
 		case err == nil:
 			step(c.Msg.Tf("Pod %s/%s exists", ns, name))
+			if req.Kind == KindAuto { // a Deployment with the same name would be left out unseen
+				if _, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{}); err == nil {
+					res.NotCollected = append(res.NotCollected, "Deployment "+ns+"/"+name)
+					step(c.Msg.Tf("Deployment %s/%s also exists and was not collected: the pod comes first; for the Deployment, use deploy/%s or --type deploy", ns, name, name))
+				}
+			}
 			p, err := c.CollectPod(ctx, ns, name)
 			return finish(p, err, "Pod "+ns+"/"+name)
 		case !apierrors.IsNotFound(err):

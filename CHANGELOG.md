@@ -10,6 +10,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Changed
 
+- When a pod and a Deployment have the same name in the namespace, the pod is still collected first, and the package now says the Deployment was left out: `resolution.notCollected` in `evidence.json` (new optional field, e.g. `["Deployment shop/web"]`; `schemaVersion` stays 3), a line under the target in `summary.md`, and a note in the terminal that points to `--type deploy`. `triagem pod` and `--type pod` ask for the pod and get no note.
 - A target that exists neither as a pod nor as a Deployment now says that triagem collects pods, Deployments and nodes, and that a StatefulSet, DaemonSet, Job or CronJob is collected through one of its pods. A target written like kubectl's `statefulset/db` names the kind.
 
 ### Fixed
