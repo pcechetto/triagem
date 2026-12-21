@@ -792,8 +792,11 @@ const initRunningFor = time.Minute
 // (Initialized=False), with its containers waiting in PodInitializing. A native
 // sidecar (restartPolicy Always) never ends, by design, so it is left out. An
 // init container that fails is restarted, and ContainerCrashing explains that.
+//
+// A node that lost contact (Ready=Unknown) no longer updates the pod's status:
+// "running" is only the last thing its kubelet said, so nothing is raised.
 func (r *rules) initContainerNotFinishing() {
-	if r.pod.Phase != "Pending" {
+	if r.pod.Phase != "Pending" || r.nodeLost() {
 		return
 	}
 	for i, c := range r.pod.Containers {
@@ -827,7 +830,7 @@ func (r *rules) initContainerNotFinishing() {
 			text = r.msg.Tf("init container %s has been running for %s without finishing, and the pod's containers only start after it ends; the last line of its log is: %s",
 				c.Name, minutes(running), clip(kubeletTimestamp.ReplaceAllString(line, "")))
 		} else {
-			text = r.msg.Tf("init container %s has been running for %s without finishing, and the pod's containers only start after it ends; the collected log has no lines, so its command says what it is doing",
+			text = r.msg.Tf("init container %s has been running for %s without finishing, and the pod's containers only start after it ends; the package has no log line from it, so look at what its command does",
 				c.Name, minutes(running))
 		}
 		next := []string{
@@ -840,6 +843,15 @@ func (r *rules) initContainerNotFinishing() {
 		}
 		r.add(evidence.FindingInitContainerNotFinishing, c.Name, text, ev, next)
 	}
+}
+
+// nodeLost tells whether the control plane stopped hearing from the pod's node,
+// which leaves the status of its pods as last reported. With Ready=False the
+// kubelet still reports.
+func (r *rules) nodeLost() bool {
+	return r.p.Node != nil && slices.ContainsFunc(r.p.Node.Conditions, func(c evidence.Condition) bool {
+		return c.Type == "Ready" && c.Status == "Unknown"
+	})
 }
 
 // minutes writes a duration as whole minutes ("1 min", "2 h 5 min"), the same in
@@ -1191,7 +1203,7 @@ func (r *rules) containerCompletesInLoop() {
 			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the last line of the previous run is: %s",
 				c.Name, orDash(t.Reason), c.RestartCount, clip(kubeletTimestamp.ReplaceAllString(line, "")))
 		default:
-			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the collected logs have no lines",
+			text = r.msg.Tf("container %s ends with code 0 (%s) and is restarted in a loop (%d restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the package has no log line from it",
 				c.Name, orDash(t.Reason), c.RestartCount)
 		}
 		if n > 0 {

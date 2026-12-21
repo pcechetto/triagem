@@ -218,6 +218,19 @@ func TestLabScenarios(t *testing.T) {
 	}
 }
 
+// From the exploratory lab (situation A11): the init container was running when
+// its node lost contact. The status is only the last one reported.
+func TestNodeLost(t *testing.T) {
+	p, _ := load(t, "18-node-lost")
+	if got := codes(Run(p, en)); len(got) != 0 {
+		t.Errorf("hypotheses = %v, want none", got)
+	}
+	p.Node = nil // without the node, the status is all there is
+	if got := codes(Run(p, en)); !reflect.DeepEqual(got, []string{"InitContainerNotFinishing/wait-db"}) {
+		t.Errorf("without the node: hypotheses = %v", got)
+	}
+}
+
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
@@ -334,7 +347,7 @@ func TestRules(t *testing.T) {
 			return p
 		}, []string{"ContainerCompletesInLoop/app"}, func(t *testing.T, fs []evidence.Finding) {
 			f := fs[0]
-			if !strings.HasSuffix(f.Text, "the collected logs have no lines") || !hasStep(f, "the pods of a StatefulSet") || !hasStep(f, "logs x -c app`") {
+			if !strings.HasSuffix(f.Text, "the package has no log line from it") || !hasStep(f, "the pods of a StatefulSet") || !hasStep(f, "logs x -c app`") {
 				t.Errorf("StatefulSet: %+v", f)
 			}
 		}},
@@ -451,10 +464,20 @@ func TestRules(t *testing.T) {
 			return initializing(3 * time.Minute)
 		}, []string{"InitContainerNotFinishing/migrate"}, func(t *testing.T, fs []evidence.Finding) {
 			f := fs[0]
-			if !strings.Contains(f.Text, "the collected log has no lines") || hasCitation(f, "raw/logs/migrate.log", "") || hasStep(f, "rollout history") {
+			if !strings.Contains(f.Text, "the package has no log line from it") || hasCitation(f, "raw/logs/migrate.log", "") || hasStep(f, "rollout history") {
 				t.Errorf("no log, no Deployment: %+v", f)
 			}
 		}},
+		{"init container last seen running on a node that lost contact", func() *evidence.Package {
+			p := initializing(8 * time.Minute)
+			p.Node = &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "Unknown", Reason: "NodeStatusUnknown"}}}
+			return p
+		}, []string{}, nil},
+		{"init container running on a node that is not ready but still reports", func() *evidence.Package {
+			p := initializing(8 * time.Minute)
+			p.Node = &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "False", Reason: "KubeletNotReady"}}}
+			return p
+		}, []string{"InitContainerNotFinishing/migrate"}, nil},
 		{"init container running for less than a minute", func() *evidence.Package {
 			return initializing(50 * time.Second)
 		}, []string{}, nil},
