@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/crashloop",
-  "collectedAt": "2026-12-19T03:37:51Z",
+  "collectedAt": "2026-12-21T00:23:31Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.6.1",
+  "cliVersion": "v0.6.2",
   "resolution": {
     "input": "crashloop",
     "resolved": "Deployment triagem-lab/crashloop",
@@ -59,80 +59,80 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condition Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-19T03:36:28Z"
+      "at": "2026-12-21T00:22:14Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/crashloop-7c6cd645cc",
       "text": "current revision 1 created (app=busybox:1.36)",
-      "at": "2026-12-19T03:14:43Z"
+      "at": "2026-12-21T00:19:10Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "object": "Pod/crashloop-7c6cd645cc-bcn6m",
       "container": "app",
       "reason": "Error",
-      "text": "pod crashloop-7c6cd645cc-gstd5: container app: last termination Error, exit 1; 9 restart(s)",
-      "at": "2026-12-19T03:36:27Z"
+      "text": "pod crashloop-7c6cd645cc-bcn6m: container app: last termination Error, exit 1; 5 restart(s)",
+      "at": "2026-12-21T00:22:13Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "object": "Pod/crashloop-7c6cd645cc-bcn6m",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod crashloop-7c6cd645cc-gstd5: container app in waiting: CrashLoopBackOff"
+      "text": "pod crashloop-7c6cd645cc-bcn6m: container app in waiting: CrashLoopBackOff"
     }
   ],
   "findings": [
     {
       "code": "ContainerCrashing",
-      "object": "Pod/crashloop-7c6cd645cc-gstd5",
+      "object": "Pod/crashloop-7c6cd645cc-bcn6m",
       "container": "app",
-      "text": "pod crashloop-7c6cd645cc-gstd5: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing",
+      "text": "pod crashloop-7c6cd645cc-bcn6m: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/crashloop-7c6cd645cc-gstd5/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-bcn6m/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-gstd5/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-bcn6m/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-gstd5/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-bcn6m/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-gstd5/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-bcn6m/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "9"
+          "value": "5"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-gstd5/raw/logs/app.previous.log",
-          "path": "L2",
-          "value": "2026-12-19T03:36:27.756655880Z error: DB_URL variable is missing"
+          "file": "pods/crashloop-7c6cd645cc-bcn6m/raw/logs/app.previous.log",
+          "path": "L4",
+          "value": "2026-12-21T00:22:13.610043994Z error: DB_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-gstd5 -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-bcn6m -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-gstd5`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-bcn6m`"
       ]
     }
   ],
   "deployment": {
     "namespace": "triagem-lab",
     "name": "crashloop",
-    "uid": "e8be2cb5-66a1-45f5-b546-6ad71d09867e",
+    "uid": "56fb021a-5797-45f5-9313-6a7ba7a4207b",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-19T03:14:43Z",
+    "createdAt": "2026-12-21T00:19:10Z",
     "desired": 1,
     "ready": 0,
     "updated": 1,
@@ -144,14 +144,14 @@
         "status": "True",
         "reason": "NewReplicaSetAvailable",
         "message": "ReplicaSet \"crashloop-7c6cd645cc\" has successfully progressed.",
-        "lastTransition": "2026-12-19T03:14:43Z"
+        "lastTransition": "2026-12-21T00:19:10Z"
       },
       {
         "type": "Available",
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-19T03:36:28Z"
+        "lastTransition": "2026-12-21T00:22:14Z"
       }
     ],
     "replicaSets": [
@@ -164,7 +164,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-19T03:14:43Z"
+        "createdAt": "2026-12-21T00:19:10Z"
       }
     ],
     "podsTotal": 1,
@@ -172,10 +172,10 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-gstd5",
+        "name": "crashloop-7c6cd645cc-bcn6m",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 9,
+        "restarts": 5,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       }
@@ -189,18 +189,18 @@
       "message": "Scaled up replica set crashloop-7c6cd645cc from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-19T03:14:43Z",
-      "lastSeen": "2026-12-19T03:14:43Z"
+      "firstSeen": "2026-12-21T00:19:10Z",
+      "lastSeen": "2026-12-21T00:19:10Z"
     },
     {
       "object": "ReplicaSet/crashloop-7c6cd645cc",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: crashloop-7c6cd645cc-gstd5",
+      "message": "Created pod: crashloop-7c6cd645cc-bcn6m",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-19T03:14:43Z",
-      "lastSeen": "2026-12-19T03:14:43Z"
+      "firstSeen": "2026-12-21T00:19:10Z",
+      "lastSeen": "2026-12-21T00:19:10Z"
     }
   ],
   "gaps": [],
@@ -208,6 +208,6 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/crashloop-7c6cd645cc-gstd5"
+    "pods/crashloop-7c6cd645cc-bcn6m"
   ]
 }
