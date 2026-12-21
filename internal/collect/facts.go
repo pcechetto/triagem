@@ -30,7 +30,7 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 		}
 		if pod.Reason != "" {
 			add(evidence.Fact{Code: evidence.FactPodStatusReason, Category: "pod", Object: obj, Reason: pod.Reason},
-				msg.Tf("pod in phase %s with reason %s: %s", pod.Phase, pod.Reason, orDefault(truncate(strings.TrimSpace(pod.Message), 200), "-")))
+				msg.Tf("pod in phase %s with reason %s: %s", pod.Phase, pod.Reason, orDefault(clipMiddle(pod.Message, 200), "-")))
 		}
 		for _, cl := range pod.Claims {
 			switch {
@@ -136,7 +136,7 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 		g := groups[k]
 		u := g.last
 		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.object, Reason: g.reason, At: &u},
-			msg.Tf("%s: %s %dx; last message: %s", g.object, g.reason, g.n, truncate(g.msg, 200)))
+			msg.Tf("%s: %s %dx; last message: %s", g.object, g.reason, g.n, clipMiddle(g.msg, 200)))
 	}
 
 	logObj := ""
@@ -168,4 +168,17 @@ func truncate(s string, n int) string {
 		return string(r[:n]) + "…"
 	}
 	return s
+}
+
+// clipMiddle shortens a message to about n runes by cutting the middle: the
+// start says what failed and the end usually says why, as in "failed to
+// create containerd task: … exec: "/app/server": no such file or directory".
+func clipMiddle(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	head := n * 2 / 5
+	return string(r[:head]) + " … " + string(r[len(r)-(n-head):])
 }

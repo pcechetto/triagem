@@ -313,3 +313,44 @@ func TestFormatUsage(t *testing.T) {
 		t.Errorf("small usage = %s", got)
 	}
 }
+
+// Details found by the exploratory lab of 2026-12-20: a container that never
+// ran (A7) and a native sidecar (A5).
+func TestMarkdownStartErrorAndSidecar(t *testing.T) {
+	t0 := time.Date(2026, 12, 20, 23, 42, 15, 0, time.UTC)
+	epoch := time.Unix(0, 0).UTC()
+	msg := "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/app/server\": stat /app/server: no such file or directory: unknown"
+	p := evidence.NewPackage("pod", "lab/no-command", t0)
+	p.Pod = &evidence.Pod{Namespace: "lab", Name: "no-command", Phase: "Running", Ready: "0/2", CreatedAt: t0.Add(-time.Minute),
+		Containers: []evidence.Container{
+			{Name: "proxy", Init: true, Sidecar: true, State: evidence.State{Type: "running", StartedAt: tp(t0.Add(-time.Minute))}},
+			{Name: "migrate", Init: true, State: evidence.State{Type: "terminated", Termination: &evidence.Termination{Reason: "Completed", FinishedAt: tp(t0.Add(-time.Minute))}}},
+			{Name: "app", RestartCount: 4, State: evidence.State{Type: "waiting", Reason: "RunContainerError"},
+				LastTermination: &evidence.Termination{Reason: "StartError", ExitCode: 128, Message: msg, StartedAt: &epoch, FinishedAt: tp(t0)}},
+		},
+	}
+	s := string(Markdown(p, saoPaulo(t)))
+	if strings.Contains(s, "1969") || strings.Contains(s, "1970") || strings.Contains(s, "previous run started") {
+		t.Errorf("the epoch start of a container that never ran is shown:\n%s", s)
+	}
+	for _, want := range []string{
+		"| proxy (sidecar) |", "| migrate (init) |",
+		"- app, message of the last termination: failed to create containerd task:",
+		`stat /app/server: no such file or directory: unknown`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q in:\n%s", want, s)
+		}
+	}
+}
+
+func TestClipMiddle(t *testing.T) {
+	long := "start " + strings.Repeat("x", 300) + " the cause"
+	got := clipMiddle(long, 100)
+	if !strings.HasPrefix(got, "start ") || !strings.HasSuffix(got, " the cause") || !strings.Contains(got, " … ") || len([]rune(got)) > 103 {
+		t.Errorf("clipMiddle = %q", got)
+	}
+	if got := clipMiddle("short\nline", 100); got != "short line" {
+		t.Errorf("short: %q", got)
+	}
+}

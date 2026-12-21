@@ -230,7 +230,6 @@ func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 	out := make([]evidence.PodSummary, 0, len(pods))
 	for _, pod := range pods {
 		var restarts int32
-		ready := 0
 		var reason string
 		var latest metav1.Time
 		all := append(append([]corev1.ContainerStatus{}, pod.Status.InitContainerStatuses...), pod.Status.ContainerStatuses...)
@@ -241,16 +240,13 @@ func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 			}
 		}
 		for _, st := range pod.Status.ContainerStatuses {
-			if st.Ready {
-				ready++
-			}
 			if reason == "" && st.State.Waiting != nil {
 				reason = st.State.Waiting.Reason
 			}
 		}
 		pd := evidence.PodSummary{
 			Namespace: pod.Namespace, Name: pod.Name, Phase: string(pod.Status.Phase),
-			Ready:    fmt.Sprintf("%d/%d", ready, len(pod.Spec.Containers)),
+			Ready:    readyCount(&pod),
 			Restarts: restarts, LastReason: reason,
 		}
 		if q, ok := resourcehelper.PodRequests(&pod, resourcehelper.PodResourcesOptions{})[corev1.ResourceMemory]; ok {

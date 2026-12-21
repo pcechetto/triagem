@@ -207,3 +207,35 @@ func TestTimeoutMessages(t *testing.T) {
 		t.Errorf("collect lab/app: %v, %q", err, stderr)
 	}
 }
+
+// Flags and configuration (exploratory lab of 2026-12-20, situation C8): a
+// negative --tail reached the API, --max-pods 0 collected no pod in silence,
+// and without a kubeconfig client-go pointed to KUBERNETES_MASTER.
+func TestFlagsAndMissingKubeconfig(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	for _, c := range []struct {
+		flag, want string
+	}{
+		{"--tail=-5", "--tail must be at least 1 (got -5)"},
+		{"--tail=0", "--tail must be at least 1 (got 0)"},
+		{"--max-pods=0", "--max-pods must be at least 1 (got 0)"},
+		{"--max-pods=-1", "--max-pods must be at least 1 (got -1)"},
+		{"--timeout=0s", "--timeout must be greater than zero (got 0s)"},
+	} {
+		_, _, err := triagem(t, "collect", "lab/app", c.flag, "--kubeconfig", kubeconfig, "--output-dir", t.TempDir())
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s: %v", c.flag, err)
+		}
+	}
+
+	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "none"))
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("KUBERNETES_SERVICE_HOST", "")
+	for _, args := range [][]string{{"collect", "lab/app"}, {"doctor"}} {
+		_, _, err := triagem(t, append(args, "--output-dir", t.TempDir())...)
+		if err == nil || !strings.HasPrefix(err.Error(), "no kubeconfig found: pass --kubeconfig, set KUBECONFIG or create ~/.kube/config") ||
+			strings.Contains(err.Error(), "KUBERNETES_MASTER") {
+			t.Errorf("%v without a kubeconfig: %v", args, err)
+		}
+	}
+}

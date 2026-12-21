@@ -2,6 +2,7 @@
 package kube
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -54,6 +55,10 @@ func Config(o Options) (*rest.Config, string, error) {
 	cc := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(rules, overrides)
 
 	cfg, err := cc.ClientConfig()
+	if clientcmd.IsEmptyConfig(err) {
+		// client-go's own text points to KUBERNETES_MASTER, which no one uses.
+		return nil, "", errors.New(o.Msg.T("no kubeconfig found: pass --kubeconfig, set KUBECONFIG or create ~/.kube/config (EKS: aws eks update-kubeconfig; Rancher: download the cluster's kubeconfig)"))
+	}
 	if err != nil {
 		return nil, "", fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
 	}

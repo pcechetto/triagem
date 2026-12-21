@@ -11,6 +11,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Changed
 
+- `pod.ready` and `node.pods[].ready` count like kubectl's `READY` column, native sidecars included: a pod with a crashing sidecar showed `1/1` where kubectl shows `1/2`. A native sidecar (an init container with `restartPolicy: Always`) gets `sidecar: true` in `pod.containers[]` (new optional field; `schemaVersion` stays 3) and `(sidecar)` in `summary.md`, instead of `(init)`.
+- Long event and pod messages in the key facts are cut in the middle, not at the end, so the cause stays: `failed to create containerd task: … no such file or directory: unknown`. `summary.md` shows the termination message of each container below the containers table.
+- `--tail`, `--max-pods` and `--timeout` must be at least 1 (above zero for `--timeout`): a negative `--tail` reached the API as a rejected request, and `--max-pods 0` collected no pod without a word. Without any kubeconfig, the error says where to put one, instead of client-go's `KUBERNETES_MASTER`.
 - A target without a namespace, with access to only some namespaces, now says that the search across namespaces is not allowed and to pass `<namespace>/<name>` or `-n`, instead of the API's `forbidden` and a hint to run the doctor.
 - Without `pods/log`, the pod gets one `LogUnavailable` gap that names the missing permission, instead of one `unknown` per log.
 - When `--timeout` ends a collection, the messages say so. A failed collection adds a hint: `the collection reached --timeout (5s) before finishing: check VPN and proxy (HTTPS_PROXY/NO_PROXY), or raise --timeout`. In a partial package, the gaps that read `context deadline exceeded` now read `--timeout of 10ms reached`, also in the pod subpackages, and the terminal says the package is partial. In `triagem serve`, the `collection failed` log line gets a `timeout` field when the timeout ended the collection.
@@ -19,6 +22,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
+- The timeline of `summary.md` showed `1969-12-31 21:00:00: previous run started` (west of UTC) for a container that never ran: the runtime reports the Unix epoch as its start. Such times are left out of `summary.md`; `evidence.json` keeps the value Kubernetes reported.
 - The name of a replaced pod of a Deployment with a long name now leads to the Deployment, in `collect` and in webhook alerts. Kubernetes cuts pod names to 63 characters, and with a Deployment name of about 47 characters or more the cut removes the `-<hash>-` the derivation looked for: the old name gave `not found`. A 63-character name that no longer exists is now matched against the Deployments of the namespace (or of all namespaces, without one); more than one match is an error that names them. In the webhook, alerts for pods of the same ReplicaSet now share the cooldown.
 - `ReadinessProbeFailing` was raised for a container in a crash loop, ahead of the right hypothesis: once the container exits, the kubelet reports the readiness probe as errored (`container is in CONTAINER_EXITED state`). With a liveness probe, the same event raised `LivenessProbeFailing` and hid `ContainerCrashing`. A probe that errored only because the container was stopped no longer counts, and the readiness rule only looks at running containers.
 
