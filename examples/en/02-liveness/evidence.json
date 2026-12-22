@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/liveness-7b94f5649c-l4bsp",
-  "collectedAt": "2026-12-22T01:21:16Z",
+  "target": "triagem-lab/liveness-7b94f5649c-77lsj",
+  "collectedAt": "2026-12-22T03:56:45Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.8.0",
+  "cliVersion": "v0.9.0",
   "resolution": {
-    "input": "triagem-lab/liveness-7b94f5649c-l4bsp",
-    "resolved": "Pod triagem-lab/liveness-7b94f5649c-l4bsp",
+    "input": "triagem-lab/liveness-7b94f5649c-77lsj",
+    "resolved": "Pod triagem-lab/liveness-7b94f5649c-77lsj",
     "steps": [
-      "Pod triagem-lab/liveness-7b94f5649c-l4bsp exists"
+      "Pod triagem-lab/liveness-7b94f5649c-77lsj exists"
     ]
   },
   "parameters": {
@@ -46,7 +46,7 @@
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "container": "web",
       "reason": "CrashLoopBackOff",
       "text": "container web in waiting: CrashLoopBackOff"
@@ -54,54 +54,54 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-22T01:20:04Z"
+      "at": "2026-12-22T03:54:42Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-22T01:20:04Z"
+      "at": "2026-12-22T03:54:42Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "reason": "Unhealthy",
-      "text": "Pod/liveness-7b94f5649c-l4bsp: Unhealthy 12x; last message: Liveness probe failed: HTTP probe failed with statuscode: 404",
-      "at": "2026-12-22T01:20:03Z"
-    },
-    {
-      "code": "WarningEvent",
-      "category": "event",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "reason": "BackOff",
-      "text": "Pod/liveness-7b94f5649c-l4bsp: BackOff 5x; last message: Back-off restarting failed container web in pod liveness-7b94f5649c-l4bsp_triagem-lab(25e57615-6da5-482e-8b44-85a121411d4d)",
-      "at": "2026-12-22T01:21:04Z"
+      "text": "Pod/liveness-7b94f5649c-77lsj: BackOff 36x; last message: Back-off restarting failed container web in pod liveness-7b94f5649c-77lsj_triagem-lab(5c00fe23-6fdc-4eb7-9a21-cebf5ad9f9c8)",
+      "at": "2026-12-22T03:49:51Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "reason": "Unhealthy",
+      "text": "Pod/liveness-7b94f5649c-77lsj: Unhealthy 34x; last message: Liveness probe failed: HTTP probe failed with statuscode: 404",
+      "at": "2026-12-22T03:54:32Z"
     }
   ],
   "findings": [
     {
       "code": "LivenessProbeFailing",
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "container": "web",
       "text": "the kubelet restarts container web because its liveness probe fails (HTTP probe failed with statuscode: 404): the probe (httpGet http :80/does-not-exist) likely does not match what the app serves, or the app does not answer in time",
       "evidence": [
         {
           "file": "evidence.json",
-          "path": "/events/10/message",
+          "path": "/events/13/message",
           "value": "Liveness probe failed: HTTP probe failed with statuscode: 404"
         },
         {
           "file": "evidence.json",
-          "path": "/events/10/count",
-          "value": "12"
+          "path": "/events/13/count",
+          "value": "34"
         },
         {
           "file": "evidence.json",
@@ -111,25 +111,25 @@
         {
           "file": "evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "17"
         }
       ],
       "nextSteps": [
-        "see the probe settings and the recent events: `kubectl -n triagem-lab describe pod liveness-7b94f5649c-l4bsp`",
-        "see what the app logged before the restart: `kubectl -n triagem-lab logs liveness-7b94f5649c-l4bsp -c web --previous`",
+        "see the probe settings and the recent events: `kubectl -n triagem-lab describe pod liveness-7b94f5649c-77lsj`",
+        "see what the app logged before the restart: `kubectl -n triagem-lab logs liveness-7b94f5649c-77lsj -c web --previous`",
         "check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "liveness-7b94f5649c-l4bsp",
-    "uid": "25e57615-6da5-482e-8b44-85a121411d4d",
+    "name": "liveness-7b94f5649c-77lsj",
+    "uid": "5c00fe23-6fdc-4eb7-9a21-cebf5ad9f9c8",
     "phase": "Running",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-22T01:18:28Z",
+    "createdAt": "2026-12-22T03:18:52Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -139,7 +139,7 @@
         "images": [
           "web=nginx:1.27-alpine"
         ],
-        "createdAt": "2026-12-22T01:18:28Z"
+        "createdAt": "2026-12-22T03:18:52Z"
       },
       {
         "kind": "Deployment",
@@ -152,31 +152,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-22T01:18:28Z"
+        "lastTransition": "2026-12-22T03:18:52Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-22T01:18:28Z"
+        "lastTransition": "2026-12-22T03:18:52Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "lastTransition": "2026-12-22T01:20:04Z"
+        "lastTransition": "2026-12-22T03:54:42Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "lastTransition": "2026-12-22T01:20:04Z"
+        "lastTransition": "2026-12-22T03:54:42Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-22T01:18:28Z"
+        "lastTransition": "2026-12-22T03:18:52Z"
       }
     ],
     "containers": [
@@ -185,17 +185,17 @@
         "image": "nginx:1.27-alpine",
         "imageId": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
         "ready": false,
-        "restartCount": 5,
+        "restartCount": 17,
         "state": {
           "type": "waiting",
           "reason": "CrashLoopBackOff",
-          "message": "back-off 1m20s restarting failed container=web pod=liveness-7b94f5649c-l4bsp_triagem-lab(25e57615-6da5-482e-8b44-85a121411d4d)"
+          "message": "back-off 5m0s restarting failed container=web pod=liveness-7b94f5649c-77lsj_triagem-lab(5c00fe23-6fdc-4eb7-9a21-cebf5ad9f9c8)"
         },
         "lastTermination": {
           "reason": "Completed",
           "exitCode": 0,
-          "startedAt": "2026-12-22T01:19:53Z",
-          "finishedAt": "2026-12-22T01:20:03Z"
+          "startedAt": "2026-12-22T03:54:32Z",
+          "finishedAt": "2026-12-22T03:54:42Z"
         },
         "requests": {
           "cpu": "20m",
@@ -232,28 +232,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-22T01:18:14Z"
+        "lastTransition": "2026-12-22T03:54:31Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-22T01:18:14Z"
+        "lastTransition": "2026-12-22T03:54:31Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-22T01:18:14Z"
+        "lastTransition": "2026-12-22T03:54:31Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-22T01:18:26Z"
+        "lastTransition": "2026-12-22T03:54:31Z"
       }
     ],
     "capacity": {
@@ -263,7 +263,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053352Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -273,7 +273,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053352Ki",
       "pods": "110"
     },
     "info": {
@@ -287,17 +287,17 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "160m",
-        "pctRequests": 4,
+        "requests": "210m",
+        "pctRequests": 5.3,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053344Ki",
-        "requests": "106Mi",
-        "pctRequests": 1.8,
-        "limits": "192Mi",
-        "pctLimits": 3.2
+        "allocatable": "6053352Ki",
+        "requests": "202Mi",
+        "pctRequests": 3.4,
+        "limits": "800Mi",
+        "pctLimits": 13.5
       },
       {
         "resource": "ephemeral-storage",
@@ -309,53 +309,69 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "6",
-        "pctRequests": 5.5
+        "requests": "8",
+        "pctRequests": 7.3
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-l4bsp",
+        "name": "liveness-7b94f5649c-77lsj",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 17,
         "lastReason": "Completed",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-49c5c",
+        "name": "crashloop-7c6cd645cc-cqnct",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 12,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-7xqvc",
+        "name": "exitszero-6765dbb7cb-wksrj",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 12,
         "lastReason": "Completed",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-7jpqp",
+        "name": "kindnet-2hhn6",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
         "memoryRequest": "50Mi"
       },
       {
+        "namespace": "triagem",
+        "name": "alertmanager-8445495cc-7djhz",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "triagem",
+        "name": "triagem-7bcb4c4c96-7h2hg",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "64Mi"
+      },
+      {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-glc67",
+        "name": "configmap-7d9f8c569f-sq459",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
-        "lastReason": "ImagePullBackOff",
+        "lastReason": "CreateContainerConfigError",
         "memoryRequest": "16Mi"
       }
     ],
@@ -367,21 +383,121 @@
       "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "Starting",
-      "message": "Starting kubelet.",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-22T03:18:41.397661Z",
+      "lastSeen": "2026-12-22T03:18:41.397661Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/liveness-7b94f5649c-77lsj to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-22T03:18:52Z",
+      "lastSeen": "2026-12-22T03:18:52Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"nginx:1.27-alpine\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T01:18:14Z",
-      "lastSeen": "2026-12-22T01:18:14Z"
+      "firstSeen": "2026-12-22T03:18:52Z",
+      "lastSeen": "2026-12-22T03:18:52Z"
+    },
+    {
+      "object": "ReplicaSet/liveness-7b94f5649c",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: liveness-7b94f5649c-77lsj",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T03:18:52Z",
+      "lastSeen": "2026-12-22T03:18:52Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"nginx:1.27-alpine\" in 4.415s (27.913s including waiting). Image size: 21832241 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T03:19:20Z",
+      "lastSeen": "2026-12-22T03:19:20Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-22T03:19:20Z",
+      "lastSeen": "2026-12-22T03:21:27Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Killing",
+      "message": "Container web failed liveness probe, will be restarted",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2026-12-22T03:19:32Z",
+      "lastSeen": "2026-12-22T03:21:37Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container web in pod liveness-7b94f5649c-77lsj_triagem-lab(5c00fe23-6fdc-4eb7-9a21-cebf5ad9f9c8)",
+      "source": "kubelet",
+      "count": 36,
+      "firstSeen": "2026-12-22T03:20:02Z",
+      "lastSeen": "2026-12-22T03:49:51Z"
     },
     {
       "object": "Node/triagem-worker",
       "type": "Normal",
-      "reason": "Starting",
-      "message": "",
-      "source": "kube-proxy",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:16.62472Z",
-      "lastSeen": "2026-12-22T01:18:16.62472Z"
+      "reason": "NodeNotReady",
+      "message": "Node triagem-worker status is now: NodeNotReady",
+      "source": "node-controller",
+      "count": 2,
+      "firstSeen": "2026-12-22T03:42:02Z",
+      "lastSeen": "2026-12-22T03:53:18Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 17,
+      "firstSeen": "2026-12-22T03:19:20Z",
+      "lastSeen": "2026-12-22T03:54:21Z"
+    },
+    {
+      "object": "Pod/liveness-7b94f5649c-77lsj",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"nginx:1.27-alpine\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 16,
+      "firstSeen": "2026-12-22T03:19:32Z",
+      "lastSeen": "2026-12-22T03:54:21Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeNotReady",
+      "message": "Node triagem-worker status is now: NodeNotReady",
+      "source": "kubelet",
+      "count": 2,
+      "firstSeen": "2026-12-22T03:42:36Z",
+      "lastSeen": "2026-12-22T03:54:21Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -389,109 +505,19 @@
       "reason": "NodeReady",
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:26Z",
-      "lastSeen": "2026-12-22T01:18:26Z"
+      "count": 3,
+      "firstSeen": "2026-12-22T03:18:51Z",
+      "lastSeen": "2026-12-22T03:54:31Z"
     },
     {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/liveness-7b94f5649c-l4bsp to triagem-worker",
-      "source": "default-scheduler",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:28Z",
-      "lastSeen": "2026-12-22T01:18:28Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Pulling",
-      "message": "Pulling image \"nginx:1.27-alpine\"",
-      "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:28Z",
-      "lastSeen": "2026-12-22T01:18:28Z"
-    },
-    {
-      "object": "ReplicaSet/liveness-7b94f5649c",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: liveness-7b94f5649c-l4bsp",
-      "source": "replicaset-controller",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:28Z",
-      "lastSeen": "2026-12-22T01:18:28Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Pulled",
-      "message": "Successfully pulled image \"nginx:1.27-alpine\" in 4.897s (4.897s including waiting). Image size: 21832241 bytes.",
-      "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-22T01:18:33Z",
-      "lastSeen": "2026-12-22T01:18:33Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Created",
-      "message": "Container created",
-      "source": "kubelet",
-      "count": 6,
-      "firstSeen": "2026-12-22T01:18:33Z",
-      "lastSeen": "2026-12-22T01:19:53Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Started",
-      "message": "Container started",
-      "source": "kubelet",
-      "count": 6,
-      "firstSeen": "2026-12-22T01:18:33Z",
-      "lastSeen": "2026-12-22T01:19:53Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Pulled",
-      "message": "Container image \"nginx:1.27-alpine\" already present on machine and can be accessed by the pod",
-      "source": "kubelet",
-      "count": 5,
-      "firstSeen": "2026-12-22T01:18:43Z",
-      "lastSeen": "2026-12-22T01:19:53Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
+      "object": "Pod/liveness-7b94f5649c-77lsj",
       "type": "Warning",
       "reason": "Unhealthy",
       "message": "Liveness probe failed: HTTP probe failed with statuscode: 404",
       "source": "kubelet",
-      "count": 12,
-      "firstSeen": "2026-12-22T01:18:38Z",
-      "lastSeen": "2026-12-22T01:20:03Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Normal",
-      "reason": "Killing",
-      "message": "Container web failed liveness probe, will be restarted",
-      "source": "kubelet",
-      "count": 6,
-      "firstSeen": "2026-12-22T01:18:43Z",
-      "lastSeen": "2026-12-22T01:20:03Z"
-    },
-    {
-      "object": "Pod/liveness-7b94f5649c-l4bsp",
-      "type": "Warning",
-      "reason": "BackOff",
-      "message": "Back-off restarting failed container web in pod liveness-7b94f5649c-l4bsp_triagem-lab(25e57615-6da5-482e-8b44-85a121411d4d)",
-      "source": "kubelet",
-      "count": 5,
-      "firstSeen": "2026-12-22T01:19:13Z",
-      "lastSeen": "2026-12-22T01:21:04Z"
+      "count": 34,
+      "firstSeen": "2026-12-22T03:19:27Z",
+      "lastSeen": "2026-12-22T03:54:32Z"
     }
   ],
   "logs": [
@@ -511,36 +537,36 @@
       "bytes": 4784,
       "lines": 46,
       "excerpt": [
-        "2026-12-22T01:19:53.491343837Z 2026/12/22 01:19:53 [notice] 1#1: start worker processes",
-        "2026-12-22T01:19:53.491346085Z 2026/12/22 01:19:53 [notice] 1#1: start worker process 37",
-        "2026-12-22T01:19:53.491346668Z 2026/12/22 01:19:53 [notice] 1#1: start worker process 38",
-        "2026-12-22T01:19:53.491347126Z 2026/12/22 01:19:53 [notice] 1#1: start worker process 39",
-        "2026-12-22T01:19:53.491347625Z 2026/12/22 01:19:53 [notice] 1#1: start worker process 40",
-        "2026-12-22T01:19:58.366310026Z 2026/12/22 01:19:58 [error] 37#37: *1 open() \"/usr/share/nginx/html/does-not-exist\" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: \"GET /does-not-exist HTTP/1.1\", host: \"10.244.3.2:80\"",
-        "2026-12-22T01:20:03.366199264Z 2026/12/22 01:20:03 [error] 38#38: *2 open() \"/usr/share/nginx/html/does-not-exist\" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: \"GET /does-not-exist HTTP/1.1\", host: \"10.244.3.2:80\"",
-        "2026-12-22T01:20:03.366409563Z 10.244.3.1 - - [22/Dec/2026:01:20:03 +0000] \"GET /does-not-exist HTTP/1.1\" 404 153 \"-\" \"kube-probe/1.37\" \"-\"  [repeated 2 times]",
-        "2026-12-22T01:20:03.377385912Z 2026/12/22 01:20:03 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down",
-        "2026-12-22T01:20:03.377421177Z 2026/12/22 01:20:03 [notice] 37#37: gracefully shutting down",
-        "2026-12-22T01:20:03.377433334Z 2026/12/22 01:20:03 [notice] 40#40: gracefully shutting down",
-        "2026-12-22T01:20:03.377435541Z 2026/12/22 01:20:03 [notice] 39#39: gracefully shutting down",
-        "2026-12-22T01:20:03.377438705Z 2026/12/22 01:20:03 [notice] 37#37: exiting",
-        "2026-12-22T01:20:03.377440579Z 2026/12/22 01:20:03 [notice] 40#40: exiting",
-        "2026-12-22T01:20:03.377442202Z 2026/12/22 01:20:03 [notice] 39#39: exiting",
-        "2026-12-22T01:20:03.377443909Z 2026/12/22 01:20:03 [notice] 39#39: exit",
-        "2026-12-22T01:20:03.377445491Z 2026/12/22 01:20:03 [notice] 37#37: exit",
-        "2026-12-22T01:20:03.377447157Z 2026/12/22 01:20:03 [notice] 40#40: exit",
-        "2026-12-22T01:20:03.377448739Z 2026/12/22 01:20:03 [notice] 38#38: gracefully shutting down",
-        "2026-12-22T01:20:03.377450321Z 2026/12/22 01:20:03 [notice] 38#38: exiting",
-        "2026-12-22T01:20:03.377451945Z 2026/12/22 01:20:03 [notice] 38#38: exit",
-        "2026-12-22T01:20:03.388782900Z 2026/12/22 01:20:03 [notice] 1#1: signal 17 (SIGCHLD) received from 37",
-        "2026-12-22T01:20:03.388806632Z 2026/12/22 01:20:03 [notice] 1#1: worker process 37 exited with code 0",
-        "2026-12-22T01:20:03.390405462Z 2026/12/22 01:20:03 [notice] 1#1: signal 17 (SIGCHLD) received from 39",
-        "2026-12-22T01:20:03.390422949Z 2026/12/22 01:20:03 [notice] 1#1: worker process 39 exited with code 0",
-        "2026-12-22T01:20:03.390428070Z 2026/12/22 01:20:03 [notice] 1#1: worker process 40 exited with code 0",
-        "2026-12-22T01:20:03.390468123Z 2026/12/22 01:20:03 [notice] 1#1: signal 29 (SIGIO) received  [repeated 2 times]",
-        "2026-12-22T01:20:03.392484886Z 2026/12/22 01:20:03 [notice] 1#1: signal 17 (SIGCHLD) received from 38",
-        "2026-12-22T01:20:03.392500416Z 2026/12/22 01:20:03 [notice] 1#1: worker process 38 exited with code 0",
-        "2026-12-22T01:20:03.392601339Z 2026/12/22 01:20:03 [notice] 1#1: exit"
+        "2026-12-22T03:54:32.517503229Z 2026/12/22 03:54:32 [notice] 1#1: start worker processes",
+        "2026-12-22T03:54:32.517505937Z 2026/12/22 03:54:32 [notice] 1#1: start worker process 37",
+        "2026-12-22T03:54:32.517506562Z 2026/12/22 03:54:32 [notice] 1#1: start worker process 38",
+        "2026-12-22T03:54:32.517507062Z 2026/12/22 03:54:32 [notice] 1#1: start worker process 39",
+        "2026-12-22T03:54:32.517507562Z 2026/12/22 03:54:32 [notice] 1#1: start worker process 40",
+        "2026-12-22T03:54:37.441319289Z 2026/12/22 03:54:37 [error] 37#37: *1 open() \"/usr/share/nginx/html/does-not-exist\" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: \"GET /does-not-exist HTTP/1.1\", host: \"10.244.2.2:80\"",
+        "2026-12-22T03:54:42.441407778Z 2026/12/22 03:54:42 [error] 38#38: *2 open() \"/usr/share/nginx/html/does-not-exist\" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: \"GET /does-not-exist HTTP/1.1\", host: \"10.244.2.2:80\"",
+        "2026-12-22T03:54:42.441511445Z 10.244.2.1 - - [22/Dec/2026:03:54:42 +0000] \"GET /does-not-exist HTTP/1.1\" 404 153 \"-\" \"kube-probe/1.37\" \"-\"  [repeated 2 times]",
+        "2026-12-22T03:54:42.450854137Z 2026/12/22 03:54:42 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down",
+        "2026-12-22T03:54:42.450940596Z 2026/12/22 03:54:42 [notice] 38#38: gracefully shutting down",
+        "2026-12-22T03:54:42.450944513Z 2026/12/22 03:54:42 [notice] 38#38: exiting",
+        "2026-12-22T03:54:42.451995312Z 2026/12/22 03:54:42 [notice] 37#37: gracefully shutting down",
+        "2026-12-22T03:54:42.452012687Z 2026/12/22 03:54:42 [notice] 37#37: exiting",
+        "2026-12-22T03:54:42.452013812Z 2026/12/22 03:54:42 [notice] 38#38: exit",
+        "2026-12-22T03:54:42.452015271Z 2026/12/22 03:54:42 [notice] 37#37: exit",
+        "2026-12-22T03:54:42.452016396Z 2026/12/22 03:54:42 [notice] 39#39: gracefully shutting down",
+        "2026-12-22T03:54:42.452020979Z 2026/12/22 03:54:42 [notice] 39#39: exiting",
+        "2026-12-22T03:54:42.452022521Z 2026/12/22 03:54:42 [notice] 40#40: gracefully shutting down",
+        "2026-12-22T03:54:42.452023479Z 2026/12/22 03:54:42 [notice] 40#40: exiting",
+        "2026-12-22T03:54:42.452024604Z 2026/12/22 03:54:42 [notice] 39#39: exit",
+        "2026-12-22T03:54:42.452026646Z 2026/12/22 03:54:42 [notice] 40#40: exit",
+        "2026-12-22T03:54:42.465301449Z 2026/12/22 03:54:42 [notice] 1#1: signal 17 (SIGCHLD) received from 38",
+        "2026-12-22T03:54:42.465346783Z 2026/12/22 03:54:42 [notice] 1#1: worker process 38 exited with code 0",
+        "2026-12-22T03:54:42.470474195Z 2026/12/22 03:54:42 [notice] 1#1: signal 17 (SIGCHLD) received from 39",
+        "2026-12-22T03:54:42.470543820Z 2026/12/22 03:54:42 [notice] 1#1: worker process 39 exited with code 0",
+        "2026-12-22T03:54:42.470555695Z 2026/12/22 03:54:42 [notice] 1#1: signal 29 (SIGIO) received  [repeated 2 times]",
+        "2026-12-22T03:54:42.474283139Z 2026/12/22 03:54:42 [notice] 1#1: signal 17 (SIGCHLD) received from 40",
+        "2026-12-22T03:54:42.474322056Z 2026/12/22 03:54:42 [notice] 1#1: worker process 37 exited with code 0",
+        "2026-12-22T03:54:42.474337347Z 2026/12/22 03:54:42 [notice] 1#1: worker process 40 exited with code 0",
+        "2026-12-22T03:54:42.474565057Z 2026/12/22 03:54:42 [notice] 1#1: exit"
       ]
     }
   ],
