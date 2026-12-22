@@ -24,6 +24,10 @@ const maxErrorLines = 20
 // contact. The API server waits much longer for a machine that is off.
 const lostNodeLogWait = 5 * time.Second
 
+// silentFor is how long a kubelet that did not answer is not tried again. All the
+// pods of a node that goes down alert together, and each one would wait again.
+const silentFor = time.Minute
+
 func logsViaAPI(cs kubernetes.Interface) LogSource {
 	return func(ctx context.Context, ns, pod string, opts *corev1.PodLogOptions) ([]byte, error) {
 		return cs.CoreV1().Pods(ns).GetLogs(pod, opts).DoRaw(ctx)
@@ -128,15 +132,40 @@ var kubeletNoLog = regexp.MustCompile(`^unable to retrieve container logs for \S
 // kubeletAnswers fetches a log from a node that lost contact and tells whether its
 // kubelet answered. If not, one gap covers all the logs of the pod.
 func (c *Collector) kubeletAnswers(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) bool {
-	short, cancel := context.WithTimeout(ctx, lostNodeLogWait)
-	defer cancel()
-	data, err := c.readLog(short, pod, container, previous)
-	if err != nil && ctx.Err() == nil && !fromKubelet(err) {
+	silent := c.silentKubelet(pod.Spec.NodeName)
+	var data []byte
+	var err error
+	if !silent {
+		short, cancel := context.WithTimeout(ctx, lostNodeLogWait)
+		defer cancel()
+		data, err = c.readLog(short, pod, container, previous)
+		silent = err != nil && ctx.Err() == nil && !fromKubelet(err)
+		if silent {
+			c.rememberSilent(pod.Spec.NodeName)
+		}
+	}
+	if silent {
 		run.gapOnce(evidence.GapLogUnavailable, run.msg.Tf("logs of this pod unavailable: node %s lost contact with the control plane, and its kubelet did not answer", pod.Spec.NodeName))
 		return false
 	}
 	addLog(container, previous, data, err, run)
 	return true
+}
+
+func (c *Collector) silentKubelet(node string) bool {
+	c.silentMu.Lock()
+	defer c.silentMu.Unlock()
+	at, ok := c.silent[node]
+	return ok && c.Now().Sub(at) < silentFor
+}
+
+func (c *Collector) rememberSilent(node string) {
+	c.silentMu.Lock()
+	defer c.silentMu.Unlock()
+	if c.silent == nil {
+		c.silent = map[string]time.Time{}
+	}
+	c.silent[node] = c.Now()
 }
 
 // errNoLog is the answer of a kubelet that no longer has the log.

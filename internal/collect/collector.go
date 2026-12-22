@@ -3,6 +3,7 @@ package collect
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -35,6 +36,9 @@ type Collector struct {
 	Timeout      time.Duration // the deadline the caller sets (--timeout), named by MarkTimeout
 	Now          func() time.Time
 	Msg          i18n.Printer // language of the package text; the zero value is English
+
+	silentMu sync.Mutex
+	silent   map[string]time.Time // by node that lost contact: when its kubelet did not answer
 }
 
 // New creates a collector with the real API sources.

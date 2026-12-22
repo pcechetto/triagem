@@ -101,7 +101,7 @@ Without TLS, tokens and packages travel in clear text. Keep the address inside t
 |---|---|---|
 | `POST /v1/alertmanager` | alert | the webhook format of Alertmanager (version 4) |
 | `POST /v1/collect` | alert | a generic format, for tools where you write the JSON |
-| `GET /v1/packages` | read | lists the packages, newest first |
+| `GET /v1/packages` | read | lists the packages, newest first. `alsoFor` has the pods whose alerts went into the package of [their node](#a-node-that-goes-down) |
 | `GET /v1/packages/{name}` | read | downloads one package as `.tar.gz` |
 | `GET /healthz`, `GET /readyz` | none | probes |
 
@@ -169,6 +169,18 @@ prometheus-node-exporter:
           targetLabel: node
 ```
 
+### A node that goes down
+
+All the pods of the node alert at the same time: `KubePodNotReady` fires for each one, and it does not have the `node` label, so an inhibition rule in Alertmanager cannot tie it to the alert of the node. The server does it:
+
+- The alerts of the pods go into **one package, the one of the node**, when all there is to say about them is that their node lost contact (`Ready=Unknown`, hypothesis `NodeNotReady`). `alerts.json` in the package and `alsoFor` in the list tell which pods.
+- A pod that also has **another hypothesis**, such as a crash from before, keeps a package of its own.
+- The workload does not enter the cooldown: if the pod that replaces it fails on another node, it is collected.
+- An alert about the **Deployment** keeps its package, because it is about the replicas that do not start elsewhere.
+- A node that answers but is not ready (`Ready=False`) is not grouped: the logs of its pods can still be read, and they are in the package of each pod.
+
+To find the package of an app: `curl ... /v1/packages | jq '.packages[] | select((.target | startswith("shop/api")) or ((.alsoFor // [])[] | startswith("shop/api")))'`.
+
 ## Generic format: `POST /v1/collect`
 
 ```json
@@ -207,7 +219,8 @@ Datadog sends webhooks from its own network, so it would have to reach the serve
 ## Limits
 
 - **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A collection that fails releases the workload.
-- **Two collections at a time, 100 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting. One replica only.
+- **Two collections at a time, 1000 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting. One replica only.
+- **One package for a node that lost contact,** with the alerts of its pods. See [A node that goes down](#a-node-that-goes-down).
 - **On SIGTERM,** the collections in progress have 20 s to finish.
 - **Cleanup** only touches directories with a package name. If the volume fills up before `--max-size`, the oldest packages give room to the new one.
 - **The names in an alert are not trusted:** anything that is not a valid Kubernetes name is refused. Labels are masked like the rest of the package, and limited to 50, with 256 characters each.

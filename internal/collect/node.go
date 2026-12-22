@@ -48,31 +48,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		return err
 	}
 	p := run.p
-	ni := node.Status.NodeInfo
-	r := &evidence.Node{
-		Name:          node.Name,
-		Unschedulable: node.Spec.Unschedulable,
-		Capacity:      resources(node.Status.Capacity),
-		Allocatable:   resources(node.Status.Allocatable),
-		Info: &evidence.NodeInfo{
-			Kernel: ni.KernelVersion, OS: ni.OSImage, Kubelet: ni.KubeletVersion,
-			Runtime: ni.ContainerRuntimeVersion, Architecture: ni.Architecture,
-		},
-	}
-	for _, cnd := range node.Status.Conditions {
-		r.Conditions = append(r.Conditions, evidence.Condition{
-			Type: string(cnd.Type), Status: string(cnd.Status),
-			Reason: cnd.Reason, Message: maskMessage(cnd.Message),
-			LastTransition: utc(cnd.LastTransitionTime.Time),
-		})
-	}
-	for _, t := range node.Spec.Taints {
-		s := t.Key
-		if t.Value != "" {
-			s += "=" + t.Value
-		}
-		r.Taints = append(r.Taints, s+":"+string(t.Effect))
-	}
+	r := summarizeNode(node)
 	p.Node = r
 
 	if podNS == "" {
@@ -127,6 +103,35 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		c.metricsGap(run, "Node/"+name, err)
 	}
 	return nil
+}
+
+func summarizeNode(node *corev1.Node) *evidence.Node {
+	ni := node.Status.NodeInfo
+	r := &evidence.Node{
+		Name:          node.Name,
+		Unschedulable: node.Spec.Unschedulable,
+		Capacity:      resources(node.Status.Capacity),
+		Allocatable:   resources(node.Status.Allocatable),
+		Info: &evidence.NodeInfo{
+			Kernel: ni.KernelVersion, OS: ni.OSImage, Kubelet: ni.KubeletVersion,
+			Runtime: ni.ContainerRuntimeVersion, Architecture: ni.Architecture,
+		},
+	}
+	for _, cnd := range node.Status.Conditions {
+		r.Conditions = append(r.Conditions, evidence.Condition{
+			Type: string(cnd.Type), Status: string(cnd.Status),
+			Reason: cnd.Reason, Message: maskMessage(cnd.Message),
+			LastTransition: utc(cnd.LastTransitionTime.Time),
+		})
+	}
+	for _, t := range node.Spec.Taints {
+		s := t.Key
+		if t.Value != "" {
+			s += "=" + t.Value
+		}
+		r.Taints = append(r.Taints, s+":"+string(t.Effect))
+	}
+	return r
 }
 
 // selectNodePods keeps, in a pod's package: those in the same namespace, those in

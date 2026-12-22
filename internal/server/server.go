@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pcechetto/triagem/internal/collect"
 	"github.com/pcechetto/triagem/internal/evidence"
 )
 
@@ -32,6 +33,7 @@ const (
 // the deadline Timeout.
 type Config struct {
 	Collect        func(ctx context.Context, t Target) (*evidence.Package, error)
+	OnlyLostNode   func(ctx context.Context, ns, pod string) string // collect.Collector.OnlyLostNode
 	Dir            string
 	Location       *time.Location
 	AlertTokenFile string
@@ -54,6 +56,7 @@ type Server struct {
 	tokens tokens
 	queue  *queue
 	store  *store
+	lost   lostNodes
 }
 
 // New validates the configuration and opens the folder.
@@ -67,7 +70,7 @@ func New(cfg Config) (*Server, error) {
 	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
 		return nil, errors.New("TLS needs the certificate and the key")
 	}
-	s := &Server{cfg: cfg, tokens: tokens{cfg.AlertTokenFile, cfg.ReadTokenFile}}
+	s := &Server{cfg: cfg, tokens: tokens{cfg.AlertTokenFile, cfg.ReadTokenFile}, lost: lostNodes{packages: map[string]nodePackage{}}}
 	if _, _, err := s.tokens.load(); err != nil {
 		return nil, err
 	}
@@ -296,27 +299,55 @@ func (s *Server) worker(ctx context.Context, stop <-chan struct{}) {
 	}
 }
 
-// collect does one collection and reports whether the package was written.
-func (s *Server) collect(ctx context.Context, a alert) (ok bool) {
+// collect answers one alert, and reports whether its workload enters the cooldown.
+// It does not when the collection fails, nor when the alert goes into the package of
+// a lost node: the pod that replaces this one may fail for another reason.
+func (s *Server) collect(ctx context.Context, a alert) (cool bool) {
 	log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
 	defer func() {
 		// Unexpected data in one target must not stop the server.
 		if r := recover(); r != nil {
 			log.Error("collection panicked", "panic", r, "stack", string(debug.Stack()))
-			ok = false
+			cool = false
 		}
 	}()
-	start := s.cfg.Now()
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
 	defer cancel()
-	p, err := s.cfg.Collect(ctx, a.target)
+	if a.target.Kind == KindNode {
+		return s.nodeAlert(ctx, log, a.target.Name, a)
+	}
+	if a.target.Kind == collect.KindPod && s.someLost() { // cheaper than a collection
+		if node := s.cfg.OnlyLostNode(ctx, a.target.Namespace, a.target.Name); node != "" && s.nodeAlert(ctx, log, node, a) {
+			return false
+		}
+	}
+	start := s.cfg.Now()
+	p := s.gather(ctx, log, a.target)
+	if p == nil {
+		return false
+	}
+	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a) {
+		return false
+	}
+	return s.save(log, p, a, start) != ""
+}
+
+// gather does one collection. It logs the failure and returns nil.
+func (s *Server) gather(ctx context.Context, log *slog.Logger, t Target) *evidence.Package {
+	p, err := s.cfg.Collect(ctx, t)
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			log = log.With("timeout", s.cfg.Timeout.String()) // --timeout ended it
 		}
 		log.Error("collection failed", "error", err)
-		return false
+		return nil
 	}
+	return p
+}
+
+// save writes the package with the alert that asked for it, and returns its name.
+// It logs the failure and returns "".
+func (s *Server) save(log *slog.Logger, p *evidence.Package, a alert, start time.Time) string {
 	p.Trigger = &a.trigger
 	name, removed, err := s.store.write(p)
 	if len(removed) > 0 {
@@ -324,11 +355,11 @@ func (s *Server) collect(ctx context.Context, a alert) (ok bool) {
 	}
 	if err != nil {
 		log.Error("writing package", "error", err)
-		return false
+		return ""
 	}
 	log.Info("package written", "package", name, "findings", len(p.Findings), "gaps", len(p.Gaps), "duration", s.cfg.Now().Sub(start).String())
 	s.prune()
-	return true
+	return name
 }
 
 func (s *Server) prune() {

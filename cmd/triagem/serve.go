@@ -21,10 +21,11 @@ import (
 )
 
 // Not flags on purpose: two collections at a time stay well within the client's
-// 20 requests per second, and 100 waiting are more workloads than one incident has.
+// 20 requests per second, and 1000 waiting are more pods than a few nodes have. All
+// the pods of a node alert at once when it goes down.
 const (
 	serveWorkers   = 2
-	serveQueueSize = 100
+	serveQueueSize = 1000
 )
 
 func cmdServe(o *options) *cobra.Command {
@@ -58,6 +59,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 			c := o.collector(cs, true)
 			cfg.Dir, cfg.Location, cfg.Timeout, cfg.Log = o.outputDir, loc, o.timeout, log
 			cfg.MaxSize = maxSize.Value()
+			cfg.OnlyLostNode = c.OnlyLostNode
 			cfg.Collect = func(ctx context.Context, t server.Target) (p *evidence.Package, err error) {
 				if t.Kind == server.KindNode {
 					p, err = c.CollectNode(ctx, t.Name)

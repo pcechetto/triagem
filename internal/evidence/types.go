@@ -99,6 +99,22 @@ type Subpackage struct {
 	Package *Package
 }
 
+// Alerts is the content of alerts.json, which triagem serve adds to the package of a
+// node that lost contact: the alerts about its pods that have no package of their own.
+type Alerts struct {
+	Alerts []CoveredAlert `json:"alerts"`
+}
+
+type CoveredAlert struct {
+	Kind       string     `json:"kind"`   // of the target
+	Target     string     `json:"target"` // <namespace>/<name>, or the name of a node
+	Source     string     `json:"source"`
+	Alert      string     `json:"alert,omitempty"`
+	ID         string     `json:"id,omitempty"`
+	StartsAt   *time.Time `json:"startsAt,omitempty"`
+	ReceivedAt time.Time  `json:"receivedAt"`
+}
+
 // Trigger is the alert that started the collection, when it came from the
 // webhook (triagem serve). Its values come from outside the cluster: they are
 // masked, truncated and never used as evidence by the rules.
