@@ -6,6 +6,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Added
 
+- Hypothesis `VolumeNotMounting`: a pod does not start because a volume cannot be attached to its node or mounted there. It says why and for how long: the volume is still attached to another node (which pod holds it, and whether that node lost contact, the pod is being deleted or a rolling update blocks itself), the CSI driver does not answer or is not on the node, the path does not exist, or the `mount` command failed.
 - `pod.claims[].heldBy[]`: when Kubernetes says that a volume of the pod is still in use on another node (`Multi-Attach error`, or `Waiting for detach` in recent versions), the pods that hold it, their node and whether that node is ready. `summary.md` shows it below the claims. It takes one read for each of those pods and nodes, with the permissions the collection already has, and the gap `VolumeHolderNotRead` says when one failed.
 
 ## v0.8.0 (2026-12-21)

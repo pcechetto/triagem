@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "vol/noattacher",
+  "collectedAt": "2026-12-22T01:31:42Z",
+  "context": "kind-vol",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.8.0",
+  "resolution": {
+    "input": "noattacher",
+    "resolved": "Pod vol/noattacher",
+    "steps": [
+      "Pod vol/noattacher exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/noattacher",
+      "condition": "PodReadyToStartContainers",
+      "reason": "PodSandboxNotReady",
+      "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
+      "at": "2026-12-22T01:28:48Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/noattacher",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-22T01:28:48Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/noattacher",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-22T01:28:48Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/noattacher",
+      "reason": "FailedAttachVolume",
+      "text": "Pod/noattacher: FailedAttachVolume 1x; last message: AttachVolume.Attach failed for volume \"pv-noattacher\" : timed out waiting for external-attacher of attach.csi.example CSI driver to attach volume h-noattacher",
+      "at": "2026-12-22T01:30:48Z"
+    }
+  ],
+  "findings": [],
+  "pod": {
+    "namespace": "vol",
+    "name": "noattacher",
+    "uid": "4b43e2a3-fd65-4f6f-80df-369aafbd828a",
+    "phase": "Pending",
+    "ready": "0/1",
+    "nodeName": "vol-worker",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-22T01:28:48Z",
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "False",
+        "reason": "PodSandboxNotReady",
+        "message": "no pod sandbox exists",
+        "lastTransition": "2026-12-22T01:28:48Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-22T01:28:48Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T01:28:48Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T01:28:48Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-22T01:28:48Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "waiting",
+          "reason": "ContainerCreating"
+        },
+        "logNote": "never started (ContainerCreating); no logs"
+      }
+    ],
+    "claims": [
+      {
+        "name": "noattacher",
+        "volume": "data",
+        "phase": "Bound",
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "requested": "1Gi",
+        "capacity": "1Gi",
+        "volumeName": "pv-noattacher"
+      }
+    ]
+  },
+  "node": {
+    "name": "vol-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-22T01:28:45Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "100m",
+        "pctRequests": 2.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053352Ki",
+        "requests": "50Mi",
+        "pctRequests": 0.8,
+        "limits": "0"
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "13",
+        "pctRequests": 11.8
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-fmnvj",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kube-proxy-pfg5c",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "vol",
+        "name": "hostpath-dir",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "hostpath-file",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "hostpath-socket",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "localmissing",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "multi-a",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "nfs-dns",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "nfs-refused",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "nfs-unreachable",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "noattacher",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "nodriver",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "vol",
+        "name": "subpath-file",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError"
+      }
+    ],
+    "podSelection": "pods in namespace vol, pods with restarts or not ready, and the 5 largest by memory request"
+  },
+  "events": [
+    {
+      "object": "Node/vol-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:35.28741Z",
+      "lastSeen": "2026-12-22T01:28:35.28741Z"
+    },
+    {
+      "object": "Node/vol-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node vol-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:45Z",
+      "lastSeen": "2026-12-22T01:28:45Z"
+    },
+    {
+      "object": "Pod/noattacher",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned vol/noattacher to vol-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:48Z",
+      "lastSeen": "2026-12-22T01:28:48Z"
+    },
+    {
+      "object": "Pod/noattacher",
+      "type": "Warning",
+      "reason": "FailedAttachVolume",
+      "message": "AttachVolume.Attach failed for volume \"pv-noattacher\" : timed out waiting for external-attacher of attach.csi.example CSI driver to attach volume h-noattacher",
+      "source": "attachdetach-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:30:48Z",
+      "lastSeen": "2026-12-22T01:30:48Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

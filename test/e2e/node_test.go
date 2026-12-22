@@ -18,7 +18,8 @@ import (
 
 // TestLostNode needs a node that is down (make e2e-node): its package and the one of
 // a Deployment with two pods on it name the node as the cause, within the default
-// --timeout, although the kubelet answers no log.
+// --timeout, although the kubelet answers no log. A pod of another node, waiting for
+// a volume of this one, names the node too.
 func TestLostNode(t *testing.T) {
 	kc, node := os.Getenv("TRIAGEM_KUBECONFIG"), os.Getenv("TRIAGEM_LOST_NODE")
 	if kc == "" || node == "" {
@@ -32,6 +33,22 @@ func TestLostNode(t *testing.T) {
 	defer cancel()
 	c := collect.New(cs)
 	output := t.TempDir()
+
+	waiting, err := c.CollectPod(ctx, ns, "volume-waiting")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := report.Write(output, waiting, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkCitations(t, dir, waiting)
+	if got := findingCodes(waiting); !slices.Equal(got, []string{evidence.FindingVolumeNotMounting}) {
+		t.Fatalf("volume-waiting: hypotheses = %v", got)
+	}
+	if f := waiting.Findings[0]; !strings.Contains(f.Text, "it is still attached to node "+node+" for pod volume-holder, and that node lost contact") {
+		t.Errorf("volume-waiting: %s", f.Text)
+	}
 
 	check := func(p *evidence.Package) evidence.Finding {
 		t.Helper()

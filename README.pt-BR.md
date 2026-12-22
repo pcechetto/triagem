@@ -108,6 +108,7 @@ Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipót
 | `NodeNotReady` | um nó perdeu contato com o control plane, ou o kubelet dele informa que o nó não está pronto |
 | `NodeUnderPressure` | um nó informa pressão de memória, disco ou PID |
 | `ConfigMapOrSecretMissing` | um container ou um volume referencia um ConfigMap, Secret ou chave que não foi encontrado, e o pod não inicia |
+| `VolumeNotMounting` | um volume do pod não pode ser ligado ao nó dele ou montado ali, e o pod não inicia |
 | `InitContainerNotFinishing` | um init container está rodando há algum tempo sem terminar, e os containers do pod esperam por ele |
 
 O critério de cada regra e o que ela cita: [`docs/evidence.md`](docs/evidence.md) (em inglês).

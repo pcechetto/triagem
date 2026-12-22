@@ -33,6 +33,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.podEvicted()
 		r.imagePullFailing()
 		r.configMapOrSecretMissing()
+		r.volumeNotMounting()
 		r.initContainerNotFinishing()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
@@ -840,13 +841,7 @@ func (r *rules) configMapOrSecretMissing() {
 
 	// In a volume: the kubelet cannot mount it, and the containers wait to be
 	// created. Only while one still waits, as the event outlives the fix.
-	waiting := -1
-	for i, c := range r.pod.Containers {
-		if c.State.Type == "waiting" && (c.State.Reason == "ContainerCreating" || c.State.Reason == "PodInitializing") {
-			waiting = i
-			break
-		}
-	}
+	waiting := r.waitingToBeCreated()
 	if waiting < 0 {
 		return
 	}
@@ -872,6 +867,231 @@ func (r *rules) configMapOrSecretMissing() {
 		text = r.msg.Tf("the pod does not start: %s references %s, none of them found in namespace %s", volume, r.describeRefs(refs), r.pod.Namespace)
 	}
 	r.add(evidence.FindingConfigMapOrSecretMissing, "", text, ev, r.missingRefSteps(refs))
+}
+
+// waitingToBeCreated returns the first container the kubelet has not created yet, or
+// -1. It creates them only after it mounts all the volumes of the pod.
+func (r *rules) waitingToBeCreated() int {
+	return slices.IndexFunc(r.pod.Containers, func(c evidence.Container) bool {
+		return c.State.Type == "waiting" && (c.State.Reason == "ContainerCreating" || c.State.Reason == "PodInitializing")
+	})
+}
+
+// --- VolumeNotMounting -----------------------------------------------------
+
+// A volume gets to a container in two steps, and the reason of the event tells
+// which one failed. Attach links the disk to the node: the control plane does it,
+// and records FailedAttachVolume. Mount, or map for a raw block volume, is done by
+// the kubelet of the node, which records FailedMount or FailedMapVolume.
+var (
+	volumeReasons = map[string]bool{"FailedAttachVolume": true, "FailedMount": true, "FailedMapVolume": true}
+
+	// "Multi-Attach error for volume" became "Waiting for detach for volume".
+	volumeElsewhere = regexp.MustCompile(`^(?:Multi-Attach error|Waiting for detach) for volume `)
+	volumeUsedBy    = regexp.MustCompile(`already used by pod\(s\) (.+?)(?: and \d+ pod\(s\) in different namespaces)?$`)
+	noAttacher      = regexp.MustCompile(`timed out waiting for external-attacher of (\S+) CSI driver`)
+	noDriver        = regexp.MustCompile(`driver name (\S+) not found in the list of registered CSI drivers`)
+	noPath          = regexp.MustCompile(`path "([^"]+)" does not exist`)
+	wrongPath       = regexp.MustCompile(`hostPath type check failed: (\S+) is not an? ([a-z ]+), it's an? (\S+)`)
+	mountOutput     = regexp.MustCompile(`(?s)\nOutput: (.+)$`)
+	unmounted       = regexp.MustCompile(`unmounted volumes=\[([^\]]+)\]`)
+	volumePrefix    = regexp.MustCompile(`^.*?for volume "[^"]+" ?:? *`)
+	mountPoint      = regexp.MustCompile(` on /var/lib/kubelet/\S+`) // of no use to who reads the error
+)
+
+func (r *rules) volumeNotMounting() {
+	waiting := r.waitingToBeCreated()
+	if waiting < 0 || slices.ContainsFunc(r.pod.Conditions, func(c evidence.Condition) bool {
+		return c.Type == "PodReadyToStartContainers" && c.Status == "True" // its sandbox comes after the volumes
+	}) {
+		return
+	}
+	object := "Pod/" + r.pod.Name
+	later := func(than evidence.Event, match func(evidence.Event) bool) bool {
+		return slices.ContainsFunc(r.p.Events, func(e evidence.Event) bool {
+			return e.Object == object && match(e) && !e.At().Before(than.At())
+		})
+	}
+
+	// The latest failure of each volume, in the order they started to fail. Older
+	// kubelets also record a summary, without a volume name and without the cause.
+	latest := map[string]int{}
+	var volumes []string
+	for k, e := range r.p.Events {
+		if e.Object != object || e.Type != "Warning" || !volumeReasons[e.Reason] {
+			continue
+		}
+		name := ""
+		if m := mountVolume.FindStringSubmatch(e.Message); m != nil {
+			name = m[1]
+		}
+		best, seen := latest[name]
+		if !seen {
+			volumes = append(volumes, name)
+		}
+		if !seen || !e.At().Before(r.p.Events[best].At()) {
+			latest[name] = k
+		}
+	}
+	for _, name := range volumes {
+		e := r.p.Events[latest[name]]
+		if name == "" && len(volumes) > 1 || len(missingRefs(e.Message)) > 0 {
+			continue // another event tells the cause, or ConfigMapOrSecretMissing does
+		}
+		// An image is pulled only after the volumes are mounted.
+		if later(e, func(o evidence.Event) bool {
+			return o.Reason == "Pulling" || o.Reason == "Pulled" || o.Reason == "Created"
+		}) ||
+			e.Reason == "FailedAttachVolume" && later(e, func(o evidence.Event) bool {
+				m := mountVolume.FindStringSubmatch(o.Message)
+				return o.Reason == "SuccessfulAttachVolume" && m != nil && m[1] == name
+			}) {
+			continue
+		}
+		r.volumeFailure(name, latest[name], waiting)
+	}
+}
+
+// volumeFailure raises the hypothesis of one volume from its latest event.
+func (r *rules) volumeFailure(name string, k, waiting int) {
+	e, node := r.p.Events[k], orDash(r.pod.NodeName)
+	ev := []evidence.Citation{at(e.Message, "events", k, "message"), at(itoa(e.Count), "events", k, "count")}
+	// The wait starts when the pod gets its node. The first event may come minutes
+	// later, as an attach or a mount that hangs only fails at its timeout.
+	since := e.At()
+	if j := slices.IndexFunc(r.pod.Conditions, func(c evidence.Condition) bool {
+		return c.Type == "PodScheduled" && c.Status == "True" && c.LastTransition != nil
+	}); j >= 0 {
+		since = *r.pod.Conditions[j].LastTransition
+		ev = append(ev, at(since.Format(time.RFC3339Nano), "pod", "conditions", j, "lastTransition"), at(r.p.CollectedAt.Format(time.RFC3339Nano), "collectedAt"))
+	}
+	ev = append(ev, at(r.pod.Containers[waiting].State.Reason, "pod", "containers", waiting, "state", "reason"))
+
+	volume := r.msg.Tf("volume %s", name)
+	claim := slices.IndexFunc(r.pod.Claims, func(c evidence.Claim) bool { return name != "" && (c.VolumeName == name || c.Volume == name) })
+	if claim >= 0 {
+		volume = r.msg.Tf("volume %s (PersistentVolumeClaim %s)", name, r.pod.Claims[claim].Name)
+	}
+
+	detail := volumePrefix.ReplaceAllString(e.Message, "")
+	var cause string
+	var next []string
+	describe := r.msg.Tf("see the volumes and the events of the pod: %s", r.kubectl("describe pod %s", r.pod.Name))
+	switch {
+	case name == "":
+		if m := unmounted.FindStringSubmatch(e.Message); m != nil {
+			volume = r.msg.Tf("volume %s", strings.Join(strings.Fields(m[1]), ", "))
+		} else {
+			volume = r.msg.T("a volume")
+		}
+		cause = r.msg.T("the kubelet gave up waiting for it, and no event that tells the cause was collected")
+	case volumeElsewhere.MatchString(e.Message):
+		var more []evidence.Citation
+		cause, more, next = r.volumeHeld(claim, e.Message)
+		ev = append(ev, more...)
+	case noAttacher.MatchString(detail):
+		driver := noAttacher.FindStringSubmatch(detail)[1]
+		cause = r.msg.Tf("it was not attached to node %s, because the controller of CSI driver %s (external-attacher) did not answer in time", node, driver)
+		next = append(next,
+			r.msg.T("check the pods and logs of the controller of the CSI driver"),
+			r.msg.Tf("see the drivers of the cluster and what is attached: %s", "`kubectl get csidriver,volumeattachment`"))
+	case noDriver.MatchString(detail):
+		driver := noDriver.FindStringSubmatch(detail)[1]
+		cause = r.msg.Tf("CSI driver %s is not registered on node %s, so the pod of the driver on that node is missing or not ready", driver, node)
+		next = append(next,
+			r.msg.Tf("see the drivers registered on the node: %s", "`kubectl get csinode "+node+" -o yaml`"),
+			r.msg.T("check the DaemonSet of the driver on that node, including its tolerations and nodeSelector"))
+	case wrongPath.MatchString(detail):
+		m := wrongPath.FindStringSubmatch(detail)
+		cause = r.msg.Tf("path %s of node %s is not what the hostPath type asks for (%s): it is a %s", m[1], node, m[2], m[3])
+		next = append(next, r.msg.T("fix the path or the type of the hostPath in the workload spec"))
+	case noPath.MatchString(detail):
+		cause = r.msg.Tf("path %s does not exist on node %s", noPath.FindStringSubmatch(detail)[1], node)
+		next = append(next, r.msg.T("on the node, check the path: it may be wrong in the spec, exist only on other nodes, or be on a disk that is not mounted"))
+	default:
+		if m := mountOutput.FindStringSubmatch(detail); m != nil {
+			lines := strings.Split(strings.TrimSpace(m[1]), "\n")
+			detail = mountPoint.ReplaceAllString(lines[len(lines)-1], "")
+			if strings.Contains(e.Message, "mount.nfs") {
+				next = append(next, r.msg.T("from that node, check the name, the port (2049) and the export permissions of the NFS server"))
+			}
+		}
+		detail = clip(strings.TrimSuffix(strings.TrimSpace(detail), "."))
+		if e.Reason == "FailedAttachVolume" {
+			cause = r.msg.Tf("it could not be attached to node %s: %s", node, detail)
+			next = append(next, r.msg.T("check the pods and logs of the controller of the CSI driver"))
+		} else {
+			cause = r.msg.Tf("node %s could not mount it: %s", node, detail)
+		}
+	}
+	text := r.msg.Tf("the pod does not start, and has been waiting for %s for %s: %s", volume, minutes(r.p.CollectedAt.Sub(since)), cause)
+	if e.Reason != "FailedAttachVolume" && e.Count > 1 { // an attach records its event once
+		text += r.msg.Tf(" (%d failed attempts)", e.Count)
+	}
+	r.add(evidence.FindingVolumeNotMounting, "", text, ev, append(next, describe))
+}
+
+// volumeHeld explains a volume that is still attached to another node.
+func (r *rules) volumeHeld(claim int, message string) (string, []evidence.Citation, []string) {
+	attachments := r.msg.Tf("see to which node it is attached: %s", "`kubectl get volumeattachment`")
+	if claim < 0 || len(r.pod.Claims[claim].HeldBy) == 0 {
+		if m := volumeUsedBy.FindStringSubmatch(message); m != nil {
+			return r.msg.Tf("it was still in use on another node, for pod %s", m[1]), nil, []string{attachments}
+		}
+		return r.msg.T("it is still attached to another node, which the event does not name, and only one node can use it at a time"), nil, []string{attachments, r.msg.T("once the pod that used the volume is removed, Kubernetes takes about 6 minutes to release it from a node that lost contact")}
+	}
+	c := r.pod.Claims[claim]
+	// One that explains the wait: on a lost node, then one being deleted.
+	j := slices.IndexFunc(c.HeldBy, func(h evidence.Holder) bool { return h.NodeReady == "Unknown" })
+	if j < 0 {
+		j = max(0, slices.IndexFunc(c.HeldBy, func(h evidence.Holder) bool { return h.DeletionTimestamp != nil }))
+	}
+	h := c.HeldBy[j]
+	cite := func(value, field string) evidence.Citation {
+		return at(value, "pod", "claims", claim, "heldBy", j, field)
+	}
+	ev := []evidence.Citation{at(c.VolumeName, "pod", "claims", claim, "volumeName"), cite(h.Pod, "pod")}
+	for i, m := range c.AccessModes {
+		ev = append(ev, at(m, "pod", "claims", claim, "accessModes", i))
+	}
+	if h.Node != "" {
+		ev = append(ev, cite(h.Node, "node"))
+	}
+	if h.NodeReady != "" {
+		ev = append(ev, cite(h.NodeReady, "nodeReady"))
+	}
+	if h.DeletionTimestamp != nil {
+		ev = append(ev, cite(h.DeletionTimestamp.Format(time.RFC3339Nano), "deletionTimestamp"))
+	}
+	see := r.msg.Tf("see the pod that holds it: %s", r.kubectl("get pod %s -o wide", h.Pod))
+	dep := r.owner("Deployment")
+	switch {
+	case h.NodeReady == "Unknown":
+		return r.msg.Tf("it is still attached to node %s for pod %s, and that node lost contact with the control plane: Kubernetes keeps the volume there while that pod exists, because it cannot tell whether the node still writes to it", h.Node, h.Pod), ev,
+			[]string{
+				r.msg.Tf("see the node's conditions, taints and events: %s", "`kubectl describe node "+h.Node+"`"),
+				r.msg.Tf("before anyone deletes pod %s by force or marks the node as out of service, confirm that the machine is off, or two nodes may write to the same volume", h.Pod),
+				r.msg.T("once the pod that used the volume is removed, Kubernetes takes about 6 minutes to release it from a node that lost contact"),
+				attachments,
+			}
+	case h.DeletionTimestamp != nil:
+		return r.msg.Tf("it stays attached to node %s until pod %s, which is being deleted, ends", orDash(h.Node), h.Pod), ev,
+			[]string{see, r.msg.T("if that pod takes too long to end, check its finalizers and its terminationGracePeriodSeconds")}
+	case dep != "" && h.Owner == "Deployment/"+dep:
+		ev = append(ev, cite(h.Owner, "owner"))
+		return r.msg.Tf("it is attached to node %s for pod %s, also of Deployment %s, and only one node can use it at a time: either the replicas share the volume, or a rolling update waits for the new pod before it removes the old one", orDash(h.Node), h.Pod, dep), ev,
+			[]string{
+				see,
+				r.msg.Tf("see the strategy and the replicas of the Deployment: %s", r.kubectl("get deployment %s -o jsonpath='{.spec.strategy}{\" \"}{.spec.replicas}'", dep)),
+				r.msg.T("a ReadWriteOnce volume needs one replica and the strategy Recreate; for replicas on more than one node, use a ReadWriteMany volume or a StatefulSet with one claim for each pod"),
+			}
+	default:
+		if h.Owner != "" {
+			ev = append(ev, cite(h.Owner, "owner"))
+		}
+		return r.msg.Tf("it is attached to node %s for pod %s (%s), and only one node can use it at a time", orDash(h.Node), h.Pod, orDash(h.Owner)), ev,
+			[]string{see, attachments}
+	}
 }
 
 // --- InitContainerNotFinishing ---------------------------------------------

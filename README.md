@@ -108,6 +108,7 @@ Fixed rules read the package, never the cluster, and no AI is involved. A hypoth
 | `NodeNotReady` | a node lost contact with the control plane, or its kubelet reports that it is not ready |
 | `NodeUnderPressure` | a node reports memory, disk or PID pressure |
 | `ConfigMapOrSecretMissing` | a container or a volume references a ConfigMap, Secret or key that was not found, so the pod does not start |
+| `VolumeNotMounting` | a volume of the pod cannot be attached to its node or mounted there, so the pod does not start |
 | `InitContainerNotFinishing` | an init container has been running for a while without finishing, and the pod's containers wait for it |
 
 The criterion of each rule and what it cites: [`docs/evidence.md`](docs/evidence.md).

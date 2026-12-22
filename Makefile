@@ -25,7 +25,7 @@ test: ## [L] unit tests (client-go fake) and golden files
 cluster: ## [C] creates the kind cluster (4 nodes, one with memory pressure) and waits for the nodes
 	CLUSTER=$(CLUSTER) ./hack/cluster.sh
 
-scenarios: ## [C] applies the 12 failure scenarios in triagem-lab
+scenarios: ## [C] applies the 13 failure scenarios in triagem-lab
 	kubectl --context $(KCTX) apply -f scenarios/
 
 rbac: ## [C] applies the production RBAC (read and impersonation) and the lab SA

@@ -89,12 +89,14 @@ wait_for startup  '^[1-9]' restartCount
 collect 14-startup-probe         "$NS/$(pod_of startup)"
 wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
 collect 15-exits-zero            "$NS/$(pod_of exitszero)"
+collect 17-volume-not-mounting   "$NS/$(pod_of volume)"
 
 # Last: the pods of the other scenarios on this node would lose contact too.
 export CTX
 trap 'rm -rf "$TMP"; hack/node-down.sh up >/dev/null' EXIT
 hack/node-down.sh down >/dev/null
 collect 16-node-lost             "$NS/nodelost"             # ns + deployment
+collect 18-volume-held           "$NS/volume-waiting"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 
