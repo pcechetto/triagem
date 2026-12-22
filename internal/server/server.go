@@ -294,21 +294,21 @@ func (s *Server) worker(ctx context.Context, stop <-chan struct{}) {
 		case <-stop:
 			return
 		case a := <-s.queue.jobs:
-			s.queue.done(a, s.collect(ctx, a))
+			s.handle(ctx, a)
 		}
 	}
 }
 
-// collect answers one alert, and reports whether its workload enters the cooldown.
-// It does not when the collection fails, nor when the alert goes into the package of
-// a lost node: the pod that replaces this one may fail for another reason.
-func (s *Server) collect(ctx context.Context, a alert) (cool bool) {
+// collect answers one alert. Its workload does not enter the cooldown when the alert
+// goes into the package of a lost node: the pod that replaces this one may fail for
+// another reason.
+func (s *Server) collect(ctx context.Context, a alert) (res result) {
 	log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
 	defer func() {
 		// Unexpected data in one target must not stop the server.
 		if r := recover(); r != nil {
 			log.Error("collection panicked", "panic", r, "stack", string(debug.Stack()))
-			cool = false
+			res = release
 		}
 	}()
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
@@ -317,32 +317,39 @@ func (s *Server) collect(ctx context.Context, a alert) (cool bool) {
 		return s.nodeAlert(ctx, log, a.target.Name, a)
 	}
 	if a.target.Kind == collect.KindPod && s.someLost() { // cheaper than a collection
-		if node := s.cfg.OnlyLostNode(ctx, a.target.Namespace, a.target.Name); node != "" && s.nodeAlert(ctx, log, node, a) {
-			return false
+		if node := s.cfg.OnlyLostNode(ctx, a.target.Namespace, a.target.Name); node != "" && s.nodeAlert(ctx, log, node, a) == cool {
+			return release
 		}
 	}
 	start := s.cfg.Now()
-	p := s.gather(ctx, log, a.target)
+	p, res := s.gather(ctx, log, a.target)
 	if p == nil {
-		return false
+		return res
 	}
-	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a) {
-		return false
+	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a) == cool {
+		return release
 	}
-	return s.save(log, p, a, start) != ""
+	if s.save(log, p, a, start) == "" {
+		return release
+	}
+	return cool
 }
 
-// gather does one collection. It logs the failure and returns nil.
-func (s *Server) gather(ctx context.Context, log *slog.Logger, t Target) *evidence.Package {
+// gather does one collection. When it fails, it logs why and returns nil and what to
+// do with the alert.
+func (s *Server) gather(ctx context.Context, log *slog.Logger, t Target) (*evidence.Package, result) {
 	p, err := s.cfg.Collect(ctx, t)
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			log = log.With("timeout", s.cfg.Timeout.String()) // --timeout ended it
 		}
 		log.Error("collection failed", "error", err)
-		return nil
+		if temporary(err) {
+			return nil, retry
+		}
+		return nil, release
 	}
-	return p
+	return p, cool
 }
 
 // save writes the package with the alert that asked for it, and returns its name.

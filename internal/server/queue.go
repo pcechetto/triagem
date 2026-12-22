@@ -19,10 +19,12 @@ type queue struct {
 	jobs     chan alert
 	cooldown time.Duration
 	now      func() time.Time
+	after    func(time.Duration, func()) // time.AfterFunc, except in tests
 
-	mu     sync.Mutex
-	recent map[string]*slot // by workload
-	closed bool
+	mu      sync.Mutex
+	recent  map[string]*slot // by workload
+	waiting int              // to be tried again later, outside jobs
+	closed  bool
 }
 
 type slot struct {
@@ -31,7 +33,8 @@ type slot struct {
 }
 
 func newQueue(size int, cooldown time.Duration, now func() time.Time) *queue {
-	return &queue{jobs: make(chan alert, size), cooldown: cooldown, now: now, recent: map[string]*slot{}}
+	return &queue{jobs: make(chan alert, size), cooldown: cooldown, now: now, recent: map[string]*slot{},
+		after: func(d time.Duration, f func()) { time.AfterFunc(d, f) }}
 }
 
 func (q *queue) offer(a alert) verdict {
@@ -74,12 +77,38 @@ func (q *queue) done(a alert, ok bool) {
 	}
 }
 
+// again puts a collection back in the queue after a while. Meanwhile its workload
+// stays taken, and the workers are free for the other alerts.
+func (q *queue) again(a alert, wait time.Duration) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.closed {
+		return
+	}
+	q.waiting++
+	q.after(wait, func() { q.back(a, wait) })
+}
+
+func (q *queue) back(a alert, wait time.Duration) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.closed {
+		return
+	}
+	select {
+	case q.jobs <- a:
+		q.waiting--
+	default: // no room now
+		q.after(wait, func() { q.back(a, wait) })
+	}
+}
+
 // close refuses new collections and returns how many were still waiting.
 func (q *queue) close() int {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.closed = true
-	n := 0
+	n := q.waiting
 	for {
 		select {
 		case <-q.jobs:

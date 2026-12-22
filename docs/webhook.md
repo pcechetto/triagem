@@ -218,8 +218,9 @@ Datadog sends webhooks from its own network, so it would have to reach the serve
 
 ## Limits
 
-- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A collection that fails releases the workload.
-- **Two collections at a time, 1000 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting. One replica only.
+- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A target that does not exist, or an access that is denied, releases the workload.
+- **A collection that fails because the API server does not answer** (or answers with 429 or 5xx) is tried again after 30 seconds, 2 minutes and 5 minutes. The log says when it gives up; the next notification of the alert then starts again.
+- **Two collections at a time, 1000 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting, also to be tried again. One replica only.
 - **One package for a node that lost contact,** with the alerts of its pods. See [A node that goes down](#a-node-that-goes-down).
 - **On SIGTERM,** the collections in progress have 20 s to finish.
 - **Cleanup** only touches directories with a package name. If the volume fills up before `--max-size`, the oldest packages give room to the new one.
