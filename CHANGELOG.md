@@ -2,11 +2,11 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
-## Unreleased
+## v0.9.0 (2026-12-22)
 
 ### Added
 
-- `triagem serve`: when a node loses contact, the alerts of its pods go into one package, the one of the node, instead of one package for each app that says the same. `alerts.json` in the package and `alsoFor` in `GET /v1/packages` tell which pods. A pod with another hypothesis keeps its own package. In the lab, a node with 60 apps gave 70 packages in 167 seconds, and an unrelated alert waited behind them.
+- `triagem serve`: when a node loses contact, the alerts of its pods go into one package, the one of the node, instead of one package for each app that says the same. `alerts.json` in the package and `alsoFor` in `GET /v1/packages` tell which pods. A pod with another hypothesis keeps its own package. In the lab, a node with 60 apps gives 7 packages in 16 seconds; before, it gave 70 in 167 seconds, and an unrelated alert waited behind them.
 - Hypothesis `VolumeNotMounting`: a pod does not start because a volume cannot be attached to its node or mounted there. It says why and for how long: the volume is still attached to another node (which pod holds it, and whether that node lost contact, the pod is being deleted or a rolling update blocks itself), the CSI driver does not answer or is not on the node, the path does not exist, or the `mount` command failed.
 - `pod.claims[].heldBy[]`: when Kubernetes says that a volume of the pod is still in use on another node (`Multi-Attach error`, or `Waiting for detach` in recent versions), the pods that hold it, their node and whether that node is ready. `summary.md` shows it below the claims. It takes one read for each of those pods and nodes, with the permissions the collection already has, and the gap `VolumeHolderNotRead` says when one failed.
 - Chart value `nodeLostSeconds` (30): when the node triagem runs on goes down, its pod is replaced after 30 seconds instead of 5 minutes. The [webhook guide](docs/webhook.md#a-node-that-goes-down) says what happens to its volume and to the alerts meanwhile, and has an alert for a lost node that does not wait 15 minutes.

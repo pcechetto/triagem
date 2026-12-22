@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-22T01:18:28Z"
+  creationTimestamp: "2026-12-22T03:18:52Z"
   generateName: imagepull-949f7965b-
   generation: 1
   labels:
     app: imagepull
     pod-template-hash: 949f7965b
-  name: imagepull-949f7965b-glc67
+  name: imagepull-949f7965b-v8bpv
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: imagepull-949f7965b
-    uid: 36f46250-6809-4b96-8fe3-9e395eaf8fe3
-  resourceVersion: "1409"
-  uid: 86cb5ea6-acdf-4aaa-8339-d22ec5ff8184
+    uid: 830387e0-a1d5-4e1e-985b-290cd52c72b4
+  resourceVersion: "11718"
+  uid: b5dfc4ac-0d02-4013-aff2-a07e76e9d355
 spec:
   containers:
   - env:
@@ -36,11 +36,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-cpxq7
+      name: kube-api-access-9ch4f
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker
+  nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -59,7 +59,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-cpxq7
+  - name: kube-api-access-9ch4f
     projected:
       defaultMode: 420
       sources:
@@ -83,31 +83,31 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T01:18:29Z"
+    lastTransitionTime: "2026-12-22T03:18:52Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T01:18:28Z"
+    lastTransitionTime: "2026-12-22T03:18:52Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T01:18:28Z"
+    lastTransitionTime: "2026-12-22T03:18:52Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T01:18:28Z"
+    lastTransitionTime: "2026-12-22T03:18:52Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T01:18:28Z"
+    lastTransitionTime: "2026-12-22T03:18:52Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -128,7 +128,7 @@ status:
         reason: ImagePullBackOff
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-cpxq7
+      name: kube-api-access-9ch4f
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.2
@@ -136,9 +136,9 @@ status:
   - ip: 172.18.0.2
   observedGeneration: 1
   phase: Pending
-  podIP: 10.244.3.3
+  podIP: 10.244.1.4
   podIPs:
-  - ip: 10.244.3.3
+  - ip: 10.244.1.4
   qosClass: Burstable
   resources:
     limits:
@@ -146,4 +146,4 @@ status:
     requests:
       cpu: 20m
       memory: 16Mi
-  startTime: "2026-12-22T01:18:28Z"
+  startTime: "2026-12-22T03:18:52Z"
