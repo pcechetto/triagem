@@ -40,6 +40,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `pod.ready`: ready containers, counted like kubectl's `READY` column: the regular containers and the native sidecars (e.g. `1/2`). The same in `node.pods[].ready`.
 - `pod.containers[]`: `init` (init container), `sidecar` (native sidecar: an init container with `restartPolicy: Always`, which keeps running beside the others), `state` (`type`: `running`, `waiting`, `terminated` or `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` and `imageId` (digest actually running), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` and `source`; never the value) and `logNote` (e.g. never started, log empty).
 - `pod.owners[]`: ReplicaSet (revision, images, createdAt) and Deployment. Tells whether the pod comes from a recent rollout.
+- `pod.deletionTimestamp`: only in a pod being deleted (`Terminating` in kubectl, while `phase` stays the same): when its grace period ends. A pod stays so on a node that lost contact, as only its kubelet can confirm that it ended.
 - `pod.reason` and `pod.message`: set by the kubelet when it ends the pod, e.g. `Evicted` with the eviction message.
 - `pod.claims[]`: the PersistentVolumeClaims of the pod's volumes (`persistentVolumeClaim` and `ephemeral`): `name`, `volume` (the volume in the pod spec), `missing` (the claim does not exist), `phase` (`Pending`, `Bound` or `Lost`), `storageClass`, `accessModes`, `requested`, `capacity` and `volumeName` (the bound PersistentVolume). Their events go into `events[]` with `object` `PersistentVolumeClaim/<name>`. A claim that cannot be read keeps only `name` and `volume`, plus the `ClaimNotRead` gap.
 - `deployment`: replicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` by revision (`current` marks the current one) and `podSelection` (criterion for the pods in `selectedPods`).
@@ -127,6 +128,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `EventsExpire` | events expire; a missing event proves nothing |
 | `LastTerminationOnly` | only the last termination of each container is kept |
 | `ValuesRedacted` | env values redacted and credentials masked |
+| `PodStatusStale` | only when a node lost contact (`Ready=Unknown`): the phase and the container states of its pods are the last ones its kubelet reported. In a deployment package, one note for each such node of the collected pods |
 | `FindingsAreHypotheses` | hypotheses come from fixed rules, cite their evidence and are not a confirmed root cause |
 | `ReadOnlyNoDiagnosis` | retired in v0.4.0, when the rules arrived; no longer emitted |
 
@@ -145,7 +147,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `NodeNotRead` | the pod's node not read |
 | `ClaimNotRead` | a PersistentVolumeClaim of the pod not read (e.g. RBAC from before v0.5.0, without `persistentvolumeclaims`) |
 | `MetricsUnavailable` | no real CPU and memory usage: metrics-server missing, no permission, or no sample of that pod or node (a pod that is not running has none) |
-| `LogUnavailable` | a container log unavailable |
+| `LogUnavailable` | a container log unavailable. One gap covers all the logs of the pod without permission to read them, or when its node lost contact and the kubelet does not answer the first one within 5 seconds |
 | `PodGone` | the requested pod no longer exists; the Deployment derived from the name was collected |
 | `LogsLostWithPod` | logs lost with the pod's removal |
 | `ClusterVersionUnavailable` | cluster version not obtained |

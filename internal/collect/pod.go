@@ -41,20 +41,21 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 
 	c.collectClaims(ctx, pod, run)
 	c.collectOwners(ctx, pod, run)
-	c.collectLogs(ctx, pod, run)
-
 	if m, err := c.PodMetrics(ctx, ns, name); err == nil {
 		p.Pod.Metrics = m
 	} else {
 		c.metricsGap(run, "Pod/"+name, err)
 	}
 
+	// Before the logs, which come from the kubelet: when the node is down, waiting
+	// for them could end the collection without its cause.
 	// A pod without a node (Pending) is not a gap: the fact already shows in keyFacts.
 	if pod.Spec.NodeName != "" {
 		if err := c.collectNode(ctx, pod.Spec.NodeName, ns, run); err != nil {
 			p.Gap(evidence.GapNodeNotRead, c.Msg.Tf("node %s not read: %v", pod.Spec.NodeName, err))
 		}
 	}
+	c.collectLogs(ctx, pod, run)
 
 	run.finish()
 	return p, nil
@@ -183,6 +184,9 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 		NodeName:  pod.Spec.NodeName,
 		QoS:       string(pod.Status.QOSClass),
 		CreatedAt: pod.CreationTimestamp.Time.UTC(),
+	}
+	if d := pod.DeletionTimestamp; d != nil {
+		r.DeletionTimestamp = utc(d.Time)
 	}
 	for _, cnd := range pod.Status.Conditions {
 		r.Conditions = append(r.Conditions, evidence.Condition{

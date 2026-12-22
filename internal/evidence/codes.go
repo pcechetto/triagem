@@ -52,6 +52,7 @@ const (
 	NoteEventsExpire        = "EventsExpire"
 	NoteLastTerminationOnly = "LastTerminationOnly"
 	NoteValuesRedacted      = "ValuesRedacted"
+	NotePodStatusStale      = "PodStatusStale" // only when a node lost contact
 	// Retired in v0.4.0, when the rules arrived; no longer emitted.
 	NoteReadOnlyNoDiagnosis   = "ReadOnlyNoDiagnosis"
 	NoteFindingsAreHypotheses = "FindingsAreHypotheses"
@@ -92,7 +93,7 @@ var Codes = map[string][]string{
 		FindingContainerCompletesInLoop,
 	},
 	"notes": {
-		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted,
+		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NotePodStatusStale,
 		NoteReadOnlyNoDiagnosis, NoteFindingsAreHypotheses,
 	},
 	"gaps": {

@@ -3,6 +3,7 @@ package collect
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -145,6 +146,12 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	// Lift the container and log facts of the collected pods to the top: whoever
 	// reads only the deployment summary (person or AI) must not miss the pod's OOMKilled.
 	for _, sp := range p.Subpackages {
+		// The pod list of the deployment is as stale as the pod's package.
+		for _, n := range sp.Package.Notes {
+			if n.Code == evidence.NotePodStatusStale && !slices.Contains(p.Notes, n) {
+				p.Notes = append(p.Notes, n)
+			}
+		}
 		for _, f := range sp.Package.KeyFacts {
 			if f.Category == "container" || f.Category == "log" {
 				f.Text = c.Msg.Tf("pod %s: %s", sp.Package.Pod.Name, f.Text)
