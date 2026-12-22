@@ -226,6 +226,52 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("node without its network plugin: %+v", f)
 			}
 		}},
+		// From the kind lab: one volume problem in each pod, with the messages of Kubernetes 1.37.
+		{"23-volume-hostpath", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `path /srv/data does not exist on node vol-worker`) || !hasStep(f, "on the node, check the path") || !hasCitation(f, "evidence.json", `failed for volume "data"`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"24-volume-local", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `volume pv-localmissing (PersistentVolumeClaim localmissing)`) || !hasStep(f, "on the node, check the path") || !hasCitation(f, "evidence.json", `/mnt/does-not-exist`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"25-volume-nfs", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `could not mount it: mount.nfs: Connection refused for 127.0.0.1:/x`) || !hasStep(f, "2049") || !hasCitation(f, "evidence.json", `mount failed: exit status 32`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"26-volume-csi-driver", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `CSI driver noattach.csi.example is not registered on node vol-worker`) || !hasStep(f, "get csinode vol-worker") || !hasCitation(f, "evidence.json", `driver name noattach.csi.example not found`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"27-volume-csi-attacher", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `the controller of CSI driver attach.csi.example (external-attacher) did not answer`) || !hasStep(f, "logs of the controller") || !hasCitation(f, "evidence.json", `timed out waiting for external-attacher`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"28-volume-held-no-name", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `attached to another node, which the event does not name`) || !hasStep(f, "get volumeattachment") || !hasCitation(f, "evidence.json", `already exclusively attached to one node`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"29-volume-held-rollout", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `also of Deployment rwo, and only one node can use it at a time`) || !hasStep(f, "strategy Recreate") || !hasCitation(f, "evidence.json", `Deployment/rwo`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"30-volume-held-terminating", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `stays attached to node triagem-worker until pod rwo-7bb95bf965-5xtv4, which is being deleted, ends`) || !hasStep(f, "finalizers") || !hasCitation(f, "evidence.json", `2026-12-22T01:54:03Z`) {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
+		{"31-volume-held-lost-node", []string{"VolumeNotMounting/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "still attached to node triagem-worker2 for pod volume-holder, and that node lost contact") || !hasStep(f, "confirm that the machine is off") || !hasCitation(f, "evidence.json", "Unknown") {
+				t.Errorf("volume that does not mount: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -372,10 +418,125 @@ func TestNodeNotReady(t *testing.T) {
 	}
 }
 
+func TestVolumeNotMounting(t *testing.T) {
+	scheduled := evidenceTime.Add(-9 * time.Minute)
+	event := func(ago time.Duration, reason, message string) evidence.Event {
+		at := evidenceTime.Add(-ago)
+		typ := "Warning"
+		if !strings.HasPrefix(reason, "Failed") {
+			typ = "Normal"
+		}
+		return evidence.Event{Object: "Pod/x", Type: typ, Reason: reason, Message: message, Count: 3, FirstSeen: &at, LastSeen: &at}
+	}
+	events := func(es ...evidence.Event) []evidence.Event { return es }
+	held := func(hs ...evidence.Holder) []evidence.Claim {
+		return []evidence.Claim{{Name: "data", Volume: "d", Phase: "Bound", VolumeName: "pv-1", AccessModes: []string{"ReadWriteOnce"}, HeldBy: hs}}
+	}
+	const (
+		inUse  = `Waiting for detach for volume "pv-1" Volume is already used by pod(s) old`
+		before = `Multi-Attach error for volume "pv-1" Volume is already used by pod(s) old`
+		noName = `Multi-Attach error for volume "pv-1" Volume is already exclusively attached to one node and can't be attached to another`
+	)
+	old := evidence.Holder{Pod: "old", Phase: "Running", Owner: "Deployment/web", Node: "n2", NodeReady: "True"}
+	with := func(change func(*evidence.Holder)) evidence.Holder { h := old; change(&h); return h }
+	web := []evidence.Owner{{Kind: "ReplicaSet", Name: "web-1"}, {Kind: "Deployment", Name: "web"}}
+	cases := []struct {
+		name          string
+		events        []evidence.Event
+		claims        []evidence.Claim
+		owners        []evidence.Owner
+		change        func(*evidence.Pod)
+		want          int
+		text, notText string
+		step          string
+		cites         []string
+	}{
+		{name: "held on a lost node", events: events(event(time.Minute, "FailedAttachVolume", inUse)), owners: web,
+			claims: held(old, with(func(h *evidence.Holder) { h.Pod, h.DeletionTimestamp = "leaving", &evidenceTime }), with(func(h *evidence.Holder) { h.Pod, h.NodeReady = "lost", "Unknown" })), want: 1,
+			text: "waiting for volume pv-1 (PersistentVolumeClaim data) for 9 min: it is still attached to node n2 for pod lost, and that node lost contact", step: "confirm that the machine is off",
+			cites: []string{"lost", "Unknown", "ReadWriteOnce", "pv-1", inUse}},
+		{name: "held by a pod being deleted", events: events(event(time.Minute, "FailedAttachVolume", inUse)), owners: web,
+			claims: held(with(func(h *evidence.Holder) { h.DeletionTimestamp = &evidenceTime })), want: 1,
+			text: "stays attached to node n2 until pod old, which is being deleted, ends", notText: "attempts", step: "finalizers"},
+		{name: "held by the same Deployment", events: events(event(time.Minute, "FailedAttachVolume", before)), owners: web, claims: held(old), want: 1,
+			text: "for pod old, also of Deployment web, and only one node can use it at a time", step: "strategy Recreate", cites: []string{"Deployment/web"}},
+		{name: "held by another workload", events: events(event(time.Minute, "FailedAttachVolume", before)), claims: held(old), want: 1,
+			text: "for pod old (Deployment/web), and only one node", notText: "rolling update", step: "get volumeattachment"},
+		{name: "held by another Deployment", events: events(event(time.Minute, "FailedAttachVolume", before)), want: 1,
+			owners: web, claims: held(with(func(h *evidence.Holder) { h.Owner = "Deployment/api" })),
+			text: "for pod old (Deployment/api), and only one node", notText: "rolling update"},
+		{name: "held, but the pod is gone", events: events(event(time.Minute, "FailedAttachVolume", before)), claims: held(), want: 1,
+			text: "it was still in use on another node, for pod old", step: "get volumeattachment"},
+		{name: "held, without a name", events: events(event(time.Minute, "FailedAttachVolume", noName)), claims: held(), want: 1,
+			text: "attached to another node, which the event does not name", step: "get volumeattachment"},
+		{name: "attached, and then not mounted", want: 1, claims: held(), events: events(event(5*time.Minute, "FailedAttachVolume", noName),
+			event(4*time.Minute, "SuccessfulAttachVolume", `AttachVolume.Attach succeeded for volume "pv-1"`),
+			event(time.Minute, "FailedMount", `MountVolume.MountDevice failed for volume "pv-1" : rpc error: code = Internal desc = wrong fs type.`)),
+			text: "node n1 could not mount it: rpc error: code = Internal desc = wrong fs type", notText: "another node"},
+		{name: "attached after the failure", claims: held(), events: events(event(5*time.Minute, "FailedAttachVolume", noName),
+			event(4*time.Minute, "SuccessfulAttachVolume", `AttachVolume.Attach succeeded for volume "pv-1"`))},
+		{name: "another volume attached", want: 1, claims: held(), text: "pv-1", events: events(event(5*time.Minute, "FailedAttachVolume", noName),
+			event(4*time.Minute, "SuccessfulAttachVolume", `AttachVolume.Attach succeeded for volume "pv-2"`))},
+		{name: "attach refused by the cloud", want: 1, claims: held(), events: events(event(time.Minute, "FailedAttachVolume", `AttachVolume.Attach failed for volume "pv-1" : rpc error: code = NotFound desc = volume vol-1 not found`)),
+			text: "it could not be attached to node n1: rpc error: code = NotFound", step: "controller of the CSI driver"},
+		{name: "the mount command failed", want: 1, events: events(event(time.Minute, "FailedMount", "MountVolume.SetUp failed for volume \"d\" : mount failed: exit status 32\nMounting command: mount\nMounting arguments: -t nfs nfs.example:/x /var/lib/kubelet/pods/u-1/volumes/kubernetes.io~nfs/d\nOutput: Created symlink /run/x.\nmount.nfs: Connection refused for nfs.example:/x on /var/lib/kubelet/pods/u-1/volumes/kubernetes.io~nfs/d\n")),
+			text: "node n1 could not mount it: mount.nfs: Connection refused for nfs.example:/x", notText: "/var/lib/kubelet", step: "2049"},
+		{name: "raw block volume", want: 1, claims: held(), events: events(event(time.Minute, "FailedMapVolume", `MapVolume.SetUpDevice failed for volume "pv-1" : no device`)), text: "node n1 could not mount it: no device"},
+		{name: "wrong type of path", want: 1, events: events(event(time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : hostPath type check failed: /etc/hostname is not a directory, it's a File`)),
+			text: "path /etc/hostname of node n1 is not what the hostPath type asks for (directory): it is a File", step: "hostPath"},
+		{name: "two volumes", want: 2, events: events(event(2*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "a" : path "/a" does not exist`),
+			event(time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "b" : path "/b" does not exist`)), text: "volume a for 9 min: path /a"},
+		{name: "the latest failure of a volume", want: 1, events: events(event(time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "a" : path "/new" does not exist`),
+			event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "a" : path "/before" does not exist`)), text: "path /new does not exist on node n1 (3 failed attempts)"},
+		{name: "only the summary of an older kubelet", want: 1, events: events(event(time.Minute, "FailedMount", `Unable to attach or mount volumes: unmounted volumes=[d cfg], unattached volumes=[]: timed out waiting for the condition`)),
+			text: "waiting for volume d, cfg for 9 min: the kubelet gave up"},
+		{name: "the summary and the cause", want: 1, text: "path /a", events: events(event(2*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`),
+			event(time.Minute, "FailedMount", `Unable to attach or mount volumes: unmounted volumes=[d], unattached volumes=[]: timed out waiting for the condition`))},
+		{name: "mounted later: the image is being pulled", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`), event(time.Minute, "Pulling", `Pulling image "x"`))},
+		{name: "mounted later: the sandbox exists", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`)),
+			change: func(p *evidence.Pod) {
+				p.Conditions = append(p.Conditions, evidence.Condition{Type: "PodReadyToStartContainers", Status: "True"})
+			}},
+		{name: "the containers run", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`)),
+			change: func(p *evidence.Pod) { p.Containers[0].State = evidence.State{Type: "running"} }},
+		{name: "no failure yet", events: events(event(time.Minute, "Scheduled", "Successfully assigned lab/x to n1"))},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Events = c.events
+			p.Pod.Name, p.Pod.NodeName, p.Pod.Phase, p.Pod.Claims, p.Pod.Owners = "x", "n1", "Pending", c.claims, c.owners
+			p.Pod.Conditions = []evidence.Condition{{Type: "PodScheduled", Status: "True", LastTransition: &scheduled}}
+			if c.change != nil {
+				c.change(p.Pod)
+			}
+			fs := Run(p, en)
+			if len(fs) != c.want {
+				t.Fatalf("hypotheses = %v, want %d", codes(fs), c.want)
+			}
+			if c.want == 0 {
+				return
+			}
+			f := fs[0]
+			if f.Code != evidence.FindingVolumeNotMounting || !strings.Contains(f.Text, c.text) || c.notText != "" && strings.Contains(f.Text, c.notText) {
+				t.Errorf("%s: %s", f.Code, f.Text)
+			}
+			if !hasStep(f, c.step) || !hasStep(f, "describe pod x") {
+				t.Errorf("no step with %q: %q", c.step, f.NextSteps)
+			}
+			for _, s := range append(c.cites, "ContainerCreating", scheduled.Format(time.RFC3339Nano)) {
+				if !hasCitation(f, "evidence.json", s) {
+					t.Errorf("no citation of %q: %+v", s, f.Evidence)
+				}
+			}
+		})
+	}
+}
+
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -686,11 +847,11 @@ func TestRules(t *testing.T) {
 			p.Events = []evidence.Event{warning("FailedMount", `MountVolume.SetUp failed for volume "tls" : secret "app-tls" not found`)}
 			return p
 		}, []string{}, nil},
-		{"a FailedMount of another cause raises nothing", func() *evidence.Package {
+		{"a FailedMount of another cause is not about a ConfigMap", func() *evidence.Package {
 			p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
 			p.Events = []evidence.Event{warning("FailedMount", "MountVolume.MountDevice failed for volume \"pvc-1\" : rpc error: code = DeadlineExceeded")}
 			return p
-		}, []string{}, nil},
+		}, []string{"VolumeNotMounting/"}, nil},
 		{"healthy pod", func() *evidence.Package {
 			return pod(evidence.Container{Name: "app", Ready: true, State: evidence.State{Type: "running"}})
 		}, []string{}, nil},

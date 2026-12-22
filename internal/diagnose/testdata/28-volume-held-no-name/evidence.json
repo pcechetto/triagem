@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "vol/multi-b",
+  "collectedAt": "2026-12-22T01:32:53Z",
+  "context": "kind-vol",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.8.0",
+  "resolution": {
+    "input": "multi-b",
+    "resolved": "Pod vol/multi-b",
+    "steps": [
+      "Pod vol/multi-b exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/multi-b",
+      "condition": "PodReadyToStartContainers",
+      "reason": "PodSandboxNotReady",
+      "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
+      "at": "2026-12-22T01:32:47Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/multi-b",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-22T01:32:47Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/multi-b",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-22T01:32:47Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/multi-b",
+      "reason": "FailedAttachVolume",
+      "text": "Pod/multi-b: FailedAttachVolume 1x; last message: Waiting for detach for volume \"pv-multi\" Volume is already exclusively attached to one node, waiting on detach before it can be attached to another node",
+      "at": "2026-12-22T01:32:47Z"
+    }
+  ],
+  "findings": [],
+  "pod": {
+    "namespace": "vol",
+    "name": "multi-b",
+    "uid": "d0eca427-b10f-40d0-b668-f6f378532abe",
+    "phase": "Pending",
+    "ready": "0/1",
+    "nodeName": "vol-worker2",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-22T01:32:47Z",
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "False",
+        "reason": "PodSandboxNotReady",
+        "message": "no pod sandbox exists",
+        "lastTransition": "2026-12-22T01:32:47Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-22T01:32:47Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T01:32:47Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T01:32:47Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-22T01:32:47Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "waiting",
+          "reason": "ContainerCreating"
+        },
+        "logNote": "never started (ContainerCreating); no logs"
+      }
+    ],
+    "claims": [
+      {
+        "name": "multi",
+        "volume": "data",
+        "phase": "Bound",
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "requested": "1Gi",
+        "capacity": "1Gi",
+        "volumeName": "pv-multi"
+      }
+    ]
+  },
+  "node": {
+    "name": "vol-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-22T01:28:32Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-22T01:28:44Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "100m",
+        "pctRequests": 2.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053352Ki",
+        "requests": "50Mi",
+        "pctRequests": 0.8,
+        "limits": "0"
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "3",
+        "pctRequests": 2.7
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-rvljm",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kube-proxy-d5h96",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "vol",
+        "name": "multi-b",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      }
+    ],
+    "podSelection": "pods in namespace vol, pods with restarts or not ready, and the 5 largest by memory request"
+  },
+  "events": [
+    {
+      "object": "Node/vol-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:32Z",
+      "lastSeen": "2026-12-22T01:28:32Z"
+    },
+    {
+      "object": "Node/vol-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:34.328608Z",
+      "lastSeen": "2026-12-22T01:28:34.328608Z"
+    },
+    {
+      "object": "Node/vol-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node vol-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:28:44Z",
+      "lastSeen": "2026-12-22T01:28:44Z"
+    },
+    {
+      "object": "Pod/multi-b",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned vol/multi-b to vol-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:32:47Z",
+      "lastSeen": "2026-12-22T01:32:47Z"
+    },
+    {
+      "object": "Pod/multi-b",
+      "type": "Warning",
+      "reason": "FailedAttachVolume",
+      "message": "Waiting for detach for volume \"pv-multi\" Volume is already exclusively attached to one node, waiting on detach before it can be attached to another node",
+      "source": "attachdetach-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:32:47Z",
+      "lastSeen": "2026-12-22T01:32:47Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

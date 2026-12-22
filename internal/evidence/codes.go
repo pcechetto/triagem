@@ -45,6 +45,7 @@ const (
 	FindingStartupProbeFailing       = "StartupProbeFailing"
 	FindingContainerCompletesInLoop  = "ContainerCompletesInLoop"
 	FindingNodeNotReady              = "NodeNotReady"
+	FindingVolumeNotMounting         = "VolumeNotMounting"
 )
 
 // Fixed interpretation notes.
@@ -92,7 +93,7 @@ var Codes = map[string][]string{
 		FindingImagePullFailing, FindingContainerCrashing, FindingPodUnschedulable,
 		FindingVolumeClaimNotBound, FindingPodEvicted, FindingNodeUnderPressure,
 		FindingConfigMapOrSecretMissing, FindingInitContainerNotFinishing, FindingStartupProbeFailing,
-		FindingContainerCompletesInLoop, FindingNodeNotReady,
+		FindingContainerCompletesInLoop, FindingNodeNotReady, FindingVolumeNotMounting,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NotePodStatusStale,
