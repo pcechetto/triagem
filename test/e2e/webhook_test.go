@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -183,23 +184,26 @@ func TestWebhookInCluster(t *testing.T) {
 		return name != ""
 	})
 
-	// Another alert about the same pod arrives, and is skipped.
+	// The same alert fires again, and is skipped. Another one about the same pod started
+	// after the package: it is collected 5 minutes after it.
+	fire("KubePodCrashLooping", pod)
 	fire("KubePodNotReady", pod)
 	// With the labels of kube-prometheus-stack, where pod is the one of kube-state-metrics.
 	const exporter = "kps-kube-state-metrics-6d5f7b9c8d-x2k4q"
 	fire("KubeStatefulSetReplicasMismatch", exporter, "statefulset", "db", "container", "kube-state-metrics", "job", "kube-state-metrics")
 	fire("KubeJobFailed", exporter, "job_name", "report-29964254", "container", "kube-state-metrics", "job", "kube-state-metrics")
+	later := regexp.MustCompile(`"msg":"collection queued","alert":"KubePodNotReady",.*"in":"[1-5]m`)
 	var logs string
-	l.wait("the other alerts skipped", func() bool {
+	l.wait("the other alerts skipped or left for later", func() bool {
 		logs = l.kubectl("-n", "triagem", "logs", "deploy/triagem")
-		return strings.Contains(logs, `"msg":"alert skipped","alert":"KubePodNotReady"`) &&
+		return strings.Contains(logs, `"msg":"alert skipped","alert":"KubePodCrashLooping"`) && later.MatchString(logs) &&
 			strings.Contains(logs, "not collected (StatefulSet)") && strings.Contains(logs, "not collected (Job)")
 	})
 	if strings.Contains(logs, "collection failed") {
 		t.Errorf("a skipped alert started a collection:\n%s", logs)
 	}
 	if n := len(l.packages(url, readToken)); n != len(before)+1 {
-		t.Errorf("%d packages after two alerts of the same pod, want %d", n, len(before)+1)
+		t.Errorf("%d packages after three alerts of the same pod, want %d", n, len(before)+1)
 	}
 
 	if code, _ := l.call("GET", url+"/v1/packages/"+name, alertToken, nil); code != http.StatusUnauthorized {

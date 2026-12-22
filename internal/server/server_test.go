@@ -361,7 +361,7 @@ func TestQueue(t *testing.T) {
 		}
 	}
 	step("first", "shop/api-7c9f8d6b5-x2k4q", 202)
-	step("same workload, waiting", "shop/api-7c9f8d6b5-zzzzz", 0)
+	step("the same target, waiting", "shop/api-7c9f8d6b5-x2k4q", 0)
 	step("queue full", "shop/other", 503)
 	f.drain() // fails
 	step("after a failure", "shop/api-7c9f8d6b5-x2k4q", 202)

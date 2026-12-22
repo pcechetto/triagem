@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,6 +45,9 @@ func (l *lab) onlyLostNode(_ context.Context, _, pod string) string {
 func (l *lab) collect(_ context.Context, t Target) (*evidence.Package, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if t.Namespace == "" {
+		t.Namespace = "shop" // found by the search in all namespaces
+	}
 	kind, target, name := "pod", t.Namespace+"/"+t.Name, l.pods[t.Name]
 	switch t.Kind {
 	case KindNode:
@@ -81,9 +85,13 @@ func newLab(t *testing.T, change func(*Config)) (*lab, fixture) {
 	return l, f
 }
 
-type firing struct{ name, pod, node string }
+type firing struct {
+	name, pod, node string
+	starts          time.Time
+}
 
-func (f fixture) notify(t *testing.T, alerts ...firing) response {
+// send posts one notification with these alerts.
+func (f fixture) send(t *testing.T, alerts ...firing) *httptest.ResponseRecorder {
 	t.Helper()
 	p := amPayload{Version: "4"}
 	for _, a := range alerts {
@@ -94,10 +102,15 @@ func (f fixture) notify(t *testing.T, alerts ...firing) response {
 		if a.node != "" {
 			l["node"] = a.node
 		}
-		p.Alerts = append(p.Alerts, amAlert{Status: "firing", Labels: l, Fingerprint: "f-" + a.pod})
+		p.Alerts = append(p.Alerts, amAlert{Status: "firing", Labels: l, StartsAt: a.starts, Fingerprint: "f-" + a.pod})
 	}
 	b, _ := json.Marshal(p)
-	w := f.do("POST", "/v1/alertmanager", alertToken, string(b))
+	return f.do("POST", "/v1/alertmanager", alertToken, string(b))
+}
+
+func (f fixture) notify(t *testing.T, alerts ...firing) response {
+	t.Helper()
+	w := f.send(t, alerts...)
 	if w.Code != 202 {
 		t.Fatalf("status %d: %s", w.Code, w.Body)
 	}
