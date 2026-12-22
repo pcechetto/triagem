@@ -196,13 +196,15 @@ func (q *queue) done(a alert, r result) *alert {
 }
 
 // again puts a collection back in the queue after a while. Meanwhile its workload
-// stays taken, and the workers are free for the other alerts.
-func (q *queue) again(a alert, wait time.Duration) {
+// stays taken, and the workers are free for the other alerts. It returns false if the
+// queue is closed.
+func (q *queue) again(a alert, wait time.Duration) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if !q.closed {
 		q.later(a, wait)
 	}
+	return !q.closed
 }
 
 func (q *queue) later(a alert, wait time.Duration) {

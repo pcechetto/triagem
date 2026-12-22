@@ -63,7 +63,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", name).String(),
 	})
 	if err != nil {
-		p.Gap(evidence.GapPodsNotListed, c.Msg.Tf("pods of node %s not listed: %v", name, err))
+		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("pods of node %s not listed: %v", name, err))
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range list.Items {
@@ -94,13 +94,13 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		}
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of node %s not listed: %v", name, err))
+		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of node %s not listed: %v", name, err))
 	}
 
 	if m, err := c.NodeMetrics(ctx, name); err == nil {
 		r.Metrics = m
 	} else {
-		c.metricsGap(run, "Node/"+name, err)
+		c.metricsGap(ctx, run, "Node/"+name, err)
 	}
 	return nil
 }

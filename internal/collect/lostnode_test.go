@@ -11,7 +11,10 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -255,5 +258,43 @@ func TestOnlyLostNode(t *testing.T) {
 		if got := LostNodeOf(p); got != want {
 			t.Errorf("%s: the package says %q, want %q (%v)", pod, got, want, p.Findings)
 		}
+	}
+}
+
+// Without the events of a pod, the rules may say less than they should: its package does
+// not go into the one of its node, and it is tried again. A denied access is final.
+func TestInterruptedPodOfALostNode(t *testing.T) {
+	for name, c := range map[string]struct {
+		err         error
+		interrupted bool
+		node        string
+	}{
+		"no answer": {apierrors.NewServiceUnavailable("starting"), true, ""},
+		"denied":    {apierrors.NewForbidden(schema.GroupResource{Resource: "events"}, "", errors.New("rbac")), false, "n1"},
+	} {
+		c1, _ := testCollector(podOnNode("p", "n1", corev1.PodRunning, "10m", "16Mi", 0), lostNode("n1"))
+		c1.CS.(*fake.Clientset).PrependReactor("list", "events", func(k8stesting.Action) (bool, runtime.Object, error) { return true, nil, c.err })
+		p, err := c1.CollectPod(t.Context(), "lab", "p")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Interrupted != c.interrupted || LostNodeOf(p) != c.node {
+			t.Errorf("%s: interrupted %v, node %q", name, p.Interrupted, LostNodeOf(p))
+		}
+	}
+}
+
+// What the packages of its pods lack, here their ReplicaSet, the one of a Deployment lacks.
+func TestInterruptedDeployment(t *testing.T) {
+	c, _ := testCollector(fixtureDeploy("prod")...)
+	c.CS.(*fake.Clientset).PrependReactor("get", "replicasets", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, nil, apierrors.NewServiceUnavailable("starting")
+	})
+	p, err := c.CollectDeployment(t.Context(), "prod", "api", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Gaps) != 0 || !p.Interrupted {
+		t.Errorf("interrupted %v; gaps of its own %+v", p.Interrupted, p.Gaps)
 	}
 }

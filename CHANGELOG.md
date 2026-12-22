@@ -15,6 +15,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
   - with more alerts than the queue holds, each new notification of Alertmanager filled the queue with the ones that were already in the package of their node;
   - a notification larger than 1 MiB was refused with 413, which Alertmanager does not send again. The limit is now 8 MiB.
 - `triagem serve`: with a lost node, an alert in the generic format without `kind` took a whole collection instead of the short check, and `alerts.json` had `auto` as its `kind`. It now has `pod`.
+- `triagem serve`: when the API server stopped answering halfway, the incomplete package counted as done and the workload entered the cooldown. It is now tried again while the next package has less missing. The same goes for a request that the client's own rate limit refuses near the deadline, which was not tried again.
+- `triagem serve`: while a node was being collected, every other alert waited for it, and the wait counted in their `--timeout`. Now only the alerts about the same node wait, and the deadline starts with the collection.
+- `--timeout` did not limit two reads, of the APIs the cluster has and of its version: with an API server that stopped answering, a collection took longer than its deadline. The gaps now also name `--timeout` when the client gives up shortly before it.
 
 ## v0.9.0 (2026-12-22)
 

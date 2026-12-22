@@ -302,11 +302,14 @@ func (o *options) collector(cs kubernetes.Interface, impersonated bool) *collect
 	return c
 }
 
-// stamp records in the package where it came from: context and versions.
-func (o *options) stamp(p *evidence.Package, cs kubernetes.Interface, kubeContext string) {
+// stamp records in the package where it came from: context and versions. It has a short
+// deadline of its own, as the one of the collection may have ended.
+func (o *options) stamp(ctx context.Context, p *evidence.Package, cs kubernetes.Interface, kubeContext string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
 	p.Context = kubeContext
 	p.CLIVersion = version
-	if v, err := cs.Discovery().ServerVersion(); err == nil {
+	if v, err := cs.Discovery().ServerVersionWithContext(ctx); err == nil {
 		p.ClusterVersion = v.GitVersion
 	} else {
 		p.Gap(evidence.GapClusterVersionUnavailable, o.msg.Tf("cluster version not obtained: %v", err))
@@ -335,7 +338,7 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 		return withHint(err, o.msg)
 	}
 	timedOut := c.MarkTimeout(ctx, p) > 0
-	o.stamp(p, cs, kubeContext)
+	o.stamp(ctx, p, cs, kubeContext)
 
 	if v, err := os.ReadFile("/proc/version"); err == nil {
 		if warning := report.DestinationWarning(o.outputDir, string(v), o.msg); warning != "" {

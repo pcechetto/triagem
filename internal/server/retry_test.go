@@ -122,7 +122,7 @@ func TestTemporary(t *testing.T) {
 		"no such target":     {&collect.TargetError{NotFound: true}, false},
 		"no such node":       {errors.New("node n9 not found"), false},
 	} {
-		if got := temporary(c.err); got != c.want {
+		if got := collect.Temporary(c.err); got != c.want {
 			t.Errorf("%s: temporary = %v", name, got)
 		}
 	}

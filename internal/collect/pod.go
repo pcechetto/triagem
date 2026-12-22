@@ -36,7 +36,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	if evs, err := c.eventsByUID(ctx, ns, pod.UID); err == nil {
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("pod events not listed: %v", err))
+		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("pod events not listed: %v", err))
 	}
 
 	c.collectClaims(ctx, pod, run)
@@ -45,7 +45,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	if m, err := c.PodMetrics(ctx, ns, name); err == nil {
 		p.Pod.Metrics = m
 	} else {
-		c.metricsGap(run, "Pod/"+name, err)
+		c.metricsGap(ctx, run, "Pod/"+name, err)
 	}
 
 	// Before the logs, which come from the kubelet: when the node is down, waiting
@@ -53,7 +53,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	// A pod without a node (Pending) is not a gap: the fact already shows in keyFacts.
 	if pod.Spec.NodeName != "" {
 		if err := c.collectNode(ctx, pod.Spec.NodeName, ns, run); err != nil {
-			p.Gap(evidence.GapNodeNotRead, c.Msg.Tf("node %s not read: %v", pod.Spec.NodeName, err))
+			run.unread(evidence.GapNodeNotRead, err, c.Msg.Tf("node %s not read: %v", pod.Spec.NodeName, err))
 		}
 	}
 	c.collectLogs(ctx, pod, run)
@@ -83,7 +83,7 @@ func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *col
 		case apierrors.IsNotFound(err):
 			cl.Missing = true
 		case err != nil:
-			p.Gap(evidence.GapClaimNotRead, c.Msg.Tf("PersistentVolumeClaim %s not read: %v", name, err))
+			run.unread(evidence.GapClaimNotRead, err, c.Msg.Tf("PersistentVolumeClaim %s not read: %v", name, err))
 		default:
 			cl.Phase = string(pvc.Status.Phase)
 			if pvc.Spec.StorageClassName != nil {
@@ -102,7 +102,7 @@ func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *col
 			if evs, err := c.eventsByUID(ctx, pod.Namespace, pvc.UID); err == nil {
 				run.addEvents(evs)
 			} else {
-				p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of PersistentVolumeClaim %s not listed: %v", name, err))
+				run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of PersistentVolumeClaim %s not listed: %v", name, err))
 			}
 		}
 		p.Pod.Claims = append(p.Pod.Claims, cl)
@@ -126,7 +126,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	rs, err := c.CS.AppsV1().ReplicaSets(pod.Namespace).Get(ctx, ref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
-		p.Gap(evidence.GapOwnerNotRead, c.Msg.Tf("ReplicaSet %s not read: %v", ref.Name, err))
+		run.unread(evidence.GapOwnerNotRead, err, c.Msg.Tf("ReplicaSet %s not read: %v", ref.Name, err))
 		return
 	}
 	desired := int32(1)
@@ -146,7 +146,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	if evs, err := c.eventsByUID(ctx, pod.Namespace, rs.UID); err == nil {
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
+		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
 	}
 
 	dref := metav1.GetControllerOf(rs)
@@ -160,7 +160,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	d, err := c.CS.AppsV1().Deployments(pod.Namespace).Get(ctx, dref.Name, metav1.GetOptions{})
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
-		p.Gap(evidence.GapOwnerNotRead, c.Msg.Tf("Deployment %s not read: %v", dref.Name, err))
+		run.unread(evidence.GapOwnerNotRead, err, c.Msg.Tf("Deployment %s not read: %v", dref.Name, err))
 		return
 	}
 	desired = 1

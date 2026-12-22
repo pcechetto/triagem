@@ -103,6 +103,13 @@ func (e *collectRun) addEvents(evs []corev1.Event) {
 	}
 }
 
+// unread records what could not be read. If the API server did not answer, a later
+// collection may read it.
+func (e *collectRun) unread(code string, err error, text string) {
+	e.p.Gap(code, text)
+	e.p.Interrupted = e.p.Interrupted || Temporary(err)
+}
+
 // addLogNote records on the container a fact about its logs (empty, never started).
 func (e *collectRun) addLogNote(container, note string) {
 	if e.p.Pod == nil {

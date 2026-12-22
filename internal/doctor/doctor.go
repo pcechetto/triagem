@@ -74,7 +74,7 @@ func Run(ctx context.Context, e Input) []Item {
 		items = append(items, Item{Status: s, Text: text, Hint: hint})
 	}
 
-	v, err := e.Own.Discovery().ServerVersion()
+	v, err := e.Own.Discovery().ServerVersionWithContext(ctx)
 	if err != nil {
 		add(Fail, AuthHint(err, msg), msg.Tf("context %s: API unreachable or invalid credential (%v)", e.Context, err))
 		return items
@@ -159,7 +159,7 @@ func Run(ctx context.Context, e Input) []Item {
 		}
 	}
 
-	groups, err := e.Own.Discovery().ServerGroups()
+	groups, err := e.Own.Discovery().ServerGroupsWithContext(ctx)
 	metrics := false
 	if err == nil {
 		for _, g := range groups.Groups {

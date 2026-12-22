@@ -42,6 +42,9 @@ type Package struct {
 	Files []File `json:"-"`
 	// Child packages (e.g. one per pod of a deployment), written to Dir.
 	Subpackages []Subpackage `json:"-"`
+	// The API server stopped answering during the collection, besides logs and metrics,
+	// which fail for other reasons. The gaps say what is missing.
+	Interrupted bool `json:"-"`
 }
 
 // Fact is a selection of what is already in the package (abnormal termination,

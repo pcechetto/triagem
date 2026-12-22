@@ -2,12 +2,7 @@ package server
 
 import (
 	"context"
-	"errors"
-	"net"
-	"net/http"
 	"time"
-
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
 // retryAfter is how long to wait before each new try of a collection that failed.
@@ -26,31 +21,25 @@ const (
 	retry                 // the collection is tried again later
 )
 
-// temporary tells whether a collection may work later: the API server did not answer,
-// or answered that it cannot serve now. A target that does not exist or a denied
-// access gives the same error again.
-func temporary(err error) bool {
-	if st := apierrors.APIStatus(nil); errors.As(err, &st) {
-		code := st.Status().Code
-		return code == http.StatusTooManyRequests || code >= http.StatusInternalServerError
-	}
-	var ne net.Error // also the *url.Error of a refused or broken connection
-	return errors.Is(err, context.DeadlineExceeded) || errors.As(err, &ne)
-}
-
 // handle answers one alert, and decides what happens to its workload.
 func (s *Server) handle(ctx context.Context, a alert) {
-	res := s.collect(ctx, a)
+	res := s.collect(ctx, &a)
 	log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
 	if res == retry && a.tries < len(retryAfter) {
 		wait := retryAfter[a.tries]
 		a.tries++
-		log.Warn("the collection will be tried again", "in", wait.String(), "try", a.tries+1)
-		s.queue.again(a, wait)
+		if s.queue.again(a, wait) {
+			log.Warn("the collection will be tried again", "in", wait.String(), "try", a.tries+1)
+		} else {
+			log.Warn("the collection will not be tried again: the server is stopping")
+		}
 		return
 	}
 	if res == retry {
 		log.Error("collection given up: it kept failing", "tries", a.tries+1)
+	}
+	if a.partial > 0 && (res == retry || res == release) {
+		res = cool // it has a package, although incomplete
 	}
 	if next := s.queue.done(a, res); next != nil {
 		s.cfg.Log.Info("collection queued: the one of the same workload did not answer this alert",
