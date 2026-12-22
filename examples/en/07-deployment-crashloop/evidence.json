@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/crashloop",
-  "collectedAt": "2026-12-22T03:57:39Z",
+  "collectedAt": "2026-12-22T16:55:50Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.9.0",
+  "cliVersion": "v0.9.1",
   "resolution": {
     "input": "crashloop",
     "resolved": "Deployment triagem-lab/crashloop",
@@ -59,88 +59,80 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condition Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-22T03:56:11Z"
+      "at": "2026-12-22T16:51:09Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/crashloop-7c6cd645cc",
       "text": "current revision 1 created (app=busybox:1.36)",
-      "at": "2026-12-22T03:18:52Z"
+      "at": "2026-12-22T16:29:39Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/crashloop-7c6cd645cc-cqnct",
+      "object": "Pod/crashloop-7c6cd645cc-sp4br",
       "container": "app",
       "reason": "Error",
-      "text": "pod crashloop-7c6cd645cc-cqnct: container app: last termination Error, exit 1; 12 restart(s)",
-      "at": "2026-12-22T03:56:11Z"
+      "text": "pod crashloop-7c6cd645cc-sp4br: container app: last termination Error, exit 1; 9 restart(s)",
+      "at": "2026-12-22T16:51:08Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/crashloop-7c6cd645cc-cqnct",
+      "object": "Pod/crashloop-7c6cd645cc-sp4br",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod crashloop-7c6cd645cc-cqnct: container app in waiting: CrashLoopBackOff"
-    },
-    {
-      "code": "WarningEvent",
-      "category": "event",
-      "object": "Pod/crashloop-7c6cd645cc-cqnct",
-      "reason": "Failed",
-      "text": "Pod/crashloop-7c6cd645cc-cqnct: Failed 3x; last message: Error: ImagePullBackOff",
-      "at": "2026-12-22T03:19:16Z"
+      "text": "pod crashloop-7c6cd645cc-sp4br: container app in waiting: CrashLoopBackOff"
     }
   ],
   "findings": [
     {
       "code": "ContainerCrashing",
-      "object": "Pod/crashloop-7c6cd645cc-cqnct",
+      "object": "Pod/crashloop-7c6cd645cc-sp4br",
       "container": "app",
-      "text": "pod crashloop-7c6cd645cc-cqnct: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing",
+      "text": "pod crashloop-7c6cd645cc-sp4br: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: DB_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/crashloop-7c6cd645cc-cqnct/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-sp4br/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-cqnct/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-sp4br/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-cqnct/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-sp4br/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-cqnct/evidence.json",
+          "file": "pods/crashloop-7c6cd645cc-sp4br/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "12"
+          "value": "9"
         },
         {
-          "file": "pods/crashloop-7c6cd645cc-cqnct/raw/logs/app.previous.log",
+          "file": "pods/crashloop-7c6cd645cc-sp4br/raw/logs/app.previous.log",
           "path": "L4",
-          "value": "2026-12-22T03:56:11.580693572Z error: DB_URL variable is missing"
+          "value": "2026-12-22T16:51:08.363165064Z error: DB_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-cqnct -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs crashloop-7c6cd645cc-sp4br -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-cqnct`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod crashloop-7c6cd645cc-sp4br`"
       ]
     }
   ],
   "deployment": {
     "namespace": "triagem-lab",
     "name": "crashloop",
-    "uid": "47854a2d-3838-4635-982f-d28c3e38f4a3",
+    "uid": "d942f3c6-1159-4158-bcf2-6baa678f634f",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-22T03:18:52Z",
+    "createdAt": "2026-12-22T16:29:39Z",
     "desired": 1,
     "ready": 0,
     "updated": 1,
@@ -152,14 +144,14 @@
         "status": "True",
         "reason": "NewReplicaSetAvailable",
         "message": "ReplicaSet \"crashloop-7c6cd645cc\" has successfully progressed.",
-        "lastTransition": "2026-12-22T03:18:52Z"
+        "lastTransition": "2026-12-22T16:29:39Z"
       },
       {
         "type": "Available",
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-22T03:56:11Z"
+        "lastTransition": "2026-12-22T16:51:09Z"
       }
     ],
     "replicaSets": [
@@ -172,7 +164,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-22T03:18:52Z"
+        "createdAt": "2026-12-22T16:29:39Z"
       }
     ],
     "podsTotal": 1,
@@ -180,10 +172,10 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-cqnct",
+        "name": "crashloop-7c6cd645cc-sp4br",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 12,
+        "restarts": 9,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       }
@@ -197,18 +189,18 @@
       "message": "Scaled up replica set crashloop-7c6cd645cc from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T03:18:52Z",
-      "lastSeen": "2026-12-22T03:18:52Z"
+      "firstSeen": "2026-12-22T16:29:39Z",
+      "lastSeen": "2026-12-22T16:29:39Z"
     },
     {
       "object": "ReplicaSet/crashloop-7c6cd645cc",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: crashloop-7c6cd645cc-cqnct",
+      "message": "Created pod: crashloop-7c6cd645cc-sp4br",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T03:18:52Z",
-      "lastSeen": "2026-12-22T03:18:52Z"
+      "firstSeen": "2026-12-22T16:29:39Z",
+      "lastSeen": "2026-12-22T16:29:39Z"
     }
   ],
   "gaps": [],
@@ -216,6 +208,6 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/crashloop-7c6cd645cc-cqnct"
+    "pods/crashloop-7c6cd645cc-sp4br"
   ]
 }

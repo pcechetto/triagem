@@ -2,11 +2,11 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 00:57:39
+- Collected at: 2026-12-22 13:55:50
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.9.0
+- triagem version: v0.9.1
 - Target received: `triagem-lab/pending`, resolved as Deployment triagem-lab/pending
   - Pod triagem-lab/pending does not exist
   - Deployment triagem-lab/pending exists
@@ -15,16 +15,15 @@
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### PodUnschedulable: Pod/pending-658cddc497-pmnzr
+### PodUnschedulable: Pod/pending-658cddc497-srj6n
 
-Pod pending-658cddc497-pmnzr: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes).
+Pod pending-658cddc497-srj6n: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes).
 
 Evidence:
 
-- `pods/pending-658cddc497-pmnzr/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
-- `pods/pending-658cddc497-pmnzr/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
-- `pods/pending-658cddc497-pmnzr/evidence.json` `/events/2/message`: `0/4 nodes are available: 1 Insufficient memory, 3 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
-- `pods/pending-658cddc497-pmnzr/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
+- `pods/pending-658cddc497-srj6n/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
+- `pods/pending-658cddc497-srj6n/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
+- `pods/pending-658cddc497-srj6n/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
 
 Next steps (the commands only read):
 
@@ -35,30 +34,30 @@ Next steps (the commands only read):
 ## Key facts
 
 - deployment with 0 of 1 replicas ready
-- 2026-12-22 00:18:53: condition Available=False (MinimumReplicasUnavailable)
-- 2026-12-22 00:28:54: condition Progressing=False (ProgressDeadlineExceeded)
-- 2026-12-22 00:18:52: current revision 1 created (app=busybox:1.36)
-- 2026-12-22 00:54:22: Pod/pending-658cddc497-pmnzr: FailedScheduling 81x; last message: 0/4 nodes are available: 1 Insufficient memory, 3 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
+- 2026-12-22 13:29:40: condition Available=False (MinimumReplicasUnavailable)
+- 2026-12-22 13:39:41: condition Progressing=False (ProgressDeadlineExceeded)
+- 2026-12-22 13:29:39: current revision 1 created (app=busybox:1.36)
+- 2026-12-22 13:50:11: Pod/pending-658cddc497-srj6n: FailedScheduling 101x; last message: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
 
 ## Deployment
 
 - Replicas: desired 1, ready 0, updated 1, available 0, unavailable 1
 - Current revision: 1
 - Strategy: RollingUpdate
-- Created at: 2026-12-22 00:18:52
+- Created at: 2026-12-22 13:29:39
 
 ### Deployment conditions
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| Available | False | MinimumReplicasUnavailable | 2026-12-22 00:18:53 | Deployment does not have minimum availability. |
-| Progressing | False | ProgressDeadlineExceeded | 2026-12-22 00:28:54 | ReplicaSet "pending-658cddc497" has timed out progressing. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-22 13:29:40 | Deployment does not have minimum availability. |
+| Progressing | False | ProgressDeadlineExceeded | 2026-12-22 13:39:41 | ReplicaSet "pending-658cddc497" has timed out progressing. |
 
 ### ReplicaSets (newest revision first)
 
 | ReplicaSet | Revision | Current | Ready | Images | Created at |
 |---|---|---|---|---|---|
-| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-22 00:18:52 |
+| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-22 13:29:39 |
 
 ### Collected pods
 
@@ -66,17 +65,17 @@ problematic pods (not ready, with restarts or Pending): 1 of 1.
 
 | Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
-| pending-658cddc497-pmnzr | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-pmnzr/summary.md](pods/pending-658cddc497-pmnzr/summary.md) |
+| pending-658cddc497-srj6n | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-srj6n/summary.md](pods/pending-658cddc497-srj6n/summary.md) |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 00:18:52 | ReplicaSet/pending-658cddc497 | ReplicaSet created (revision 1: app=busybox:1.36) |
-| 2026-12-22 00:18:52 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
-| 2026-12-22 00:18:52 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-pmnzr |
-| 2026-12-22 00:18:53 | Deployment/pending | condition Available=False (MinimumReplicasUnavailable) |
-| 2026-12-22 00:28:54 | Deployment/pending | condition Progressing=False (ProgressDeadlineExceeded) |
+| 2026-12-22 13:29:39 | ReplicaSet/pending-658cddc497 | ReplicaSet created (revision 1: app=busybox:1.36) |
+| 2026-12-22 13:29:39 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
+| 2026-12-22 13:29:39 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-srj6n |
+| 2026-12-22 13:29:40 | Deployment/pending | condition Available=False (MinimumReplicasUnavailable) |
+| 2026-12-22 13:39:41 | Deployment/pending | condition Progressing=False (ProgressDeadlineExceeded) |
 
 ## Collection gaps
 
