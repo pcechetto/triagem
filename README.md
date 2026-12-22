@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md)
 
-Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It is read-only. Besides the facts, fixed rules raise hypotheses (OOMKilled, failing probe, image pull, crash loop, Pending, unbound volume claim, eviction, node pressure) that cite the evidence they rest on: file, JSON path and value.
+Evidence collection CLI for Kubernetes incidents. From the name in an alert (pod, deployment or node), it writes a package with `summary.md` for people, `evidence.json` for automation or AI, and the raw files. It is read-only. Besides the facts, fixed rules raise [hypotheses](#hypotheses), such as a container killed for memory, a failing probe or a node that lost contact, and cite the evidence they rest on: file, JSON path and value.
 
 ## Install
 
@@ -42,6 +42,7 @@ Copy the name from the alert and pick the cluster with `--context`:
 | only the pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
 | namespace and deployment | `triagem --context <cluster> collect shop/api` |
 | only the deployment | `triagem --context <cluster> collect api` |
+| node | `triagem --context <cluster> node worker-03` |
 
 kubectl's `<type>/<name>` form also works, with the namespace in `-n`: `pod/<pod>`, `deploy/<deployment>`, `deployment.apps/<deployment>` and `node/<node>`. A StatefulSet, DaemonSet, Job or CronJob is collected through one of its pods.
 
@@ -88,6 +89,29 @@ Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-ou
 
 Field and code reference, and how to read what is missing: [`docs/evidence.md`](docs/evidence.md). Format changes: [`CHANGELOG.md`](CHANGELOG.md). Real packages from the lab, with synthetic data, in both languages: [`examples/en/`](examples/en/) and [`examples/pt-BR/`](examples/pt-BR/).
 
+## Hypotheses
+
+Fixed rules read the package, never the cluster, and no AI is involved. A hypothesis is a likely cause to check first, not a confirmed root cause:
+
+| Code | Meaning |
+|---|---|
+| `PodUnschedulable` | the scheduler finds no node for the pod |
+| `ImagePullFailing` | the image of a container cannot be pulled |
+| `MemoryLimitExceeded` | a container was killed for memory (OOMKilled) |
+| `LivenessProbeFailing` | the kubelet restarts a container because its liveness probe fails |
+| `StartupProbeFailing` | the kubelet restarts a container because its startup probe fails before the app is up |
+| `ReadinessProbeFailing` | a container is not ready because its readiness probe fails |
+| `ContainerCrashing` | a container exits with an error and is restarted in a loop |
+| `ContainerCompletesInLoop` | a container ends with code 0 and is restarted in a loop, as `restartPolicy` is `Always` |
+| `VolumeClaimNotBound` | a PersistentVolumeClaim of the pod has no volume, so the pod waits |
+| `PodEvicted` | the kubelet evicted or rejected the pod |
+| `NodeNotReady` | a node lost contact with the control plane, or its kubelet reports that it is not ready |
+| `NodeUnderPressure` | a node reports memory, disk or PID pressure |
+| `ConfigMapOrSecretMissing` | a container or a volume references a ConfigMap, Secret or key that was not found, so the pod does not start |
+| `InitContainerNotFinishing` | an init container has been running for a while without finishing, and the pod's containers wait for it |
+
+The criterion of each rule and what it cites: [`docs/evidence.md`](docs/evidence.md).
+
 ## Language
 
 Messages, help, `summary.md` and the text fields of `evidence.json` are in English by default, or in Brazilian Portuguese. The choice follows this order: `--lang pt-BR`, the `TRIAGEM_LANG=pt-BR` variable, the system locale (`LC_ALL`, `LC_MESSAGES` or `LANG` starting with `pt`; on Windows, the UI language) and, finally, English. The JSON contract (keys and codes) does not change with the language. The fixed headings of the help (`Usage`, `Flags`) and the command syntax errors are always in English.
@@ -110,7 +134,7 @@ Local lab with kind on Colima, failure scenarios, e2e tests, golden files and ho
 ## Roadmap
 
 1. Collection (done): the evidence package described above.
-2. Diagnosis rules that cite the evidence (done): OOMKilled, failing liveness, readiness and startup probes, image pull, crash loop, Pending (resources, taints, affinity), PersistentVolumeClaim not bound, eviction, node pressure (memory, disk, PID), a ConfigMap or Secret not found, an init container that does not finish and a container that ends with code 0 and is restarted in a loop, each with a lab scenario. Each hypothesis points to the file and the value.
+2. Diagnosis rules that cite the evidence (done): the [hypotheses](#hypotheses) above, each with a lab scenario.
 3. Webhook mode (done): server, container image and Helm chart, tested in kind with Alertmanager. Next: EKS, and real tests with Zabbix and Datadog.
 
 License: [Apache-2.0](LICENSE).

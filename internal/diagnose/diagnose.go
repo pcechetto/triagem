@@ -22,6 +22,9 @@ import (
 // deployment package gets none of its own: it lifts its pods' hypotheses.
 func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 	r := &rules{p: p, pod: p.Pod, msg: msg, out: []evidence.Finding{}, explained: map[string]bool{}}
+	// First: on a node that lost contact, what the other rules read is only the last
+	// status reported.
+	r.nodeNotReady()
 	if r.pod != nil {
 		// Before podUnschedulable: an unbound claim explains a volume reason of the scheduler.
 		r.volumeClaimNotBound()
@@ -564,6 +567,99 @@ func (r *rules) nodeUnderPressure() {
 	}
 }
 
+// --- NodeNotReady ----------------------------------------------------------
+
+// nodeNotReady: the condition Ready of a node is not True. With Unknown, the
+// control plane marked it after about 50 seconds without news of the kubelet
+// (node-monitor-grace-period). With False, the kubelet itself reports that it
+// cannot run pods, and says why. In both cases a taint keeps new pods away, and
+// after 5 minutes, by default, the pods of the node are marked for deletion.
+func (r *rules) nodeNotReady() {
+	n := r.p.Node
+	if n == nil {
+		return
+	}
+	k := slices.IndexFunc(n.Conditions, func(c evidence.Condition) bool { return c.Type == "Ready" })
+	if k < 0 || n.Conditions[k].Status == "True" {
+		return
+	}
+	c, lost := n.Conditions[k], n.LostContact()
+	ev := []evidence.Citation{at(c.Status, "node", "conditions", k, "status")}
+	if c.Reason != "" {
+		ev = append(ev, at(c.Reason, "node", "conditions", k, "reason"))
+	}
+	if c.Message != "" {
+		ev = append(ev, at(c.Message, "node", "conditions", k, "message"))
+	}
+	since := "-"
+	if c.LastTransition != nil {
+		since = minutes(r.p.CollectedAt.Sub(*c.LastTransition))
+		ev = append(ev,
+			at(c.LastTransition.Format(time.RFC3339Nano), "node", "conditions", k, "lastTransition"),
+			at(r.p.CollectedAt.Format(time.RFC3339Nano), "collectedAt"))
+	}
+	for j, t := range n.Taints {
+		if strings.HasPrefix(t, "node.kubernetes.io/unreachable") || strings.HasPrefix(t, "node.kubernetes.io/not-ready") {
+			ev = append(ev, at(t, "node", "taints", j))
+		}
+	}
+	if e := r.latestOf("Node/"+n.Name, func(e evidence.Event) bool {
+		// Not the event of an earlier time it was not ready.
+		return e.Reason == "NodeNotReady" && (c.LastTransition == nil || !e.At().Before(c.LastTransition.Add(-time.Minute)))
+	}); e >= 0 {
+		ev = append(ev, at(r.p.Events[e].Message, "events", e, "message"))
+	}
+
+	message := clip(strings.TrimSuffix(strings.TrimSpace(c.Message), "."))
+	network := !lost && networkNotReady.MatchString(c.Message)
+	var text string
+	switch {
+	case c.Reason == "NodeStatusNeverUpdated":
+		text = r.msg.Tf("the kubelet of node %s never reported its status (%s): the machine did not finish joining the cluster, or its kubelet cannot reach the control plane", n.Name, orDash(message))
+	case lost:
+		text = r.msg.Tf("node %s lost contact with the control plane %s ago (%s): the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported", n.Name, since, orDash(message))
+	case network:
+		text = r.msg.Tf("node %s has not been ready for %s because its network plugin (CNI) is not working, so new pods do not start there; its kubelet says: %s", n.Name, since, message)
+	default:
+		text = r.msg.Tf("node %s has not been ready for %s; its kubelet still reports, and says why: %s", n.Name, since, orDash(message))
+	}
+	if n.Unschedulable {
+		ev = append(ev, at("true", "node", "unschedulable"))
+		text += "; " + r.msg.T("the node is also cordoned, so this may be planned maintenance")
+	}
+	if lost && r.pod != nil && r.pod.DeletionTimestamp != nil {
+		ev = append(ev, at(r.pod.DeletionTimestamp.Format(time.RFC3339Nano), "pod", "deletionTimestamp"))
+		text += "; " + r.msg.T("a pod of this node marked for deletion stays Terminating until the node returns, as only its kubelet can confirm that it ended")
+	}
+
+	next := []string{
+		r.msg.Tf("see whether other nodes are not ready too, which points to the network or the control plane instead of this machine: %s", "`kubectl get nodes`"),
+		r.msg.Tf("see the node's conditions, taints and events: %s", "`kubectl describe node "+n.Name+"`"),
+	}
+	switch {
+	case lost:
+		next = append(next, r.msg.Tf("check that the machine is on and, on it, the kubelet: %s", "`systemctl status kubelet`, `journalctl -u kubelet -n 100`"))
+	case network:
+		next = append(next, r.msg.Tf("check the pods of the network plugin on the node: %s", "`kubectl get pods -A -o wide --field-selector spec.nodeName="+n.Name+"`"))
+	default:
+		next = append(next, r.msg.Tf("on the node, check the kubelet and the container runtime: %s", "`systemctl status kubelet containerd`, `journalctl -u kubelet -n 100`"))
+	}
+	if !network { // that step already lists them
+		next = append(next, r.msg.Tf("see what runs on the node: %s", "`kubectl get pods -A -o wide --field-selector spec.nodeName="+n.Name+"`"))
+	}
+	if lost && r.pod != nil {
+		if sts := r.owner("StatefulSet"); sts != "" {
+			next = append(next, r.msg.Tf("StatefulSet %s only replaces pod %s after it is removed; before anyone deletes it by force, confirm that the machine is off, or two copies may write to the same volume", sts, r.pod.Name))
+		}
+	}
+	r.addFor("Node/"+n.Name, evidence.FindingNodeNotReady, "", text, ev, next)
+}
+
+// networkNotReady matches the kubelet's message when the runtime has no network
+// plugin: "container runtime network not ready: NetworkReady=false
+// reason:NetworkPluginNotReady message:... cni plugin not initialized".
+var networkNotReady = regexp.MustCompile(`(?i)NetworkReady=false|network plugin|\bcni\b`)
+
 // --- ImagePullFailing ------------------------------------------------------
 
 var pullReasons = map[string]bool{"ImagePullBackOff": true, "ErrImagePull": true, "InvalidImageName": true, "ErrImageNeverPull": true}
@@ -849,6 +945,9 @@ func (r *rules) initContainerNotFinishing() {
 // every language of the catalog.
 func minutes(d time.Duration) string {
 	m := int(d / time.Minute)
+	if m < 1 {
+		return "<1 min"
+	}
 	if m < 60 {
 		return strconv.Itoa(m) + " min"
 	}

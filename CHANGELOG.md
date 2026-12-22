@@ -6,6 +6,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Added
 
+- Hypothesis `NodeNotReady`: a node lost contact with the control plane (`Ready=Unknown`), or its kubelet reports that it is not ready (`Ready=False`) and says why. It comes first in the packages of the node and of its pods, says for how long, and cites the condition, the taints and the event. The other hypotheses of the pod stay. A deployment package shows it once for each node, with the names of its pods; the same now goes for `NodeUnderPressure`, which came once for each pod.
 - Note `PodStatusStale`, only when a node lost contact (`Ready=Unknown`): the phase and the container states of its pods are the last ones its kubelet reported. `summary.md` repeats it above the statuses, which looked current (`Running`, `1/1`), in the pod, node and deployment packages.
 - `pod.deletionTimestamp`, in a pod being deleted (`Terminating` in kubectl): when its grace period ends. About 5 minutes after a node loses contact, Kubernetes marks its pods for deletion, and they stay so until the node returns.
 

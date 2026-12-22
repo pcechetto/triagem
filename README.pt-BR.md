@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Somente leitura. Além dos fatos, regras fixas levantam hipóteses (OOMKilled, probe falhando, pull de imagem, crash em loop, Pending, PVC sem bind, eviction, nó com pressão) que citam a evidência em que se apoiam: arquivo, caminho no JSON e valor.
+CLI de coleta de evidências para incidentes no Kubernetes. A partir do nome que veio no alerta (pod, deployment ou nó), gera um pacote com `summary.md` para leitura humana, `evidence.json` para automação ou IA e os arquivos brutos. Somente leitura. Além dos fatos, regras fixas levantam [hipóteses](#hipóteses), como container morto por memória, probe falhando ou nó sem contato, e citam a evidência em que se apoiam: arquivo, caminho no JSON e valor.
 
 ## Instalação
 
@@ -42,6 +42,7 @@ Copie o nome que veio no alerta e escolha o cluster com `--context`:
 | só o pod | `triagem --context <cluster> collect api-7c9f8d6b5-x2k4q` |
 | namespace e deployment | `triagem --context <cluster> collect loja/api` |
 | só o deployment | `triagem --context <cluster> collect api` |
+| nó | `triagem --context <cluster> node worker-03` |
 
 O formato `<tipo>/<nome>` do kubectl também funciona, com o namespace em `-n`: `pod/<pod>`, `deploy/<deployment>`, `deployment.apps/<deployment>` e `node/<nó>`. Um StatefulSet, DaemonSet, Job ou CronJob é coletado por um dos pods dele.
 
@@ -88,6 +89,29 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 
 Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evidence.md`](docs/evidence.md) (em inglês). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Pacotes reais do laboratório, com dados sintéticos, nos dois idiomas: [`examples/pt-BR/`](examples/pt-BR/) e [`examples/en/`](examples/en/).
 
+## Hipóteses
+
+Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipótese é uma causa provável para conferir primeiro, não uma causa raiz confirmada:
+
+| Código | Significado |
+|---|---|
+| `PodUnschedulable` | o scheduler não encontra nó para o pod |
+| `ImagePullFailing` | a imagem de um container não pode ser baixada |
+| `MemoryLimitExceeded` | um container foi morto por memória (OOMKilled) |
+| `LivenessProbeFailing` | o kubelet reinicia um container porque a liveness probe dele falha |
+| `StartupProbeFailing` | o kubelet reinicia um container porque a startup probe dele falha antes de a aplicação subir |
+| `ReadinessProbeFailing` | um container não está pronto porque a readiness probe dele falha |
+| `ContainerCrashing` | um container termina com erro e é reiniciado em loop |
+| `ContainerCompletesInLoop` | um container termina com código 0 e é reiniciado em loop, porque a `restartPolicy` é `Always` |
+| `VolumeClaimNotBound` | um PersistentVolumeClaim do pod não tem volume, e o pod fica esperando |
+| `PodEvicted` | o kubelet despejou (eviction) ou recusou o pod |
+| `NodeNotReady` | um nó perdeu contato com o control plane, ou o kubelet dele informa que o nó não está pronto |
+| `NodeUnderPressure` | um nó informa pressão de memória, disco ou PID |
+| `ConfigMapOrSecretMissing` | um container ou um volume referencia um ConfigMap, Secret ou chave que não foi encontrado, e o pod não inicia |
+| `InitContainerNotFinishing` | um init container está rodando há algum tempo sem terminar, e os containers do pod esperam por ele |
+
+O critério de cada regra e o que ela cita: [`docs/evidence.md`](docs/evidence.md) (em inglês).
+
 ## Idioma
 
 Mensagens, ajuda, `summary.md` e os textos do `evidence.json` saem em inglês por padrão, ou em português do Brasil. A escolha segue esta ordem: `--lang pt-BR`, a variável `TRIAGEM_LANG=pt-BR`, o locale do sistema (`LC_ALL`, `LC_MESSAGES` ou `LANG` começando com `pt`; no Windows, o idioma da interface) e, por fim, inglês. O contrato do JSON (chaves e códigos) não muda com o idioma. Os títulos fixos da ajuda (`Usage`, `Flags`) e os erros de sintaxe do comando saem sempre em inglês. No WSL, o `LANG` padrão é `C.UTF-8`: defina `TRIAGEM_LANG=pt-BR` no `~/.bashrc` para ter português ([detalhes por sistema](docs/install.pt-BR.md#idioma)).
@@ -110,7 +134,7 @@ Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files 
 ## Roteiro
 
 1. Coleta (pronta): o pacote de evidências descrito acima.
-2. Regras de diagnóstico que citam a evidência (pronta): OOMKilled, probes de liveness, readiness e startup falhando, pull de imagem, crash em loop, Pending (recurso, taint, afinidade), PersistentVolumeClaim sem bind, eviction, nó com pressão (memória, disco, PID), ConfigMap ou Secret não encontrado, init container que não termina e container que termina com código 0 e é reiniciado em loop, cada uma com um cenário no laboratório. Toda hipótese aponta o arquivo e o valor.
+2. Regras de diagnóstico que citam a evidência (pronta): as [hipóteses](#hipóteses) acima, cada uma com um cenário no laboratório.
 3. Modo webhook (pronto): servidor, imagem de container e chart Helm, testados no kind com o Alertmanager. A seguir: EKS e testes reais com Zabbix e Datadog.
 
 Licença: [Apache-2.0](LICENSE).

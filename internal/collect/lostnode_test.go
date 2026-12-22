@@ -148,6 +148,10 @@ func TestDeploymentLiftsStaleNote(t *testing.T) {
 	objs := []runtimeObject{rs, d, lostNode("worker-1"), lostNode("worker-2"), testNode("worker-3")}
 	for name, node := range map[string]string{"a": "worker-1", "b": "worker-1", "c": "worker-2", "d": "worker-3"} {
 		p := twoContainers(name, node)
+		if name == "d" { // crashing, so it is the first one collected
+			p.Status.ContainerStatuses[0].State.Waiting = &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}
+			p.Status.ContainerStatuses[0].RestartCount = 9
+		}
 		p.Labels, p.OwnerReferences = rs.Labels, controller("ReplicaSet", "oomkill-rs", "rs-uid")
 		objs = append(objs, p)
 	}
@@ -161,5 +165,18 @@ func TestDeploymentLiftsStaleNote(t *testing.T) {
 	}
 	if len(p.Subpackages) != 4 || staleNotes(p) != 2 {
 		t.Errorf("%d pods, notes = %+v", len(p.Subpackages), p.Notes)
+	}
+	if p.Subpackages[0].Package.Pod.Name != "d" || len(p.Findings) != 3 || p.Findings[2].Code != evidence.FindingContainerCrashing {
+		t.Errorf("the nodes do not come first: %+v", p.Findings)
+	}
+	// The hypothesis too, with the names of the pods.
+	var node []string
+	for _, f := range p.Findings {
+		if f.Code == evidence.FindingNodeNotReady {
+			node = append(node, f.Object+" "+f.Text[:strings.Index(f.Text, ":")]+" "+f.Evidence[0].File)
+		}
+	}
+	if want := []string{"Node/worker-1 pods a, b pods/a/evidence.json", "Node/worker-2 pod c pods/c/evidence.json"}; !slices.Equal(node, want) {
+		t.Errorf("hypotheses about nodes = %q, want %q", node, want)
 	}
 }
