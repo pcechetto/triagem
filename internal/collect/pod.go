@@ -180,7 +180,7 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 		UID:       string(pod.UID),
 		Phase:     string(pod.Status.Phase),
 		Reason:    pod.Status.Reason,
-		Message:   pod.Status.Message,
+		Message:   maskMessage(pod.Status.Message),
 		NodeName:  pod.Spec.NodeName,
 		QoS:       string(pod.Status.QOSClass),
 		CreatedAt: pod.CreationTimestamp.Time.UTC(),
@@ -191,7 +191,7 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 	for _, cnd := range pod.Status.Conditions {
 		r.Conditions = append(r.Conditions, evidence.Condition{
 			Type: string(cnd.Type), Status: string(cnd.Status),
-			Reason: cnd.Reason, Message: cnd.Message,
+			Reason: cnd.Reason, Message: maskMessage(cnd.Message),
 			LastTransition: utc(cnd.LastTransitionTime.Time),
 		})
 	}
@@ -273,7 +273,7 @@ func stateFrom(s corev1.ContainerState) evidence.State {
 	case s.Running != nil:
 		return evidence.State{Type: "running", StartedAt: utc(s.Running.StartedAt.Time)}
 	case s.Waiting != nil:
-		return evidence.State{Type: "waiting", Reason: s.Waiting.Reason, Message: s.Waiting.Message}
+		return evidence.State{Type: "waiting", Reason: s.Waiting.Reason, Message: maskReason(s.Waiting.Reason, s.Waiting.Message)}
 	case s.Terminated != nil:
 		t := terminationFrom(s.Terminated)
 		return evidence.State{Type: "terminated", Reason: t.Reason, Message: t.Message, Termination: t}
@@ -284,7 +284,7 @@ func stateFrom(s corev1.ContainerState) evidence.State {
 func terminationFrom(t *corev1.ContainerStateTerminated) *evidence.Termination {
 	return &evidence.Termination{
 		Reason:     t.Reason,
-		Message:    t.Message,
+		Message:    maskOutput(t.Message),
 		ExitCode:   t.ExitCode,
 		Signal:     t.Signal,
 		StartedAt:  utc(t.StartedAt.Time),

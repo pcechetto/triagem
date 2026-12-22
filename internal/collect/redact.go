@@ -18,6 +18,7 @@ const RedactedValue = "[REDACTED]"
 //     only the reference to the Secret or ConfigMap, never the value);
 //   - removes the last-applied-configuration annotation, which repeats the whole
 //     spec, env values included;
+//   - masks credentials in the messages of the status;
 //   - removes managedFields (noise).
 func RedactPod(pod *corev1.Pod) *corev1.Pod {
 	c := pod.DeepCopy()
@@ -26,6 +27,7 @@ func RedactPod(pod *corev1.Pod) *corev1.Pod {
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	redactAnnotations(c.Annotations)
 	redactSpec(&c.Spec)
+	maskPodStatus(&c.Status)
 	return c
 }
 
@@ -161,6 +163,9 @@ func NodeYAML(node *corev1.Node) ([]byte, error) {
 	c.APIVersion, c.Kind = "v1", "Node"
 	c.ManagedFields = nil
 	c.Status.Images = nil // node image cache: large, unrelated to the incident
+	for i := range c.Status.Conditions {
+		c.Status.Conditions[i].Message = maskMessage(c.Status.Conditions[i].Message)
+	}
 	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	redactAnnotations(c.Annotations)
 	return yaml.Marshal(c)
@@ -175,5 +180,8 @@ func DeploymentYAML(d *appsv1.Deployment) ([]byte, error) {
 	redactAnnotations(c.Annotations)
 	redactAnnotations(c.Spec.Template.Annotations)
 	redactSpec(&c.Spec.Template.Spec)
+	for i := range c.Status.Conditions {
+		c.Status.Conditions[i].Message = maskMessage(c.Status.Conditions[i].Message)
+	}
 	return yaml.Marshal(c)
 }
