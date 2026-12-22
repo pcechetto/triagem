@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-22T03:18:52Z"
+  creationTimestamp: "2026-12-22T16:29:40Z"
   generateName: initwait-8699d6c4b4-
   generation: 1
   labels:
     app: initwait
     pod-template-hash: 8699d6c4b4
-  name: initwait-8699d6c4b4-pcvzp
+  name: initwait-8699d6c4b4-c245d
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: initwait-8699d6c4b4
-    uid: b42a28f6-296a-4443-a726-34cc0e3c3953
-  resourceVersion: "2866"
-  uid: 71395b07-792e-4875-90b7-7ba654992d90
+    uid: 6d0603bf-2aa5-40e0-a018-8796ae206269
+  resourceVersion: "988"
+  uid: 45904792-a4ed-4aa1-8eaf-33d2d8926aee
 spec:
   containers:
   - command:
@@ -37,7 +37,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6zbjz
+      name: kube-api-access-cwl5g
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,9 +63,9 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6zbjz
+      name: kube-api-access-cwl5g
       readOnly: true
-  nodeName: triagem-worker2
+  nodeName: triagem-worker
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -84,7 +84,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-6zbjz
+  - name: kube-api-access-cwl5g
     projected:
       defaultMode: 420
       sources:
@@ -108,33 +108,33 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T03:18:52Z"
+    lastTransitionTime: "2026-12-22T16:29:40Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T03:18:52Z"
+    lastTransitionTime: "2026-12-22T16:29:40Z"
     message: 'containers with incomplete status: [wait-db]'
     observedGeneration: 1
     reason: ContainersNotInitialized
     status: "False"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T03:18:52Z"
+    lastTransitionTime: "2026-12-22T16:29:40Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T03:18:52Z"
+    lastTransitionTime: "2026-12-22T16:29:40Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T03:18:52Z"
+    lastTransitionTime: "2026-12-22T16:29:40Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -151,7 +151,7 @@ status:
         reason: PodInitializing
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6zbjz
+      name: kube-api-access-cwl5g
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.2
@@ -161,7 +161,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://1dca1ee296f0e52c6edf3d1fb1a2355f1c3f34576d9d3e1b8ae8cdcee41fbdcf
+    containerID: containerd://cffb712b84c1674c0b551f0aa98e5cc0e282c18a243a6430eff8b8f39dfa381b
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -177,7 +177,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-22T03:21:14Z"
+        startedAt: "2026-12-22T16:29:52Z"
     user:
       linux:
         gid: 0
@@ -187,14 +187,14 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6zbjz
+      name: kube-api-access-cwl5g
       readOnly: true
       recursiveReadOnly: Disabled
   observedGeneration: 1
   phase: Pending
-  podIP: 10.244.1.5
+  podIP: 10.244.1.6
   podIPs:
-  - ip: 10.244.1.5
+  - ip: 10.244.1.6
   qosClass: Burstable
   resources:
     limits:
@@ -202,4 +202,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-22T03:18:52Z"
+  startTime: "2026-12-22T16:29:40Z"

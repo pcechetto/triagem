@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/pending",
-  "collectedAt": "2026-12-22T03:57:39Z",
+  "collectedAt": "2026-12-22T16:55:50Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.9.0",
+  "cliVersion": "v0.9.1",
   "resolution": {
     "input": "triagem-lab/pending",
     "resolved": "Deployment triagem-lab/pending",
@@ -58,7 +58,7 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condition Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-22T03:18:53Z"
+      "at": "2026-12-22T16:29:40Z"
     },
     {
       "code": "DeploymentConditionFalse",
@@ -67,47 +67,42 @@
       "condition": "Progressing",
       "reason": "ProgressDeadlineExceeded",
       "text": "condition Progressing=False (ProgressDeadlineExceeded)",
-      "at": "2026-12-22T03:28:54Z"
+      "at": "2026-12-22T16:39:41Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/pending-658cddc497",
       "text": "current revision 1 created (app=busybox:1.36)",
-      "at": "2026-12-22T03:18:52Z"
+      "at": "2026-12-22T16:29:39Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/pending-658cddc497-pmnzr",
+      "object": "Pod/pending-658cddc497-srj6n",
       "reason": "FailedScheduling",
-      "text": "Pod/pending-658cddc497-pmnzr: FailedScheduling 81x; last message: 0/4 nodes are available: 1 Insufficient memory, 3 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
-      "at": "2026-12-22T03:54:22Z"
+      "text": "Pod/pending-658cddc497-srj6n: FailedScheduling 101x; last message: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "at": "2026-12-22T16:50:11Z"
     }
   ],
   "findings": [
     {
       "code": "PodUnschedulable",
-      "object": "Pod/pending-658cddc497-pmnzr",
-      "text": "pod pending-658cddc497-pmnzr: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes)",
+      "object": "Pod/pending-658cddc497-srj6n",
+      "text": "pod pending-658cddc497-srj6n: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes)",
       "evidence": [
         {
-          "file": "pods/pending-658cddc497-pmnzr/evidence.json",
+          "file": "pods/pending-658cddc497-srj6n/evidence.json",
           "path": "/pod/conditions/0/reason",
           "value": "Unschedulable"
         },
         {
-          "file": "pods/pending-658cddc497-pmnzr/evidence.json",
+          "file": "pods/pending-658cddc497-srj6n/evidence.json",
           "path": "/pod/conditions/0/message",
           "value": "0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling."
         },
         {
-          "file": "pods/pending-658cddc497-pmnzr/evidence.json",
-          "path": "/events/2/message",
-          "value": "0/4 nodes are available: 1 Insufficient memory, 3 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling."
-        },
-        {
-          "file": "pods/pending-658cddc497-pmnzr/evidence.json",
+          "file": "pods/pending-658cddc497-srj6n/evidence.json",
           "path": "/pod/containers/0/requests/memory",
           "value": "64Gi"
         }
@@ -122,10 +117,10 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "pending",
-    "uid": "f336083e-c4db-4d00-8a72-590d7168560d",
+    "uid": "0b91383d-d262-4140-8f11-326fc882b00a",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-22T03:18:52Z",
+    "createdAt": "2026-12-22T16:29:39Z",
     "desired": 1,
     "ready": 0,
     "updated": 1,
@@ -137,14 +132,14 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-22T03:18:53Z"
+        "lastTransition": "2026-12-22T16:29:40Z"
       },
       {
         "type": "Progressing",
         "status": "False",
         "reason": "ProgressDeadlineExceeded",
         "message": "ReplicaSet \"pending-658cddc497\" has timed out progressing.",
-        "lastTransition": "2026-12-22T03:28:54Z"
+        "lastTransition": "2026-12-22T16:39:41Z"
       }
     ],
     "replicaSets": [
@@ -157,7 +152,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-22T03:18:52Z"
+        "createdAt": "2026-12-22T16:29:39Z"
       }
     ],
     "podsTotal": 1,
@@ -165,7 +160,7 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "pending-658cddc497-pmnzr",
+        "name": "pending-658cddc497-srj6n",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -181,18 +176,18 @@
       "message": "Scaled up replica set pending-658cddc497 from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T03:18:52Z",
-      "lastSeen": "2026-12-22T03:18:52Z"
+      "firstSeen": "2026-12-22T16:29:39Z",
+      "lastSeen": "2026-12-22T16:29:39Z"
     },
     {
       "object": "ReplicaSet/pending-658cddc497",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: pending-658cddc497-pmnzr",
+      "message": "Created pod: pending-658cddc497-srj6n",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T03:18:52Z",
-      "lastSeen": "2026-12-22T03:18:52Z"
+      "firstSeen": "2026-12-22T16:29:39Z",
+      "lastSeen": "2026-12-22T16:29:39Z"
     }
   ],
   "gaps": [],
@@ -200,6 +195,6 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/pending-658cddc497-pmnzr"
+    "pods/pending-658cddc497-srj6n"
   ]
 }
