@@ -198,21 +198,22 @@ func (p *Package) AddFile(name string, content []byte) {
 }
 
 type Pod struct {
-	Namespace  string      `json:"namespace"`
-	Name       string      `json:"name"`
-	UID        string      `json:"uid"`
-	Phase      string      `json:"phase"`
-	Reason     string      `json:"reason,omitempty"`
-	Message    string      `json:"message,omitempty"`
-	Ready      string      `json:"ready"` // ready containers, counted like kubectl's READY (regular ones and native sidecars), e.g. "1/2"
-	NodeName   string      `json:"nodeName,omitempty"`
-	QoS        string      `json:"qos,omitempty"`
-	CreatedAt  time.Time   `json:"createdAt"`
-	Owners     []Owner     `json:"owners,omitempty"` // from the closest to the farthest
-	Conditions []Condition `json:"conditions"`
-	Containers []Container `json:"containers"`
-	Claims     []Claim     `json:"claims,omitempty"` // PersistentVolumeClaims of the pod's volumes, in volume order
-	Metrics    *PodMetrics `json:"metrics,omitempty"`
+	Namespace         string      `json:"namespace"`
+	Name              string      `json:"name"`
+	UID               string      `json:"uid"`
+	Phase             string      `json:"phase"`
+	Reason            string      `json:"reason,omitempty"`
+	Message           string      `json:"message,omitempty"`
+	Ready             string      `json:"ready"` // ready containers, counted like kubectl's READY (regular ones and native sidecars), e.g. "1/2"
+	NodeName          string      `json:"nodeName,omitempty"`
+	QoS               string      `json:"qos,omitempty"`
+	CreatedAt         time.Time   `json:"createdAt"`
+	DeletionTimestamp *time.Time  `json:"deletionTimestamp,omitempty"` // being deleted (Terminating in kubectl): when its grace period ends
+	Owners            []Owner     `json:"owners,omitempty"`            // from the closest to the farthest
+	Conditions        []Condition `json:"conditions"`
+	Containers        []Container `json:"containers"`
+	Claims            []Claim     `json:"claims,omitempty"` // PersistentVolumeClaims of the pod's volumes, in volume order
+	Metrics           *PodMetrics `json:"metrics,omitempty"`
 }
 
 // Claim is a PersistentVolumeClaim a pod volume uses (persistentVolumeClaim or
@@ -345,6 +346,21 @@ type Node struct {
 	PodSelection  string            `json:"podSelection,omitempty"`
 	PodsOmitted   int               `json:"podsOmitted,omitempty"`
 	Metrics       *NodeMetrics      `json:"metrics,omitempty"`
+}
+
+// LostContact tells whether the control plane stopped hearing from the node's
+// kubelet (Ready=Unknown): the statuses of its pods are then the last ones
+// reported. With Ready=False the kubelet still reports. A nil node did not.
+func (n *Node) LostContact() bool {
+	if n == nil {
+		return false
+	}
+	for _, c := range n.Conditions {
+		if c.Type == "Ready" {
+			return c.Status == "Unknown"
+		}
+	}
+	return false
 }
 
 type NodeInfo struct {

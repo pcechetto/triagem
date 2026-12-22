@@ -18,6 +18,11 @@ import (
 // in their own section, each with the evidence it cites.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}
+	for _, n := range p.Notes {
+		if n.Code == evidence.NotePodStatusStale {
+			m.stale = append(m.stale, n.Text)
+		}
+	}
 	m.header(p)
 	m.findings(p.Findings)
 	m.facts(p.KeyFacts)
@@ -41,6 +46,15 @@ type md struct {
 	b   strings.Builder
 	loc *time.Location
 	msg i18n.Printer
+	// stale are the notes about nodes that lost contact, repeated next to the
+	// pod statuses they are about.
+	stale []string
+}
+
+func (m *md) staleStatus() {
+	for _, text := range m.stale {
+		m.f("> %s\n\n", text)
+	}
 }
 
 func (m *md) f(format string, args ...any) { fmt.Fprintf(&m.b, format, args...) }
@@ -118,6 +132,7 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 	for _, dir := range subdirs {
 		packages[dir] = true
 	}
+	m.staleStatus()
 	m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Pod | Phase | Ready | Restarts | Last reason | Package |"))
 	for _, pd := range d.SelectedPods {
 		link := m.msg.T("not collected")
@@ -131,6 +146,7 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 
 func (m *md) pod(pod *evidence.Pod) {
 	m.f("## Pod\n\n")
+	m.staleStatus()
 	m.f("- %s", m.msg.Tf("Phase: %s", pod.Phase))
 	if pod.Reason != "" {
 		m.f(" (%s)", pod.Reason)
@@ -141,6 +157,9 @@ func (m *md) pod(pod *evidence.Pod) {
 		m.f("- QoS: %s\n", pod.QoS)
 	}
 	m.f("- %s\n", m.msg.Tf("Created at: %s", m.fmtTime(&pod.CreatedAt)))
+	if pod.DeletionTimestamp != nil {
+		m.f("- %s\n", m.msg.Tf("Being deleted (Terminating): grace period until %s", m.fmtTime(pod.DeletionTimestamp)))
+	}
 	if len(pod.Owners) > 0 {
 		var chain []string
 		for i := len(pod.Owners) - 1; i >= 0; i-- {
@@ -436,6 +455,7 @@ func (m *md) node(n *evidence.Node, fromPod bool) {
 		if n.PodSelection != "" {
 			m.f("%s\n\n", m.msg.Tf("Listed: %s. Omitted: %d.", n.PodSelection, n.PodsOmitted))
 		}
+		m.staleStatus()
 		m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Pod | Phase | Ready | Restarts | Last reason | Memory request |"))
 		for _, pd := range n.Pods {
 			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Name, pd.Phase, pd.Ready, pd.Restarts,

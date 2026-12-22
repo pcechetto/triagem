@@ -124,6 +124,46 @@ func TestMarkdownTimezoneAndEscape(t *testing.T) {
 	}
 }
 
+// The warning about a node that lost contact goes next to the statuses it is about,
+// and at the end with the other notes.
+func TestMarkdownStaleStatus(t *testing.T) {
+	const text = "Node worker-1 lost contact: statuses are the last ones reported."
+	for name, c := range map[string]struct {
+		p     *evidence.Package
+		above string
+	}{
+		"pod":        {oomPackage(i18n.New(i18n.English)), "- Phase: "},
+		"deployment": {deployPackage(i18n.New(i18n.English)), "| Pod | Phase | Ready | Restarts | Last reason | Package |"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if strings.Contains(string(Markdown(c.p, time.UTC)), "> Node") {
+				t.Error("warning without the note")
+			}
+			c.p.Notes = append(c.p.Notes, evidence.Item{Code: evidence.NotePodStatusStale, Text: text})
+			got := string(Markdown(c.p, time.UTC))
+			if !strings.Contains(got, "> "+text+"\n\n"+c.above) || !strings.Contains(got, "- "+text+"\n") {
+				t.Errorf("warning not above %q, or not in the notes:\n%s", c.above, got)
+			}
+		})
+	}
+	p := oomPackage(i18n.New(i18n.English))
+	p.Kind, p.Pod = "node", nil
+	p.Node = &evidence.Node{Name: "worker-1", Pods: []evidence.PodSummary{{Namespace: "lab", Name: "web", Phase: "Running", Ready: "1/1"}}}
+	p.Notes = append(p.Notes, evidence.Item{Code: evidence.NotePodStatusStale, Text: text})
+	if got := string(Markdown(p, time.UTC)); !strings.Contains(got, "> "+text+"\n\n| Pod | Phase |") {
+		t.Errorf("warning not above the node's pods:\n%s", got)
+	}
+}
+
+func TestMarkdownDeletion(t *testing.T) {
+	end := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	p := oomPackage(i18n.New(i18n.English))
+	p.Pod.DeletionTimestamp = &end
+	if got := string(Markdown(p, time.UTC)); !strings.Contains(got, "- Being deleted (Terminating): grace period until 2026-12-14 12:00:00") {
+		t.Errorf("deletion missing:\n%s", got)
+	}
+}
+
 func TestWrite(t *testing.T) {
 	base := t.TempDir()
 	p := oomPackage(i18n.Printer{})

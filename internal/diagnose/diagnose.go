@@ -796,7 +796,7 @@ const initRunningFor = time.Minute
 // A node that lost contact (Ready=Unknown) no longer updates the pod's status:
 // "running" is only the last thing its kubelet said, so nothing is raised.
 func (r *rules) initContainerNotFinishing() {
-	if r.pod.Phase != "Pending" || r.nodeLost() {
+	if r.pod.Phase != "Pending" || r.p.Node.LostContact() {
 		return
 	}
 	for i, c := range r.pod.Containers {
@@ -843,15 +843,6 @@ func (r *rules) initContainerNotFinishing() {
 		}
 		r.add(evidence.FindingInitContainerNotFinishing, c.Name, text, ev, next)
 	}
-}
-
-// nodeLost tells whether the control plane stopped hearing from the pod's node,
-// which leaves the status of its pods as last reported. With Ready=False the
-// kubelet still reports.
-func (r *rules) nodeLost() bool {
-	return r.p.Node != nil && slices.ContainsFunc(r.p.Node.Conditions, func(c evidence.Condition) bool {
-		return c.Type == "Ready" && c.Status == "Unknown"
-	})
 }
 
 // minutes writes a duration as whole minutes ("1 min", "2 h 5 min"), the same in

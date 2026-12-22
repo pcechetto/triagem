@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -19,6 +20,10 @@ import (
 
 const maxErrorLines = 20
 
+// lostNodeLogWait is how long the first log of a pod may take when its node lost
+// contact. The API server waits much longer for a machine that is off.
+const lostNodeLogWait = 5 * time.Second
+
 func logsViaAPI(cs kubernetes.Interface) LogSource {
 	return func(ctx context.Context, ns, pod string, opts *corev1.PodLogOptions) ([]byte, error) {
 		return cs.CoreV1().Pods(ns).GetLogs(pod, opts).DoRaw(ctx)
@@ -27,6 +32,10 @@ func logsViaAPI(cs kubernetes.Interface) LogSource {
 
 // collectLogs fetches, per container, the current log and the log of the
 // previous run (previous). Logs come from the kubelet via the pods/log subresource.
+//
+// When the node lost contact, its kubelet may still answer (its client
+// certificate expired, for example), so the first log is tried, for a short
+// time. Without an answer the others are skipped.
 func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *collectRun) {
 	status := map[string]*corev1.ContainerStatus{}
 	for i := range pod.Status.InitContainerStatuses {
@@ -43,6 +52,20 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 		names = append(names, ct.Name)
 	}
 
+	lost, silent := run.p.Node.LostContact(), false
+	fetch := func(name string, previous bool) {
+		if silent {
+			return
+		}
+		if lost {
+			lost = false // only the first one is on trial
+			if !c.kubeletAnswers(ctx, pod, name, previous, run) {
+				silent = true
+			}
+			return
+		}
+		c.fetchLog(ctx, pod, name, previous, run)
+	}
 	for _, name := range names {
 		st := status[name]
 		if neverStarted(st) {
@@ -54,9 +77,9 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 			run.addLogNote(name, run.msg.Tf("never started (%s); no logs", cause))
 			continue
 		}
-		c.fetchLog(ctx, pod, name, false, run)
+		fetch(name, false)
 		if st.LastTerminationState.Terminated != nil {
-			c.fetchLog(ctx, pod, name, true, run)
+			fetch(name, true)
 		}
 		omitRepeatedExcerpt(run.p.Logs, name)
 	}
@@ -102,22 +125,57 @@ func neverStarted(st *corev1.ContainerStatus) bool {
 // the lines of a real log start with the timestamp requested in the options.
 var kubeletNoLog = regexp.MustCompile(`^unable to retrieve container logs for \S+$`)
 
+// kubeletAnswers fetches a log from a node that lost contact and tells whether its
+// kubelet answered. If not, one gap covers all the logs of the pod.
+func (c *Collector) kubeletAnswers(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) bool {
+	short, cancel := context.WithTimeout(ctx, lostNodeLogWait)
+	defer cancel()
+	data, err := c.readLog(short, pod, container, previous)
+	if err != nil && ctx.Err() == nil && !fromKubelet(err) {
+		run.gapOnce(evidence.GapLogUnavailable, run.msg.Tf("logs of this pod unavailable: node %s lost contact with the control plane, and its kubelet did not answer", pod.Spec.NodeName))
+		return false
+	}
+	addLog(container, previous, data, err, run)
+	return true
+}
+
+// errNoLog is the answer of a kubelet that no longer has the log.
+type errNoLog string
+
+func (e errNoLog) Error() string { return string(e) }
+
+// fromKubelet tells whether a failure to read a log is an answer of the kubelet,
+// or a refusal that would be the same with the node up. Without an answer, the API
+// server returns an internal error, or the wait ends.
+func fromKubelet(err error) bool {
+	var no errNoLog
+	return errors.As(err, &no) || apierrors.IsBadRequest(err) || apierrors.IsNotFound(err) || apierrors.IsForbidden(err)
+}
+
 func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) {
-	opts := &corev1.PodLogOptions{
+	data, err := c.readLog(ctx, pod, container, previous)
+	addLog(container, previous, data, err, run)
+}
+
+func (c *Collector) readLog(ctx context.Context, pod *corev1.Pod, container string, previous bool) ([]byte, error) {
+	data, err := c.Logs(ctx, pod.Namespace, pod.Name, &corev1.PodLogOptions{
 		Container:  container,
 		Previous:   previous,
 		Timestamps: true,
 		TailLines:  ptr(c.TailLines),
 		LimitBytes: ptr(c.LogByteLimit),
+	})
+	if answer := bytes.TrimSpace(data); err == nil && kubeletNoLog.Match(answer) {
+		return nil, errNoLog(answer)
 	}
+	return data, err
+}
+
+// addLog puts a log in the package, or the gap of one that could not be read.
+func addLog(container string, previous bool, data []byte, err error, run *collectRun) {
 	file := "logs/" + container + ".log"
 	if previous {
 		file = "logs/" + container + ".previous.log"
-	}
-
-	data, err := c.Logs(ctx, pod.Namespace, pod.Name, opts)
-	if answer := bytes.TrimSpace(data); err == nil && kubeletNoLog.Match(answer) {
-		err = errors.New(string(answer))
 	}
 	if apierrors.IsForbidden(err) {
 		// The API answers 403 with no message ("unknown"); every container and
@@ -146,7 +204,7 @@ func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container str
 	run.p.AddFile(file, data)
 
 	lines := splitLines(data)
-	excerpt, start := condenseTail(lines, c.ExcerptLines)
+	excerpt, start := condenseTail(lines, run.p.Parameters.ExcerptLines)
 	run.p.Logs = append(run.p.Logs, evidence.Log{
 		Container:  container,
 		Previous:   previous,

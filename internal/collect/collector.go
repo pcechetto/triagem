@@ -117,6 +117,9 @@ func (e *collectRun) addLogNote(container, note string) {
 // finish sorts the events, selects the key facts and applies the rules.
 func (e *collectRun) finish() {
 	sortEvents(e.p.Events)
+	if e.p.Node.LostContact() {
+		e.p.Notes = append(e.p.Notes, evidence.Item{Code: evidence.NotePodStatusStale, Text: e.msg.Tf("Node %s lost contact with the control plane (Ready=Unknown): the phase and the container states of its pods are the last ones its kubelet reported, and may have changed since.", e.p.Node.Name)})
+	}
 	e.p.KeyFacts = keyFacts(e.p, e.msg)
 	e.p.Findings = diagnose.Run(e.p, e.msg)
 }
