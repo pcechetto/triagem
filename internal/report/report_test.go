@@ -55,7 +55,7 @@ func oomPackage(msg i18n.Printer) *evidence.Package {
 		Conditions:   []evidence.Condition{{Type: "Ready", Status: "True", Reason: "KubeletReady"}},
 		Allocation:   []evidence.Allocation{{Resource: "memory", Allocatable: "6053288Ki", Requests: "2Gi", PctRequests: 34.6, Limits: "3Gi", PctLimits: 52}},
 		Pods:         []evidence.PodSummary{{Namespace: "lab", Name: "oomkill-abc", Phase: "Running", Ready: "0/1", Restarts: 3, LastReason: "OOMKilled", MemoryRequest: "32Mi"}},
-		PodSelection: msg.Tf("pods in namespace %s, pods with restarts or not ready, and the %d largest by memory request", "lab", 5),
+		PodSelection: msg.Tf("pods in namespace %s, pods with restarts or not ready, those of the network plugin, and the %d largest by memory request", "lab", 5),
 		PodsOmitted:  41,
 	}
 	p.Events = []evidence.Event{{

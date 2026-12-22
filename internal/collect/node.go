@@ -77,7 +77,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 			r.Pods = all
 		} else {
 			r.Pods = selectNodePods(all, podNS, c.MaxNodePods)
-			r.PodSelection = c.Msg.Tf("pods in namespace %s, pods with restarts or not ready, and the %d largest by memory request", podNS, c.MaxNodePods)
+			r.PodSelection = c.Msg.Tf("pods in namespace %s, pods with restarts or not ready, those of the network plugin, and the %d largest by memory request", podNS, c.MaxNodePods)
 			r.PodsOmitted = len(all) - len(r.Pods)
 		}
 	}
@@ -135,12 +135,13 @@ func summarizeNode(node *corev1.Node) *evidence.Node {
 }
 
 // selectNodePods keeps, in a pod's package: those in the same namespace, those in
-// any namespace with restarts or not ready, and the max largest by memory request
-// (the neighbors that reserve the most). The rest becomes a count.
+// any namespace with restarts or not ready, those of the network plugin, which the pod
+// needs to start, and the max largest by memory request (the neighbors that reserve the
+// most). The rest becomes a count.
 func selectNodePods(all []evidence.PodSummary, ns string, max int) []evidence.PodSummary {
 	keep := map[int]bool{}
 	for i, pd := range all {
-		if pd.Namespace == ns || pd.Restarts > 0 || (pd.Phase == "Running" && notAllReady(pd.Ready)) {
+		if pd.Namespace == ns || pd.Restarts > 0 || pd.NetworkPlugin() || (pd.Phase == "Running" && notAllReady(pd.Ready)) {
 			keep[i] = true
 		}
 	}

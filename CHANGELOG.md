@@ -2,6 +2,13 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- Hypothesis `PodSandboxFailing`: a pod does not start because its node cannot create its sandbox, which holds the network of the pod (`FailedCreatePodSandBox`). It says for how long and why: no free IP address, the agent of the network plugin (CNI) is not running, its credential was refused, the plugin is not on the node, the bandwidth annotation is not valid, the RuntimeClass asks for a handler the node does not have, or the image of the sandbox cannot be pulled. It also covers a pod that was running and lost its sandbox, as after a restart of the node. When `NodeNotReady` already says that the network plugin of the node is not working, only that one is raised. New code; `schemaVersion` stays 3. Lab scenario `14-sandbox-network`.
+- `node.pods[]` in the package of a pod always has the agent of the network plugin of its node (`aws-node`, `calico-node`, `canal`, `cilium`, `kube-flannel` and others), also when it is healthy. When it is not ready or was restarted, `PodSandboxFailing` says so. No new read and no new permission: the collection already lists the pods of the node.
+
 ## v0.9.1 (2026-12-22)
 
 ### Changed

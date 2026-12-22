@@ -87,7 +87,7 @@ Next steps (the commands only read):
 
 ### Node pods (by restarts)
 
-Listed: pods in namespace lab, pods with restarts or not ready, and the 5 largest by memory request. Omitted: 41.
+Listed: pods in namespace lab, pods with restarts or not ready, those of the network plugin, and the 5 largest by memory request. Omitted: 41.
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|

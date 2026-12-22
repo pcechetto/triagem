@@ -273,10 +273,46 @@ func TestLabScenarios(t *testing.T) {
 			}
 		}},
 		// The volume was mounted on the second try, and then the sandbox failed.
-		{"32-volume-mounted-later", []string{}, nil},
+		{"32-volume-mounted-later", []string{"PodSandboxFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "its RuntimeClass asks for the handler does-not-exist") || !hasStep(f, "get runtimeclass") || !hasCitation(f, "evidence.json", "no runtime for") {
+				t.Errorf("handler that the node does not have: %+v", f)
+			}
+		}},
 		{"33-volume-of-another-node", []string{"PodUnschedulable/"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "volume edge-local of the pod can only be used from some nodes") || !hasStep(f, "get pv edge-local") || !hasCitation(f, "evidence.json", "edge-local") {
 				t.Errorf("volume that only another node can use: %+v", f)
+			}
+		}},
+		// From the kind lab: pods whose sandbox fails, with the messages of containerd 2.3.
+		{"34-sandbox-bandwidth", []string{"PodSandboxFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "the bandwidth annotation of the pod is not valid (resource is unreasonably small (< 1kbit))") || !hasStep(f, "ingress-bandwidth") ||
+				!hasCitation(f, "raw/pod.yaml", `kubernetes.io/ingress-bandwidth: "1"`) || !hasCitation(f, "evidence.json", "(combined from similar events)") {
+				t.Errorf("invalid bandwidth: %+v", f)
+			}
+		}},
+		{"35-sandbox-no-plugin", []string{"PodSandboxFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "the program of the network plugin ptp is not on the node, in /opt/cni/bin") || strings.Contains(f.Text, "kindnet") ||
+				!hasStep(f, "ls -l /opt/cni/bin") || !hasStep(f, "kubectl -n kube-system logs kindnet-j5tw7") {
+				t.Errorf("plugin that is not on the node: %+v", f)
+			}
+		}},
+		// The pod of the network plugin of that node was restarted, too.
+		{"36-sandbox-no-ip", []string{"PodSandboxFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "the network plugin ptp has no free IP address") || !strings.Contains(f.Text, "the node has 4 of the 110 pods it accepts") ||
+				!strings.Contains(f.Text, "kube-system/kindnet-8kbww, is ready now, but was restarted (1/1, 1 restarts, Error)") ||
+				!hasStep(f, "get node triagem-worker -o jsonpath='{.spec.podCIDR}'") || !hasCitation(f, "evidence.json", "kindnet-8kbww") {
+				t.Errorf("node without a free IP: %+v", f)
+			}
+		}},
+		{"37-sandbox-lost", []string{"PodSandboxFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.HasPrefix(f.Text, "the pod lost its sandbox, which holds its network, 4 min ago") || !hasCitation(f, "evidence.json", "137") {
+				t.Errorf("pod that was running: %+v", f)
+			}
+		}},
+		// The same sandbox failure, and then the node lost its network plugin.
+		{"38-sandbox-node-network", []string{"NodeNotReady/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "because its network plugin (CNI) is not working") {
+				t.Errorf("node without its network plugin: %+v", f)
 			}
 		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
@@ -525,7 +561,7 @@ func TestVolumeNotMounting(t *testing.T) {
 			if c.change != nil {
 				c.change(p.Pod)
 			}
-			fs := Run(p, en)
+			fs := slices.DeleteFunc(Run(p, en), func(f evidence.Finding) bool { return f.Code == evidence.FindingPodSandboxFailing })
 			if len(fs) != c.want {
 				t.Fatalf("hypotheses = %v, want %d", codes(fs), c.want)
 			}
@@ -545,6 +581,138 @@ func TestVolumeNotMounting(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The messages are those in the source of each project; the kind lab only has containerd
+// with the plugins ptp and host-local.
+func TestPodSandboxFailing(t *testing.T) {
+	scheduled := evidenceTime.Add(-9 * time.Minute)
+	event := func(ago time.Duration, reason, msg string) evidence.Event {
+		last := evidenceTime.Add(-ago)
+		typ := "Warning"
+		if !strings.HasPrefix(reason, "Failed") {
+			typ = "Normal"
+		}
+		return evidence.Event{Object: "Pod/x", Type: typ, Reason: reason, Message: msg, Count: 1, FirstSeen: &last, LastSeen: &last}
+	}
+	id := strings.Repeat("0a", 32)
+	failed := func(desc string) []evidence.Event {
+		return []evidence.Event{event(time.Minute, "FailedCreatePodSandBox", "Failed to create pod sandbox: rpc error: code = Unknown desc = "+desc)}
+	}
+	containerd := func(err string) []evidence.Event {
+		return failed(`failed to setup network for sandbox "` + id + `": ` + err)
+	}
+	agent := func(name, ready string, restarts int32, reason string) *evidence.Node {
+		return &evidence.Node{Name: "n1", Pods: []evidence.PodSummary{{Namespace: "kube-system", Name: name, Phase: "Running", Ready: ready, Restarts: restarts, LastReason: reason}},
+			Allocation: []evidence.Allocation{{Resource: "cpu", Requests: "1", Allocatable: "2"}, {Resource: "pods", Requests: "29", Allocatable: "110"}}}
+	}
+	const ptp = `plugin type="ptp" failed (add): failed to find plugin "ptp" in path [/opt/cni/bin]`
+	cases := []struct {
+		name    string
+		events  []evidence.Event
+		node    *evidence.Node
+		change  func(p *evidence.Pod)
+		text    []string // without any, no hypothesis
+		notText string
+		step    string
+	}{
+		{name: "AWS: no free IP", node: agent("aws-node-x2k4q", "2/2", 0, ""), events: containerd(`plugin type="aws-cni" name="aws-cni" failed (add): add cmd: failed to assign an IP address to container`),
+			text: []string{"for 9 min, node n1", "the network plugin aws-cni has no free IP address", "29 of the 110 pods"}, notText: "1 of the 2 pods", step: "aws ec2 describe-subnets"},
+		{name: "AWS: the agent does not answer", node: agent("aws-node-x2k4q", "1/2", 14, "Error"), events: containerd(`plugin type="aws-cni" name="aws-cni" failed (add): add cmd: Error received from AddNetwork gRPC call: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:50051: connect: connection refused"`),
+			text: []string{"aws-cni depends on its agent on this node", "kube-system/aws-node-x2k4q, is not ready (1/2, 14 restarts, Error)"}, step: "kubectl -n kube-system logs aws-node-x2k4q --all-containers"},
+		{name: "Calico: the agent did not start", node: agent("calico-node-abcde", "0/1", 0, ""), events: containerd(`plugin type="calico" failed (add): stat /var/lib/calico/nodename: no such file or directory: check that the calico/node container is running and has mounted /var/lib/calico/`),
+			text: []string{"the network plugin calico depends on its agent", "calico-node-abcde, is not ready (0/1, 0 restarts, -)"}, step: "logs calico-node-abcde"},
+		{name: "Calico: credential", events: containerd(`plugin type="calico" failed (add): error getting ClusterInformation: connection is unauthorized: Unauthorized`),
+			text: []string{"calico could not authenticate to the API server"}, step: "spec.nodeName=n1"},
+		{name: "Calico: no free IP", events: containerd(`plugin type="calico" failed (add): failed to request IPv4 addresses: Assigned 0 out of 1 requested IPv4 addresses; No more free affine blocks and strict affinity enabled`),
+			text: []string{"calico has no free IP address"}, step: "calicoctl ipam show"},
+		{name: "Canal: no free IP", events: containerd(`plugin type="calico" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.42.1.1-10.42.1.254`),
+			text: []string{"calico has no free IP address"}, step: "get node n1 -o jsonpath='{.spec.podCIDR}'"},
+		{name: "Cilium: no free IP, in a long message", events: containerd(`plugin type="cilium-cni" failed (add): unable to allocate IP via local cilium agent: ` + strings.Repeat("[POST /ipam][502] ", 15) + `range is full`),
+			text: []string{"cilium-cni has no free IP address"}, step: "get ciliumnode n1"},
+		{name: "flannel: the agent did not start", events: containerd(`plugin type="flannel" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.`),
+			text: []string{"flannel depends on its agent"}, step: "pods of the network plugin"},
+		{name: "Cilium: the agent does not answer", events: containerd(`plugin type="cilium-cni" failed (add): unable to connect to Cilium agent: failed to create cilium agent client after 30.000000 seconds timeout: Get "http://localhost/v1/config": dial unix /var/run/cilium/cilium.sock: connect: no such file or directory` + "\nIs the agent running?"),
+			text: []string{"cilium-cni depends on its agent"}},
+		{name: "a plugin that calls another", events: containerd(`plugin type="multus" name="multus-cni-network" failed (add): [ns/x/u:k8s-pod-network]: error adding container to network "k8s-pod-network": plugin type="calico" failed (add): some error`),
+			text: []string{"the network plugin calico failed: some error"}, notText: "multus"},
+		{name: "CRI-O", events: failed(`failed to create pod network sandbox k8s_x_lab_u-1_0(` + id + `): error adding pod lab_x to CNI network "cbr0": plugin type="bridge" failed (add): some error`),
+			text: []string{"the network plugin bridge failed: some error"}, notText: "0a0a"},
+		{name: "CRI-O without the plugin", events: failed(`failed to create pod network sandbox k8s_x_lab_u-1_0(` + id + `): error adding pod lab_x to CNI network "cbr0": timed out`),
+			text: []string{"the network plugin failed: timed out"}, notText: "0a0a"},
+		{name: "cri-dockerd", events: failed(`failed to set up sandbox container "` + id + `" network for pod "x": networkPlugin cni failed to set up pod "x_lab" network: stat /var/lib/calico/nodename: no such file or directory`),
+			text: []string{"the network plugin depends on its agent on this node, which did not answer or had not finished starting (stat /var/lib/calico/nodename"}, notText: "0a0a"},
+		{name: "combined event", events: []evidence.Event{event(time.Minute, "FailedCreatePodSandBox", `(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "`+id+`": some error`)},
+			text: []string{"the network plugin failed: some error"}},
+		{name: "RuntimeClass in CRI-O", events: failed(`failed to find runtime handler kata from runtime list map[crun:0xc0]`),
+			text: []string{"asks for the handler kata, which"}, notText: "network plugin", step: "get runtimeclass"},
+		{name: "image of the sandbox", node: agent("calico-node-abcde", "0/1", 3, "Error"), events: failed(`failed to start sandbox "` + id + `": failed to get sandbox image "registry.k8s.io/pause:3.10": failed to pull image "registry.k8s.io/pause:3.10": dial tcp: i/o timeout`),
+			text: []string{"could not get image registry.k8s.io/pause:3.10", "i/o timeout"}, notText: "calico", step: "imagePullSecrets of the pod do not apply"},
+		{name: "another error of the runtime", events: failed(`failed to start sandbox "` + id + `": failed to create containerd task: no space left on device`),
+			text: []string{"any container: failed to start sandbox: failed to create containerd task: no space left on device"}, notText: "0a0a", step: "journalctl -u kubelet -u containerd"},
+		{name: "older Kubernetes, without the condition", events: containerd(ptp), change: func(p *evidence.Pod) { p.Conditions = p.Conditions[1:] }, text: []string{"for 9 min, node n1"}},
+		{name: "the sandbox changed later", events: append(containerd(ptp), event(0, "SandboxChanged", "Pod sandbox changed, it will be killed and re-created.")), text: []string{"plugin ptp is not on the node"}},
+		{name: "ran before, and lost its sandbox", events: append(containerd(ptp), event(8*time.Minute, "Started", "Container started")),
+			change: func(p *evidence.Pod) {
+				p.Phase = "Running"
+				p.Containers[0].State = evidence.State{Type: "terminated", Termination: &evidence.Termination{ExitCode: 137, Reason: "Error"}}
+			}, text: []string{"the pod lost its sandbox, which holds its network, 9 min ago"}},
+
+		{name: "created later: the image is being pulled", events: append(containerd(ptp), event(0, "Pulling", `Pulling image "x"`))},
+		{name: "created later: the container was created", events: append(containerd(ptp), event(0, "Created", "Container created"))},
+		{name: "created later: the image fails, in an older Kubernetes", events: containerd(ptp), change: func(p *evidence.Pod) {
+			p.Conditions = p.Conditions[1:]
+			p.Containers[0].State.Reason = "CreateContainerConfigError"
+		}},
+		{name: "created later: the condition", events: containerd(ptp), change: func(p *evidence.Pod) { p.Conditions[0].Status = "True" }},
+		{name: "a container runs", events: containerd(ptp), change: func(p *evidence.Pod) { p.Containers[0].State = evidence.State{Type: "running"} }},
+		{name: "the pod ended", events: containerd(ptp), change: func(p *evidence.Pod) { p.Phase = "Failed" }},
+		{name: "the network plugin of the node is down", events: containerd(ptp), node: &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "False", Message: "container runtime network not ready: NetworkReady=false"}}}},
+		{name: "no failure yet", events: []evidence.Event{event(time.Minute, "Scheduled", "Successfully assigned lab/x to n1")}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+			p.Events, p.Node, p.Pod.Phase = c.events, c.node, "Pending"
+			p.Pod.Conditions = []evidence.Condition{{Type: "PodReadyToStartContainers", Status: "False", LastTransition: &scheduled}, {Type: "PodScheduled", Status: "True", LastTransition: &scheduled}}
+			if c.change != nil {
+				c.change(p.Pod)
+			}
+			fs := slices.DeleteFunc(Run(p, en), func(f evidence.Finding) bool { return f.Code == evidence.FindingNodeNotReady })
+			if len(c.text) == 0 {
+				if len(fs) > 0 {
+					t.Fatalf("hypotheses = %v, want none: %s", codes(fs), fs[0].Text)
+				}
+				return
+			}
+			if got := codes(fs); !slices.Equal(got, []string{"PodSandboxFailing/"}) {
+				t.Fatalf("hypotheses = %v", got)
+			}
+			f := fs[0]
+			for _, s := range c.text {
+				if !strings.Contains(f.Text, s) {
+					t.Errorf("no %q in: %s", s, f.Text)
+				}
+			}
+			if c.notText != "" && strings.Contains(f.Text, c.notText) {
+				t.Errorf("%q in: %s", c.notText, f.Text)
+			}
+			if !hasStep(f, c.step) || !hasStep(f, "describe pod x") {
+				t.Errorf("no step with %q: %q", c.step, f.NextSteps)
+			}
+			for _, s := range []string{"Failed to create pod sandbox", "n1", scheduled.Format(time.RFC3339Nano)} {
+				if !hasCitation(f, "evidence.json", s) {
+					t.Errorf("no citation of %q: %+v", s, f.Evidence)
+				}
+			}
+		})
+	}
+	// A volume that fails after the sandbox: the kubelet started again from the volumes.
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+	p.Events = append(containerd(ptp), event(0, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`))
+	if got := codes(Run(p, en)); !slices.Equal(got, []string{"VolumeNotMounting/"}) {
+		t.Errorf("a volume that fails after the sandbox: %v", got)
 	}
 }
 
@@ -579,7 +747,7 @@ func TestCodesWithoutTheRest(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "33-volume-of-another-node"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {

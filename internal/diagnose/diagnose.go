@@ -34,6 +34,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.imagePullFailing()
 		r.configMapOrSecretMissing()
 		r.volumeNotMounting()
+		r.podSandboxFailing()
 		r.initContainerNotFinishing()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
@@ -62,8 +63,9 @@ type rules struct {
 	explained map[string]bool // containers whose restarts a rule already explains
 	// claimsExplainScheduling: a VolumeClaimNotBound hypothesis covers the
 	// scheduler's volume reasons; nodeExplained: a PodEvicted one cites the
-	// node's pressure condition.
-	claimsExplainScheduling, nodeExplained bool
+	// node's pressure condition; networkExplained: a NodeNotReady one says that the
+	// network plugin of the node is not working.
+	claimsExplainScheduling, nodeExplained, networkExplained bool
 }
 
 func (r *rules) add(code, container, text string, ev []evidence.Citation, next []string) {
@@ -637,6 +639,7 @@ func (r *rules) nodeNotReady() {
 
 	message := clip(strings.TrimSuffix(strings.TrimSpace(c.Message), "."))
 	network := !lost && networkNotReady.MatchString(c.Message)
+	r.networkExplained = network
 	var text string
 	switch {
 	case c.Reason == "NodeStatusNeverUpdated":
@@ -1121,6 +1124,228 @@ func (r *rules) volumeHeld(claim int, message string) (string, []evidence.Citati
 		return r.msg.Tf("it is attached to node %s for pod %s (%s), and only one node can use it at a time", orDash(h.Node), h.Pod, orDash(h.Owner)), ev,
 			[]string{see, attachments}
 	}
+}
+
+// --- PodSandboxFailing -----------------------------------------------------
+
+// The sandbox holds the network of the pod. After the volumes and before any
+// container, the kubelet asks the runtime for it, and the runtime calls the network
+// plugin (CNI), which gives the pod its interface and its IP. The kubelet records
+// FailedCreatePodSandBox with the error of whichever of them failed.
+var (
+	// What containerd, CRI-O and cri-dockerd say when the network is what failed.
+	sandboxNetwork = regexp.MustCompile(`failed to setup network for sandbox|failed to create pod network sandbox|network for pod "|networkPlugin \S+ failed|cni config not initialized`)
+	sandboxPrefix  = regexp.MustCompile(`^(?:\(combined from similar events\): )?Failed to create pod sandbox: (?:rpc error: code = \w+ desc = )?`)
+	// The runtime's words before the error, with an ID that changes at each attempt.
+	networkPrefix = regexp.MustCompile(`^(?:failed to setup network for sandbox "[^"]*": |failed to create pod network sandbox \S+: (?:error adding pod \S+ to CNI network "[^"]*": )?|failed to set up sandbox container "[^"]*" network for pod "[^"]*": (?:networkPlugin \S+ failed to set up pod "[^"]*" network: )?)`)
+	sandboxID     = regexp.MustCompile(`(sandbox) "[0-9a-f]{64}"`)
+	cniPlugin     = regexp.MustCompile(`plugin type="([^"]+)"(?: name="[^"]*")? failed \(add\): `)
+
+	// Verified in the source of the plugins: AWS VPC CNI, host-local (flannel, kindnet and
+	// others), Calico and Cilium.
+	noFreeIP = regexp.MustCompile(`failed to assign an IP address to container|no IP addresses available in range set|Assigned 0 out of \d+ requested IPv|per host block limit|range is full`)
+	// Calico's nodename and flannel's subnet.env are files that the agent writes. The
+	// others are the socket or the port of the agent (Cilium, AWS, Multus).
+	agentDown = regexp.MustCompile(`/calico/nodename|subnet\.env|Cilium agent|failed to connect to backend server|AddNetwork gRPC call: .*code = Unavailable|dial unix \S+: connect: `)
+	agentAuth = regexp.MustCompile(`(?i)error getting ClusterInformation: .*unauthorized`)
+	noPlugin  = regexp.MustCompile(`failed to find plugin "([^"]+)" in path \[?([^\]]+)\]?`)
+	bandwidth = regexp.MustCompile(`(?:reading pod bandwidth annotations|failed to parse (?:in|e)gress bandwidth): (.+)$`)
+
+	noHandler    = regexp.MustCompile(`no runtime for "([^"]+)" is configured|failed to find runtime handler (\S+) from runtime list`)
+	sandboxImage = regexp.MustCompile(`failed to (?:get|pull) sandbox image "([^"]+)": (.+)$`)
+)
+
+func (r *rules) podSandboxFailing() {
+	k := r.latestEvent("FailedCreatePodSandBox")
+	if k < 0 || r.pod.Phase == "Failed" || r.pod.Phase == "Succeeded" ||
+		slices.ContainsFunc(r.pod.Containers, func(c evidence.Container) bool { return c.State.Type == "running" }) {
+		return
+	}
+	ready := slices.IndexFunc(r.pod.Conditions, func(c evidence.Condition) bool { return c.Type == "PodReadyToStartContainers" })
+	if ready >= 0 && r.pod.Conditions[ready].Status == "True" {
+		return
+	}
+	// Without the condition (an older Kubernetes), a container that waits for something
+	// else, such as its image, shows that the sandbox exists.
+	if ready < 0 && slices.ContainsFunc(r.pod.Containers, func(c evidence.Container) bool {
+		return c.State.Type == "waiting" && c.State.Reason != "ContainerCreating" && c.State.Reason != "PodInitializing"
+	}) {
+		return
+	}
+	e := r.p.Events[k]
+	// The steps after the sandbox show that it was created. A volume that fails later
+	// shows that the kubelet started again from the step before. SandboxChanged shows
+	// neither: it comes back at each attempt.
+	if slices.ContainsFunc(r.p.Events, func(o evidence.Event) bool {
+		if o.Object != e.Object || !o.At().After(e.At()) {
+			return false
+		}
+		switch o.Reason {
+		case "Pulling", "Pulled", "Created", "Started":
+			return true
+		}
+		return volumeReasons[o.Reason]
+	}) {
+		return
+	}
+	detail := sandboxPrefix.ReplaceAllString(strings.TrimSpace(strings.ReplaceAll(e.Message, "\n", " ")), "")
+	network := sandboxNetwork.MatchString(detail)
+	if network && r.networkExplained {
+		return
+	}
+
+	node := orDash(r.pod.NodeName)
+	ev := []evidence.Citation{at(e.Message, "events", k, "message")}
+	if r.pod.NodeName != "" {
+		ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
+	}
+	// Since when the pod has no sandbox: for one that was running, since it lost it.
+	since := e.At()
+	if ready < 0 {
+		ready = slices.IndexFunc(r.pod.Conditions, func(c evidence.Condition) bool { return c.Type == "PodScheduled" && c.Status == "True" })
+	}
+	if ready >= 0 && r.pod.Conditions[ready].LastTransition != nil {
+		since = *r.pod.Conditions[ready].LastTransition
+		ev = append(ev, at(since.Format(time.RFC3339Nano), "pod", "conditions", ready, "lastTransition"), at(r.p.CollectedAt.Format(time.RFC3339Nano), "collectedAt"))
+	}
+	lost := false
+	if i := r.waitingToBeCreated(); i >= 0 {
+		ev = append(ev, at(r.pod.Containers[i].State.Reason, "pod", "containers", i, "state", "reason"))
+	} else if i := slices.IndexFunc(r.pod.Containers, func(c evidence.Container) bool { return !c.Init && c.State.Termination != nil }); i >= 0 {
+		lost = true
+		ev = append(ev, at(itoa(r.pod.Containers[i].State.Termination.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+	}
+
+	var cause string
+	var more []evidence.Citation
+	var next []string
+	if network {
+		cause, more, next = r.sandboxNetworkFailure(detail, node)
+	} else {
+		cause, more, next = r.sandboxRuntimeFailure(detail, node)
+	}
+	text := r.msg.Tf("the pod does not start: for %s, node %s has not been able to create its sandbox, which holds its network and comes before any container: %s", minutes(r.p.CollectedAt.Sub(since)), node, cause)
+	if lost {
+		text = r.msg.Tf("the pod lost its sandbox, which holds its network, %s ago: its containers stopped, and node %s has not been able to create another: %s", minutes(r.p.CollectedAt.Sub(since)), node, cause)
+	}
+	r.add(evidence.FindingPodSandboxFailing, "", text, append(ev, more...), append(next, r.msg.Tf("see the events of the pod: %s", r.kubectl("describe pod %s", r.pod.Name))))
+}
+
+// sandboxNetworkFailure explains a sandbox whose network could not be set up.
+func (r *rules) sandboxNetworkFailure(detail, node string) (cause string, ev []evidence.Citation, next []string) {
+	// A plugin may call another one (Multus, for example): the last one is what failed.
+	plugin := ""
+	if all := cniPlugin.FindAllStringSubmatchIndex(detail, -1); len(all) > 0 {
+		m := all[len(all)-1]
+		plugin, detail = " "+detail[m[2]:m[3]], detail[m[1]:]
+	}
+	detail = networkPrefix.ReplaceAllString(detail, "")
+
+	if m := bandwidth.FindStringSubmatch(detail); m != nil {
+		cause = r.msg.Tf("the bandwidth annotation of the pod is not valid (%s)", clip(m[1]))
+		return cause, r.podYAML("-bandwidth: "), []string{
+			r.msg.Tf("see the annotations of the pod: %s", r.kubectl("get pod %s -o jsonpath='{.metadata.annotations}'", r.pod.Name)),
+			r.msg.T("fix kubernetes.io/ingress-bandwidth or kubernetes.io/egress-bandwidth in the pod template: a quantity of bits per second, such as 10M"),
+		}
+	}
+
+	switch {
+	case noFreeIP.MatchString(detail):
+		cause = r.msg.Tf("the network plugin%s has no free IP address for it on this node (%s)", plugin, clip(detail))
+		if r.p.Node != nil {
+			for k, a := range r.p.Node.Allocation {
+				used, err1 := strconv.Atoi(a.Requests)
+				total, err2 := strconv.Atoi(a.Allocatable)
+				if a.Resource == "pods" && err1 == nil && err2 == nil && used < total {
+					cause += "; " + r.msg.Tf("the node has %d of the %d pods it accepts, so the IP addresses ran out before that limit", used, total)
+					ev = append(ev, at(a.Requests, "node", "allocation", k, "requests"), at(a.Allocatable, "node", "allocation", k, "allocatable"))
+				}
+			}
+		}
+		switch {
+		case strings.Contains(detail, "available in range set"): // host-local, also under other plugins: Canal calls it from the one of Calico
+			next = append(next,
+				r.msg.Tf("see the range of the node: %s", "`kubectl get node "+node+" -o jsonpath='{.spec.podCIDR}'`"),
+				r.msg.T("with few pods on the node, the range may be full of reservations of pods that no longer exist: on the node, compare them with its pods (host-local keeps one file for each IP address, in /var/lib/cni/networks or in the dataDir of the files in /etc/cni/net.d)"))
+		case strings.Contains(plugin, "aws-cni"):
+			next = append(next,
+				r.msg.Tf("see how many IP addresses are free in the subnets of the nodes: %s", "`aws ec2 describe-subnets --query 'Subnets[].[SubnetId,AvailableIpAddressCount]'`"),
+				r.msg.T("compare with the instance type of the node, which limits its network interfaces and the IP addresses of each one"))
+		case strings.Contains(plugin, "calico"):
+			next = append(next, r.msg.Tf("see the blocks of IP addresses and how much of each is in use: %s", "`calicoctl ipam show --show-blocks`"))
+		case strings.Contains(plugin, "cilium"):
+			next = append(next, r.msg.Tf("see the range of the node: %s", "`kubectl get ciliumnode "+node+" -o yaml`"))
+		}
+	case agentAuth.MatchString(detail):
+		cause = r.msg.Tf("the network plugin%s could not authenticate to the API server (%s): its agent on the node renews that credential, and may have stopped doing it", plugin, clip(detail))
+	case agentDown.MatchString(detail):
+		cause = r.msg.Tf("the network plugin%s depends on its agent on this node, which did not answer or had not finished starting (%s)", plugin, clip(detail))
+	case noPlugin.MatchString(detail):
+		m := noPlugin.FindStringSubmatch(detail)
+		cause = r.msg.Tf("the program of the network plugin %s is not on the node, in %s", m[1], m[2])
+		next = append(next, r.msg.Tf("on the node, see which plugins are there: %s. The agent of the network plugin usually installs them when it starts", "`ls -l "+m[2]+"`"))
+	default:
+		cause = r.msg.Tf("the network plugin%s failed: %s", plugin, clip(detail))
+	}
+
+	agent := false
+	if r.p.Node != nil {
+		for k, p := range r.p.Node.Pods {
+			if !p.NetworkPlugin() {
+				continue
+			}
+			agent = true
+			have, want, _ := strings.Cut(p.Ready, "/")
+			if have != want || p.Restarts > 0 {
+				state := r.msg.T("is not ready")
+				if have == want {
+					state = r.msg.T("is ready now, but was restarted")
+				}
+				cause += "; " + r.msg.Tf("the pod of the network plugin on this node, %s, %s (%s, %d restarts, %s)", p.Namespace+"/"+p.Name, state, p.Ready, p.Restarts, orDash(p.LastReason))
+				ev = append(ev, at(p.Name, "node", "pods", k, "name"), at(p.Ready, "node", "pods", k, "ready"), at(itoa(p.Restarts), "node", "pods", k, "restarts"))
+				if p.LastReason != "" {
+					ev = append(ev, at(p.LastReason, "node", "pods", k, "lastReason"))
+				}
+			}
+			next = append(next, r.msg.Tf("see the log of the network plugin on this node: %s", "`kubectl -n "+p.Namespace+" logs "+p.Name+" --all-containers --tail=50`"))
+		}
+	}
+	if !agent {
+		next = append(next, r.msg.Tf("check the pods of the network plugin on the node: %s", "`kubectl get pods -A -o wide --field-selector spec.nodeName="+node+"`"))
+	}
+	return cause, ev, next
+}
+
+// sandboxRuntimeFailure explains a sandbox that failed for something else.
+func (r *rules) sandboxRuntimeFailure(detail, node string) (string, []evidence.Citation, []string) {
+	logs := r.msg.Tf("on the node, see the log of the kubelet and of the container runtime: %s", "`journalctl -u kubelet -u containerd -n 100`")
+	if m := noHandler.FindStringSubmatch(detail); m != nil {
+		return r.msg.Tf("its RuntimeClass asks for the handler %s, which the container runtime of this node does not have", m[1]+m[2]), r.podYAML("runtimeClassName: "),
+			[]string{
+				r.msg.Tf("see the handler of each RuntimeClass, and compare it with the ones in the runtime configuration of the node: %s", "`kubectl get runtimeclass`"),
+				r.msg.T("if only some nodes have that handler, the RuntimeClass needs a nodeSelector for them (scheduling.nodeSelector)"),
+			}
+	}
+	if m := sandboxImage.FindStringSubmatch(detail); m != nil {
+		return r.msg.Tf("the node could not get image %s, of the container that holds the sandbox (pause): %s", m[1], clip(m[2])), nil,
+			[]string{r.msg.T("check that the node reaches that registry (DNS, proxy, firewall, credentials of the runtime): the imagePullSecrets of the pod do not apply to this image"), logs}
+	}
+	return clip(sandboxID.ReplaceAllString(detail, "$1")), nil, []string{logs}
+}
+
+// podYAML cites the lines of the raw pod that have the text.
+func (r *rules) podYAML(text string) (ev []evidence.Citation) {
+	for _, f := range r.p.Files {
+		if f.Name != "pod.yaml" {
+			continue
+		}
+		for i, l := range strings.Split(string(f.Content), "\n") {
+			if strings.Contains(l, text) {
+				ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + f.Name, Path: "L" + strconv.Itoa(i+1), Value: clip(l)})
+			}
+		}
+	}
+	return ev
 }
 
 // --- InitContainerNotFinishing ---------------------------------------------

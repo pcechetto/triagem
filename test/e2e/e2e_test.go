@@ -126,6 +126,10 @@ var scenarios = []scenario{
 		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].State.Reason == "ContainerCreating" &&
 			hasEvent(p, "FailedMount", "hostPath type check failed")
 	}, nil},
+	{"sandbox", func(p *evidence.Package) bool {
+		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].State.Reason == "ContainerCreating" &&
+			hasEvent(p, "FailedCreatePodSandBox", "failed to setup network for sandbox")
+	}, nil},
 	{"node-pressure", func(p *evidence.Package) bool {
 		for _, c := range p.Node.Conditions {
 			if c.Type == "MemoryPressure" && c.Status == "True" {
@@ -156,6 +160,7 @@ var wantFinding = map[string]string{
 	"startup":   evidence.FindingStartupProbeFailing,
 	"exitszero": evidence.FindingContainerCompletesInLoop,
 	"volume":    evidence.FindingVolumeNotMounting,
+	"sandbox":   evidence.FindingPodSandboxFailing,
 	// The node package: the pod packages of the pressure scenario cite the
 	// condition in PodEvicted instead.
 	"node-pressure": evidence.FindingNodeUnderPressure,
