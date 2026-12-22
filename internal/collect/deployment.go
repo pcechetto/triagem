@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -145,6 +146,15 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	run.finish()
 	// Lift the container and log facts of the collected pods to the top: whoever
 	// reads only the deployment summary (person or AI) must not miss the pod's OOMKilled.
+	// A hypothesis about a node comes once for the node, with all its pods.
+	onNode := map[string][]string{}
+	for _, sp := range p.Subpackages {
+		for _, h := range sp.Package.Findings {
+			if strings.HasPrefix(h.Object, "Node/") {
+				onNode[h.Code+h.Object] = append(onNode[h.Code+h.Object], sp.Package.Pod.Name)
+			}
+		}
+	}
 	for _, sp := range p.Subpackages {
 		// The pod list of the deployment is as stale as the pod's package.
 		for _, n := range sp.Package.Notes {
@@ -166,7 +176,14 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		}
 		// The same for the hypotheses, with the citations pointing into the subpackage.
 		for _, h := range sp.Package.Findings {
-			h.Text = c.Msg.Tf("pod %s: %s", sp.Package.Pod.Name, h.Text)
+			if pods := onNode[h.Code+h.Object]; len(pods) > 1 {
+				if pods[0] != sp.Package.Pod.Name {
+					continue
+				}
+				h.Text = c.Msg.Tf("pods %s: %s", strings.Join(pods, ", "), h.Text)
+			} else {
+				h.Text = c.Msg.Tf("pod %s: %s", sp.Package.Pod.Name, h.Text)
+			}
 			ev := make([]evidence.Citation, len(h.Evidence))
 			for i, ci := range h.Evidence {
 				ci.File = sp.Dir + "/" + ci.File
@@ -176,6 +193,11 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 			p.Findings = append(p.Findings, h)
 		}
 	}
+	// A node that is not ready comes first, as in the packages of its pods: the
+	// replacements of its pods, often Pending, are a consequence.
+	sort.SliceStable(p.Findings, func(i, j int) bool {
+		return p.Findings[i].Code == evidence.FindingNodeNotReady && p.Findings[j].Code != evidence.FindingNodeNotReady
+	})
 	return p, nil
 }
 

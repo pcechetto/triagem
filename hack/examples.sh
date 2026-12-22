@@ -5,7 +5,8 @@
 # Effects:
 #   - CHANGES THE LOCAL MACHINE: recreates examples/.
 #   - CHANGES THE LAB CLUSTER: deletes the current pod of the oomkill scenario to
-#     reproduce "pod already replaced" (the Deployment creates another one).
+#     reproduce "pod already replaced" (the Deployment creates another one), and
+#     pauses a worker for about 1 min at the end (hack/node-down.sh).
 # The collection itself runs as the read-only ServiceAccount ($KC).
 # Prerequisite: make e2e (scenarios applied, with evidence present).
 set -euo pipefail
@@ -88,6 +89,12 @@ wait_for startup  '^[1-9]' restartCount
 collect 14-startup-probe         "$NS/$(pod_of startup)"
 wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
 collect 15-exits-zero            "$NS/$(pod_of exitszero)"
+
+# Last: the pods of the other scenarios on this node would lose contact too.
+export CTX
+trap 'rm -rf "$TMP"; hack/node-down.sh up >/dev/null' EXIT
+hack/node-down.sh down >/dev/null
+collect 16-node-lost             "$NS/nodelost"             # ns + deployment
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
 

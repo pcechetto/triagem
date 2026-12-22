@@ -1,0 +1,26 @@
+# Two healthy replicas on the node that hack/node-down.sh takes down, with two
+# containers each: their packages must show the node, and not wait for every log.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodelost
+  namespace: triagem-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: nodelost}
+  template:
+    metadata:
+      labels: {app: nodelost}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: triagem-worker2}
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'app started'; sleep 86400"]
+          resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 16Mi}}
+        - name: agent
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'agent started'; sleep 86400"]
+          resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 16Mi}}

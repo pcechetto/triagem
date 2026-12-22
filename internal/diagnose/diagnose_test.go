@@ -211,6 +211,21 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("SIGTERM of a probe kill: %+v", f)
 			}
 		}},
+		// From the kind lab: the kubelet of the node stopped, with its port blocked, and
+		// after 5 minutes Kubernetes marked the pod of a StatefulSet for deletion.
+		{"21-node-lost-statefulset", []string{"NodeNotReady/"}, func(t *testing.T, f evidence.Finding) {
+			if f.Object != "Node/triagem-worker2" || !strings.Contains(f.Text, "lost contact with the control plane 5 min ago") || !strings.Contains(f.Text, "stays Terminating until the node returns") ||
+				!hasCitation(f, "evidence.json", "node.kubernetes.io/unreachable:NoExecute") || !hasStep(f, "StatefulSet db only replaces pod db-0") {
+				t.Errorf("StatefulSet on a lost node: %+v", f)
+			}
+		}},
+		// From the kind lab: the CNI configuration of the node was taken away.
+		{"22-node-network", []string{"NodeNotReady/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "because its network plugin (CNI) is not working") || !strings.Contains(f.Text, "cni plugin not initialized") ||
+				!hasCitation(f, "evidence.json", "node.kubernetes.io/not-ready:NoSchedule") || !hasStep(f, "pods of the network plugin") {
+				t.Errorf("node without its network plugin: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -238,9 +253,16 @@ func TestLabScenarios(t *testing.T) {
 // From the exploratory lab (situation A11): the init container was running when
 // its node lost contact. The status is only the last one reported.
 func TestNodeLost(t *testing.T) {
-	p, _ := load(t, "18-node-lost")
-	if got := codes(Run(p, en)); len(got) != 0 {
-		t.Errorf("hypotheses = %v, want none", got)
+	p, dir := load(t, "18-node-lost")
+	fs := Run(p, en)
+	if got := codes(fs); !reflect.DeepEqual(got, []string{"NodeNotReady/"}) {
+		t.Fatalf("hypotheses = %v, want only the node", got)
+	}
+	checkCitations(t, dir, fs)
+	if f := fs[0]; f.Object != "Node/triagem-worker2" ||
+		!strings.HasPrefix(f.Text, "node triagem-worker2 lost contact with the control plane <1 min ago (Kubelet stopped posting node status): ") ||
+		!hasCitation(f, "evidence.json", "Node triagem-worker2 status is now: NodeNotReady") || !hasCitation(f, "evidence.json", "node.kubernetes.io/unreachable:NoExecute") {
+		t.Errorf("lost node: %+v", f)
 	}
 	p.Node = nil // without the node, the status is all there is
 	if got := codes(Run(p, en)); !reflect.DeepEqual(got, []string{"InitContainerNotFinishing/wait-db"}) {
@@ -248,10 +270,112 @@ func TestNodeLost(t *testing.T) {
 	}
 }
 
+func TestNodeNotReady(t *testing.T) {
+	since := evidenceTime.Add(-7*time.Minute - 30*time.Second)
+	node := func(status, reason, message string) *evidence.Node {
+		return &evidence.Node{Name: "n1", Conditions: []evidence.Condition{
+			{Type: "MemoryPressure", Status: "Unknown"},
+			{Type: "Ready", Status: status, Reason: reason, Message: message, LastTransition: &since}}}
+	}
+	lost := func() *evidence.Node {
+		return node("Unknown", "NodeStatusUnknown", "Kubelet stopped posting node status.")
+	}
+	crash := evidence.Container{Name: "app", RestartCount: 4, State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"},
+		LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1}}
+	nodeEvent := func(at time.Time) evidence.Event {
+		return evidence.Event{Object: "Node/n1", Type: "Normal", Reason: "NodeNotReady", Message: "Node n1 status is now: NodeNotReady", Count: 1, LastSeen: &at}
+	}
+	const cni = "container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized"
+	cases := []struct {
+		name     string
+		pod      *evidence.Pod
+		node     *evidence.Node
+		events   []evidence.Event
+		want     []string
+		text     []string // parts of the text
+		notText  []string
+		step     []string
+		notSteps []string
+		cites    []string
+	}{
+		{"node package", nil, lost(), []evidence.Event{nodeEvent(since)}, []string{"NodeNotReady/"},
+			[]string{"node n1 lost contact with the control plane 7 min ago (Kubelet stopped posting node status): the machine is off", "the last ones reported"},
+			[]string{"cordoned", "Terminating"}, []string{"kubectl get nodes", "describe node n1", "journalctl -u kubelet", "spec.nodeName=n1"}, []string{"StatefulSet"},
+			[]string{"Unknown", "NodeStatusUnknown", "Node n1 status is now: NodeNotReady"}},
+		{"the event of an earlier time is not cited", nil, lost(), []evidence.Event{nodeEvent(since.Add(-20 * time.Minute))}, []string{"NodeNotReady/"},
+			nil, nil, nil, nil, nil},
+		{"never reported", nil, node("Unknown", "NodeStatusNeverUpdated", "Kubelet never posted node status."), nil, []string{"NodeNotReady/"},
+			[]string{"the kubelet of node n1 never reported its status (Kubelet never posted node status): "}, []string{"lost contact"}, []string{"systemctl status kubelet"}, nil, nil},
+		{"network plugin", nil, node("False", "KubeletNotReady", cni), nil, []string{"NodeNotReady/"},
+			[]string{"node n1 has not been ready for 7 min because its network plugin (CNI)", "cni plugin not initialized"}, []string{"last ones reported"}, []string{"pods of the network plugin"}, []string{"see what runs"}, []string{"False", cni}},
+		{"container runtime", nil, node("False", "KubeletNotReady", "[container runtime is down, PLEG is not healthy]"), nil, []string{"NodeNotReady/"},
+			[]string{"its kubelet still reports, and says why: [container runtime is down, PLEG is not healthy]"}, []string{"CNI"}, []string{"systemctl status kubelet containerd"}, nil, nil},
+		{"cordoned", nil, func() *evidence.Node { n := lost(); n.Unschedulable = true; return n }(), nil, []string{"NodeNotReady/"},
+			[]string{"may be planned maintenance"}, nil, nil, nil, []string{"true"}},
+		{"ready", nil, node("True", "KubeletReady", "kubelet is posting ready status"), nil, []string{}, nil, nil, nil, nil, nil},
+		{"pod already crashing: both, the node first", &evidence.Pod{Containers: []evidence.Container{crash}}, lost(), nil,
+			[]string{"NodeNotReady/", "ContainerCrashing/app"}, nil, []string{"Terminating"}, nil, []string{"StatefulSet"}, nil},
+		{"pod of a StatefulSet marked for deletion", &evidence.Pod{DeletionTimestamp: &evidenceTime, Owners: []evidence.Owner{{Kind: "StatefulSet", Name: "db"}}}, lost(), nil,
+			[]string{"NodeNotReady/"}, []string{"stays Terminating until the node returns"}, nil, []string{"StatefulSet db only replaces pod x"}, nil, []string{evidenceTime.Format(time.RFC3339Nano)}},
+		{"the same pod with the kubelet reporting ends by itself", &evidence.Pod{DeletionTimestamp: &evidenceTime, Owners: []evidence.Owner{{Kind: "StatefulSet", Name: "db"}}}, node("False", "KubeletNotReady", cni), nil,
+			[]string{"NodeNotReady/"}, nil, []string{"Terminating"}, nil, []string{"StatefulSet"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := evidence.NewPackage("node", "n1", evidenceTime)
+			p.Node, p.Events = c.node, c.events
+			if c.pod != nil {
+				p.Kind = "pod"
+				p.Pod = c.pod
+				p.Pod.Namespace, p.Pod.Name, p.Pod.NodeName, p.Pod.Phase = "lab", "x", "n1", "Running"
+			}
+			fs := Run(p, en)
+			if got := codes(fs); !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("hypotheses = %v, want %v", got, c.want)
+			}
+			if len(fs) == 0 {
+				return
+			}
+			f := fs[0]
+			if f.Object != "Node/n1" {
+				t.Errorf("object = %s", f.Object)
+			}
+			for _, s := range c.text {
+				if !strings.Contains(f.Text, s) {
+					t.Errorf("text without %q: %s", s, f.Text)
+				}
+			}
+			for _, s := range c.notText {
+				if strings.Contains(f.Text, s) {
+					t.Errorf("text with %q: %s", s, f.Text)
+				}
+			}
+			for _, s := range c.step {
+				if !hasStep(f, s) {
+					t.Errorf("no step with %q: %q", s, f.NextSteps)
+				}
+			}
+			for _, s := range c.notSteps {
+				if hasStep(f, s) {
+					t.Errorf("step with %q: %q", s, f.NextSteps)
+				}
+			}
+			for _, s := range c.cites {
+				if !hasCitation(f, "evidence.json", s) {
+					t.Errorf("no citation of %q: %+v", s, f.Evidence)
+				}
+			}
+			if len(c.events) > 0 && c.cites == nil && hasCitation(f, "evidence.json", "NodeNotReady") {
+				t.Errorf("cites an old event: %+v", f.Evidence)
+			}
+		})
+	}
+}
+
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "19-sigkill", "20-sigterm-probe"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -498,12 +622,12 @@ func TestRules(t *testing.T) {
 			p := initializing(8 * time.Minute)
 			p.Node = &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "Unknown", Reason: "NodeStatusUnknown"}}}
 			return p
-		}, []string{}, nil},
+		}, []string{"NodeNotReady/"}, nil},
 		{"init container running on a node that is not ready but still reports", func() *evidence.Package {
 			p := initializing(8 * time.Minute)
 			p.Node = &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "False", Reason: "KubeletNotReady"}}}
 			return p
-		}, []string{"InitContainerNotFinishing/migrate"}, nil},
+		}, []string{"NodeNotReady/", "InitContainerNotFinishing/migrate"}, nil},
 		{"init container running for less than a minute", func() *evidence.Package {
 			return initializing(50 * time.Second)
 		}, []string{}, nil},

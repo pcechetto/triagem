@@ -14,7 +14,7 @@ CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and w
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
-The diagnosis rules (`internal/diagnose`) are tested against real lab packages copied once from `examples/en` (or from an exploratory lab) into `internal/diagnose/testdata/`, plus synthetic cases for what the lab does not reproduce. Every test checks that each citation resolves to the value it quotes (`diagnose.Resolve`). A new rule needs: its code in `internal/evidence/codes.go`, its row and criterion in `docs/evidence.md` (`TestCodesDocumented`), a positive and a negative test, and, when the lab can reproduce it, a scenario in `scenarios/` with its expected code in `test/e2e`.
+The diagnosis rules (`internal/diagnose`) are tested against real lab packages copied once from `examples/en` (or from an exploratory lab) into `internal/diagnose/testdata/`, plus synthetic cases for what the lab does not reproduce. Every test checks that each citation resolves to the value it quotes (`diagnose.Resolve`). A new rule needs: its code in `internal/evidence/codes.go`, its row and criterion in `docs/evidence.md` and its row in the two READMEs (`TestCodesDocumented`), a positive and a negative test, and, when the lab can reproduce it, a scenario in `scenarios/` with its expected code in `test/e2e`.
 
 Every user-facing phrase goes through `internal/i18n`: the English text is the key, and `internal/i18n/pt_br.go` holds the Portuguese translation. `TestCatalogs` fails if a phrase has no translation, if the format verbs differ, or if a translation is no longer used.
 
@@ -30,8 +30,9 @@ make cluster                                               # [C] creates the kin
 make rbac && make rbac-check                               # [C] applies the RBAC and the lab SA; [L] checks it with kubectl auth can-i
 make e2e                                                   # [C] applies the scenarios and the RBAC, then collects as the lab SA with --impersonate
 make metrics                                               # [C] optional: installs metrics-server (pinned) and deploy/rbac-metrics.yaml; run make e2e again to check the real usage
+make e2e-node                                              # [C] pauses triagem-worker2 for about 1 min and checks the packages of a node that lost contact
 make webhook-e2e                                           # [C][M] webhook mode: image, Helm chart and Alertmanager in the lab, and an alert from end to end
-make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation pages (deletes 1 lab pod)
+make examples                                              # [C][M] regenerates examples/en, examples/pt-BR and the presentation pages (deletes 1 lab pod, pauses a worker)
 make build && bin/triagem doctor --context kind-triagem    # [M] builds; [L] checks access
 make clean-scenarios                                       # [C] deletes the triagem-lab namespace
 make clean-cluster                                         # [C] deletes the whole kind cluster
@@ -41,6 +42,8 @@ colima stop                                                # [M]
 `make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival.
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
+
+`make e2e-node` [C] is apart from `make e2e` because it takes a node down: `hack/node-down.sh` pauses the container of `triagem-worker2` (`docker pause`, as a machine that hangs), waits for `Ready=Unknown` and resumes it at the end, also when the test fails. If it is interrupted, `hack/node-down.sh up` brings the node back.
 
 ### Webhook mode
 

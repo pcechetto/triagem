@@ -7,7 +7,7 @@ PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 IMAGE         ?= ghcr.io/pcechetto/triagem
 IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e metrics image webhook webhook-e2e examples clean-scenarios clean-cluster
+.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,6 +40,11 @@ kubeconfig-sa: ## [M] writes the lab SA kubeconfig (SA_KUBECONFIG) with a 1h tok
 e2e: rbac scenarios kubeconfig-sa ## [C] applies scenarios and RBAC, then collects as the lab SA impersonating the read identity
 	TRIAGEM_KUBECONFIG=$(SA_KUBECONFIG) go test -tags e2e -count=1 -v -timeout 10m ./test/e2e
 
+e2e-node: rbac kubeconfig-sa ## [C] pauses a worker for about 1 min and checks the packages of a node that lost contact
+	kubectl --context $(KCTX) apply -f scenarios/00-namespace.yaml
+	export CLUSTER=$(CLUSTER) CTX=$(KCTX); trap './hack/node-down.sh up' EXIT; ./hack/node-down.sh down && \
+	TRIAGEM_KUBECONFIG=$(SA_KUBECONFIG) TRIAGEM_LOST_NODE=$(CLUSTER)-worker2 go test -tags e2e -count=1 -v -timeout 5m -run TestLostNode ./test/e2e
+
 metrics: ## [C] optional: installs metrics-server and its RBAC in the lab; make e2e then checks the real usage
 	CTX=$(KCTX) ./hack/metrics-server.sh
 
@@ -53,7 +58,7 @@ webhook: image ## [C][M] installs the image, the Helm chart and an Alertmanager 
 webhook-e2e: scenarios webhook ## [C][M] sends an alert through Alertmanager and checks the package (restarts the webhook pod)
 	TRIAGEM_WEBHOOK_CONTEXT=$(KCTX) go test -tags e2e -count=1 -v -timeout 10m -run TestWebhookInCluster ./test/e2e
 
-examples: build e2e ## [C][M] regenerates examples/ and the presentation pages (deletes 1 lab pod)
+examples: build e2e ## [C][M] regenerates examples/ and the presentation pages (deletes 1 lab pod, pauses a worker)
 	CTX=$(KCTX) KC=$(SA_KUBECONFIG) ./hack/examples.sh
 	python3 -I hack/presentation.py
 
