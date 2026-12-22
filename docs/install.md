@@ -98,11 +98,24 @@ Common problems:
 |---|---|
 | `triagem: command not found` right after installing | Terminal opened before the installation: open a new one |
 | `executable aws not found` | The EKS kubeconfig uses the AWS CLI, which is not in the PATH (on WSL, install it inside WSL) |
+| `executable rancher not found` | The [Rancher](#rancher) kubeconfig has no token and calls the Rancher CLI, which is not in the PATH |
 | Expired token or `Unauthorized` | EKS: `aws sso login`. Rancher: download the kubeconfig again |
+| `clusters.management.cattle.io ... is forbidden` | [Rancher](#rancher). With `User "system:unauthenticated"`, the token expired: download the kubeconfig again. With your user, you are not a member of that cluster |
 | `no such host`, `i/o timeout` | VPN off or proxy. client-go honors `HTTPS_PROXY` and `NO_PROXY`; the cluster API address usually needs to be in `NO_PROXY` |
 | `x509: certificate signed by unknown authority` | Corporate proxy inspecting TLS, or a kubeconfig for another cluster |
 
 To remove: `sh install.sh --uninstall` (WSL and macOS) or `install.cmd -Uninstall` (Windows).
+
+### Rancher
+
+Use the kubeconfig that Rancher gives you for the cluster. triagem goes through the address of Rancher, with your token, and reads what your roles in Rancher allow. Nothing is installed in Rancher.
+
+- **The token expires,** after 30 days by default. Rancher then answers with a 403, not with `Unauthorized`; the table above has the message.
+- **Roles.** `View All Projects` and `View Nodes`, both on the cluster, are enough for the whole package. With `Read Only` on one project, collect with `-n <namespace>`: the package has no node data, and says so.
+- **Kubeconfig without a token.** If the Rancher admin turned the token off, the kubeconfig calls the `rancher` command: install the Rancher CLI.
+- **Direct access.** On RKE2 and K3s clusters with the Authorized Cluster Endpoint turned on, the kubeconfig has one more context, which does not go through Rancher. Only [`--impersonate`](#5-optional-enforcement-by-rbac-too---impersonate) needs it.
+
+Checked with Rancher v2.16.0, a K3s cluster registered in it and local users of Rancher.
 
 ### Language
 
@@ -170,7 +183,10 @@ Use the version you have installed (`triagem version`). Packages since v0.5.2 al
 In `rbac-impersonate.yaml`, adjust only the analysts' group:
 
 - **EKS**: keep `triagem:analysts` and add that group to the access entry of the team's IAM role (`kubernetesGroups: ["triagem:analysts"]`).
-- **Rancher**: replace it with the AD/LDAP group principal, in the format Rancher passes to the cluster (e.g. `activedirectory_group://CN=SRE,OU=Groups,DC=example,DC=local`). Not validated yet: the Rancher proxy must pass the impersonation headers on; if it does not, use the Authorized Cluster Endpoint.
+- **Rancher**: `--impersonate` does not work through the address of Rancher, whatever the RBAC of the cluster, because Rancher only passes on the users and groups it knows. Use the context of the direct access (Authorized Cluster Endpoint), which only RKE2 and K3s clusters have. On the others, such as EKS, collect without `--impersonate`.
+  - `kubectl auth whoami --context <direct context>` [L] shows the user and the groups that the cluster sees.
+  - For one person, replace the subject with `kind: User` and that user name (`u-...`).
+  - For an AD/LDAP group, use the group as it appears there, e.g. `activedirectory_group://CN=SRE,OU=Groups,DC=example,DC=local`. This format comes from the Rancher source; it was not checked with a real directory.
 
 Check and use:
 

@@ -1,12 +1,37 @@
 package doctor
 
 import (
+	"regexp"
 	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	"github.com/pcechetto/triagem/internal/i18n"
+	"github.com/pcechetto/triagem/internal/kube"
 )
+
+// missingPlugin takes the name of the exec plugin out of the client-go error,
+// without its folder and the .exe of Windows.
+var missingPlugin = regexp.MustCompile(`executable (?:.*[/\\])?(.+?)(?:\.exe)? not found`)
+
+// rancherObject is in the refusals of Rancher itself. Before it passes a call to the
+// cluster, it checks that the user can read this object, which is not in the cluster.
+const rancherObject = "clusters.management.cattle.io"
+
+// rancherRefusesImpersonate says whether the answer to an impersonated call came from
+// Rancher, which only passes on the users and groups it knows. Checked with the source
+// and with Rancher v2.16.0. The name of the read identity tells these from the same
+// messages about a person, which have other causes.
+func rancherRefusesImpersonate(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ReplaceAll(err.Error(), `\"`, `"`) // some answers are JSON inside a text
+	return strings.Contains(text, "not allowed to impersonate ") ||
+		strings.Contains(text, rancherObject) && strings.Contains(text, `User "`+kube.ReadUser+`"`) ||
+		strings.Contains(text, "setting up impersonation for user "+kube.ReadUser+":") ||
+		strings.Contains(text, "cattle-impersonation-system:cattle-impersonation-"+kube.ReadUser+`"`)
+}
 
 // AuthHint turns common corporate workstation errors into a next step.
 func AuthHint(err error, msg i18n.Printer) string {
@@ -14,12 +39,23 @@ func AuthHint(err error, msg i18n.Printer) string {
 		return ""
 	}
 	text := err.Error()
+	if m := missingPlugin.FindStringSubmatch(text); m != nil {
+		switch m[1] {
+		case "aws":
+			return msg.T("the kubeconfig uses an exec plugin that is not in PATH (EKS: install the AWS CLI)")
+		case "rancher":
+			return msg.T("the kubeconfig has no token and asks the rancher command for one, which is not in PATH: install the Rancher CLI")
+		}
+		return msg.T("the kubeconfig uses an exec plugin that is not in PATH: install it and try again")
+	}
 	switch {
-	case strings.Contains(text, "executable") && strings.Contains(text, "not found"):
-		return msg.T("the kubeconfig uses an exec plugin that is not in PATH (EKS: install the AWS CLI)")
 	case strings.Contains(text, "aws") && (strings.Contains(text, "expired") || strings.Contains(text, "SSO") || strings.Contains(text, "sso")):
 		return msg.T("AWS session expired: run aws sso login (or renew your credentials) and try again")
-	case apierrors.IsUnauthorized(err):
+	case rancherRefusesImpersonate(err):
+		return msg.T("Rancher does not pass --impersonate on to the cluster: use the context of the direct access (Authorized Cluster Endpoint, on RKE2 and K3s), or collect without --impersonate")
+	case strings.Contains(text, rancherObject) && !strings.Contains(text, "system:unauthenticated"):
+		return msg.T("your user has no access to this cluster in Rancher: check the context, or ask to be added to the cluster or to a project of it")
+	case apierrors.IsUnauthorized(err) || strings.Contains(text, rancherObject): // Rancher answers 403 to an expired token
 		return msg.T("credential rejected: on EKS renew the AWS session; on Rancher download the kubeconfig again (the token may have expired)")
 	case apierrors.IsForbidden(err) && strings.Contains(text, "impersonate"):
 		return msg.T("your user cannot impersonate the read identity: run triagem doctor --impersonate, or collect without --impersonate")

@@ -7,7 +7,7 @@ PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 IMAGE         ?= ghcr.io/pcechetto/triagem
 IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster
+.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -67,3 +67,9 @@ clean-scenarios: ## [C] deletes the triagem-lab namespace
 
 clean-cluster: ## [C] deletes the whole kind cluster
 	kind delete cluster --name $(CLUSTER)
+
+rancher-lab: ## [C] creates a Rancher and a K3s cluster registered in it, apart from kind
+	./hack/rancher-lab.sh up
+
+clean-rancher-lab: ## [C] deletes the Rancher lab
+	./hack/rancher-lab.sh down

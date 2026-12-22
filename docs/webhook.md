@@ -65,7 +65,7 @@ gh attestation verify oci://ghcr.io/pcechetto/charts/triagem:0.10.0 -R pcechetto
 
 The server needs:
 
-- **The read RBAC:** `deploy/rbac-read.yaml` and `deploy/rbac-impersonate.yaml` applied, and a credential allowed to impersonate `triagem:read`. Inside a cluster, the ServiceAccount of the pod is used. The server always impersonates; there is no option to turn that off.
+- **The read RBAC:** `deploy/rbac-read.yaml` and `deploy/rbac-impersonate.yaml` applied, and a credential allowed to impersonate `triagem:read`. Inside a cluster, the ServiceAccount of the pod is used. The server always impersonates; there is no option to turn that off. The address of Rancher does not accept it: use the context of the [direct access](install.md#rancher), or the chart, which runs inside the cluster and does not go through Rancher.
 - **Two different tokens,** each in a file, with at least 32 characters:
 
 ```sh
