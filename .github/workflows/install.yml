@@ -50,10 +50,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-26-intel, windows-latest]
-        # A pull request does not wait for Apple Silicon: GitHub often has no runner for it.
-        # main runs it, and a tag needs main green.
+        # Apple Silicon only runs by hand for now: GitHub often has no runner for it, and
+        # nothing should wait for that. Before a tag, hack/install-check.sh runs on a Mac.
         exclude:
-          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+          - os: ${{ github.event_name != 'workflow_dispatch' && 'macos-latest' || 'none' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
