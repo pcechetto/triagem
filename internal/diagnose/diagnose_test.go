@@ -533,6 +533,34 @@ func TestVolumeNotMounting(t *testing.T) {
 	}
 }
 
+// triagem serve decides with the pod, its events, its claims and the conditions of the
+// node whether a pod of a lost node has a problem of its own (collect.OnlyLostNode): for
+// a pod that has a node, the codes must not depend on the rest of the package.
+func TestCodesWithoutTheRest(t *testing.T) {
+	dirs, err := os.ReadDir("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, d := range dirs {
+		p, _ := load(t, d.Name())
+		if p.Kind != "pod" || p.Node == nil {
+			continue
+		}
+		n++
+		want := codes(Run(p, en))
+		p.Logs, p.Files, p.Pod.Owners, p.Pod.Metrics = nil, nil, nil, nil
+		p.Node = &evidence.Node{Name: p.Node.Name, Conditions: p.Node.Conditions, Taints: p.Node.Taints}
+		p.Events = slices.DeleteFunc(p.Events, func(e evidence.Event) bool { return e.Object != "Pod/"+p.Pod.Name })
+		if got := codes(Run(p, en)); !slices.Equal(got, want) {
+			t.Errorf("%s: %v without the rest of the package, want %v", d.Name(), got, want)
+		}
+	}
+	if n < 15 {
+		t.Errorf("only %d packages checked", n)
+	}
+}
+
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)

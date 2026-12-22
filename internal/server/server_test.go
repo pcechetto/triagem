@@ -718,3 +718,28 @@ func TestTLS(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// archiveNames reads a whole .tar.gz and returns the names in it, one per line.
+func archiveNames(t *testing.T, r io.Reader) string {
+	t.Helper()
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		t.Error(err)
+		return ""
+	}
+	var names strings.Builder
+	for tr := tar.NewReader(gz); ; {
+		h, err := tr.Next()
+		if err == io.EOF {
+			return names.String()
+		}
+		if err == nil {
+			_, err = io.Copy(io.Discard, tr)
+		}
+		if err != nil {
+			t.Error(err)
+			return ""
+		}
+		names.WriteString(h.Name + "\n")
+	}
+}

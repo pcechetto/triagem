@@ -27,6 +27,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |
 | `raw/node.yaml` | node package only | Node object without `status.images`, sensitive annotations redacted |
 | `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | Up to `parameters.tailLines` lines, credentials masked. An empty log produces no file |
+| `alerts.json` | whoever looks for an app of a node that is down | Only from [`triagem serve`](webhook.md#a-node-that-goes-down), in the package of a node that lost contact: the alerts that this package answers, in `alerts[]` with `kind`, `target` (`<namespace>/<name>`), `source`, `alert`, `id`, `startsAt` and `receivedAt`. Alerts may be added after the collection, so it is a separate file |
 | `pods/<pod>/` | deployment package | One full subpackage per problematic pod or, if there is none, for one healthy pod as a reference |
 
 ## Main fields of `evidence.json`

@@ -11,6 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/fake"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -178,5 +179,81 @@ func TestDeploymentLiftsStaleNote(t *testing.T) {
 	}
 	if want := []string{"Node/worker-1 pods a, b pods/a/evidence.json", "Node/worker-2 pod c pods/c/evidence.json"}; !slices.Equal(node, want) {
 		t.Errorf("hypotheses about nodes = %q, want %q", node, want)
+	}
+}
+
+// All the pods of a lost node are collected in a row: only the first one waits for
+// the kubelet. After a minute, or on another node, it is tried again.
+func TestSilentKubeletRemembered(t *testing.T) {
+	c, _ := testCollector(twoContainers("a", "worker-1"), twoContainers("b", "worker-1"), twoContainers("other", "worker-2"), lostNode("worker-1"), lostNode("worker-2"))
+	now := t0
+	c.Now = func() time.Time { return now }
+	calls := 0
+	c.Logs = func(context.Context, string, string, *corev1.PodLogOptions) ([]byte, error) {
+		calls++
+		return nil, apierrors.NewInternalError(errors.New("unknown"))
+	}
+	for i, s := range []struct {
+		pod   string
+		after time.Duration
+		calls int
+	}{{"a", 0, 1}, {"b", 59 * time.Second, 1}, {"other", 0, 2}, {"b", 2 * time.Second, 3}} {
+		now = now.Add(s.after)
+		p, err := c.CollectPod(context.Background(), "lab", s.pod)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g := logGaps(p); calls != s.calls || len(g) != 1 || !strings.Contains(g[0], "its kubelet did not answer") {
+			t.Errorf("step %d, pod %s: calls = %d, want %d; log gaps = %q", i, s.pod, calls, s.calls, g)
+		}
+	}
+	// Ready again: the logs are read, whatever was remembered.
+	c2, _ := testCollector(twoContainers("a", "worker-1"), testNode("worker-1"))
+	c2.rememberSilent("worker-1")
+	c2.Logs = func(context.Context, string, string, *corev1.PodLogOptions) ([]byte, error) {
+		return []byte("2026-12-14T15:02:01Z up\n"), nil
+	}
+	p, err := c2.CollectPod(context.Background(), "lab", "a")
+	if err != nil || len(p.Logs) == 0 || len(logGaps(p)) != 0 {
+		t.Errorf("node ready: %v, logs %+v, gaps %q", err, p.Logs, logGaps(p))
+	}
+}
+
+// OnlyLostNode answers with a few reads what the package of the pod would say.
+func TestOnlyLostNode(t *testing.T) {
+	fine := podOnNode("fine", "worker-1", corev1.PodRunning, "10m", "16Mi", 0)
+	crashed := podOnNode("crashed", "worker-1", corev1.PodRunning, "10m", "16Mi", 3)
+	crashed.Status.ContainerStatuses[0].State = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+	crashed.Status.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{Reason: "Error", ExitCode: 1}
+	mounting := podOnNode("mounting", "worker-1", corev1.PodPending, "10m", "16Mi", 0)
+	mounting.UID = "u-mounting"
+	mounting.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "c", State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ContainerCreating"}}}}
+	ev := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "e", Namespace: "lab"}, Type: "Warning", Reason: "FailedMount", Message: `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`,
+		LastTimestamp: metav1.NewTime(t0), InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: "mounting", Namespace: "lab", UID: "u-mounting"}}
+	healthy := podOnNode("healthy", "worker-2", corev1.PodRunning, "10m", "16Mi", 0)
+	waiting := podOnNode("waiting", "", corev1.PodPending, "10m", "16Mi", 0)
+	c, _ := testCollector(fine, crashed, mounting, ev, healthy, waiting, lostNode("worker-1"), testNode("worker-2"))
+	c.Logs = func(context.Context, string, string, *corev1.PodLogOptions) ([]byte, error) {
+		return nil, apierrors.NewInternalError(errors.New("unknown"))
+	}
+	for pod, want := range map[string]string{"fine": "worker-1", "crashed": "", "mounting": "", "healthy": "", "waiting": "", "gone": ""} {
+		cs := c.CS.(*fake.Clientset)
+		cs.ClearActions()
+		if got := c.OnlyLostNode(context.Background(), "lab", pod); got != want {
+			t.Errorf("%s: %q, want %q", pod, got, want)
+		}
+		if n := len(cs.Actions()); n > 3 {
+			t.Errorf("%s: %d reads", pod, n)
+		}
+		if pod == "gone" {
+			continue
+		}
+		p, err := c.CollectPod(context.Background(), "lab", pod)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := LostNodeOf(p); got != want {
+			t.Errorf("%s: the package says %q, want %q (%v)", pod, got, want, p.Findings)
+		}
 	}
 }

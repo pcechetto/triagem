@@ -182,7 +182,8 @@ type entry struct {
 	CollectedAt time.Time `json:"collectedAt"`
 	Alert       string    `json:"alert,omitempty"`
 	Source      string    `json:"source,omitempty"`
-	Findings    []string  `json:"findings"` // codes of the hypotheses
+	Findings    []string  `json:"findings"`          // codes of the hypotheses
+	AlsoFor     []string  `json:"alsoFor,omitempty"` // pods of a lost node, whose alerts are in alerts.json
 }
 
 func (s *store) list() ([]entry, error) {
@@ -207,9 +208,63 @@ func (s *store) list() ([]entry, error) {
 		for _, f := range p.Findings {
 			e.Findings = append(e.Findings, f.Code)
 		}
+		covered, _ := s.alerts(n) // a damaged file does not hide the packages
+		for _, c := range covered {
+			if c.Kind != KindNode && !slices.Contains(e.AlsoFor, c.Target) {
+				e.AlsoFor = append(e.AlsoFor, c.Target)
+			}
+		}
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+// maxAlerts limits alerts.json. A node has fewer pods; the alert names are not trusted.
+const maxAlerts = 1000
+
+// alerts reads the alerts added to a package, none for most of them.
+func (s *store) alerts(name string) ([]evidence.CoveredAlert, error) {
+	b, err := s.root.ReadFile(path.Join(name, evidence.AlertsFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	var a evidence.Alerts
+	if err == nil {
+		err = json.Unmarshal(b, &a)
+	}
+	return a.Alerts, err
+}
+
+// addAlert records in a package one more alert that it answers. The file is replaced
+// at once, so a download never has half of it. The caller does one at a time.
+func (s *store) addAlert(name string, a alert) error {
+	list, err := s.alerts(name)
+	if err != nil {
+		return err
+	}
+	c := evidence.CoveredAlert{Kind: a.target.Kind, Target: a.target.Name, Source: a.trigger.Source, Alert: a.trigger.Alert,
+		ID: a.trigger.ID, StartsAt: a.trigger.StartsAt, ReceivedAt: a.trigger.ReceivedAt}
+	if a.target.Namespace != "" {
+		c.Target = a.target.Namespace + "/" + a.target.Name
+	}
+	same := func(o evidence.CoveredAlert) bool {
+		return o.Kind == c.Kind && o.Target == c.Target && o.Alert == c.Alert
+	}
+	if slices.ContainsFunc(list, same) {
+		return nil // Alertmanager repeats the alerts that keep firing
+	}
+	if len(list) >= maxAlerts {
+		return errors.New("too many alerts in one package")
+	}
+	b, err := json.MarshalIndent(evidence.Alerts{Alerts: append(list, c)}, "", "  ")
+	if err != nil {
+		return err
+	}
+	file := path.Join(name, evidence.AlertsFile)
+	if err := s.root.WriteFile(file+".tmp", append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	return s.root.Rename(file+".tmp", file)
 }
 
 // exists reports whether name is a package of this store.
@@ -229,12 +284,17 @@ func (s *store) archive(w io.Writer, name string) error {
 		if err != nil {
 			return err
 		}
-		info, err := d.Info()
+		if !d.IsDir() && !d.Type().IsRegular() || strings.HasSuffix(p, evidence.AlertsFile+".tmp") {
+			return nil
+		}
+		f, err := s.root.Open(p)
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && !info.Mode().IsRegular() {
-			return nil
+		defer f.Close()
+		info, err := f.Stat() // of the open file: alerts.json may be replaced meanwhile
+		if err != nil {
+			return err
 		}
 		h, err := tar.FileInfoHeader(info, "")
 		if err != nil {
@@ -249,11 +309,6 @@ func (s *store) archive(w io.Writer, name string) error {
 		if err := tw.WriteHeader(h); err != nil {
 			return err
 		}
-		f, err := s.root.Open(p)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
 		_, err = io.Copy(tw, f)
 		return err
 	})

@@ -4,6 +4,7 @@ package evidence
 const (
 	SummaryFile  = "summary.md"
 	EvidenceFile = "evidence.json"
+	AlertsFile   = "alerts.json"
 	RawDir       = "raw"
 )
 
