@@ -71,6 +71,7 @@ const (
 	GapPodNotCollected           = "PodNotCollected"
 	GapNodeNotRead               = "NodeNotRead"
 	GapClaimNotRead              = "ClaimNotRead"
+	GapVolumeHolderNotRead       = "VolumeHolderNotRead"
 	GapMetricsUnavailable        = "MetricsUnavailable"
 	GapLogUnavailable            = "LogUnavailable"
 	GapPodGone                   = "PodGone"
@@ -100,7 +101,7 @@ var Codes = map[string][]string{
 	"gaps": {
 		GapRawManifestFailed, GapEventsNotListed, GapEventsExpired, GapInvalidSelector,
 		GapReplicaSetsNotListed, GapOwnerNotRead, GapPodsNotListed, GapPodNotCollected,
-		GapNodeNotRead, GapClaimNotRead, GapMetricsUnavailable, GapLogUnavailable, GapPodGone,
+		GapNodeNotRead, GapClaimNotRead, GapVolumeHolderNotRead, GapMetricsUnavailable, GapLogUnavailable, GapPodGone,
 		GapLogsLostWithPod, GapClusterVersionUnavailable,
 	},
 }

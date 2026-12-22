@@ -229,6 +229,18 @@ type Claim struct {
 	Requested    string   `json:"requested,omitempty"`  // spec.resources.requests.storage
 	Capacity     string   `json:"capacity,omitempty"`   // status.capacity.storage, once bound
 	VolumeName   string   `json:"volumeName,omitempty"` // bound PersistentVolume
+	HeldBy       []Holder `json:"heldBy,omitempty"`     // pods the volume is still attached for, on another node
+}
+
+// Holder is a pod that keeps a volume attached to its node, so the volume cannot be
+// attached to the node of the collected pod. Kubernetes names it in an event.
+type Holder struct {
+	Pod               string     `json:"pod"`
+	Phase             string     `json:"phase"`
+	Owner             string     `json:"owner,omitempty"` // Kind/name of its controller; the Deployment, for a ReplicaSet of one
+	Node              string     `json:"node,omitempty"`
+	NodeReady         string     `json:"nodeReady,omitempty"` // True, False or Unknown (lost contact)
+	DeletionTimestamp *time.Time `json:"deletionTimestamp,omitempty"`
 }
 
 type Owner struct {

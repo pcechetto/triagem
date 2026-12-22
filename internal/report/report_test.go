@@ -394,3 +394,26 @@ func TestClipMiddle(t *testing.T) {
 		t.Errorf("short: %q", got)
 	}
 }
+
+// A volume held by a pod of another node: the summary says which, below the claims.
+func TestMarkdownVolumeHolder(t *testing.T) {
+	at := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
+	p := evidence.NewPackage("pod", "lab/new", at)
+	p.Pod = &evidence.Pod{Namespace: "lab", Name: "new", Phase: "Pending", CreatedAt: at, Claims: []evidence.Claim{
+		{Name: "data", Volume: "data", Phase: "Bound", VolumeName: "pv-1", HeldBy: []evidence.Holder{
+			{Pod: "old", Phase: "Running", Node: "worker-1", NodeReady: "Unknown", DeletionTimestamp: &at},
+			{Pod: "other", Phase: "Running", Node: "worker-1", NodeReady: "True"}}}}}
+	out := string(Markdown(p, time.UTC))
+	for _, want := range []string{
+		"- Volume pv-1 is still attached to node worker-1 (Ready=Unknown), for pod old (Terminating)\n",
+		"- Volume pv-1 is still attached to node worker-1 (Ready=True), for pod other (Running)\n\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("summary without %q", want)
+		}
+	}
+	p.Pod.Claims[0].HeldBy = nil
+	if strings.Contains(string(Markdown(p, time.UTC)), "still attached") {
+		t.Error("holder shown without one")
+	}
+}

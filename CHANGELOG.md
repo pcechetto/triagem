@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- `pod.claims[].heldBy[]`: when Kubernetes says that a volume of the pod is still in use on another node (`Multi-Attach error`, or `Waiting for detach` in recent versions), the pods that hold it, their node and whether that node is ready. `summary.md` shows it below the claims. It takes one read for each of those pods and nodes, with the permissions the collection already has, and the gap `VolumeHolderNotRead` says when one failed.
+
 ## v0.8.0 (2026-12-21)
 
 ### Added
