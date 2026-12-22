@@ -40,6 +40,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	}
 
 	c.collectClaims(ctx, pod, run)
+	c.collectHolders(ctx, pod, run)
 	c.collectOwners(ctx, pod, run)
 	if m, err := c.PodMetrics(ctx, ns, name); err == nil {
 		p.Pod.Metrics = m

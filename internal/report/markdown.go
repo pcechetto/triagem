@@ -273,6 +273,20 @@ func (m *md) claims(cs []evidence.Claim) {
 			orDefault(strings.Join(c.AccessModes, ", "), "-"), orDefault(c.Requested, "-"), cell(orDefault(c.VolumeName, "-")))
 	}
 	m.f("\n")
+	held := false
+	for _, c := range cs {
+		for _, h := range c.HeldBy {
+			state := h.Phase
+			if h.DeletionTimestamp != nil {
+				state = "Terminating"
+			}
+			m.f("- %s\n", m.msg.Tf("Volume %s is still attached to node %s (Ready=%s), for pod %s (%s)", c.VolumeName, orDefault(h.Node, "-"), orDefault(h.NodeReady, "-"), h.Pod, state))
+			held = true
+		}
+	}
+	if held {
+		m.f("\n")
+	}
 }
 
 func (m *md) findings(fs []evidence.Finding) {
