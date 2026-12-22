@@ -98,7 +98,8 @@ After the release, `.github/workflows/publish.yml` takes the Linux packages from
 
 `.github/workflows/install.yml` runs `install.sh` and `install.ps1` on Linux (x86 and ARM64), macOS (Apple Silicon and Intel) and Windows. It covers the one-line command, the downloaded package, an update, the uninstall and a package that does not match `SHA256SUMS`, which must be refused.
 
-- On every push to main and on pull requests, with packages built from the commit.
+- On every push to main, with packages built from the commit.
+- On pull requests, the same without Apple Silicon: GitHub often has no runner for it, and each attempt takes 15 minutes to give up. main still runs it, so wait for main to be green before a tag. If the pull request changes the installer, also run it by hand on the branch: `gh workflow run install.yml --ref <branch>`.
 - After each release, with the published files. A failure there does not undo the release.
 - By hand: `gh workflow run install.yml -f version=v0.x.y`, with the latest version.
 
