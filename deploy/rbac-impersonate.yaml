@@ -26,7 +26,10 @@ rules:
 #
 # EKS: create an access entry for the team's IAM role with
 #   kubernetesGroups: ["triagem:analysts"]   (then this file works as is)
-# Rancher (AD/LDAP group): replace the name with the group principal, for example
+# Rancher: only works in the context of the direct access (Authorized Cluster
+#   Endpoint, on RKE2 and K3s), not through the address of Rancher. Replace the
+#   subject with the user or the group that "kubectl auth whoami" shows in that
+#   context, for example, for an AD/LDAP group,
 #   activedirectory_group://CN=SRE,OU=Groups,DC=example,DC=local
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

@@ -52,6 +52,17 @@ colima stop                                                # [M]
 - `make webhook-e2e` [C][M] also creates an alert through the Alertmanager API and checks the package, the cooldown, the tokens, the permissions of the ServiceAccount and that the packages survive a new pod.
 - `test/chart` renders the chart with `helm` and compares its RBAC with `deploy/rbac-*.yaml`: change both together. Without `helm` installed the test is skipped, except in CI.
 
+### Rancher
+
+A real Rancher and a K3s cluster registered in it, in two containers, for what depends on the address of Rancher. Apart from the kind cluster, and not in CI: it downloads about 1 GB and uses about 4 GB of memory, so delete the kind cluster first on a small VM.
+
+```sh
+make rancher-lab              # [C] about 2 minutes after the download; kubeconfigs in ~/.kube/triagem-rancher
+make clean-rancher-lab        # [C] deletes the containers and the kubeconfigs
+```
+
+`hack/rancher-lab.sh` says what each kubeconfig can do. The answers of Rancher that the tests use (`internal/doctor/doctor_test.go`) came from this lab; when Rancher changes them, take the new ones here.
+
 ## Branches
 
 `main` is the only permanent branch and every release tag comes from it. Each change goes through a short branch and a pull request:

@@ -2,6 +2,14 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- Clusters behind Rancher: the next step after an error is now the right one. An expired token, which Rancher answers with a 403, says to download the kubeconfig again; it used to say that a permission was missing. A user who is not a member of the cluster, and a kubeconfig that needs the Rancher CLI, have their own text; the second used to say to install the AWS CLI.
+- `triagem doctor --impersonate` and `triagem serve` through the address of Rancher: one failure that says that Rancher does not accept the impersonation, and what to use. `doctor` used to say that the user could impersonate, and then failed each permission.
+- Install guide: `--impersonate` does not work through the address of Rancher; it works in the context of the Authorized Cluster Endpoint. New section about Rancher, with the roles that are enough. Checked in a lab with Rancher v2.16.0.
+
 ## v0.10.0 (2026-12-22)
 
 ### Added

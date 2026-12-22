@@ -3,20 +3,29 @@ package doctor
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	authv1 "k8s.io/api/authorization/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/version"
 	fakediscovery "k8s.io/client-go/discovery/fake"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/pcechetto/triagem/internal/i18n"
+	"github.com/pcechetto/triagem/internal/kube"
 )
 
 // testClient returns a fake whose SelfSubjectAccessReview allows what is in
@@ -145,6 +154,110 @@ func TestAuthHint(t *testing.T) {
 	for want, err := range cases {
 		if d := AuthHint(err, i18n.Printer{}); !strings.Contains(d, want) {
 			t.Errorf("error %q: hint %q does not contain %q", err, d, want)
+		}
+	}
+}
+
+// Rancher checks each call before it passes it to the cluster, and answers with its own
+// text. These are the answers of Rancher v2.16.0 in the lab (hack/rancher-lab.sh) on
+// 2026-12-22; %s is the user in the message.
+const rancherNoCluster = `{"Code":{"Code":"Forbidden","Status":403},"Message":"clusters.management.cattle.io \"c-m-q272qgsl\" is forbidden: User \"%s\" cannot get resource \"clusters\" in API group \"management.cattle.io\" at the cluster scope","Cause":null,"FieldName":""}`
+
+// rancherNoImpersonate are the refusals of --impersonate, in the order in which they
+// appear as the admin gives the identity what the previous one asked for.
+var rancherNoImpersonate = []struct {
+	name   string
+	status int
+	body   string
+}{
+	{"user", http.StatusForbidden, "not allowed to impersonate user"},
+	{"group", http.StatusForbidden, "not allowed to impersonate group"},
+	{"cluster", http.StatusForbidden, fmt.Sprintf(rancherNoCluster, "triagem")},
+	{"no such user in Rancher", http.StatusInternalServerError, `unable to create impersonator account: error getting service account token: error setting up impersonation for user triagem: users.management.cattle.io "triagem" not found`},
+	{"group unknown to Rancher", http.StatusForbidden, `{"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"pods \"oomkill\" is forbidden: User \"system:serviceaccount:cattle-impersonation-system:cattle-impersonation-triagem\" cannot impersonate-on:user-info:get resource \"pods\" in API group \"\" in the namespace \"triagem-lab\"","reason":"Forbidden","details":{"name":"oomkill","kind":"pods"},"code":403}`},
+}
+
+// rancher answers like the address of Rancher: the calls of the user reach the cluster,
+// where they can impersonate, and the impersonated ones get the refusal.
+func rancher(t *testing.T, status int, body string) (own, effective kubernetes.Interface) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reply := func(v any) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(v)
+		}
+		switch path := strings.TrimPrefix(r.URL.Path, "/k8s/clusters/c-m-q272qgsl"); {
+		case r.Header.Get("Impersonate-User") != "":
+			if strings.HasPrefix(body, `{"kind"`) { // the API server of the cluster, not Rancher
+				w.Header().Set("Content-Type", "application/json")
+			}
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, body)
+		case path == "/version":
+			reply(version.Info{GitVersion: "v1.37.2+k3s1"})
+		case strings.HasSuffix(path, "/selfsubjectaccessreviews"):
+			reply(authv1.SelfSubjectAccessReview{Status: authv1.SubjectAccessReviewStatus{Allowed: true}})
+		default:
+			reply(metav1.APIGroupList{})
+		}
+	}))
+	t.Cleanup(srv.Close)
+	cfg := &rest.Config{Host: srv.URL + "/k8s/clusters/c-m-q272qgsl", QPS: -1}
+	imp := rest.CopyConfig(cfg)
+	imp.Impersonate = rest.ImpersonationConfig{UserName: kube.ReadUser, Groups: []string{kube.ReadGroup}}
+	return kubernetes.NewForConfigOrDie(cfg), kubernetes.NewForConfigOrDie(imp)
+}
+
+// Through the address of Rancher, the cluster says that the user can impersonate and
+// Rancher refuses every call: one failure with the way out, not one for each permission.
+func TestDoctorRancherRefusesImpersonate(t *testing.T) {
+	for _, c := range rancherNoImpersonate {
+		t.Run(c.name, func(t *testing.T) {
+			own, effective := rancher(t, c.status, c.body)
+			items := Run(context.Background(), Input{Context: "downstream", Own: own, Effective: effective, Impersonate: true})
+			if len(items) != 2 || items[0].Status != OK || items[1].Status != Fail {
+				t.Fatalf("expected the API ok and one failure, got %+v", items)
+			}
+			if !strings.Contains(items[1].Hint, "Authorized Cluster Endpoint") || !strings.Contains(items[1].Hint, "without --impersonate") {
+				t.Errorf("hint without the way out: %q", items[1].Hint)
+			}
+			// The same user, without --impersonate, goes through.
+			if f := failures(Run(context.Background(), Input{Context: "downstream", Own: own, Effective: own})); len(f) > 0 {
+				t.Errorf("without --impersonate there should be no failure: %v", f)
+			}
+		})
+	}
+}
+
+func TestAuthHintRancher(t *testing.T) {
+	answer := func(status int, text string) error {
+		return apierrors.NewGenericServerResponse(status, "get", schema.GroupResource{Resource: "pods"}, "oomkill", text, 0, true)
+	}
+	missing := "getting credentials: exec: executable %s not found\n\nIt looks like you are trying to use a client-go credential plugin that is not installed."
+	for _, c := range []struct {
+		name string
+		err  error
+		want string
+		not  string
+	}{
+		// An expired, deleted or wrong token is a 403 about an object of Rancher, not a 401.
+		{"expired token", answer(403, fmt.Sprintf(rancherNoCluster, "system:unauthenticated")), "download the kubeconfig again", "doctor"},
+		{"not a member of the cluster", answer(403, fmt.Sprintf(rancherNoCluster, "u-w7tjx")), "no access to this cluster in Rancher", "impersonate"},
+		{"rancher CLI", fmt.Errorf(missing, "rancher"), "install the Rancher CLI", "AWS"},
+		{"rancher CLI by path", fmt.Errorf(missing, `C:\tools\rancher.exe`), "install the Rancher CLI", "AWS"},
+		{"aws by path", fmt.Errorf(missing, "/usr/local/bin/aws"), "install the AWS CLI", "Rancher"},
+		{"another plugin", fmt.Errorf(missing, "kubelogin"), "not in PATH", "AWS"},
+		// The service account that Rancher uses for a person is not the one of --impersonate.
+		{"account of a person", answer(403, `pods "x" is forbidden: User "system:serviceaccount:cattle-impersonation-system:cattle-impersonation-u-zrmt2" cannot get resource "pods"`), "access denied", "Authorized"},
+	} {
+		d := AuthHint(c.err, i18n.Printer{})
+		if !strings.Contains(d, c.want) || strings.Contains(d, c.not) {
+			t.Errorf("%s: hint %q should contain %q and not %q", c.name, d, c.want, c.not)
+		}
+	}
+	for _, c := range rancherNoImpersonate {
+		if d := AuthHint(answer(c.status, c.body), i18n.Printer{}); !strings.Contains(d, "Authorized Cluster Endpoint") {
+			t.Errorf("%s: hint %q does not name the direct endpoint", c.name, d)
 		}
 	}
 }

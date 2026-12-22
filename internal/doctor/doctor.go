@@ -81,6 +81,15 @@ func Run(ctx context.Context, e Input) []Item {
 	}
 	add(OK, "", msg.Tf("context %s: API responded, Kubernetes %s", e.Context, v.GitVersion))
 
+	if e.Impersonate {
+		// The checks below ask the cluster, but through the address of Rancher it is
+		// Rancher that refuses the impersonated calls, whatever the RBAC of the cluster.
+		if _, err := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Resource: "pods"}); rancherRefusesImpersonate(err) {
+			add(Fail, AuthHint(err, msg), msg.Tf("the address of context %s does not accept --impersonate (%v)", e.Context, err))
+			return items
+		}
+	}
+
 	if !e.Impersonate {
 		add(OK, "", msg.T("personal credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"))
 	} else {
