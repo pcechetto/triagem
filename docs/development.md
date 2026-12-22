@@ -90,7 +90,7 @@ There is no code signing yet (Authenticode on Windows, Apple notarization); it w
 
 After the release, `.github/workflows/publish.yml` takes the Linux packages from it, checks their SHA256 and attestation, and runs `hack/publish.sh`, which publishes the image `ghcr.io/pcechetto/triagem:v0.x.y` (amd64 and arm64) and the chart `oci://ghcr.io/pcechetto/charts/triagem` with version `0.x.y`. Both get an attestation. The versions in `Chart.yaml` are placeholders: the script fills them in.
 
-- A published version is never replaced. If something fails halfway, `gh workflow run publish.yml -f version=v0.x.y` does what is missing.
+- A published version is never replaced. If something fails halfway, `gh workflow run publish.yml -f version=v0.x.y` does what is missing, with the script of main and the chart and packages of the tag.
 - CI runs the same script on every pull request, with a registry that only exists in that job.
 - A new package may start private in GHCR; the two of this repository were public from the first version. Check with `docker pull` after `docker logout ghcr.io`.
 
