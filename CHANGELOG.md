@@ -18,6 +18,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `triagem serve`: when the API server stopped answering halfway, the incomplete package counted as done and the workload entered the cooldown. It is now tried again while the next package has less missing. The same goes for a request that the client's own rate limit refuses near the deadline, which was not tried again.
 - `triagem serve`: while a node was being collected, every other alert waited for it, and the wait counted in their `--timeout`. Now only the alerts about the same node wait, and the deadline starts with the collection.
 - `--timeout` did not limit two reads, of the APIs the cluster has and of its version: with an API server that stopped answering, a collection took longer than its deadline. The gaps now also name `--timeout` when the client gives up shortly before it.
+- `VolumeNotMounting` blamed a volume that was mounted in the meantime, when the pod then failed to get its network (`FailedCreatePodSandBox`). There is no hypothesis for that yet: the event is in the package.
+- `PodUnschedulable` did not recognize the reason that Kubernetes 1.37 gives for a volume that only other nodes can use (`didn't match PersistentVolume's node affinity`), nor two others about volumes. With the claims bound, it now names the volume and shows how to see from where it can be used, instead of sending to the claims.
+- `MemoryLimitExceeded` says how long ago the container was killed, and cites `finishedAt`. It looked recent even when it was weeks old, because Kubernetes keeps the last termination while the container runs. In `triagem serve`, such an old one no longer takes a pod out of the package of its lost node.
+- Chart: a toleration of your own for `node.kubernetes.io/not-ready` or `unreachable` now replaces the one of `nodeLostSeconds`. With both, Kubernetes uses the shortest.
 
 ## v0.9.0 (2026-12-22)
 

@@ -37,7 +37,7 @@
       "code": "MemoryLimitExceeded",
       "object": "Pod/oomkill-abc",
       "container": "app",
-      "text": "container app was killed for using more memory than its limit (64Mi): the process likely needs more memory than that, or it leaks",
+      "text": "container app was killed for using more memory than its limit (64Mi), 7 min ago: the process likely needs more memory than that, or it leaks",
       "evidence": [
         {
           "file": "evidence.json",
@@ -48,6 +48,11 @@
           "file": "evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "137"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/finishedAt",
+          "value": "2026-12-14T15:02:03Z"
         },
         {
           "file": "evidence.json",

@@ -67,7 +67,8 @@ resources:
 
 # Seconds until Kubernetes replaces this pod when its node goes down, instead of the
 # 300 of the default: the node that went down may be the one triagem runs on. With a
-# ReadWriteOnce volume the new pod still waits for the volume; see the guide.
+# ReadWriteOnce volume the new pod still waits for the volume; see the guide. A
+# toleration below for not-ready or unreachable replaces it for that taint.
 nodeLostSeconds: 30
 
 podAnnotations: {}

@@ -14,12 +14,13 @@ Vêm de regras fixas e não são causa raiz confirmada: confira a evidência cit
 
 ### MemoryLimitExceeded: Pod/oomkill-abc, container app
 
-O container app foi morto por usar mais memória que o limite (64Mi): provavelmente o processo precisa de mais memória que isso, ou tem vazamento.
+O container app foi morto por usar mais memória que o limite (64Mi), há 7 min: provavelmente o processo precisa de mais memória que isso, ou tem vazamento.
 
 Evidências:
 
 - `evidence.json` `/pod/containers/0/lastTermination/reason`: `OOMKilled`
 - `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `137`
+- `evidence.json` `/pod/containers/0/lastTermination/finishedAt`: `2026-12-14T15:02:03Z`
 - `evidence.json` `/pod/containers/0/limits/memory`: `64Mi`
 - `evidence.json` `/pod/containers/0/restartCount`: `3`
 

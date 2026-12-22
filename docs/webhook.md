@@ -175,7 +175,7 @@ prometheus-node-exporter:
 All the pods of the node alert at the same time: `KubePodNotReady` fires for each one, and it does not have the `node` label, so an inhibition rule in Alertmanager cannot tie it to the alert of the node. The server does it:
 
 - The alerts of the pods go into **one package, the one of the node**, when all there is to say about them is that their node lost contact (`Ready=Unknown`, hypothesis `NodeNotReady`). `alerts.json` in the package and `alsoFor` in the list tell which pods.
-- A pod that also has **another hypothesis**, such as a crash from before, keeps a package of its own.
+- A pod that also has **another hypothesis**, such as a crash from before, keeps a package of its own. A kill for memory does not count if it was more than an hour before the node went down and the container ran since then.
 - The workload does not enter the cooldown: if the pod that replaces it fails on another node, it is collected, also when both alerts come in the same notification.
 - An alert about the **Deployment** keeps its package, because it is about the replicas that do not start elsewhere.
 - A node that answers but is not ready (`Ready=False`) is not grouped: the logs of its pods can still be read, and they are in the package of each pod.

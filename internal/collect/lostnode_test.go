@@ -298,3 +298,55 @@ func TestInterruptedDeployment(t *testing.T) {
 		t.Errorf("interrupted %v; gaps of its own %+v", p.Interrupted, p.Gaps)
 	}
 }
+
+// A kill for memory long before the node went down says nothing about the pod now: its
+// alert goes with the others of the node.
+func TestLostNodeOldMemoryKill(t *testing.T) {
+	down := t0.Add(-15 * time.Minute)
+	for name, c := range map[string]struct {
+		before  time.Duration
+		running bool
+		want    string
+	}{
+		"days before":            {72 * time.Hour, true, "n1"},
+		"just before":            {59 * time.Minute, true, ""},
+		"not running since then": {72 * time.Hour, false, ""},
+	} {
+		n := lostNode("n1")
+		n.Status.Conditions[0].LastTransitionTime = metav1.NewTime(down)
+		pod := podOnNode("p", "n1", corev1.PodRunning, "10m", "16Mi", 1)
+		st := &pod.Status.ContainerStatuses[0]
+		st.LastTerminationState.Terminated = &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137, FinishedAt: metav1.NewTime(down.Add(-c.before))}
+		if st.State.Running = (*corev1.ContainerStateRunning)(nil); c.running {
+			st.State.Running = &corev1.ContainerStateRunning{StartedAt: metav1.NewTime(down.Add(-c.before))}
+		} else {
+			st.State.Waiting = &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}
+		}
+		col, _ := testCollector(pod, n)
+		p, err := col.CollectPod(t.Context(), "lab", "p")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, short := LostNodeOf(p), col.OnlyLostNode(t.Context(), "lab", "p"); got != c.want || short != c.want {
+			t.Errorf("%s: node %q, and %q in the short check, want %q", name, got, short, c.want)
+		}
+	}
+}
+
+// The old kill is forgiven, not the container: its other problems are of its own.
+func TestLostNodeOldMemoryKillAndMore(t *testing.T) {
+	down := t0.Add(-15 * time.Minute)
+	end := down.Add(-72 * time.Hour)
+	p := &evidence.Package{Kind: "pod",
+		Node: &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "Unknown", LastTransition: &down}}},
+		Pod: &evidence.Pod{Containers: []evidence.Container{{Name: "c", State: evidence.State{Type: "running"},
+			LastTermination: &evidence.Termination{Reason: "OOMKilled", FinishedAt: &end}}}},
+		Findings: []evidence.Finding{{Code: evidence.FindingNodeNotReady}, {Code: evidence.FindingMemoryLimitExceeded, Container: "c"}}}
+	if n := LostNodeOf(p); n != "n1" {
+		t.Errorf("node %q, want n1", n)
+	}
+	p.Findings = append(p.Findings, evidence.Finding{Code: evidence.FindingReadinessProbeFailing, Container: "c"})
+	if n := LostNodeOf(p); n != "" {
+		t.Errorf("node %q for a pod with a failing probe", n)
+	}
+}

@@ -3,6 +3,7 @@ package chart
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -173,6 +174,42 @@ func TestValues(t *testing.T) {
 			}
 			if !slices.ContainsFunc(objs[c.kind], func(d []byte) bool { return strings.Contains(string(d), c.want) }) {
 				t.Errorf("%s without %q:\n%s", c.kind, c.want, objs[c.kind])
+			}
+		})
+	}
+}
+
+// Kubernetes waits for the shortest of the tolerations that match a taint, so one of the
+// user for a lost node replaces the one of nodeLostSeconds.
+func TestTolerations(t *testing.T) {
+	const key = "tolerations[0].key=node.kubernetes.io/unreachable,tolerations[0].operator=Exists,"
+	for name, c := range map[string]struct {
+		set  string
+		want map[string]int64 // seconds by key
+	}{
+		"default":           {"nodeLostSeconds=30", map[string]int64{"not-ready": 30, "unreachable": 30}},
+		"of the user":       {key + "tolerations[0].effect=NoExecute,tolerations[0].tolerationSeconds=600", map[string]int64{"not-ready": 30, "unreachable": 600}},
+		"any effect":        {key + "tolerations[0].tolerationSeconds=600", map[string]int64{"not-ready": 30, "unreachable": 600}},
+		"only to schedule":  {key + "tolerations[0].effect=NoSchedule", map[string]int64{"not-ready": 30, "unreachable": 30}},
+		"of something else": {"tolerations[0].key=pool,tolerations[0].operator=Exists", map[string]int64{"not-ready": 30, "unreachable": 30}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			objs, err := render(t, "--set", "existingSecret=x,"+c.set)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]int64{}
+			for _, tl := range decode[appsv1.Deployment](t, objs["Deployment"])[0].Spec.Template.Spec.Tolerations {
+				k, ok := strings.CutPrefix(tl.Key, "node.kubernetes.io/")
+				if !ok || tl.TolerationSeconds == nil {
+					continue
+				}
+				if s, seen := got[k]; !seen || *tl.TolerationSeconds < s {
+					got[k] = *tl.TolerationSeconds
+				}
+			}
+			if !maps.Equal(got, c.want) {
+				t.Errorf("seconds %v, want %v", got, c.want)
 			}
 		})
 	}
