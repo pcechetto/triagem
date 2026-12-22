@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "deploy",
+  "target": "triagem-lab/nodelost",
+  "collectedAt": "2026-12-22T01:23:34Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.8.0",
+  "resolution": {
+    "input": "triagem-lab/nodelost",
+    "resolved": "Deployment triagem-lab/nodelost",
+    "steps": [
+      "Pod triagem-lab/nodelost does not exist",
+      "Deployment triagem-lab/nodelost exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    },
+    {
+      "code": "PodStatusStale",
+      "text": "Node triagem-worker2 lost contact with the control plane (Ready=Unknown): the phase and the container states of its pods are the last ones its kubelet reported, and may have changed since."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentReplicasNotReady",
+      "category": "deployment",
+      "object": "Deployment/nodelost",
+      "text": "deployment with 0 of 2 replicas ready"
+    },
+    {
+      "code": "DeploymentConditionFalse",
+      "category": "deployment",
+      "object": "Deployment/nodelost",
+      "condition": "Available",
+      "reason": "MinimumReplicasUnavailable",
+      "text": "condition Available=False (MinimumReplicasUnavailable)",
+      "at": "2026-12-22T01:23:34Z"
+    },
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/nodelost-7c748d696c",
+      "text": "current revision 1 created (app=busybox:1.36, agent=busybox:1.36)",
+      "at": "2026-12-22T01:22:44Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/nodelost-7c748d696c-jzh82",
+      "reason": "NodeNotReady",
+      "text": "Pod/nodelost-7c748d696c-jzh82: NodeNotReady 1x; last message: Node is not ready",
+      "at": "2026-12-22T01:23:34Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/nodelost-7c748d696c-v78wv",
+      "reason": "NodeNotReady",
+      "text": "Pod/nodelost-7c748d696c-v78wv: NodeNotReady 1x; last message: Node is not ready",
+      "at": "2026-12-22T01:23:34Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "NodeNotReady",
+      "object": "Node/triagem-worker2",
+      "text": "pods nodelost-7c748d696c-jzh82, nodelost-7c748d696c-v78wv: node triagem-worker2 lost contact with the control plane \u003c1 min ago (Kubelet stopped posting node status): the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported",
+      "evidence": [
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/conditions/3/status",
+          "value": "Unknown"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/conditions/3/reason",
+          "value": "NodeStatusUnknown"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/conditions/3/message",
+          "value": "Kubelet stopped posting node status."
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/conditions/3/lastTransition",
+          "value": "2026-12-22T01:23:34Z"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/collectedAt",
+          "value": "2026-12-22T01:23:34Z"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/taints/0",
+          "value": "node.kubernetes.io/unreachable:NoSchedule"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/node/taints/1",
+          "value": "node.kubernetes.io/unreachable:NoExecute"
+        },
+        {
+          "file": "pods/nodelost-7c748d696c-jzh82/evidence.json",
+          "path": "/events/13/message",
+          "value": "Node triagem-worker2 status is now: NodeNotReady"
+        }
+      ],
+      "nextSteps": [
+        "see whether other nodes are not ready too, which points to the network or the control plane instead of this machine: `kubectl get nodes`",
+        "see the node's conditions, taints and events: `kubectl describe node triagem-worker2`",
+        "check that the machine is on and, on it, the kubelet: `systemctl status kubelet`, `journalctl -u kubelet -n 100`",
+        "see what runs on the node: `kubectl get pods -A -o wide --field-selector spec.nodeName=triagem-worker2`"
+      ]
+    }
+  ],
+  "deployment": {
+    "namespace": "triagem-lab",
+    "name": "nodelost",
+    "uid": "5a65dd55-6d53-481b-8a0b-e5a4f1fee640",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-22T01:22:44Z",
+    "desired": 2,
+    "ready": 0,
+    "updated": 2,
+    "available": 0,
+    "unavailable": 2,
+    "conditions": [
+      {
+        "type": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetAvailable",
+        "message": "ReplicaSet \"nodelost-7c748d696c\" has successfully progressed.",
+        "lastTransition": "2026-12-22T01:22:44Z"
+      },
+      {
+        "type": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "lastTransition": "2026-12-22T01:23:34Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "nodelost-7c748d696c",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=busybox:1.36",
+          "agent=busybox:1.36"
+        ],
+        "desired": 2,
+        "ready": 0,
+        "createdAt": "2026-12-22T01:22:44Z"
+      }
+    ],
+    "podsTotal": 2,
+    "podSelection": "problematic pods (not ready, with restarts or Pending): 2 of 2",
+    "selectedPods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "nodelost-7c748d696c-jzh82",
+        "phase": "Running",
+        "ready": "2/2",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "nodelost-7c748d696c-v78wv",
+        "phase": "Running",
+        "ready": "2/2",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Deployment/nodelost",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set nodelost-7c748d696c from 0 to 2",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:22:44Z",
+      "lastSeen": "2026-12-22T01:22:44Z"
+    },
+    {
+      "object": "ReplicaSet/nodelost-7c748d696c",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: nodelost-7c748d696c-jzh82",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:22:44Z",
+      "lastSeen": "2026-12-22T01:22:44Z"
+    },
+    {
+      "object": "ReplicaSet/nodelost-7c748d696c",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: nodelost-7c748d696c-v78wv",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-22T01:22:44Z",
+      "lastSeen": "2026-12-22T01:22:44Z"
+    }
+  ],
+  "gaps": [],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ],
+  "subpackages": [
+    "pods/nodelost-7c748d696c-jzh82",
+    "pods/nodelost-7c748d696c-v78wv"
+  ]
+}
