@@ -113,10 +113,17 @@ spec:
         {{- end }}
         {{- if not (kindIs "invalid" $lost) }}
         {{- range list "not-ready" "unreachable" }}
-        - key: node.kubernetes.io/{{ . }}
+        {{- $key := printf "node.kubernetes.io/%s" . }}
+        {{- $own := false }}{{/* Kubernetes uses the shortest one: the user's must be the only one */}}
+        {{- range $.Values.tolerations }}
+        {{- if and (eq (default "" .key) $key) (eq (default "NoExecute" .effect) "NoExecute") }}{{ $own = true }}{{ end }}
+        {{- end }}
+        {{- if not $own }}
+        - key: {{ $key }}
           operator: Exists
           effect: NoExecute
           tolerationSeconds: {{ int $lost }}
+        {{- end }}
         {{- end }}
         {{- end }}
       {{- end }}

@@ -272,6 +272,13 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("volume that does not mount: %+v", f)
 			}
 		}},
+		// The volume was mounted on the second try, and then the sandbox failed.
+		{"32-volume-mounted-later", []string{}, nil},
+		{"33-volume-of-another-node", []string{"PodUnschedulable/"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "volume edge-local of the pod can only be used from some nodes") || !hasStep(f, "get pv edge-local") || !hasCitation(f, "evidence.json", "edge-local") {
+				t.Errorf("volume that only another node can use: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -291,7 +298,9 @@ func TestLabScenarios(t *testing.T) {
 				t.Fatalf("hypotheses = %v, want %v", got, c.want)
 			}
 			checkCitations(t, dir, fs)
-			c.check(t, fs[0])
+			if len(fs) > 0 {
+				c.check(t, fs[0])
+			}
 		})
 	}
 }
@@ -493,6 +502,12 @@ func TestVolumeNotMounting(t *testing.T) {
 		{name: "the summary and the cause", want: 1, text: "path /a", events: events(event(2*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`),
 			event(time.Minute, "FailedMount", `Unable to attach or mount volumes: unmounted volumes=[d], unattached volumes=[]: timed out waiting for the condition`))},
 		{name: "mounted later: the image is being pulled", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`), event(time.Minute, "Pulling", `Pulling image "x"`))},
+		{name: "mounted later: the sandbox failed", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`),
+			event(time.Minute, "FailedCreatePodSandBox", `Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox`))},
+		{name: "mounted later: the sandbox changed", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`),
+			event(time.Minute, "SandboxChanged", `Pod sandbox changed, it will be killed and re-created.`))},
+		{name: "not mounted again after the sandbox", want: 1, text: "path /a", events: events(event(3*time.Minute, "FailedCreatePodSandBox", `Failed to create pod sandbox: x`),
+			event(time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`))},
 		{name: "mounted later: the sandbox exists", events: events(event(3*time.Minute, "FailedMount", `MountVolume.SetUp failed for volume "d" : path "/a" does not exist`)),
 			change: func(p *evidence.Pod) {
 				p.Conditions = append(p.Conditions, evidence.Condition{Type: "PodReadyToStartContainers", Status: "True"})
@@ -564,7 +579,7 @@ func TestCodesWithoutTheRest(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "33-volume-of-another-node"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -1282,9 +1297,11 @@ func TestParseScheduler(t *testing.T) {
 		"0/2 nodes are available: 1 Too many pods, 1 node(s) were unschedulable.":                                                                                              {"resource/pods", "cordon"},
 		"0/4 nodes are available: 4 node(s) didn't match pod anti-affinity rules.":                                                                                             {"podAffinity"},
 		"0/1 nodes are available: 1 node(s) had volume node affinity conflict.":                                                                                                {"volume"},
+		"0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 node(s) didn't match PersistentVolume's node affinity.":                                                {"taint", "volume"},
+		"0/3 nodes are available: 1 node(s) didn't find available persistent volumes to bind, 2 node(s) had no available volume zone.":                                         {"volume", "volume"},
 		"0/1 nodes are available: 1 node(s) didn't have free ports for the requested pod ports.":                                                                               {"ports"},
 		"0/1 nodes are available: 1 Insufficient nvidia.com/gpu.":                                                                                                              {"resource/nvidia.com/gpu"},
-		"no nodes available to schedule pods":                                                                                                                                  nil,
+		"no nodes available to schedule pods": nil,
 	}
 	for m, want := range cases {
 		var got []string
@@ -1308,5 +1325,48 @@ func TestPointerEscapes(t *testing.T) {
 	doc := map[string]any{"a/b": map[string]any{"c~d": []any{"x"}}}
 	if v, err := walk(doc, "/a~1b/c~0d/0"); err != nil || v != "x" {
 		t.Errorf("walk = %v, %v", v, err)
+	}
+}
+
+// The volume exists, but only other nodes can use it: to look at the claim, which is
+// Bound, does not help (exploratory lab of 2026-12-22).
+func TestUnschedulableByItsVolume(t *testing.T) {
+	const m = "0/4 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 3 node(s) didn't match Pod's node affinity/selector."
+	for phase, want := range map[string]struct{ text, step string }{
+		"Bound":   {"volume pv-1 of the pod can only be used from some nodes, and none of them can take the pod", "get pv pv-1 -o jsonpath"},
+		"Pending": {"is not bound, or its volume is tied to other nodes", "get pvc"},
+	} {
+		p := pod(evidence.Container{Name: "app"})
+		p.Pod.NodeName, p.Pod.Phase = "", "Pending"
+		p.Pod.Conditions = []evidence.Condition{{Type: "PodScheduled", Status: "False", Reason: "Unschedulable", Message: m}}
+		p.Pod.Claims = []evidence.Claim{{Name: "data", Volume: "d", Phase: phase, VolumeName: "pv-1"}}
+		for _, f := range Run(p, en) {
+			if f.Code != evidence.FindingPodUnschedulable {
+				continue
+			}
+			if !strings.Contains(f.Text, want.text) || !hasStep(f, want.step) || phase == "Bound" && !hasCitation(f, "evidence.json", "pv-1") {
+				t.Errorf("%s: %s\n%q\n%+v", phase, f.Text, f.NextSteps, f.Evidence)
+			}
+		}
+	}
+}
+
+// Kubernetes keeps the last termination for as long as the container runs: the text says
+// how old it is.
+func TestMemoryLimitSaysWhen(t *testing.T) {
+	for ago, want := range map[time.Duration]string{
+		2 * time.Minute: "than its limit (64Mi), 2 min ago: ",
+		75 * time.Hour:  "than its limit (64Mi), 3 d 3 h ago: ",
+		0:               "than its limit (64Mi): ",
+	} {
+		end := evidenceTime.Add(-ago)
+		last := &evidence.Termination{Reason: "OOMKilled", ExitCode: 137, FinishedAt: &end}
+		if ago == 0 {
+			last.FinishedAt = nil
+		}
+		fs := Run(pod(evidence.Container{Name: "app", Limits: map[string]string{"memory": "64Mi"}, RestartCount: 1, State: evidence.State{Type: "running"}, LastTermination: last}), en)
+		if len(fs) != 1 || !strings.Contains(fs[0].Text, want) || (ago > 0) != hasCitation(fs[0], "evidence.json", end.Format(time.RFC3339Nano)) {
+			t.Errorf("%s: %+v", ago, fs)
+		}
 	}
 }

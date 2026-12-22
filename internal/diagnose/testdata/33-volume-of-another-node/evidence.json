@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "edge/volume-elsewhere",
+  "collectedAt": "2026-12-22T16:30:42Z",
+  "context": "kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "dev-v91",
+  "resolution": {
+    "input": "edge/volume-elsewhere",
+    "resolved": "Pod edge/volume-elsewhere",
+    "steps": [
+      "Pod edge/volume-elsewhere exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodUnscheduled",
+      "category": "pod",
+      "object": "Pod/volume-elsewhere",
+      "text": "pod without an assigned node (phase Pending)"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/volume-elsewhere",
+      "condition": "PodScheduled",
+      "reason": "Unschedulable",
+      "text": "condition PodScheduled=False (Unschedulable)",
+      "at": "2026-12-22T16:30:39Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/volume-elsewhere",
+      "reason": "FailedScheduling",
+      "text": "Pod/volume-elsewhere: FailedScheduling 4x; last message: 0/4 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity … or, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "at": "2026-12-22T16:30:39Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "PodUnschedulable",
+      "object": "Pod/volume-elsewhere",
+      "text": "the pod cannot be scheduled: no node meets its requirements (1 node(s) didn't match PersistentVolume's node affinity, 1 node(s) didn't match Pod's node affinity/selector, 2 node(s) had untolerated taint(s)); some nodes have taints the pod does not tolerate (expected on control plane nodes); volume edge-local of the pod can only be used from some nodes, and none of them can take the pod; some nodes do not match the pod's nodeSelector or node affinity",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/reason",
+          "value": "Unschedulable"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/message",
+          "value": "0/4 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 1 node(s) didn't match Pod's node affinity/selector, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are ava…"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/claims/0/phase",
+          "value": "Bound"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/claims/0/volumeName",
+          "value": "edge-local"
+        }
+      ],
+      "nextSteps": [
+        "list the taints of each node: `kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints[*].key`",
+        "see from which nodes or zone the volume can be used: `kubectl get pv edge-local -o jsonpath='{..nodeAffinity}'`",
+        "then see why those nodes do not take the pod: they may be down, cordoned or full, or excluded by its nodeSelector",
+        "compare the node labels with the pod's nodeSelector and affinity: `kubectl get nodes --show-labels`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "edge",
+    "name": "volume-elsewhere",
+    "uid": "49f81996-ef27-4514-ab8a-52a2d2f1173b",
+    "phase": "Pending",
+    "ready": "0/1",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-22T16:30:39Z",
+    "conditions": [
+      {
+        "type": "PodScheduled",
+        "status": "False",
+        "reason": "Unschedulable",
+        "message": "0/4 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 1 node(s) didn't match Pod's node affinity/selector, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+        "lastTransition": "2026-12-22T16:30:39Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "registry.k8s.io/pause:3.10",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "unknown"
+        },
+        "logNote": "never started (no status); no logs"
+      }
+    ],
+    "claims": [
+      {
+        "name": "data",
+        "volume": "data",
+        "phase": "Bound",
+        "storageClass": "edge-local",
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "requested": "1Gi",
+        "capacity": "1Gi",
+        "volumeName": "edge-local"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Pod/volume-elsewhere",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-22T16:30:39Z",
+      "lastSeen": "2026-12-22T16:30:39Z"
+    },
+    {
+      "object": "Pod/volume-elsewhere",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/4 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 1 node(s) didn't match Pod's node affinity/selector, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "source": "default-scheduler",
+      "count": 3,
+      "firstSeen": "2026-12-22T16:30:39Z",
+      "lastSeen": "2026-12-22T16:30:39Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

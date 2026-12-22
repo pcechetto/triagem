@@ -125,6 +125,11 @@ const (
 	schedPorts       = "ports"
 )
 
+// schedVolumeText has the reasons about the volume of a bound claim, or about a claim
+// that binds when the pod is scheduled. "volume node affinity conflict" became "didn't
+// match PersistentVolume's node affinity".
+var schedVolumeText = regexp.MustCompile(`volume node affinity conflict|PersistentVolume's node affinity|available persistent volumes to bind|available volume zone`)
+
 type schedItem struct {
 	nodes    int
 	text     string
@@ -158,7 +163,7 @@ func parseScheduler(m string) []schedItem {
 			it.class, it.resource = schedResource, "pods"
 		case strings.Contains(text, "taint"):
 			it.class = schedTaint
-		case strings.Contains(strings.ToLower(text), "persistentvolumeclaim") || strings.Contains(text, "volume node affinity conflict"):
+		case strings.Contains(strings.ToLower(text), "persistentvolumeclaim") || schedVolumeText.MatchString(text):
 			it.class = schedVolume
 		case strings.Contains(text, "node affinity/selector"):
 			it.class = schedNodeAff
@@ -267,6 +272,13 @@ func (r *rules) podUnschedulable() {
 			details = append(details, r.msg.T("the pod's affinity or anti-affinity with other pods rules out some nodes"))
 			next = append(next, r.msg.Tf("see where the pods it refers to run: %s", r.kubectl("get pods -o wide")))
 		case schedVolume:
+			if vols, cites := r.boundVolumes(); len(vols) > 0 {
+				ev = append(ev, cites...)
+				details = append(details, r.msg.Tf("volume %s of the pod can only be used from some nodes, and none of them can take the pod", strings.Join(vols, ", ")))
+				next = append(next, r.msg.Tf("see from which nodes or zone the volume can be used: %s", "`kubectl get pv "+strings.Join(vols, " ")+" -o jsonpath='{..nodeAffinity}'`"),
+					r.msg.T("then see why those nodes do not take the pod: they may be down, cordoned or full, or excluded by its nodeSelector"))
+				break
+			}
 			details = append(details, r.msg.T("a PersistentVolumeClaim of the pod is not bound, or its volume is tied to other nodes"))
 			next = append(next, r.msg.Tf("see the claims and their status: %s", r.kubectl("get pvc")))
 		case schedUnschedNode:
@@ -284,6 +296,18 @@ func (r *rules) podUnschedulable() {
 		next = append(next, r.msg.Tf("see the scheduler's latest message: %s", r.kubectl("describe pod %s", r.pod.Name)))
 	}
 	r.add(evidence.FindingPodUnschedulable, "", text, ev, next)
+}
+
+// boundVolumes returns the volumes of the claims of the pod, if all of them are bound.
+func (r *rules) boundVolumes() (names []string, ev []evidence.Citation) {
+	for i, c := range r.pod.Claims {
+		if c.Phase != "Bound" || c.VolumeName == "" {
+			return nil, nil
+		}
+		names = append(names, c.VolumeName)
+		ev = append(ev, at(c.Phase, "pod", "claims", i, "phase"), at(c.VolumeName, "pod", "claims", i, "volumeName"))
+	}
+	return names, ev
 }
 
 // onlyVolume reports whether every reason of the scheduler is about volumes.
@@ -938,9 +962,14 @@ func (r *rules) volumeNotMounting() {
 		if name == "" && len(volumes) > 1 || len(missingRefs(e.Message)) > 0 {
 			continue // another event tells the cause, or ConfigMapOrSecretMissing does
 		}
-		// An image is pulled only after the volumes are mounted.
+		// The kubelet creates the sandbox, and then pulls the images, only after the
+		// volumes are mounted.
 		if later(e, func(o evidence.Event) bool {
-			return o.Reason == "Pulling" || o.Reason == "Pulled" || o.Reason == "Created"
+			switch o.Reason {
+			case "FailedCreatePodSandBox", "SandboxChanged", "Pulling", "Pulled", "Created":
+				return true
+			}
+			return false
 		}) ||
 			e.Reason == "FailedAttachVolume" && later(e, func(o evidence.Event) bool {
 				m := mountVolume.FindStringSubmatch(o.Message)
@@ -1161,8 +1190,8 @@ func (r *rules) initContainerNotFinishing() {
 	}
 }
 
-// minutes writes a duration as whole minutes ("1 min", "2 h 5 min"), the same in
-// every language of the catalog.
+// minutes writes a duration as whole minutes ("1 min", "2 h 5 min", "3 d 1 h"), the
+// same in every language of the catalog.
 func minutes(d time.Duration) string {
 	m := int(d / time.Minute)
 	if m < 1 {
@@ -1170,6 +1199,9 @@ func minutes(d time.Duration) string {
 	}
 	if m < 60 {
 		return strconv.Itoa(m) + " min"
+	}
+	if h := m / 60; h >= 48 {
+		return strconv.Itoa(h/24) + " d " + strconv.Itoa(h%24) + " h"
 	}
 	return strconv.Itoa(m/60) + " h " + strconv.Itoa(m%60) + " min"
 }
@@ -1192,17 +1224,23 @@ func (r *rules) memoryLimitExceeded() {
 			return append(append([]any{"pod", "containers", i}, where...), leaf)
 		}
 		ev := []evidence.Citation{at(t.Reason, path("reason")...), at(itoa(t.ExitCode), path("exitCode")...)}
+		// It stays there for as long as the next run lasts, which may be weeks.
+		when := ""
+		if t.FinishedAt != nil {
+			when = r.msg.Tf(", %s ago", minutes(r.p.CollectedAt.Sub(*t.FinishedAt)))
+			ev = append(ev, at(t.FinishedAt.Format(time.RFC3339Nano), path("finishedAt")...))
+		}
 		var text string
 		var next []string
 		if lim := c.Limits["memory"]; lim != "" {
 			ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
-			text = r.msg.Tf("container %s was killed for using more memory than its limit (%s): the process likely needs more memory than that, or it leaks", c.Name, lim)
+			text = r.msg.Tf("container %s was killed for using more memory than its limit (%s)%s: the process likely needs more memory than that, or it leaks", c.Name, lim, when)
 			next = append(next,
 				r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)),
 				r.msg.Tf("see what the container did before it was killed: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)),
 				r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
 		} else {
-			text = r.msg.Tf("container %s was killed for lack of memory and has no memory limit: the node likely ran out of memory", c.Name)
+			text = r.msg.Tf("container %s was killed for lack of memory%s, and has no memory limit: the node likely ran out of memory", c.Name, when)
 			if r.pod.NodeName != "" {
 				ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
 				next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
