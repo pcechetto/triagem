@@ -70,6 +70,7 @@ type alert struct {
 	target  Target
 	trigger evidence.Trigger
 	skip    string // reason not to collect; empty: collect
+	tries   int    // collections of it that failed
 }
 
 // amPayload is the webhook format of Alertmanager (version 4), with the fields used here.

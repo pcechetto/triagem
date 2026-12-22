@@ -24,8 +24,8 @@ type lab struct {
 	lost      map[string]bool     // nodes
 	pods      map[string]string   // pod -> node
 	problems  map[string][]string // pod -> hypotheses of its own
-	failNodes bool
-	nodeBack  bool // the node answers again when it is collected
+	nodeErr   error               // of the collection of a node
+	nodeBack  bool                // the node answers again when it is collected
 	nodeReads int
 	full      int // collections of pods
 	asked     int // times only the lost node was looked for
@@ -47,8 +47,8 @@ func (l *lab) collect(_ context.Context, t Target) (*evidence.Package, error) {
 	kind, target, name := "pod", t.Namespace+"/"+t.Name, l.pods[t.Name]
 	switch t.Kind {
 	case KindNode:
-		if l.nodeReads++; l.failNodes {
-			return nil, errors.New("API server unavailable")
+		if l.nodeReads++; l.nodeErr != nil {
+			return nil, l.nodeErr
 		}
 		kind, target, name = "node", t.Name, t.Name
 	case "deploy":
@@ -224,7 +224,7 @@ func TestLostNodeFallback(t *testing.T) {
 		change func(*lab, fixture)
 		want   []string // targets, newest first
 	}{
-		"node not collected": {func(l *lab, _ fixture) { l.failNodes = true }, []string{"shop/b-1"}},
+		"node not collected": {func(l *lab, _ fixture) { l.nodeErr = errors.New("denied") }, []string{"shop/b-1"}},
 		"package removed": {func(_ *lab, f fixture) {
 			if err := os.RemoveAll(filepath.Join(f.dir, f.names(f)[0])); err != nil {
 				panic(err)

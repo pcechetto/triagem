@@ -115,7 +115,7 @@ func (f fixture) drain() {
 	for {
 		select {
 		case a := <-f.queue.jobs:
-			f.queue.done(a, f.collect(context.Background(), a))
+			f.handle(context.Background(), a)
 		default:
 			return
 		}
