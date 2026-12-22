@@ -56,7 +56,19 @@ if published "$CHART:$CHART_VERSION" pull; then
   echo "$CHART:$CHART_VERSION already published, kept as is"
 else
   helm package charts/triagem --version "$CHART_VERSION" --app-version "$VERSION" --destination "$TMP"
-  helm push "$TMP/triagem-$CHART_VERSION.tgz" "oci://$REGISTRY/charts" ${HELM_OPTS[@]+"${HELM_OPTS[@]}"}
+  # GHCR may take a while to find what it has just received, and then refuses the tag
+  # ("Tag" on destination: not found). The same file again has the same digest, so the
+  # next attempt only adds the tag. Any other error ends the script.
+  for attempt in 1 2 3 4 5; do
+    if out="$(helm push "$TMP/triagem-$CHART_VERSION.tgz" "oci://$REGISTRY/charts" ${HELM_OPTS[@]+"${HELM_OPTS[@]}"} 2>&1)"; then
+      echo "$out"
+      break
+    fi
+    echo "$out" >&2
+    [[ "$attempt" -lt 5 ]] && grep -qE 'perform "Tag" on destination: .*: not found$' <<<"$out" || exit 1
+    echo "the registry does not see the chart yet, trying again in ${PUBLISH_WAIT:-10}s" >&2
+    sleep "${PUBLISH_WAIT:-10}"
+  done
 fi
 chart_digest="$(pull | awk '$1 == "Digest:" {print $2}')"
 
