@@ -2,11 +2,11 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 18:20:46
+- Collected at: 2026-12-22 20:22:05
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.10.0
+- triagem version: v0.10.1
 - Target received: `triagem-lab/nodelost`, resolved as Deployment triagem-lab/nodelost
   - Pod triagem-lab/nodelost does not exist
   - Deployment triagem-lab/nodelost exists
@@ -17,18 +17,17 @@ From fixed rules, not a confirmed root cause: check the cited evidence before ac
 
 ### NodeNotReady: Node/triagem-worker2
 
-Pods nodelost-7c748d696c-98qtt, nodelost-7c748d696c-g9xvj: node triagem-worker2 lost contact with the control plane <1 min ago (Kubelet stopped posting node status): the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported.
+Pods nodelost-7c748d696c-27vmv, nodelost-7c748d696c-f4gkh: node triagem-worker2 lost contact with the control plane <1 min ago (Kubelet stopped posting node status): the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported.
 
 Evidence:
 
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/conditions/3/status`: `Unknown`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/conditions/3/reason`: `NodeStatusUnknown`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/conditions/3/message`: `Kubelet stopped posting node status.`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/conditions/3/lastTransition`: `2026-12-22T21:20:46Z`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/collectedAt`: `2026-12-22T21:20:46Z`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/taints/0`: `node.kubernetes.io/unreachable:NoSchedule`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/node/taints/1`: `node.kubernetes.io/unreachable:NoExecute`
-- `pods/nodelost-7c748d696c-98qtt/evidence.json` `/events/13/message`: `Node triagem-worker2 status is now: NodeNotReady`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/node/conditions/3/status`: `Unknown`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/node/conditions/3/reason`: `NodeStatusUnknown`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/node/conditions/3/message`: `Kubelet stopped posting node status.`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/node/conditions/3/lastTransition`: `2026-12-22T23:22:05Z`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/collectedAt`: `2026-12-22T23:22:05Z`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/node/taints/0`: `node.kubernetes.io/unreachable:NoSchedule`
+- `pods/nodelost-7c748d696c-27vmv/evidence.json` `/events/12/message`: `Node triagem-worker2 status is now: NodeNotReady`
 
 Next steps (the commands only read):
 
@@ -40,30 +39,30 @@ Next steps (the commands only read):
 ## Key facts
 
 - deployment with 0 of 2 replicas ready
-- 2026-12-22 18:20:46: condition Available=False (MinimumReplicasUnavailable)
-- 2026-12-22 18:19:52: current revision 1 created (app=busybox:1.36, agent=busybox:1.36)
-- 2026-12-22 18:20:46: Pod/nodelost-7c748d696c-98qtt: NodeNotReady 1x; last message: Node is not ready
-- 2026-12-22 18:20:46: Pod/nodelost-7c748d696c-g9xvj: NodeNotReady 1x; last message: Node is not ready
+- 2026-12-22 20:22:05: condition Available=False (MinimumReplicasUnavailable)
+- 2026-12-22 20:21:22: current revision 1 created (app=busybox:1.36, agent=busybox:1.36)
+- 2026-12-22 20:22:05: Pod/nodelost-7c748d696c-27vmv: NodeNotReady 1x; last message: Node is not ready
+- 2026-12-22 20:22:05: Pod/nodelost-7c748d696c-f4gkh: NodeNotReady 1x; last message: Node is not ready
 
 ## Deployment
 
 - Replicas: desired 2, ready 0, updated 2, available 0, unavailable 2
 - Current revision: 1
 - Strategy: RollingUpdate
-- Created at: 2026-12-22 18:19:52
+- Created at: 2026-12-22 20:21:22
 
 ### Deployment conditions
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-22 18:19:52 | ReplicaSet "nodelost-7c748d696c" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-22 18:20:46 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-22 20:21:22 | ReplicaSet "nodelost-7c748d696c" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-22 20:22:05 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (newest revision first)
 
 | ReplicaSet | Revision | Current | Ready | Images | Created at |
 |---|---|---|---|---|---|
-| nodelost-7c748d696c | 1 | true | 0/2 | app=busybox:1.36, agent=busybox:1.36 | 2026-12-22 18:19:52 |
+| nodelost-7c748d696c | 1 | true | 0/2 | app=busybox:1.36, agent=busybox:1.36 | 2026-12-22 20:21:22 |
 
 ### Collected pods
 
@@ -73,19 +72,19 @@ problematic pods (not ready, with restarts or Pending): 2 of 2.
 
 | Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
-| nodelost-7c748d696c-98qtt | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-98qtt/summary.md](pods/nodelost-7c748d696c-98qtt/summary.md) |
-| nodelost-7c748d696c-g9xvj | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-g9xvj/summary.md](pods/nodelost-7c748d696c-g9xvj/summary.md) |
+| nodelost-7c748d696c-27vmv | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-27vmv/summary.md](pods/nodelost-7c748d696c-27vmv/summary.md) |
+| nodelost-7c748d696c-f4gkh | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-f4gkh/summary.md](pods/nodelost-7c748d696c-f4gkh/summary.md) |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 18:19:52 | ReplicaSet/nodelost-7c748d696c | ReplicaSet created (revision 1: app=busybox:1.36, agent=busybox:1.36) |
-| 2026-12-22 18:19:52 | Deployment/nodelost | condition Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-22 18:19:52 | Deployment/nodelost | [Normal] ScalingReplicaSet: Scaled up replica set nodelost-7c748d696c from 0 to 2 |
-| 2026-12-22 18:19:52 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-98qtt |
-| 2026-12-22 18:19:52 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-g9xvj |
-| 2026-12-22 18:20:46 | Deployment/nodelost | condition Available=False (MinimumReplicasUnavailable) |
+| 2026-12-22 20:21:22 | ReplicaSet/nodelost-7c748d696c | ReplicaSet created (revision 1: app=busybox:1.36, agent=busybox:1.36) |
+| 2026-12-22 20:21:22 | Deployment/nodelost | condition Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-22 20:21:22 | Deployment/nodelost | [Normal] ScalingReplicaSet: Scaled up replica set nodelost-7c748d696c from 0 to 2 |
+| 2026-12-22 20:21:22 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-f4gkh |
+| 2026-12-22 20:21:22 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-27vmv |
+| 2026-12-22 20:22:05 | Deployment/nodelost | condition Available=False (MinimumReplicasUnavailable) |
 
 ## Collection gaps
 
