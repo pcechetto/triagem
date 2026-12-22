@@ -204,7 +204,7 @@
         "memoryRequest": "32Mi"
       }
     ],
-    "podSelection": "pods in namespace lab, pods with restarts or not ready, and the 5 largest by memory request",
+    "podSelection": "pods in namespace lab, pods with restarts or not ready, those of the network plugin, and the 5 largest by memory request",
     "podsOmitted": 41
   },
   "events": [

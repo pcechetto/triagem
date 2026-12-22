@@ -87,7 +87,7 @@ Próximos passos (os comandos só leem):
 
 ### Pods do nó (por restarts)
 
-Listados: pods do namespace lab, pods com restarts ou não prontos e os 5 maiores em request de memória. Omitidos: 41.
+Listados: pods do namespace lab, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória. Omitidos: 41.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|

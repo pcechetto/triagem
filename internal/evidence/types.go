@@ -5,6 +5,7 @@
 package evidence
 
 import (
+	"regexp"
 	"time"
 )
 
@@ -421,6 +422,15 @@ type PodSummary struct {
 	LastReason    string `json:"lastReason,omitempty"`
 	MemoryRequest string `json:"memoryRequest,omitempty"`
 }
+
+// networkAgent matches the pods of the DaemonSets that keep the network plugin (CNI)
+// working on a node: the name of the DaemonSet and the suffix of the pod. The operators
+// and controllers of the same plugins run only once in the cluster and are left out.
+var networkAgent = regexp.MustCompile(`^(?:aws-node|calico-node|canal|rke2-canal|cilium|kube-flannel(?:-ds)?|kindnet|weave-net|antrea-agent|kube-router|(?:kube-|rke2-)?multus(?:-ds)?)-[a-z0-9]{5}$`)
+
+// NetworkPlugin tells whether the pod is the agent of a known network plugin on its
+// node. The list of names is not complete: false does not mean that it is not one.
+func (p PodSummary) NetworkPlugin() bool { return networkAgent.MatchString(p.Name) }
 
 type PodMetrics struct {
 	Timestamp  time.Time                    `json:"timestamp"`

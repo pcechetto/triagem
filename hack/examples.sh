@@ -90,6 +90,7 @@ collect 14-startup-probe         "$NS/$(pod_of startup)"
 wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
 collect 15-exits-zero            "$NS/$(pod_of exitszero)"
 collect 17-volume-not-mounting   "$NS/$(pod_of volume)"
+collect 19-sandbox-network       "$NS/$(pod_of sandbox)"
 
 # Last: the pods of the other scenarios on this node would lose contact too.
 export CTX

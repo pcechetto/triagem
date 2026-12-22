@@ -157,6 +157,10 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 		objs = append(objs, podOnNode("vizinho-"+string(rune('a'+i)), "worker-1", corev1.PodRunning, "10m", mem, 0))
 		objs[len(objs)-1].(*corev1.Pod).Namespace = ns
 	}
+	for _, name := range []string{"cilium-x2k4q", "cilium-operator-6d4b9c7f8-x2k4q"} {
+		objs = append(objs, podOnNode(name, "worker-1", corev1.PodRunning, "10m", "16Mi", 0))
+		objs[len(objs)-1].(*corev1.Pod).Namespace = "kube-system"
+	}
 	c, _ := testCollector(objs...)
 	p, err := c.CollectPod(context.Background(), "lab", "oomkill-abc")
 	if err != nil {
@@ -167,8 +171,9 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 			t.Error("routine node event should not go into the pod package")
 		}
 	}
-	// 1 from namespace lab + the 5 largest by memory out of 7 healthy neighbors.
-	if len(p.Node.Pods) != 6 || p.Node.PodsOmitted != 2 || p.Node.Pods[0].Name != "oomkill-abc" {
+	// 1 from namespace lab + the agent of the network plugin + the 5 largest by memory out
+	// of 7 healthy neighbors. The operator of the plugin is a neighbor as any other.
+	if len(p.Node.Pods) != 7 || p.Node.PodsOmitted != 3 || p.Node.Pods[1].Name != "cilium-x2k4q" || p.Node.Pods[0].Name != "oomkill-abc" {
 		t.Errorf("unexpected node pod selection: %d listed, %d omitted: %+v", len(p.Node.Pods), p.Node.PodsOmitted, p.Node.Pods)
 	}
 	if p.Node.Info == nil {
@@ -180,7 +185,7 @@ func TestEventsAndNodePodsInPodPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(pn.Events) != 2 || len(pn.Node.Pods) != 8 {
+	if len(pn.Events) != 2 || len(pn.Node.Pods) != 10 {
 		t.Errorf("node package must keep all events and pods: %d events, %d pods", len(pn.Events), len(pn.Node.Pods))
 	}
 }

@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "sbx/no-ip",
+  "collectedAt": "2026-12-22T20:37:36Z",
+  "context": "kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.10.0-dev",
+  "resolution": {
+    "input": "sbx/no-ip",
+    "resolved": "Pod sbx/no-ip",
+    "steps": [
+      "Pod sbx/no-ip exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/no-ip",
+      "condition": "PodReadyToStartContainers",
+      "reason": "PodSandboxNotReady",
+      "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
+      "at": "2026-12-22T20:33:11Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/no-ip",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-22T20:33:11Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/no-ip",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-22T20:33:11Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/no-ip",
+      "reason": "FailedCreatePodSandBox",
+      "text": "Pod/no-ip: FailedCreatePodSandBox 21x; last message: (combined from similar events): Failed to create pod sandbox: rpc error: code =  … type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "at": "2026-12-22T20:37:26Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "PodSandboxFailing",
+      "object": "Pod/no-ip",
+      "text": "the pod does not start: for 4 min, node triagem-worker has not been able to create its sandbox, which holds its network and comes before any container: the network plugin ptp has no free IP address for it on this node (failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254); the node has 4 of the 110 pods it accepts, so the IP addresses ran out before that limit; the pod of the network plugin on this node, kube-system/kindnet-8kbww, is ready now, but was restarted (1/1, 1 restarts, Error)",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/events/12/message",
+          "value": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"524b7d8a372a9ed0b1a30d86a64cde286fc9fbffeefb0cd91aae8d5a46173019\": p…"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/nodeName",
+          "value": "triagem-worker"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/lastTransition",
+          "value": "2026-12-22T20:33:11Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/collectedAt",
+          "value": "2026-12-22T20:37:36Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "ContainerCreating"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/allocation/3/requests",
+          "value": "4"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/allocation/3/allocatable",
+          "value": "110"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/pods/0/name",
+          "value": "kindnet-8kbww"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/pods/0/ready",
+          "value": "1/1"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/pods/0/restarts",
+          "value": "1"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/pods/0/lastReason",
+          "value": "Error"
+        }
+      ],
+      "nextSteps": [
+        "see the range of the node: `kubectl get node triagem-worker -o jsonpath='{.spec.podCIDR}'`",
+        "with few pods on the node, the range may be full of reservations of pods that no longer exist: on the node, compare them with its pods (host-local keeps one file for each IP address, in /var/lib/cni/networks or in the dataDir of the files in /etc/cni/net.d)",
+        "see the log of the network plugin on this node: `kubectl -n kube-system logs kindnet-8kbww --all-containers --tail=50`",
+        "see the events of the pod: `kubectl -n sbx describe pod no-ip`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "sbx",
+    "name": "no-ip",
+    "uid": "971da686-bf3b-4914-827a-eeb31dd7b63f",
+    "phase": "Pending",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-22T20:33:11Z",
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "False",
+        "reason": "PodSandboxNotReady",
+        "message": "no pod sandbox exists",
+        "lastTransition": "2026-12-22T20:33:11Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-22T20:33:11Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T20:33:11Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-22T20:33:11Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-22T20:33:11Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "waiting",
+          "reason": "ContainerCreating"
+        },
+        "logNote": "never started (ContainerCreating); no logs"
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-22T20:31:17Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-22T20:31:17Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-22T20:31:17Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-22T20:31:30Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "100m",
+        "pctRequests": 2.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053352Ki",
+        "requests": "50Mi",
+        "pctRequests": 0.8,
+        "limits": "0"
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "4",
+        "pctRequests": 3.6
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-8kbww",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 1,
+        "lastReason": "Error",
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kube-proxy-s6q26",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "sbx",
+        "name": "no-ip",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating"
+      },
+      {
+        "namespace": "sbx",
+        "name": "ran-ip",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0
+      }
+    ],
+    "podSelection": "pods in namespace sbx, pods with restarts or not ready, those of the network plugin, and the 5 largest by memory request"
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:31:20.275607Z",
+      "lastSeen": "2026-12-22T20:31:20.275607Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:31:30Z",
+      "lastSeen": "2026-12-22T20:31:30Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned sbx/no-ip to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:33:11Z",
+      "lastSeen": "2026-12-22T20:33:11Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"22786cf292fe68e1bfe6b8e09dfabe9442ea77435f97ded95fbba2aa69baf784\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:33:11Z",
+      "lastSeen": "2026-12-22T20:33:11Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"c6d70827eaffa17df3d8595f380ae8b1788f2c630b3276ebaf66474bead32686\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:33:24Z",
+      "lastSeen": "2026-12-22T20:33:24Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"096446c04857baeb1daaa4195e2840d1109f50258bcc5a9050e2231f1697715b\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:33:35Z",
+      "lastSeen": "2026-12-22T20:33:35Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e75ab29654b4a6a18aeb8753ca08892bd455656355b8fa6068710538a65e7b93\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:33:50Z",
+      "lastSeen": "2026-12-22T20:33:50Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"d42f1a4e0c95f245e32f4adb115fbd1a0910e594abc80bee4c5a9c189b161e28\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:34:02Z",
+      "lastSeen": "2026-12-22T20:34:02Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"39e3c46d4a815c905cbda7eef291f9bde27faad8d796f825b2939b8b6a0368f3\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:34:17Z",
+      "lastSeen": "2026-12-22T20:34:17Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"d52ac7f32b68b1008c547a1d9462c5a5062a4fb1c5e9a8072337cb8bd520f69b\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:34:29Z",
+      "lastSeen": "2026-12-22T20:34:29Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"4a3fda878bd85c75ce644c20b768dd3f3117eabeb3de23ef212256ad3e0a6c98\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:34:40Z",
+      "lastSeen": "2026-12-22T20:34:40Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"ebe481e0b49df6f193d031ec365ac74fe11296141cddf3f5b96fe37c4cc3bbfd\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-22T20:34:55Z",
+      "lastSeen": "2026-12-22T20:34:55Z"
+    },
+    {
+      "object": "Pod/no-ip",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"524b7d8a372a9ed0b1a30d86a64cde286fc9fbffeefb0cd91aae8d5a46173019\": plugin type=\"ptp\" failed (add): failed to allocate for range 0: no IP addresses available in range set: 10.244.3.1-10.244.3.254",
+      "source": "kubelet",
+      "count": 12,
+      "firstSeen": "2026-12-22T20:35:06Z",
+      "lastSeen": "2026-12-22T20:37:26Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}
