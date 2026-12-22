@@ -23,7 +23,9 @@ import (
 )
 
 const (
-	maxBody       = 1 << 20
+	// Alertmanager sends all the alerts of a group in one request, about 1 to 2 KiB
+	// each, and does not send them again after a 413.
+	maxBody       = 8 << 20
 	pruneInterval = time.Hour
 	// Shutdown: shorter than the 30 s Kubernetes gives between SIGTERM and SIGKILL.
 	shutdownGrace = 20 * time.Second
@@ -164,17 +166,28 @@ func (s *Server) postCollect(w http.ResponseWriter, r *http.Request) {
 func (s *Server) enqueue(w http.ResponseWriter, alerts []alert) {
 	resp := response{Accepted: []outcome{}, Skipped: []outcome{}}
 	status := http.StatusAccepted
+	s.queue.expire()
 	for _, a := range alerts {
 		o := outcome{Alert: a.trigger.Alert, Reason: a.skip}
 		if a.skip == "" {
 			o.Target = a.target.String()
-			switch s.queue.offer(a) {
+			v, wait := s.queue.offer(a)
+			switch v {
 			case accepted:
+				log := s.cfg.Log.With("alert", o.Alert, "target", o.Target, "source", a.trigger.Source)
+				if wait > 0 {
+					o.Reason = fmt.Sprintf("this workload was collected recently: this alert is collected in %s", wait.Round(time.Second))
+					log = log.With("in", wait.Round(time.Second).String())
+				}
 				resp.Accepted = append(resp.Accepted, o)
-				s.cfg.Log.Info("collection queued", "alert", o.Alert, "target", o.Target, "source", a.trigger.Source)
+				log.Info("collection queued")
 				continue
 			case cooling:
 				o.Reason = fmt.Sprintf("this workload is being collected or was collected in the last %s", s.cfg.Cooldown)
+			case held:
+				o.Reason = "this workload is being collected: this alert is collected next, if that does not give a package"
+			case grouped:
+				o.Reason = "the alert is already in the package of its node, which lost contact"
 			case full:
 				o.Reason = "queue full, try again"
 				status = http.StatusServiceUnavailable
@@ -316,9 +329,11 @@ func (s *Server) collect(ctx context.Context, a alert) (res result) {
 	if a.target.Kind == KindNode {
 		return s.nodeAlert(ctx, log, a.target.Name, a)
 	}
-	if a.target.Kind == collect.KindPod && s.someLost() { // cheaper than a collection
-		if node := s.cfg.OnlyLostNode(ctx, a.target.Namespace, a.target.Name); node != "" && s.nodeAlert(ctx, log, node, a) == cool {
-			return release
+	mayBePod := a.target.Kind == collect.KindPod || a.target.Kind == collect.KindAuto && a.target.Namespace != ""
+	if mayBePod && s.someLost() { // cheaper than a collection
+		ns, name := a.target.Namespace, a.target.Name
+		if node := s.cfg.OnlyLostNode(ctx, ns, name); node != "" && s.nodeAlert(ctx, log, node, a.aboutPod(ns+"/"+name)) == cool {
+			return inNode
 		}
 	}
 	start := s.cfg.Now()
@@ -326,8 +341,8 @@ func (s *Server) collect(ctx context.Context, a alert) (res result) {
 	if p == nil {
 		return res
 	}
-	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a) == cool {
-		return release
+	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a.aboutPod(p.Target)) == cool {
+		return inNode
 	}
 	if s.save(log, p, a, start) == "" {
 		return release
@@ -385,7 +400,7 @@ func (s *Server) readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool)
 		return b, true
 	}
 	if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
-		s.refuse(w, r, http.StatusRequestEntityTooLarge, "body larger than 1 MiB")
+		s.refuse(w, r, http.StatusRequestEntityTooLarge, fmt.Sprintf("body larger than %d MiB", maxBody>>20))
 	} else {
 		s.refuse(w, r, http.StatusBadRequest, "cannot read the body")
 	}

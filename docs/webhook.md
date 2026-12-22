@@ -86,7 +86,7 @@ Before listening, the server runs the checks of `triagem doctor --impersonate` a
 |---|---|---|
 | `--listen` | `:8080` | address and port |
 | `--cluster-name` | the context | name of the cluster in the packages |
-| `--cooldown` | `30m` | time without collecting the same workload again |
+| `--cooldown` | `30m` | time without collecting the same workload again. [Another alert](#limits) of it does not wait so long |
 | `--keep` | `200` | packages kept; the oldest are removed |
 | `--max-age` | `168h` | age after which a package is removed |
 | `--max-size` | `4Gi` | total size of the packages; the oldest are removed. The newest always stays |
@@ -119,11 +119,11 @@ The answer comes before the collection, with what was `accepted` and what was `s
 
 | Status | When |
 |---|---|
-| 202 | request understood. Alerts without a known target, resolved or in the cooldown are in `skipped` |
+| 202 | request understood. Alerts without a known target, resolved, in the cooldown or already in the package of a lost node are in `skipped`. An accepted alert with a `reason` is collected some minutes later |
 | 400 | invalid JSON, unsupported format or, in `/v1/collect`, an invalid target |
 | 401 | missing or wrong token for that endpoint |
-| 413 | body larger than 1 MiB |
-| 503 | queue full. Alertmanager tries again; what was already accepted is not collected twice |
+| 413 | body larger than 8 MiB. Alertmanager takes 1 to 2 KiB for each alert of a group; if yours has thousands, set `max_alerts` in its `webhook_configs` |
+| 503 | queue full. Alertmanager sends the group again, and what was already answered gives its place to the rest |
 
 Alertmanager does not repeat after a 4xx, so the server log has each refusal (`alert refused`) with the reason. Skipped alerts are also there.
 
@@ -176,7 +176,7 @@ All the pods of the node alert at the same time: `KubePodNotReady` fires for eac
 
 - The alerts of the pods go into **one package, the one of the node**, when all there is to say about them is that their node lost contact (`Ready=Unknown`, hypothesis `NodeNotReady`). `alerts.json` in the package and `alsoFor` in the list tell which pods.
 - A pod that also has **another hypothesis**, such as a crash from before, keeps a package of its own.
-- The workload does not enter the cooldown: if the pod that replaces it fails on another node, it is collected.
+- The workload does not enter the cooldown: if the pod that replaces it fails on another node, it is collected, also when both alerts come in the same notification.
 - An alert about the **Deployment** keeps its package, because it is about the replicas that do not start elsewhere.
 - A node that answers but is not ready (`Ready=False`) is not grouped: the logs of its pods can still be read, and they are in the package of each pod.
 
@@ -244,7 +244,8 @@ Datadog sends webhooks from its own network, so it would have to reach the serve
 
 ## Limits
 
-- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A target that does not exist, or an access that is denied, releases the workload.
+- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A target that does not exist, or an access that is denied, releases the workload, and the alert of another of its pods is collected.
+- **Another alert of the workload is a new problem.** An alert with another name, that started after the last package, is collected in the cooldown too, 5 minutes after that package at the earliest. The alerts that fire together still have one package.
 - **A collection that fails because the API server does not answer** (or answers with 429 or 5xx) is tried again after 30 seconds, 2 minutes and 5 minutes. The log says when it gives up; the next notification of the alert then starts again.
 - **Two collections at a time, 1000 waiting.** The queue and the cooldown are in memory: a restart loses the collections that were waiting, also to be tried again. One replica only.
 - **One package for a node that lost contact,** with the alerts of its pods. See [A node that goes down](#a-node-that-goes-down).

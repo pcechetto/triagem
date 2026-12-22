@@ -73,6 +73,23 @@ type alert struct {
 	tries   int    // collections of it that failed
 }
 
+// firingID identifies the alert while it keeps firing. Without the time it started,
+// the same alert may be a new problem, so it has none.
+func (a alert) firingID() (id firingID, ok bool) {
+	if a.trigger.StartsAt == nil {
+		return firingID{}, false
+	}
+	return firingID{a.target, a.trigger.Alert, a.trigger.StartsAt.UnixNano()}, true
+}
+
+// aboutPod is the alert once its target is known to be this pod: the generic format may
+// not say the kind nor the namespace.
+func (a alert) aboutPod(target string) alert {
+	ns, name, _ := strings.Cut(target, "/")
+	a.target = Target{collect.KindPod, ns, name}
+	return a
+}
+
 // amPayload is the webhook format of Alertmanager (version 4), with the fields used here.
 // https://prometheus.io/docs/alerting/latest/configuration/#webhook_config
 type amPayload struct {

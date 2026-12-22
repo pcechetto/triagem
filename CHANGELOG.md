@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Changed
+
+- `triagem serve`: another alert of a workload in the cooldown, with another name and started after the last package, is collected 5 minutes after that package at the earliest. It used to be skipped for the whole `--cooldown`, 30 minutes by default, and Alertmanager only notifies again after hours. The response has it in `accepted`, with the time it waits in `reason`.
+
+### Fixed
+
+- `triagem serve` left out alerts with a problem of their own:
+  - when the pod of a lost node and the one that replaces it, or their Deployment, alerted in the same notification, only the first alert was answered;
+  - with more alerts than the queue holds, each new notification of Alertmanager filled the queue with the ones that were already in the package of their node;
+  - a notification larger than 1 MiB was refused with 413, which Alertmanager does not send again. The limit is now 8 MiB.
+- `triagem serve`: with a lost node, an alert in the generic format without `kind` took a whole collection instead of the short check, and `alerts.json` had `auto` as its `kind`. It now has `pod`.
+
 ## v0.9.0 (2026-12-22)
 
 ### Added

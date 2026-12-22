@@ -21,6 +21,7 @@ type result int
 
 const (
 	release result = iota // the next alert about it is collected
+	inNode                // the same, and the alert is in the package of its lost node
 	cool                  // it enters the cooldown
 	retry                 // the collection is tried again later
 )
@@ -39,21 +40,20 @@ func temporary(err error) bool {
 
 // handle answers one alert, and decides what happens to its workload.
 func (s *Server) handle(ctx context.Context, a alert) {
-	switch s.collect(ctx, a) {
-	case cool:
-		s.queue.done(a, true)
-	case release:
-		s.queue.done(a, false)
-	case retry:
-		log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
-		if a.tries == len(retryAfter) {
-			log.Error("collection given up: it kept failing", "tries", a.tries+1)
-			s.queue.done(a, false)
-			return
-		}
+	res := s.collect(ctx, a)
+	log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
+	if res == retry && a.tries < len(retryAfter) {
 		wait := retryAfter[a.tries]
 		a.tries++
 		log.Warn("the collection will be tried again", "in", wait.String(), "try", a.tries+1)
 		s.queue.again(a, wait)
+		return
+	}
+	if res == retry {
+		log.Error("collection given up: it kept failing", "tries", a.tries+1)
+	}
+	if next := s.queue.done(a, res); next != nil {
+		s.cfg.Log.Info("collection queued: the one of the same workload did not answer this alert",
+			"alert", next.trigger.Alert, "target", next.target.String(), "source", next.trigger.Source)
 	}
 }
