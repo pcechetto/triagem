@@ -105,8 +105,20 @@ spec:
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
-      tolerations: {{- toYaml . | nindent 8 }}
+      {{- $lost := .Values.nodeLostSeconds }}{{/* missing after an upgrade with --reuse-values */}}
+      {{- if or .Values.tolerations (not (kindIs "invalid" $lost)) }}
+      tolerations:
+        {{- with .Values.tolerations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if not (kindIs "invalid" $lost) }}
+        {{- range list "not-ready" "unreachable" }}
+        - key: node.kubernetes.io/{{ . }}
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: {{ int $lost }}
+        {{- end }}
+        {{- end }}
       {{- end }}
       {{- with .Values.affinity }}
       affinity: {{- toYaml . | nindent 8 }}

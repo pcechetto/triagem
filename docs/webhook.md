@@ -34,6 +34,7 @@ The chart never creates nor receives tokens. All values are in [`values.yaml`](h
 | `clusterName` | none | the cluster name in the packages; without it they only say `in-cluster` |
 | `serve.timezone`, `serve.lang` | `UTC`, `en` | `summary.md` |
 | `persistence.size`, `persistence.storageClass` | `5Gi`, the cluster's default | the volume. Keep `serve.maxSize` below its size |
+| `nodeLostSeconds` | `30` | seconds until the pod is replaced when [its node goes down](#when-triagem-runs-on-that-node) |
 | `rbac.metrics` | `false` | also read CPU and memory usage from metrics-server |
 | `networkPolicy.enabled`, `networkPolicy.from` | `false` | accept requests only from these sources, e.g. the namespace of Alertmanager. `kubectl port-forward` keeps working |
 
@@ -180,6 +181,31 @@ All the pods of the node alert at the same time: `KubePodNotReady` fires for eac
 - A node that answers but is not ready (`Ready=False`) is not grouped: the logs of its pods can still be read, and they are in the package of each pod.
 
 To find the package of an app: `curl ... /v1/packages | jq '.packages[] | select((.target | startswith("shop/api")) or ((.alsoFor // [])[] | startswith("shop/api")))'`.
+
+#### An alert that does not wait 15 minutes
+
+`KubeNodeNotReady` and `KubePodNotReady` of kube-prometheus only fire after 15 minutes. A cloud provider may replace the machine before that and delete the Node object, and the evidence goes with it. A rule of your own collects the node while it is still there:
+
+```yaml
+- alert: NodeLostContact
+  expr: kube_node_status_condition{job="kube-state-metrics", condition="Ready", status="unknown"} == 1
+  for: 2m
+  labels:
+    severity: warning
+```
+
+#### When triagem runs on that node
+
+- **The alerts are not lost.** Alertmanager tries again while triagem does not answer, and delivers them when it is back.
+- **The pod is replaced after 30 seconds** (`nodeLostSeconds` in the chart), not after the 5 minutes Kubernetes waits by default.
+- **The new pod needs the volume.** The default one is `ReadWriteOnce`: it stays with the lost node until that node returns or is removed from the cluster, and the new pod waits for it. The packages are safe, but triagem is away meanwhile. If that is not acceptable, choose one:
+
+| Choice | How | Cost |
+|---|---|---|
+| No volume | `persistence.enabled=false` | starts on another node right away, but loses the packages each time the pod is replaced, also in an upgrade |
+| A volume that more than one node can use | `persistence.existingClaim` with a `ReadWriteMany` claim, such as EFS or NFS | one more component in the cluster |
+
+To run triagem away from the nodes that matter most, use `nodeSelector` or `affinity`.
 
 ## Generic format: `POST /v1/collect`
 
