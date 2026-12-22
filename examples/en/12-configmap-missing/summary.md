@@ -1,20 +1,20 @@
-# Evidence: pod triagem-lab/configmap-7d9f8c569f-hz4xg
+# Evidence: pod triagem-lab/configmap-7d9f8c569f-xttzw
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 18:19:51
+- Collected at: 2026-12-22 20:21:22
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.10.0
-- Target received: `triagem-lab/configmap-7d9f8c569f-hz4xg`, resolved as Pod triagem-lab/configmap-7d9f8c569f-hz4xg
-  - Pod triagem-lab/configmap-7d9f8c569f-hz4xg exists
+- triagem version: v0.10.1
+- Target received: `triagem-lab/configmap-7d9f8c569f-xttzw`, resolved as Pod triagem-lab/configmap-7d9f8c569f-xttzw
+  - Pod triagem-lab/configmap-7d9f8c569f-xttzw exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ConfigMapOrSecretMissing: Pod/configmap-7d9f8c569f-hz4xg, container app
+### ConfigMapOrSecretMissing: Pod/configmap-7d9f8c569f-xttzw, container app
 
 Container app does not start: it references ConfigMap app-settings, not found in namespace triagem-lab.
 
@@ -34,9 +34,9 @@ Next steps (the commands only read):
 ## Key facts
 
 - container app in waiting: CreateContainerConfigError
-- 2026-12-22 18:16:54: condition Ready=False (ContainersNotReady)
-- 2026-12-22 18:16:54: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-22 18:19:49: Pod/configmap-7d9f8c569f-hz4xg: Failed 15x; last message: Error: configmap "app-settings" not found
+- 2026-12-22 20:16:54: condition Ready=False (ContainersNotReady)
+- 2026-12-22 20:16:54: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-22 20:21:09: Pod/configmap-7d9f8c569f-xttzw: Failed 22x; last message: Error: configmap "app-settings" not found
 
 ## Pod
 
@@ -44,8 +44,8 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-22 18:16:54
-- Owner: Deployment/configmap (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/configmap-7d9f8c569f (revision 1, created at 2026-12-22 18:16:54, replicas ready 0/1) → Pod
+- Created at: 2026-12-22 20:16:54
+- Owner: Deployment/configmap (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/configmap-7d9f8c569f (revision 1, created at 2026-12-22 20:16:54, replicas ready 0/1) → Pod
 
 ### Containers
 
@@ -64,11 +64,11 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-22 18:16:54 |  |
-| Initialized | True |  | 2026-12-22 18:16:54 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 18:16:54 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 18:16:54 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-22 18:16:54 |  |
+| PodReadyToStartContainers | True |  | 2026-12-22 20:16:55 |  |
+| Initialized | True |  | 2026-12-22 20:16:54 |  |
+| Ready | False | ContainersNotReady | 2026-12-22 20:16:54 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-22 20:16:54 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-22 20:16:54 |  |
 
 ## Pod's node: triagem-worker
 
@@ -78,17 +78,17 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 18:16:37 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 18:16:37 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 18:16:37 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 18:16:50 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 20:16:40 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 20:16:40 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 20:16:40 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-22 20:16:51 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
 | cpu | 4 | 200m | 5.0% | 0 | 0.0% |
-| memory | 5.8 Gi | 138 Mi | 2.3% | 256 Mi | 4.3% |
+| memory | 5.8 Gi | 138 Mi | 2.3% | 224 Mi | 3.8% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
 | pods | 110 | 7 | 6.4% | - | - |
 
@@ -98,26 +98,26 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-6sjsx | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/startup-ccfb9f6d9-rwxg9 | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-g6jwl | Running | 0/1 | 4 | Error | 8 Mi |
-| triagem-lab/oomkill-7df4bd888d-kgxsq | Running | 1/1 | 1 | OOMKilled | 32 Mi |
-| kube-system/kindnet-47xrh | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-hz4xg | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
+| triagem-lab/liveness-7b94f5649c-h2kwl | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-q6jxv | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/exitszero-6765dbb7cb-cllsk | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-z776f | Running | 0/1 | 1 | OOMKilled | 32 Mi |
+| kube-system/kindnet-mp54l | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-xttzw | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 18:16:40 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-22 18:16:50 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-22 18:16:54 | Pod/configmap-7d9f8c569f-hz4xg | pod created |
-| 2026-12-22 18:16:54 | Pod/configmap-7d9f8c569f-hz4xg | [Normal] Scheduled: Successfully assigned triagem-lab/configmap-7d9f8c569f-hz4xg to triagem-worker |
-| 2026-12-22 18:16:54 | Pod/configmap-7d9f8c569f-hz4xg | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-22 18:16:54 | ReplicaSet/configmap-7d9f8c569f | [Normal] SuccessfulCreate: Created pod: configmap-7d9f8c569f-hz4xg |
-| 2026-12-22 18:17:03 | Pod/configmap-7d9f8c569f-hz4xg | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.095s (8.801s including waiting). Image size: 1906887 bytes. |
-| 2026-12-22 18:19:49 | Pod/configmap-7d9f8c569f-hz4xg | [Warning] Failed: Error: configmap "app-settings" not found (15x, first at 2026-12-22 18:17:03) |
-| 2026-12-22 18:19:49 | Pod/configmap-7d9f8c569f-hz4xg | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (14x, first at 2026-12-22 18:17:04) |
+| 2026-12-22 20:16:41 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-22 20:16:51 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-22 20:16:54 | Pod/configmap-7d9f8c569f-xttzw | pod created |
+| 2026-12-22 20:16:54 | Pod/configmap-7d9f8c569f-xttzw | [Normal] Scheduled: Successfully assigned triagem-lab/configmap-7d9f8c569f-xttzw to triagem-worker |
+| 2026-12-22 20:16:54 | ReplicaSet/configmap-7d9f8c569f | [Normal] SuccessfulCreate: Created pod: configmap-7d9f8c569f-xttzw |
+| 2026-12-22 20:16:55 | Pod/configmap-7d9f8c569f-xttzw | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-22 20:17:03 | Pod/configmap-7d9f8c569f-xttzw | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 996ms (8.423s including waiting). Image size: 1906887 bytes. |
+| 2026-12-22 20:21:09 | Pod/configmap-7d9f8c569f-xttzw | [Warning] Failed: Error: configmap "app-settings" not found (22x, first at 2026-12-22 20:17:03) |
+| 2026-12-22 20:21:09 | Pod/configmap-7d9f8c569f-xttzw | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (21x, first at 2026-12-22 20:17:03) |
 
 ## Collection gaps
 

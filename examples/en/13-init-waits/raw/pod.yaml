@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-22T21:16:54Z"
+  creationTimestamp: "2026-12-22T23:16:54Z"
   generateName: initwait-8699d6c4b4-
   generation: 1
   labels:
     app: initwait
     pod-template-hash: 8699d6c4b4
-  name: initwait-8699d6c4b4-llfsm
+  name: initwait-8699d6c4b4-dfhfb
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: initwait-8699d6c4b4
-    uid: c6f1668a-c8af-4fc9-b881-c9401ad8a134
-  resourceVersion: "960"
-  uid: 20664e84-c243-4841-8cef-f960d41716f1
+    uid: aafa594a-524b-4694-96cf-4cedf44376fd
+  resourceVersion: "1010"
+  uid: a2682594-5b3b-447d-8fd4-ffe2cfa1fc38
 spec:
   containers:
   - command:
@@ -37,7 +37,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-z4qsq
+      name: kube-api-access-rm2ft
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,7 +63,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-z4qsq
+      name: kube-api-access-rm2ft
       readOnly: true
   nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
@@ -84,7 +84,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-z4qsq
+  - name: kube-api-access-rm2ft
     projected:
       defaultMode: 420
       sources:
@@ -108,33 +108,33 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T21:16:54Z"
+    lastTransitionTime: "2026-12-22T23:16:55Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T21:16:54Z"
+    lastTransitionTime: "2026-12-22T23:16:54Z"
     message: 'containers with incomplete status: [wait-db]'
     observedGeneration: 1
     reason: ContainersNotInitialized
     status: "False"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T21:16:54Z"
+    lastTransitionTime: "2026-12-22T23:16:54Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T21:16:54Z"
+    lastTransitionTime: "2026-12-22T23:16:54Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-22T21:16:54Z"
+    lastTransitionTime: "2026-12-22T23:16:54Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -151,17 +151,17 @@ status:
         reason: PodInitializing
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-z4qsq
+      name: kube-api-access-rm2ft
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.4
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.4
+  - ip: 172.18.0.2
   initContainerStatuses:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://23e612d308deed68ea7ed9e13fc1aae925564da4e0fda2586a5790ae8cfe1866
+    containerID: containerd://244242afb7df6790e907615007cdaab1ff298a2f350a06f2d998da22b142d9ec
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -177,7 +177,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-22T21:17:08Z"
+        startedAt: "2026-12-22T23:17:09Z"
     user:
       linux:
         gid: 0
@@ -187,7 +187,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-z4qsq
+      name: kube-api-access-rm2ft
       readOnly: true
       recursiveReadOnly: Disabled
   observedGeneration: 1
@@ -202,4 +202,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-22T21:16:54Z"
+  startTime: "2026-12-22T23:16:54Z"
