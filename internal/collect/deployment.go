@@ -58,7 +58,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	for _, cnd := range d.Status.Conditions {
 		r.Conditions = append(r.Conditions, evidence.Condition{
 			Type: string(cnd.Type), Status: string(cnd.Status),
-			Reason: cnd.Reason, Message: cnd.Message,
+			Reason: cnd.Reason, Message: maskMessage(cnd.Message),
 			LastTransition: utc(cnd.LastTransitionTime.Time),
 		})
 	}

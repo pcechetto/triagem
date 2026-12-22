@@ -66,7 +66,7 @@ func eventFrom(ev corev1.Event) evidence.Event {
 		Object:  ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,
 		Type:    ev.Type,
 		Reason:  ev.Reason,
-		Message: ev.Message,
+		Message: maskReason(ev.Reason, ev.Message),
 		Source:  sourceFrom(ev),
 		Count:   ev.Count,
 	}

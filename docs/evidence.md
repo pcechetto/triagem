@@ -23,7 +23,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 |---|---|---|
 | `summary.md` | people, the incident ticket | Hypotheses and key facts first, then pod or deployment, node, timeline, logs, gaps and notes. Times in the machine's timezone or in `--timezone`, named in the header with its UTC offset |
 | `evidence.json` | AI, automation | The same data, structured, times in UTC. It is the recommended input for an AI |
-| `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and sensitive annotations redacted or masked |
+| `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and sensitive annotations redacted or masked, and credentials masked in the messages of the status |
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |
 | `raw/node.yaml` | node package only | Node object without `status.images`, sensitive annotations redacted |
 | `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | Up to `parameters.tailLines` lines, credentials masked. An empty log produces no file |
@@ -163,4 +163,4 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 
 ## What never leaves the cluster
 
-Environment variable values; secrets and configmaps, which the client-side guard blocks (and, with `--impersonate`, the RBAC too); and recognized credentials in logs, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and annotations: Bearer and Basic, JWT, user and password in a URL, AWS keys, private keys and `password`, `senha`, `secret`, `token`, `api_key` pairs with `=` or `:`. Masking is pattern-based: a credential in an unknown format may get through, so logs still call for care when forwarded.
+Environment variable values; secrets and configmaps, which the client-side guard blocks (and, with `--impersonate`, the RBAC too); and recognized credentials in logs, messages of events and statuses, `command`, `args`, probes and lifecycle hooks (`exec` and `httpGet` headers) and annotations: Bearer and Basic, JWT, user and password in a URL, AWS keys, private keys and `password`, `senha`, `secret`, `token`, `api_key` pairs with `=` or `:`. Masking is pattern-based: a credential in an unknown format may get through, so logs still call for care when forwarded.

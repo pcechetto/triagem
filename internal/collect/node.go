@@ -62,7 +62,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 	for _, cnd := range node.Status.Conditions {
 		r.Conditions = append(r.Conditions, evidence.Condition{
 			Type: string(cnd.Type), Status: string(cnd.Status),
-			Reason: cnd.Reason, Message: cnd.Message,
+			Reason: cnd.Reason, Message: maskMessage(cnd.Message),
 			LastTransition: utc(cnd.LastTransitionTime.Time),
 		})
 	}
