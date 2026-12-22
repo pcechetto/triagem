@@ -62,8 +62,8 @@ func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
 
 // metricsServed asks the API server whether metrics.k8s.io is registered; known
 // is false when the discovery itself fails.
-func (c *Collector) metricsServed() (served, known bool) {
-	groups, err := c.CS.Discovery().ServerGroups()
+func (c *Collector) metricsServed(ctx context.Context) (served, known bool) {
+	groups, err := c.CS.Discovery().ServerGroupsWithContext(ctx)
 	if err != nil {
 		return false, false
 	}
@@ -80,8 +80,8 @@ func (c *Collector) metricsServed() (served, known bool) {
 // metrics.k8s.io gets Forbidden, since RBAC comes before the missing API; and
 // with it, NotFound only means that there is no sample of that pod or node.
 // The same text is recorded once, even if both pod and node fail.
-func (c *Collector) metricsGap(run *collectRun, object string, err error) {
-	served, known := c.metricsServed()
+func (c *Collector) metricsGap(ctx context.Context, run *collectRun, object string, err error) {
+	served, known := c.metricsServed(ctx)
 	cause := run.msg.T("failed to query metrics.k8s.io")
 	switch {
 	case apierrors.IsNotFound(err) && served:

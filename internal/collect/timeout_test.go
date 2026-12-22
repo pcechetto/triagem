@@ -51,10 +51,10 @@ func TestMarkTimeout(t *testing.T) {
 	}
 
 	// The context did not end by its deadline: the text may come from the API
-	// server, and is left alone.
+	// server, and is left alone. The rate limiter gives up before the deadline.
 	for name, ctx := range map[string]context.Context{"running": context.Background(), "canceled": canceled()} {
 		p = newPackage()
-		if n := c.MarkTimeout(ctx, p); n != 0 || p.Gaps[0].Text != "deployment pods not listed: context deadline exceeded" {
+		if n := c.MarkTimeout(ctx, p); n != 1 || p.Gaps[0].Text != "deployment pods not listed: context deadline exceeded" {
 			t.Errorf("%s: changed %d: %q", name, n, p.Gaps[0].Text)
 		}
 	}

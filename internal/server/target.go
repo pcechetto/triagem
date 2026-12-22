@@ -71,6 +71,7 @@ type alert struct {
 	trigger evidence.Trigger
 	skip    string // reason not to collect; empty: collect
 	tries   int    // collections of it that failed
+	partial int    // gaps of its package, if the collection was interrupted
 }
 
 // firingID identifies the alert while it keeps firing. Without the time it started,
@@ -83,11 +84,11 @@ func (a alert) firingID() (id firingID, ok bool) {
 }
 
 // aboutPod is the alert once its target is known to be this pod: the generic format may
-// not say the kind nor the namespace.
-func (a alert) aboutPod(target string) alert {
+// not say the kind nor the namespace. What happens to the copy does not change a.
+func (a alert) aboutPod(target string) *alert {
 	ns, name, _ := strings.Cut(target, "/")
-	a.target = Target{collect.KindPod, ns, name}
-	return a
+	a.target, a.partial = Target{collect.KindPod, ns, name}, 0
+	return &a
 }
 
 // amPayload is the webhook format of Alertmanager (version 4), with the fields used here.

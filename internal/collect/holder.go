@@ -39,7 +39,7 @@ func (c *Collector) collectHolders(ctx context.Context, pod *corev1.Pod, run *co
 				continue
 			}
 			if err != nil {
-				p.Gap(evidence.GapVolumeHolderNotRead, c.Msg.Tf("pod %s, which holds volume %s, not read: %v", name, cl.VolumeName, err))
+				run.unread(evidence.GapVolumeHolderNotRead, err, c.Msg.Tf("pod %s, which holds volume %s, not read: %v", name, cl.VolumeName, err))
 				continue
 			}
 			held := evidence.Holder{Pod: h.Name, Phase: string(h.Status.Phase), Owner: controllerOf(h), Node: h.Spec.NodeName}
@@ -50,7 +50,7 @@ func (c *Collector) collectHolders(ctx context.Context, pod *corev1.Pod, run *co
 				ready, seen := nodes[held.Node]
 				if !seen {
 					if ready, err = c.nodeReady(ctx, held.Node); err != nil {
-						p.Gap(evidence.GapVolumeHolderNotRead, c.Msg.Tf("node %s, to which volume %s is attached, not read: %v", held.Node, cl.VolumeName, err))
+						run.unread(evidence.GapVolumeHolderNotRead, err, c.Msg.Tf("node %s, to which volume %s is attached, not read: %v", held.Node, cl.VolumeName, err))
 					}
 					nodes[held.Node] = ready
 				}

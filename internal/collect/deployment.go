@@ -72,7 +72,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	if evs, err := c.eventsByUID(ctx, ns, d.UID); err == nil {
 		run.addEvents(evs)
 	} else {
-		p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("deployment events not listed: %v", err))
+		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("deployment events not listed: %v", err))
 	}
 
 	selector, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
@@ -87,7 +87,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	// controller could use the same labels).
 	owners := map[types.UID]bool{}
 	if list, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts); err != nil {
-		p.Gap(evidence.GapReplicaSetsNotListed, c.Msg.Tf("ReplicaSets not listed: %v", err))
+		run.unread(evidence.GapReplicaSetsNotListed, err, c.Msg.Tf("ReplicaSets not listed: %v", err))
 	} else {
 		for i := range list.Items {
 			rs := &list.Items[i]
@@ -99,7 +99,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 			if evs, err := c.eventsByUID(ctx, ns, rs.UID); err == nil {
 				run.addEvents(evs)
 			} else {
-				p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
+				run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
 			}
 		}
 		sort.SliceStable(r.ReplicaSets, func(i, j int) bool {
@@ -110,7 +110,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	}
 
 	if list, err := c.CS.CoreV1().Pods(ns).List(ctx, logOpts); err != nil {
-		p.Gap(evidence.GapPodsNotListed, c.Msg.Tf("deployment pods not listed: %v", err))
+		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("deployment pods not listed: %v", err))
 	} else {
 		var pods []corev1.Pod
 		for _, pod := range list.Items {
@@ -125,10 +125,11 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		for _, pod := range chosen {
 			sp, err := c.CollectPod(ctx, ns, pod.Name)
 			if err != nil {
-				p.Gap(evidence.GapPodNotCollected, c.Msg.Tf("pod %s not collected: %v", pod.Name, err))
+				run.unread(evidence.GapPodNotCollected, err, c.Msg.Tf("pod %s not collected: %v", pod.Name, err))
 				continue
 			}
 			p.AddSubpackage("pods/"+pod.Name, sp)
+			p.Interrupted = p.Interrupted || sp.Interrupted
 		}
 	}
 
@@ -139,7 +140,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 				p.Gap(evidence.GapEventsExpired, c.Msg.Tf("no events left for pod %s (events expire, 1h by default)", oldPod))
 			}
 		} else {
-			p.Gap(evidence.GapEventsNotListed, c.Msg.Tf("events of pod %s not listed: %v", oldPod, err))
+			run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of pod %s not listed: %v", oldPod, err))
 		}
 	}
 

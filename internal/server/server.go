@@ -29,6 +29,9 @@ const (
 	pruneInterval = time.Hour
 	// Shutdown: shorter than the 30 s Kubernetes gives between SIGTERM and SIGKILL.
 	shutdownGrace = 20 * time.Second
+	// The short check of a pod reads three objects. If they take longer, the collection
+	// says why.
+	shortCheckTimeout = 10 * time.Second
 )
 
 // Config of the server. Collect does one collection; it receives a context with
@@ -72,7 +75,7 @@ func New(cfg Config) (*Server, error) {
 	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
 		return nil, errors.New("TLS needs the certificate and the key")
 	}
-	s := &Server{cfg: cfg, tokens: tokens{cfg.AlertTokenFile, cfg.ReadTokenFile}, lost: lostNodes{packages: map[string]nodePackage{}}}
+	s := &Server{cfg: cfg, tokens: tokens{cfg.AlertTokenFile, cfg.ReadTokenFile}, lost: lostNodes{packages: map[string]nodePackage{}, busy: map[string]chan struct{}{}}}
 	if _, _, err := s.tokens.load(); err != nil {
 		return nil, err
 	}
@@ -315,7 +318,7 @@ func (s *Server) worker(ctx context.Context, stop <-chan struct{}) {
 // collect answers one alert. Its workload does not enter the cooldown when the alert
 // goes into the package of a lost node: the pod that replaces this one may fail for
 // another reason.
-func (s *Server) collect(ctx context.Context, a alert) (res result) {
+func (s *Server) collect(ctx context.Context, a *alert) (res result) {
 	log := s.cfg.Log.With("alert", a.trigger.Alert, "target", a.target.String())
 	defer func() {
 		// Unexpected data in one target must not stop the server.
@@ -324,15 +327,13 @@ func (s *Server) collect(ctx context.Context, a alert) (res result) {
 			res = release
 		}
 	}()
-	ctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
-	defer cancel()
 	if a.target.Kind == KindNode {
 		return s.nodeAlert(ctx, log, a.target.Name, a)
 	}
 	mayBePod := a.target.Kind == collect.KindPod || a.target.Kind == collect.KindAuto && a.target.Namespace != ""
 	if mayBePod && s.someLost() { // cheaper than a collection
 		ns, name := a.target.Namespace, a.target.Name
-		if node := s.cfg.OnlyLostNode(ctx, ns, name); node != "" && s.nodeAlert(ctx, log, node, a.aboutPod(ns+"/"+name)) == cool {
+		if node := s.onlyLostNode(ctx, ns, name); node != "" && s.nodeAlert(ctx, log, node, a.aboutPod(ns+"/"+name)) == cool {
 			return inNode
 		}
 	}
@@ -344,22 +345,58 @@ func (s *Server) collect(ctx context.Context, a alert) (res result) {
 	if node := collect.LostNodeOf(p); node != "" && s.nodeAlert(ctx, log, node, a.aboutPod(p.Target)) == cool {
 		return inNode
 	}
-	if s.save(log, p, a, start) == "" {
-		return release
-	}
-	return cool
+	_, res = s.keep(log, p, a, start)
+	return res
 }
 
-// gather does one collection. When it fails, it logs why and returns nil and what to
-// do with the alert.
+func (s *Server) onlyLostNode(ctx context.Context, ns, pod string) string {
+	ctx, cancel := context.WithTimeout(ctx, min(s.cfg.Timeout, shortCheckTimeout))
+	defer cancel()
+	return s.cfg.OnlyLostNode(ctx, ns, pod)
+}
+
+// keep writes the package of an alert. The API server may have stopped answering during
+// the collection: the package is incomplete, and it is tried again while the next ones
+// have less missing. If they do not, the API server answers, but never that read, and
+// more tries would only add to its load.
+func (s *Server) keep(log *slog.Logger, p *evidence.Package, a *alert, start time.Time) (name string, res result) {
+	missing := gaps(p)
+	if p.Interrupted && a.partial > 0 && missing >= a.partial {
+		log.Warn("the API server did not answer the same reads again: the package stays incomplete", "gaps", missing)
+		return "", cool
+	}
+	if name = s.save(log, p, a, start); name == "" {
+		return "", release
+	}
+	if p.Interrupted {
+		log.Warn("the API server stopped answering during the collection: the package is incomplete", "package", name, "gaps", missing)
+		a.partial = missing
+		return name, retry
+	}
+	return name, cool
+}
+
+func gaps(p *evidence.Package) int {
+	n := len(p.Gaps)
+	for _, sp := range p.Subpackages {
+		n += gaps(sp.Package)
+	}
+	return n
+}
+
+// gather does one collection, with its own deadline: the ones before it for the same
+// alert do not count. When it fails, it logs why and returns nil and what to do with
+// the alert.
 func (s *Server) gather(ctx context.Context, log *slog.Logger, t Target) (*evidence.Package, result) {
+	ctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
+	defer cancel()
 	p, err := s.cfg.Collect(ctx, t)
 	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			log = log.With("timeout", s.cfg.Timeout.String()) // --timeout ended it
 		}
 		log.Error("collection failed", "error", err)
-		if temporary(err) {
+		if collect.Temporary(err) {
 			return nil, retry
 		}
 		return nil, release
@@ -369,7 +406,7 @@ func (s *Server) gather(ctx context.Context, log *slog.Logger, t Target) (*evide
 
 // save writes the package with the alert that asked for it, and returns its name.
 // It logs the failure and returns "".
-func (s *Server) save(log *slog.Logger, p *evidence.Package, a alert, start time.Time) string {
+func (s *Server) save(log *slog.Logger, p *evidence.Package, a *alert, start time.Time) string {
 	p.Trigger = &a.trigger
 	name, removed, err := s.store.write(p)
 	if len(removed) > 0 {
