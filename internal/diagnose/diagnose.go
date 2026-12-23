@@ -1480,47 +1480,39 @@ func (r *rules) memoryLimitExceeded() {
 
 // --- probes --------------------------------------------------------------
 
-// probeFailing finds the containers with a failing probe of the type (liveness,
-// startup or readiness) and the Unhealthy event that shows it. keep filters the candidates.
-func (r *rules) probeFailing(probeType, eventPrefix string, keep func(evidence.Container) bool) (k int, cands []int, ev []evidence.Citation) {
-	k = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
-		if e.Type != "Warning" || e.Reason != "Unhealthy" {
+// failingProbe finds the probe of the type (liveness, startup or readiness) of the
+// container and the Unhealthy event that shows that it fails; -1 and -1 if none.
+func (r *rules) failingProbe(c evidence.Container, probeType string) (probe, event int) {
+	probe = slices.IndexFunc(c.Probes, func(p evidence.Probe) bool { return p.Type == probeType })
+	if probe < 0 {
+		return -1, -1
+	}
+	prefix := probePrefix(probeType)
+	event = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		if e.Type != "Warning" || e.Reason != "Unhealthy" || !mayBeAbout(e, c) {
 			return false
 		}
-		if strings.HasPrefix(e.Message, eventPrefix+" probe errored") {
+		if strings.HasPrefix(e.Message, prefix+"errored") {
 			return !containerWasStopped(e.Message)
 		}
-		return strings.HasPrefix(e.Message, eventPrefix+" probe failed")
+		return strings.HasPrefix(e.Message, prefix+"failed")
 	})
-	if k < 0 {
-		return -1, nil, nil
+	if event < 0 {
+		return -1, -1
 	}
-	e := r.p.Events[k]
-	ev = []evidence.Citation{at(e.Message, "events", k, "message"), at(itoa(e.Count), "events", k, "count")}
-	for i, c := range r.pod.Containers {
-		for j, p := range c.Probes {
-			if p.Type == probeType && keep(c) {
-				cands = append(cands, i)
-				ev = append(ev, at(p.Action, "pod", "containers", i, "probes", j, "action"))
-			}
-		}
-	}
-	return k, cands, ev
+	return probe, event
 }
 
-// probeSummary joins the names and probe actions of the candidates.
-func (r *rules) probeSummary(cands []int, probeType string) (names, actions string, first string) {
-	var ns, as []string
-	for _, i := range cands {
-		c := r.pod.Containers[i]
-		ns = append(ns, c.Name)
-		for _, p := range c.Probes {
-			if p.Type == probeType {
-				as = append(as, p.Action)
-			}
-		}
-	}
-	return strings.Join(ns, ", "), strings.Join(as, "; "), ns[0]
+// mayBeAbout tells whether the event is about the container, as far as the package tells:
+// a package of triagem v0.11.0 or older does not have the container of the events, and an
+// event that combines similar ones never has it.
+func mayBeAbout(e evidence.Event, c evidence.Container) bool {
+	return e.Container == "" || e.Container == c.Name
+}
+
+// probePrefix starts the message of the kubelet about a check of a probe of the type.
+func probePrefix(probeType string) string {
+	return strings.ToUpper(probeType[:1]) + probeType[1:] + " probe "
 }
 
 // containerWasStopped tells whether a probe that errored only found the
@@ -1538,9 +1530,9 @@ func containerWasStopped(message string) bool {
 	return false
 }
 
-func probeMessage(m, prefix string) string {
-	m = strings.TrimPrefix(m, prefix+" probe failed: ")
-	m = strings.TrimPrefix(m, prefix+" probe errored: ")
+func probeMessage(m, probeType string) string {
+	m = strings.TrimPrefix(m, probePrefix(probeType)+"failed: ")
+	m = strings.TrimPrefix(m, probePrefix(probeType)+"errored: ")
 	return clip(m)
 }
 
@@ -1571,7 +1563,7 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 	}
 	return slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
 		stop := defaultStop
-		if stopped && (k >= 0 || r.failedAtKill(p, run)) {
+		if stopped && (k >= 0 || r.failedAtKill(c, p, run)) {
 			stop = longStop
 		}
 		return p.Type == probeType && couldKill(p, run, stop)
@@ -1586,21 +1578,21 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 // check looks the same.
 func (r *rules) endedWithCheck(c evidence.Container, probeType string, run *evidence.Termination) bool {
 	return slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
-		return p.Type == probeType && r.failedAtKill(p, run) && run.Reason != "OOMKilled" && run.FinishedAt.Sub(r.failedCheck(probeType)) <= 2*time.Second
+		return p.Type == probeType && r.failedAtKill(c, p, run) && run.Reason != "OOMKilled" && run.FinishedAt.Sub(r.failedCheck(c, probeType)) <= 2*time.Second
 	})
 }
 
 // failedAtKill tells whether the last failed check of the probe was during the run, and
 // late enough for the kubelet to kill for it.
-func (r *rules) failedAtKill(p evidence.Probe, run *evidence.Termination) bool {
-	at := r.failedCheck(p.Type)
+func (r *rules) failedAtKill(c evidence.Container, p evidence.Probe, run *evidence.Termination) bool {
+	at := r.failedCheck(c, p.Type)
 	return during(run, at) && at.Sub(*run.StartedAt) >= probeKillAfter(p)
 }
 
 // failedCheck is the time of the last failed check of a probe of the type, or zero.
-func (r *rules) failedCheck(probeType string) time.Time {
+func (r *rules) failedCheck(c evidence.Container, probeType string) time.Time {
 	k := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
-		return e.Type == "Warning" && e.Reason == "Unhealthy" && strings.HasPrefix(strings.ToLower(e.Message), probeType+" probe failed")
+		return e.Type == "Warning" && e.Reason == "Unhealthy" && mayBeAbout(e, c) && strings.HasPrefix(e.Message, probePrefix(probeType)+"failed")
 	})
 	if k < 0 {
 		return time.Time{}
@@ -1634,29 +1626,29 @@ func lastRun(c evidence.Container) *evidence.Termination {
 }
 
 func (r *rules) livenessProbeFailing() {
-	k, cands, ev := r.probeFailing("liveness", "Liveness", func(c evidence.Container) bool { return r.restartedByProbe(c, "liveness") })
-	if len(cands) == 0 {
-		return
-	}
-	for _, i := range cands {
-		c := r.pod.Containers[i]
-		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
+	for i, c := range r.pod.Containers {
+		j, k := r.failingProbe(c, "liveness")
+		if k < 0 || !r.restartedByProbe(c, "liveness") {
+			continue
+		}
 		if r.endedByProbe(c, "liveness", lastRun(c)) {
 			r.explained[c.Name] = true
 		}
+		e, action := r.p.Events[k], c.Probes[j].Action
+		text := r.msg.Tf("the kubelet restarts container %s because its liveness probe fails (%s): the probe (%s) likely does not match what the app serves, or the app does not answer in time",
+			c.Name, probeMessage(e.Message, "liveness"), action)
+		ev := []evidence.Citation{
+			at(e.Message, "events", k, "message"),
+			at(itoa(e.Count), "events", k, "count"),
+			at(action, "pod", "containers", i, "probes", j, "action"),
+			at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"),
+		}
+		r.add(evidence.FindingLivenessProbeFailing, c.Name, text, ev, []string{
+			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
+			r.msg.Tf("see what the app logged before the restart: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)),
+			r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"),
+		})
 	}
-	names, actions, first := r.probeSummary(cands, "liveness")
-	container := ""
-	if len(cands) == 1 {
-		container = first
-	}
-	text := r.msg.Tf("the kubelet restarts container %s because its liveness probe fails (%s): the probe (%s) likely does not match what the app serves, or the app does not answer in time",
-		names, probeMessage(r.p.Events[k].Message, "Liveness"), actions)
-	r.add(evidence.FindingLivenessProbeFailing, container, text, ev, []string{
-		r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
-		r.msg.Tf("see what the app logged before the restart: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, first)),
-		r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"),
-	})
 }
 
 // startupProbeFailing: while a startup probe has not succeeded, the kubelet
@@ -1665,12 +1657,12 @@ func (r *rules) livenessProbeFailing() {
 // be restarted") and restarts it. An app that handles SIGTERM then ends with
 // code 0 (Completed), which reads like a clean exit but is the kubelet's kill.
 func (r *rules) startupProbeFailing() {
-	k, cands, _ := r.probeFailing("startup", "Startup", func(c evidence.Container) bool { return r.restartedByProbe(c, "startup") })
-	for _, i := range cands {
-		c := r.pod.Containers[i]
-		j := slices.IndexFunc(c.Probes, func(p evidence.Probe) bool { return p.Type == "startup" })
-		p := c.Probes[j]
-		e := r.p.Events[k]
+	for i, c := range r.pod.Containers {
+		j, k := r.failingProbe(c, "startup")
+		if k < 0 || !r.restartedByProbe(c, "startup") {
+			continue
+		}
+		p, e := c.Probes[j], r.p.Events[k]
 		ev := []evidence.Citation{
 			at(e.Message, "events", k, "message"),
 			at(itoa(e.Count), "events", k, "count"),
@@ -1685,7 +1677,7 @@ func (r *rules) startupProbeFailing() {
 		}
 		budget := p.InitialDelay + p.FailureThreshold*p.Period
 		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
-			c.Name, probeMessage(e.Message, "Startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+			c.Name, probeMessage(e.Message, "startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
 		if killed := r.probeKill(c, "startup"); killed >= 0 {
 			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
 			if t := c.LastTermination; t != nil && r.endedByProbe(c, "startup", t) {
@@ -1702,34 +1694,33 @@ func (r *rules) startupProbeFailing() {
 }
 
 func (r *rules) readinessProbeFailing() {
-	// Only a running container is held back by its readiness probe; one that is
-	// waiting or has exited is not ready for another reason.
-	k, cands, ev := r.probeFailing("readiness", "Readiness", func(c evidence.Container) bool {
-		return !c.Ready && c.State.Type == "running"
-	})
-	if len(cands) == 0 {
-		return
-	}
-	for i, c := range r.pod.Conditions {
-		if c.Type == "Ready" && c.Status == "False" {
-			ev = append(ev, at(c.Status, "pod", "conditions", i, "status"))
+	for i, c := range r.pod.Containers {
+		// Only a running container is held back by its readiness probe; one that is
+		// waiting or has exited is not ready for another reason.
+		j, k := r.failingProbe(c, "readiness")
+		if k < 0 || c.Ready || c.State.Type != "running" {
+			continue
 		}
-	}
-	for _, i := range cands {
+		e, action := r.p.Events[k], c.Probes[j].Action
+		ev := []evidence.Citation{
+			at(e.Message, "events", k, "message"),
+			at(itoa(e.Count), "events", k, "count"),
+			at(action, "pod", "containers", i, "probes", j, "action"),
+		}
+		for n, cond := range r.pod.Conditions {
+			if cond.Type == "Ready" && cond.Status == "False" {
+				ev = append(ev, at(cond.Status, "pod", "conditions", n, "status"))
+			}
+		}
 		ev = append(ev, at("false", "pod", "containers", i, "ready"))
+		text := r.msg.Tf("container %s is not ready because its readiness probe fails (%s), so the pod gets no traffic from its Services: the probe (%s) likely checks a state the app has not reached, or the wrong port or path",
+			c.Name, probeMessage(e.Message, "readiness"), action)
+		r.add(evidence.FindingReadinessProbeFailing, c.Name, text, ev, []string{
+			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
+			r.msg.Tf("see what the container is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
+			r.msg.Tf("check that the pod is out of its Services' endpoints: %s", r.kubectl("get endpointslices -o wide")),
+		})
 	}
-	names, actions, first := r.probeSummary(cands, "readiness")
-	container := ""
-	if len(cands) == 1 {
-		container = first
-	}
-	text := r.msg.Tf("container %s is not ready because its readiness probe fails (%s), so the pod gets no traffic from its Services: the probe (%s) likely checks a state the app has not reached, or the wrong port or path",
-		names, probeMessage(r.p.Events[k].Message, "Readiness"), actions)
-	r.add(evidence.FindingReadinessProbeFailing, container, text, ev, []string{
-		r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
-		r.msg.Tf("see what the container is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, first)),
-		r.msg.Tf("check that the pod is out of its Services' endpoints: %s", r.kubectl("get endpointslices -o wide")),
-	})
 }
 
 // --- ContainerCrashing -----------------------------------------------------
