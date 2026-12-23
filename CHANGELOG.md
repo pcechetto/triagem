@@ -7,6 +7,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Changed
 
 - `triagem collect <node>`: when the name is not found as a pod or a Deployment, the error now shows the command that collects a node, `triagem node <node>`. It used to say only that triagem collects nodes.
+- The sum of the limits of a node (`node.allocation[]`) no longer counts the CPU or memory limits of a pod when one of its containers has none for that resource: such a pod has no real limit. The sum of a node can be lower than in v0.11.0. It is the rule of `kubectl describe node` in Kubernetes 1.38, and came with its libraries. Requests and hypotheses do not change.
 
 ### Fixed
 
