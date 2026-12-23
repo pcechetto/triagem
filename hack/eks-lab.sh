@@ -20,7 +20,7 @@
 #
 # Every command uses the profile $AWS_PROFILE_NAME and the kubeconfig in $DIR, never the
 # current ones. An account other than the one in terraform.tfvars is refused, and so is a
-# region ($REGION, us-east-1 by default) other than the one of the lab.
+# region ($REGION, us-east-2 by default) other than the one of the lab.
 # Needs terraform, aws (2.32 or newer), kubectl, helm, curl and jq.
 #
 # Kubeconfigs in $DIR, each with one context:
@@ -33,7 +33,8 @@ AWS_PROFILE_NAME="${AWS_PROFILE_NAME:-triagem-lab}"
 DIR="${DIR:-$HOME/.kube/triagem-eks}"
 KARPENTER_VERSION=1.15.5 RANCHER_VERSION=2.16.0 CERT_MANAGER_VERSION=v1.20.5
 NAME=triagem-lab
-REGION="${REGION:-us-east-1}"
+VCPU_QUOTA=L-1216C47A
+REGION="${REGION:-us-east-2}" # the only one of an account created in Brazil with the new sign-up of AWS
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 tf() { env -u AWS_PROFILE terraform -chdir="$ROOT/hack/eks" "$@"; }
@@ -75,11 +76,57 @@ account() {
 address() { curl -fsS -4 --max-time 10 https://checkip.amazonaws.com; }
 
 plan() {
-  account >/dev/null
   same_region
+  same_account
   local ip; ip="$(address)"
+  rm -f "$ROOT"/hack/eks/*.tfplan
   tf init -input=false -lockfile=readonly >/dev/null
-  tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=lab.tfplan "$@"
+  tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=unchecked.tfplan "$@"
+  enough_vcpus
+  mv "$ROOT/hack/eks/unchecked.tfplan" "$ROOT/hack/eks/lab.tfplan" # the only one that up applies
+}
+
+# EC2 starts no machine over the vCPU quota of the account, which is low in a new one: the
+# nodes would not come, and the cluster would cost anyway. The plan only gets the name that up
+# looks for after this, even if someone interrupts it.
+enough_vcpus() {
+  local saved machines type nodes vcpus limit quota need=0
+  refuse() { rm -f "$ROOT/hack/eks/unchecked.tfplan"; die "$* The plan was discarded."; }
+  saved="$(tf show -json unchecked.tfplan)" || refuse "Cannot read the plan."
+  machines="$(jq -r '[.resource_changes[]? | select(.type == "aws_eks_node_group") | .change.after // empty | {type: .instance_types[0], nodes: .scaling_config[0].max_size}]
+    | group_by(.type)[] | "\(.[0].type) \(map(.nodes) | add)"' <<<"$saved")"
+  [[ -n "$machines" ]] || refuse "The plan has no node."
+  while read -r type nodes; do
+    vcpus="$(aws_ ec2 describe-instance-types --instance-types "$type" --query 'InstanceTypes[0].VCpuInfo.DefaultVCpus' --output text </dev/null)" || refuse "Cannot tell the vCPUs of $type."
+    [[ "$vcpus" =~ ^[0-9]+$ ]] || refuse "Cannot tell the vCPUs of $type: $vcpus."
+    need=$((need + nodes * vcpus))
+  done <<<"$machines"
+  if [[ "$(jq -r .variables.karpenter.value <<<"$saved")" == true ]]; then
+    limit="$(sed -nE 's/^ *limits: \{cpu: ([0-9]+)\}.*/\1/p' "$ROOT/hack/eks/karpenter.yaml")"
+    [[ -n "$limit" ]] || refuse "hack/eks/karpenter.yaml has no CPU limit."
+    need=$((need + limit))
+  fi
+  quota="$(vcpu_quota)" || refuse "Cannot tell the vCPU quota of the account."
+  quota="${quota%.*}"
+  [[ "$quota" =~ ^[0-9]+$ ]] || refuse "Cannot tell the vCPU quota of the account: $quota."
+  ((need <= quota)) || refuse "The lab needs $need vCPUs, and this account can use $quota at a time in $REGION. Ask AWS for more (12 is enough for every part), and plan again after the answer:
+  aws service-quotas request-service-quota-increase --service-code ec2 --quota-code $VCPU_QUOTA --desired-value 12 --profile $AWS_PROFILE_NAME --region $REGION
+"
+  echo "The lab needs $need vCPUs, and the account can use $quota."
+}
+
+# The quota of on-demand machines of the common families. AWS answers NoSuchResource when the
+# account still has the default value.
+vcpu_quota() {
+  local answer
+  if answer="$(aws_ service-quotas get-service-quota --service-code ec2 --quota-code "$VCPU_QUOTA" --query Quota.Value --output text 2>&1)"; then
+    echo "${answer##*$'\n'}" # without the warnings of the CLI
+  elif [[ "$answer" == *NoSuchResource* ]]; then
+    aws_ service-quotas get-aws-default-service-quota --service-code ec2 --quota-code "$VCPU_QUOTA" --query Quota.Value --output text
+  else
+    echo "$answer" >&2
+    return 1
+  fi
 }
 
 private_dir() { mkdir -p "$DIR"; chmod 700 "$DIR"; }
@@ -277,6 +324,18 @@ empty_cluster() {
   die "these volumes still exist. Delete their claims and run down again, or SKIP_CLEANUP=1 and delete them in AWS:"$'\n'"$volumes"
 }
 
+# Terraform does not know the keys, and AWS deletes no user that has one.
+delete_keys() {
+  local user="$NAME-person" answer owner key
+  if ! answer="$(aws_ iam list-access-keys --user-name "$user" --query 'AccessKeyMetadata[].[UserName,AccessKeyId]' --output text 2>&1)"; then
+    [[ "$answer" == *NoSuchEntity* ]] || die "cannot list the access keys of $user: $answer"
+    return 0
+  fi
+  while read -r owner key; do # the other lines are warnings of the CLI
+    if [[ "$owner" == "$user" ]]; then aws_ iam delete-access-key --user-name "$user" --access-key-id "$key" </dev/null; fi
+  done <<<"$answer"
+}
+
 down() {
   local resources=''
   same_region
@@ -289,10 +348,11 @@ down() {
     local works=no
     if [[ -z "${SKIP_CLEANUP:-}" ]] && cluster_answers; then works=yes; fi
     if [[ "$works" = yes ]]; then empty_cluster; fi # not in the condition above, where bash ignores errors
+    delete_keys
     # Without AUTO_APPROVE=1, Terraform asks before it deletes. The address only fills in the variable.
     tf destroy -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var allowed_cidr=203.0.113.7/32 ${AUTO_APPROVE:+-auto-approve}
   fi
-  rm -f "$ROOT/hack/eks/lab.tfplan"
+  rm -f "$ROOT"/hack/eks/*.tfplan
   check # stops here if something is left, which may still need the kubeconfigs
   if [[ -d "$DIR" ]]; then
     rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/aws-config "$DIR"/aws-credentials "$DIR"/error

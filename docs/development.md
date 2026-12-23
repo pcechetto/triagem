@@ -113,13 +113,24 @@ A real EKS cluster, for what kind cannot show: access by IAM, EBS volumes, the A
 
 **It costs money from `make eks-lab` until `make clean-eks-lab` ends:** the control plane, three `m7i-flex.large` nodes, their disks and their public addresses. It is made for one test session, created at the start and deleted at the end. Use a personal account only for tests, never the one of a company or a customer, and set a budget alert in it first.
 
+**The account.** AWS has [two sign-ups](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html), and the lab is made for the new one: you sign in with an AWS Builder ID, there is no root user and no IAM user with a console password, and the free plan [denies some calls](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html). The account works in only one region, [chosen by the country of the address](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html). For Brazil it is `us-east-2`, the default of the lab. For another one, put `REGION=<region>` before every command below.
+
+1. Turn on MFA in the Builder ID.
+2. In [AWS Settings](https://settings.aws.com), check the region and take note of the account ID.
+3. Create a monthly budget of what you accept to spend, **without counting credits**: by default they count, and the alarm stays near zero until they end. It warns hours later, and stops nothing. What protects is `make eks-check`.
+
 Once per machine and account:
 
 ```sh
-brew install hashicorp/tap/terraform awscli jq                                 # [M]
-aws login --profile triagem-lab                                                # [M] temporary credentials, from the console session of an IAM user
+brew install hashicorp/tap/terraform awscli jq                                 # [M] the AWS CLI must be 2.32 or newer
+aws login --profile triagem-lab                                                # [M] temporary credentials, from the session of the browser. Answer us-east-2 to the region: the default is another
 cp hack/eks/terraform.tfvars.example hack/eks/terraform.tfvars                  # [M] then write the account ID in it; Terraform refuses any other account
+make eks-check                                                                 # [L] before the first plan
+aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --profile triagem-lab --region us-east-2   # [L] vCPUs that can run at a time
 ```
+
+- **`make eks-check` must say `Nothing left` in a new account.** If it lists something that came with the account, stop: the end of a session would look the same as a forgotten resource.
+- **The vCPU quota of a new account may be too low.** The lab needs 6, 8 with `small_subnet`, and 4 more with Karpenter. `make eks-plan` compares, and discards the plan when they do not fit. A request for more changes the account, and AWS may refuse it.
 
 Each session:
 
@@ -137,7 +148,7 @@ make clean-eks-lab                                  # [AWS] deletes everything, 
 
 - **Parts that are off by default** are variables: `make eks-plan VARS="-var small_subnet=true"`, then `make eks-lab` again. A later plan without the variable removes that part.
 - **`make eks-lab` only applies the plan that `make eks-plan` saved,** so what was read is what is created.
-- **The order of `down` matters.** The volumes and the machines of Karpenter were created by the cluster, not by Terraform. They are deleted first, while the cluster still works; without it they would stay, and cost.
+- **The order of `down` matters.** The volumes and the machines of Karpenter were created by the cluster, not by Terraform. They are deleted first, while the cluster still works; without it they would stay, and cost. The keys of the test user also go first: AWS does not delete a user that has one.
 - **If `make eks-lab` stops in the middle,** what it created is on, and costs: run `make clean-eks-lab`. It works without a kubeconfig, without a cluster, and with a cluster that is not ready yet.
 - **`make eks-check` lists the whole region,** with or without the tag of the lab, and an error of AWS is not taken for an empty list. It stops when the profile is in another account, or when the lab is in another region. The session ends when it says `Nothing left`, with the region and the account; only then are the kubeconfigs deleted.
 - **The API server only accepts the address you had at `make eks-plan`.** If it changes, plan and apply again.
