@@ -309,6 +309,7 @@ func TestLostNodeOldMemoryKill(t *testing.T) {
 		want    string
 	}{
 		"days before":            {72 * time.Hour, true, "n1"},
+		"an hour before":         {time.Hour, true, "n1"},
 		"just before":            {59 * time.Minute, true, ""},
 		"not running since then": {72 * time.Hour, false, ""},
 	} {
@@ -348,5 +349,24 @@ func TestLostNodeOldMemoryKillAndMore(t *testing.T) {
 	p.Findings = append(p.Findings, evidence.Finding{Code: evidence.FindingReadinessProbeFailing, Container: "c"})
 	if n := LostNodeOf(p); n != "" {
 		t.Errorf("node %q for a pod with a failing probe", n)
+	}
+}
+
+// A volume that was lost is a problem of the pod, not of its node: the short check
+// has to read the claim to know.
+func TestOnlyLostNodeReadsTheClaims(t *testing.T) {
+	pod := podOnNode("p", "worker-1", corev1.PodPending, "10m", "16Mi", 0)
+	pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "c", State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ContainerCreating"}}}}
+	pod.Spec.Volumes = []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "data"}}}}
+	for phase, want := range map[corev1.PersistentVolumeClaimPhase]string{corev1.ClaimBound: "worker-1", corev1.ClaimLost: ""} {
+		pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Name: "data", Namespace: "lab", UID: "u-pvc"}, Status: corev1.PersistentVolumeClaimStatus{Phase: phase}}
+		c, _ := testCollector(pod, pvc, lostNode("worker-1"))
+		p, err := c.CollectPod(t.Context(), "lab", "p")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if short, full := c.OnlyLostNode(t.Context(), "lab", "p"), LostNodeOf(p); short != want || full != want {
+			t.Errorf("claim %s: %q in the short check and %q in the package, want %q", phase, short, full, want)
+		}
 	}
 }
