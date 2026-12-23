@@ -79,3 +79,23 @@ run "open_to_the_internet" {
 
   expect_failures = [var.allowed_cidr]
 }
+
+run "not_an_account" {
+  command = plan
+
+  variables {
+    account_id = "my-account"
+  }
+
+  expect_failures = [var.account_id]
+}
+
+run "open_to_a_network" {
+  command = plan
+
+  variables {
+    allowed_cidr = "203.0.113.0/24"
+  }
+
+  expect_failures = [var.allowed_cidr]
+}
