@@ -144,7 +144,7 @@ func TestDoctorLimitedPersonalCredential(t *testing.T) {
 func TestAuthHint(t *testing.T) {
 	gr := schema.GroupResource{Resource: "users"}
 	cases := map[string]error{
-		"aws sso login":    errors.New(`getting credentials: exec: executable aws failed with exit code 255: Error when retrieving token from sso: Token has expired`),
+		"aws sso login":    errors.New(`getting credentials: exec: executable aws failed with exit code 255`),
 		"AWS CLI":          errors.New(`exec: executable aws not found`),
 		"kubeconfig again": apierrors.NewUnauthorized("Unauthorized"),
 		"read identity":    apierrors.NewForbidden(gr, "triagem", errors.New(`User "ana" cannot impersonate resource "users"`)),

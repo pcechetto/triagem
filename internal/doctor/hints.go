@@ -10,9 +10,14 @@ import (
 	"github.com/pcechetto/triagem/internal/kube"
 )
 
-// missingPlugin takes the name of the exec plugin out of the client-go error,
-// without its folder and the .exe of Windows.
-var missingPlugin = regexp.MustCompile(`executable (?:.*[/\\])?(.+?)(?:\.exe)? not found`)
+// missingPlugin and failedPlugin take the name of the exec plugin out of the client-go
+// error, without its folder and the .exe of Windows. A plugin given by its path has the
+// error of the system. client-go does not say why a plugin failed: the plugin writes it
+// on the terminal.
+var (
+	missingPlugin = regexp.MustCompile(`(?:executable|fork/exec) (?:.*[/\\])?(.+?)(?:\.exe)?(?: not found|: no such file or directory)`)
+	failedPlugin  = regexp.MustCompile(`executable (?:.*[/\\])?(.+?)(?:\.exe)? failed with exit code`)
+)
 
 // rancherRefusesImpersonate says whether the answer to an impersonated call came from
 // Rancher, which only passes on the users and groups it knows. Checked with the source
@@ -44,9 +49,13 @@ func AuthHint(err error, msg i18n.Printer) string {
 		}
 		return msg.T("the kubeconfig uses an exec plugin that is not in PATH: install it and try again")
 	}
+	if m := failedPlugin.FindStringSubmatch(text); m != nil {
+		if m[1] == "aws" {
+			return msg.T("the AWS CLI gave no credential, and its message above says why: if the session expired, run aws sso login (or renew your credentials) and try again")
+		}
+		return msg.T("the command that the kubeconfig uses to log in failed, and its message above says why: log in again with it and try again")
+	}
 	switch {
-	case strings.Contains(text, "aws") && (strings.Contains(text, "expired") || strings.Contains(text, "SSO") || strings.Contains(text, "sso")):
-		return msg.T("AWS session expired: run aws sso login (or renew your credentials) and try again")
 	case rancherRefusesImpersonate(err):
 		return msg.T("Rancher does not pass --impersonate on to the cluster: use the context of the direct access (Authorized Cluster Endpoint, on RKE2 and K3s), or collect without --impersonate")
 	case strings.Contains(text, kube.RancherClusterObject) && !strings.Contains(text, "system:unauthenticated"):
