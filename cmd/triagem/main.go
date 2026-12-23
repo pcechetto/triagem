@@ -45,8 +45,10 @@ func withHint(err error, msg i18n.Printer) error {
 	if d := doctor.AuthHint(err, msg); d != "" {
 		return fmt.Errorf("%w\n  -> %s", err, d)
 	}
-	if h := collect.TargetHint(err, msg); h != "" {
-		return fmt.Errorf("%w\n  -> %s", err, h)
+	for _, h := range []string{collect.TargetHint(err, msg), collect.NodeHint(err, msg)} {
+		if h != "" {
+			err = fmt.Errorf("%w\n  -> %s", err, h)
+		}
 	}
 	return err
 }

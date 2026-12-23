@@ -97,6 +97,18 @@ func TargetHint(err error, msg i18n.Printer) string {
 	return ""
 }
 
+// NodeHint is the command that collects a node, for a name that is no pod and no
+// Deployment ("" for other errors): an alert about a node only has its name. It is
+// apart from TargetHint because the Rancher extension, which uses that one, has no
+// terminal and tries the node by itself.
+func NodeHint(err error, msg i18n.Printer) string {
+	var te *TargetError
+	if !errors.As(err, &te) || !te.NotFound || te.Prefix != "" || strings.Contains(te.Input, "/") {
+		return ""
+	}
+	return msg.Tf("for a node, use: triagem node %s", strings.TrimSpace(te.Input))
+}
+
 // Request describes the target as it comes from the alert: "ns/pod", "pod", "ns/deployment" or "deployment".
 type Request struct {
 	Input     string

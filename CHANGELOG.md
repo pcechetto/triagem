@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Changed
+
+- `triagem collect <node>`: when the name is not found as a pod or a Deployment, the error now shows the command that collects a node, `triagem node <node>`. It used to say only that triagem collects nodes.
+
 ## v0.11.0 (2026-12-22)
 
 ### Added

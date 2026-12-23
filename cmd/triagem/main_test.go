@@ -142,12 +142,15 @@ func TestKubectlForm(t *testing.T) {
 	}{
 		{[]string{"node", "pod/app"}, `conflicting type: the target "pod/app" is not a node`},
 		{[]string{"pod", "node/n1"}, `conflicting type: the target "node/n1" is not a pod`},
-		{[]string{"collect", "db"}, "not found as a pod or deployment in any namespace (check the context)\n  -> triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods"},
+		{[]string{"collect", "db"}, "not found as a pod or deployment in any namespace (check the context)\n  -> triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods\n  -> for a node, use: triagem node db"},
 		{[]string{"collect", "statefulset/db"}, `-> "statefulset/db" was read as <namespace>/<name>; triagem collects pods, Deployments and nodes, not a StatefulSet`},
 	} {
 		if _, _, err := triagem(t, append(c.args, flags...)...); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%v: error %v, want %q", c.args, err, c.want)
 		}
+	}
+	if _, _, err := triagem(t, append([]string{"collect", "statefulset/db"}, flags...)...); err == nil || strings.Contains(err.Error(), "triagem node") {
+		t.Errorf("a StatefulSet is not a node: %v", err)
 	}
 }
 
