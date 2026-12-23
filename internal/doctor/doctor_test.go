@@ -244,8 +244,13 @@ func TestAuthHintRancher(t *testing.T) {
 		{"expired token", answer(403, fmt.Sprintf(rancherNoCluster, "system:unauthenticated")), "download the kubeconfig again", "doctor"},
 		{"not a member of the cluster", answer(403, fmt.Sprintf(rancherNoCluster, "u-w7tjx")), "no access to this cluster in Rancher", "impersonate"},
 		{"rancher CLI", fmt.Errorf(missing, "rancher"), "install the Rancher CLI", "AWS"},
-		{"rancher CLI by path", fmt.Errorf(missing, `C:\tools\rancher.exe`), "install the Rancher CLI", "AWS"},
-		{"aws by path", fmt.Errorf(missing, "/usr/local/bin/aws"), "install the AWS CLI", "Rancher"},
+		{"rancher CLI of Windows", fmt.Errorf(missing, "rancher.exe"), "install the Rancher CLI", "AWS"},
+		// By its path, the command may be installed somewhere else.
+		{"path of Windows without .exe", fmt.Errorf(missing, `C:\tools\rancher`), `does not run from C:\tools\rancher: install it there`, "PATH"},
+		{"path of Windows", errors.New(`getting credentials: exec: fork/exec C:\Program Files\Amazon\AWSCLIV2\aws.exe: The system cannot find the file specified.`), `does not run from C:\Program Files\Amazon\AWSCLIV2\aws.exe: install`, "PATH"},
+		{"path of Windows in Portuguese", errors.New(`getting credentials: exec: fork/exec C:\AWS\aws.exe: O sistema não pode encontrar o caminho especificado.`), `does not run from C:\AWS\aws.exe: install`, "PATH"},
+		{"path of Linux", errors.New(`getting credentials: exec: fork/exec /opt/aws: no such file or directory`), "does not run from /opt/aws: install", "PATH"},
+		{"failed on Windows", errors.New(`getting credentials: exec: executable C:\AWS\aws.exe failed with exit code 255`), "aws sso login", "does not run"},
 		{"another plugin", fmt.Errorf(missing, "kubelogin"), "not in PATH", "AWS"},
 		// The service account that Rancher uses for a person is not the one of --impersonate.
 		{"account of a person", answer(403, `pods "x" is forbidden: User "system:serviceaccount:cattle-impersonation-system:cattle-impersonation-u-zrmt2" cannot get resource "pods"`), "access denied", "Authorized"},

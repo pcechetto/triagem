@@ -10,12 +10,13 @@ import (
 	"github.com/pcechetto/triagem/internal/kube"
 )
 
-// missingPlugin and failedPlugin take the name of the exec plugin out of the client-go
-// error, without its folder and the .exe of Windows. A plugin given by its path has the
-// error of the system. client-go does not say why a plugin failed: the plugin writes it
-// on the terminal.
+// missingPlugin, brokenPlugin and failedPlugin take the exec plugin out of the client-go
+// error. A plugin that the system cannot run from its path has the error of the system,
+// which on Windows may be in the language of the person. client-go does not say why a
+// plugin failed: the plugin writes it on the terminal.
 var (
-	missingPlugin = regexp.MustCompile(`(?:executable|fork/exec) (?:.*[/\\])?(.+?)(?:\.exe)?(?: not found|: no such file or directory)`)
+	missingPlugin = regexp.MustCompile(`executable (.+?) not found`)
+	brokenPlugin  = regexp.MustCompile(`exec: fork/exec (.+?): `)
 	failedPlugin  = regexp.MustCompile(`executable (?:.*[/\\])?(.+?)(?:\.exe)? failed with exit code`)
 )
 
@@ -40,8 +41,15 @@ func AuthHint(err error, msg i18n.Printer) string {
 		return ""
 	}
 	text := err.Error()
-	if m := missingPlugin.FindStringSubmatch(text); m != nil {
-		switch m[1] {
+	missing, broken := missingPlugin.FindStringSubmatch(text), brokenPlugin.FindStringSubmatch(text)
+	if broken == nil && missing != nil && strings.ContainsAny(missing[1], `/\`) {
+		broken = missing
+	}
+	if broken != nil {
+		return msg.Tf("the login command of the kubeconfig does not run from %s: install it there, or correct the path in the kubeconfig (EKS: run aws eks update-kubeconfig again)", broken[1])
+	}
+	if missing != nil {
+		switch strings.TrimSuffix(missing[1], ".exe") {
 		case "aws":
 			return msg.T("the kubeconfig uses an exec plugin that is not in PATH (EKS: install the AWS CLI)")
 		case "rancher":

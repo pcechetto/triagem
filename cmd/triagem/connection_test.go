@@ -143,6 +143,10 @@ func TestConnectionHints(t *testing.T) {
 		}
 	}
 
+	if err := os.WriteFile(filepath.Join(failing, "text"), []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	for _, c := range []struct {
 		name, server, user, want string
 	}{
@@ -153,7 +157,8 @@ func TestConnectionHints(t *testing.T) {
 		{"no AWS CLI", closed.URL, plugin("aws"), "install the AWS CLI"},
 		{"no Rancher CLI", closed.URL, plugin("rancher"), "install the Rancher CLI"},
 		{"no other plugin", closed.URL, plugin("kubelogin"), "not in PATH: install it"},
-		{"no AWS CLI in its path", closed.URL, plugin(filepath.Join(bin, "aws")), "install the AWS CLI"},
+		{"an old path of the AWS CLI", closed.URL, plugin(filepath.Join(bin, "gone", "aws")), "does not run from " + filepath.Join(bin, "gone", "aws") + ": install it there, or correct the path"},
+		{"a plugin that is not executable", closed.URL, plugin(filepath.Join(failing, "text")), "does not run from " + filepath.Join(failing, "text")},
 		{"expired AWS session", closed.URL, plugin(filepath.Join(failing, "aws")), "run aws sso login"},
 		{"another plugin fails", closed.URL, plugin(filepath.Join(failing, "kubelogin")), "log in again with it"},
 	} {

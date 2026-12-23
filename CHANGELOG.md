@@ -11,7 +11,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
-- The hint for an expired AWS session (`aws sso login`) never appeared: it depended on a text that only the AWS CLI writes, on the terminal, and that is not in the error. Now it appears when the AWS CLI fails, there is one for the other login commands of a kubeconfig, and the hint to install the command also works when the kubeconfig has its full path.
+- The hint for an expired AWS session (`aws sso login`) never appeared: it depended on a text that only the AWS CLI writes, on the terminal, and that is not in the error. Now it appears when the AWS CLI fails, there is one for the other login commands of a kubeconfig, and one for a kubeconfig with the full path of a command that is not there, Windows included.
 - `StartupProbeFailing` and `LivenessProbeFailing` no longer blame the probe for a container that exits on its own. One failed check while the app started was enough, and it hid `ContainerCrashing`, with the error line of the log. Now the kubelet must say that it killed the container, or the last run must have lasted long enough for the probe to kill it. Found with a Rancher pod that ended after 4 s, with a probe that waits 110 s.
 
 ## v0.11.0 (2026-12-22)
