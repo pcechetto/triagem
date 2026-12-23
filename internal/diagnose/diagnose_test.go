@@ -185,6 +185,14 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("startup probe on the wrong port: %+v", f)
 			}
 		}},
+		// A Rancher pod that exits on its own after 4 s. One check of its startup probe
+		// failed meanwhile, but the probe only kills after 110 s.
+		{"39-startup-probe-app-exits", []string{"ContainerCrashing/rancher"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "exits on its own with code 1") || !strings.Contains(f.Text, "[FATAL] failed to setup TLS listener") ||
+				!hasCitation(f, "raw/logs/rancher.previous.log", "[FATAL]") {
+				t.Errorf("app that exits while its startup probe fails: %+v", f)
+			}
+		}},
 		// From the exploratory lab (situation A8): a batch that ends with code 0
 		// under a Deployment, restarted 4 times.
 		{"17-exits-zero", []string{"ContainerCompletesInLoop/app"}, func(t *testing.T, f evidence.Finding) {
@@ -747,7 +755,7 @@ func TestCodesWithoutTheRest(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network", "39-startup-probe-app-exits"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {
@@ -891,9 +899,39 @@ func TestRules(t *testing.T) {
 			c := completedLoop("web", time.Second)
 			c.Probes = []evidence.Probe{{Type: "liveness", Action: "httpGet http :80/healthz", InitialDelay: 3, Period: 5, FailureThreshold: 2}}
 			p := pod(c)
-			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: HTTP probe failed with statuscode: 404")}
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: HTTP probe failed with statuscode: 404"),
+				{Object: "Pod/x", Type: "Normal", Reason: "Killing", Message: "Container web failed liveness probe, will be restarted", Count: 2}}
 			return p
 		}, []string{"LivenessProbeFailing/web"}, nil},
+		{"liveness check failed, but the run ended before any kill was possible", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 4, State: crashLoop, LastTermination: ran(5*time.Second, 1), Probes: liveness})
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: dial tcp 10.0.0.9:8080: connect: connection refused")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"liveness check failed, and the run that just ended was too short for a kill", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "app", RestartCount: 4, LastTermination: ran(time.Minute, 1), Probes: liveness,
+				State: evidence.State{Type: "terminated", Reason: "Error", Termination: ran(5*time.Second, 1)}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: dial tcp 10.0.0.9:8080: connect: connection refused")}
+			return p
+		}, []string{"ContainerCrashing/app"}, nil},
+		{"startup probe killed one container, the other exits on its own", func() *evidence.Package {
+			startup := []evidence.Probe{{Type: "startup", Action: "tcpSocket :5432", Period: 5, FailureThreshold: 3}}
+			p := pod(evidence.Container{Name: "api", RestartCount: 4, State: crashLoop, LastTermination: ran(12*time.Second, 1), Probes: startup},
+				evidence.Container{Name: "worker", RestartCount: 4, State: crashLoop, LastTermination: ran(2*time.Second, 1), Probes: startup})
+			p.Events = []evidence.Event{warning("Unhealthy", "Startup probe failed: dial tcp 10.0.0.9:5432: connect: connection refused")}
+			return p
+		}, []string{"StartupProbeFailing/api", "ContainerCrashing/worker"}, nil},
+		{"startup probe killed it before, but not in the last run", func() *evidence.Package {
+			p := pod(evidence.Container{Name: "api", RestartCount: 4, State: crashLoop, LastTermination: ran(2*time.Second, 1),
+				Probes: []evidence.Probe{{Type: "startup", Action: "tcpSocket :5432", Period: 5, FailureThreshold: 3}}})
+			p.Events = []evidence.Event{warning("Unhealthy", "Startup probe failed: dial tcp 10.0.0.9:5432: connect: connection refused"),
+				{Object: "Pod/x", Type: "Normal", Reason: "Killing", Message: "Container api failed startup probe, will be restarted", Count: 1}}
+			return p
+		}, []string{"StartupProbeFailing/api"}, func(t *testing.T, fs []evidence.Finding) {
+			if strings.Contains(fs[0].Text, "last termination") {
+				t.Errorf("the last run was too short for a kill: %s", fs[0].Text)
+			}
+		}},
 		{"liveness probe, a run long enough for a kill and no event left", func() *evidence.Package {
 			c := completedLoop("app", 8*time.Second)
 			c.Probes = []evidence.Probe{{Type: "liveness", Action: "httpGet http :80/healthz", InitialDelay: 3, Period: 5, FailureThreshold: 2}}
