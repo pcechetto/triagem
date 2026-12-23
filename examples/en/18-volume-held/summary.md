@@ -2,11 +2,11 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 20:22:15
+- Collected at: 2026-12-22 23:10:09
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.10.1
+- triagem version: v0.11.0
 - Target received: `triagem-lab/volume-waiting`, resolved as Pod triagem-lab/volume-waiting
   - Pod triagem-lab/volume-waiting exists
 
@@ -16,14 +16,14 @@ From fixed rules, not a confirmed root cause: check the cited evidence before ac
 
 ### VolumeNotMounting: Pod/volume-waiting
 
-The pod does not start, and has been waiting for volume triagem-held (PersistentVolumeClaim held) for <1 min: it is still attached to node triagem-worker2 for pod volume-holder, and that node lost contact with the control plane: Kubernetes keeps the volume there while that pod exists, because it cannot tell whether the node still writes to it.
+The pod does not start, and has been waiting for volume triagem-held (PersistentVolumeClaim held) for 1 min: it is still attached to node triagem-worker2 for pod volume-holder, and that node lost contact with the control plane: Kubernetes keeps the volume there while that pod exists, because it cannot tell whether the node still writes to it.
 
 Evidence:
 
-- `evidence.json` `/events/3/message`: `Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder`
-- `evidence.json` `/events/3/count`: `1`
-- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-22T23:21:23Z`
-- `evidence.json` `/collectedAt`: `2026-12-22T23:22:15Z`
+- `evidence.json` `/events/4/message`: `Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder`
+- `evidence.json` `/events/4/count`: `1`
+- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-23T02:09:06Z`
+- `evidence.json` `/collectedAt`: `2026-12-23T02:10:09Z`
 - `evidence.json` `/pod/containers/0/state/reason`: `ContainerCreating`
 - `evidence.json` `/pod/claims/0/volumeName`: `triagem-held`
 - `evidence.json` `/pod/claims/0/heldBy/0/pod`: `volume-holder`
@@ -41,10 +41,10 @@ Next steps (the commands only read):
 
 ## Key facts
 
-- 2026-12-22 20:21:23: condition PodReadyToStartContainers=False (PodSandboxNotReady)
-- 2026-12-22 20:21:23: condition Ready=False (ContainersNotReady)
-- 2026-12-22 20:21:23: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-22 20:21:23: Pod/volume-waiting: FailedAttachVolume 1x; last message: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder
+- 2026-12-22 23:09:06: condition PodReadyToStartContainers=False (PodSandboxNotReady)
+- 2026-12-22 23:09:06: condition Ready=False (ContainersNotReady)
+- 2026-12-22 23:09:06: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-22 23:09:06: Pod/volume-waiting: FailedAttachVolume 1x; last message: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder
 
 ## Pod
 
@@ -52,7 +52,7 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-22 20:21:23
+- Created at: 2026-12-22 23:09:06
 
 ### Containers
 
@@ -78,11 +78,11 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-22 20:21:23 | no pod sandbox exists |
-| Initialized | True |  | 2026-12-22 20:21:23 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 20:21:23 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 20:21:23 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-22 20:21:23 |  |
+| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-22 23:09:06 | no pod sandbox exists |
+| Initialized | True |  | 2026-12-22 23:09:06 |  |
+| Ready | False | ContainersNotReady | 2026-12-22 23:09:06 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-22 23:09:06 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-22 23:09:06 |  |
 
 ## Pod's node: triagem-worker
 
@@ -92,10 +92,10 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 20:16:40 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 20:16:40 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 20:16:40 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 20:16:51 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 23:04:20 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 23:04:20 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 23:04:20 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-22 23:04:31 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
@@ -112,23 +112,24 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-h2kwl | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-q6jxv | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/exitszero-6765dbb7cb-cllsk | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/oomkill-7df4bd888d-z776f | Running | 0/1 | 3 | OOMKilled | 32 Mi |
-| kube-system/kindnet-mp54l | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-xttzw | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
+| triagem-lab/liveness-7b94f5649c-kl7c4 | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-nzg2q | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/exitszero-6765dbb7cb-rk69n | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-grlkk | Running | 0/1 | 3 | OOMKilled | 32 Mi |
+| kube-system/kindnet-gv9vj | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-p6d9s | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
 | triagem-lab/volume-waiting | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 20:16:41 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-22 20:16:51 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-22 20:21:23 | Pod/volume-waiting | pod created |
-| 2026-12-22 20:21:23 | Pod/volume-waiting | [Normal] Scheduled: Successfully assigned triagem-lab/volume-waiting to triagem-worker |
-| 2026-12-22 20:21:23 | Pod/volume-waiting | [Warning] FailedAttachVolume: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder |
+| 2026-12-22 23:04:19 | Node/triagem-worker | [Normal] Starting: Starting kubelet. |
+| 2026-12-22 23:04:21 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-22 23:04:31 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-22 23:09:06 | Pod/volume-waiting | pod created |
+| 2026-12-22 23:09:06 | Pod/volume-waiting | [Normal] Scheduled: Successfully assigned triagem-lab/volume-waiting to triagem-worker |
+| 2026-12-22 23:09:06 | Pod/volume-waiting | [Warning] FailedAttachVolume: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder |
 
 ## Collection gaps
 

@@ -76,7 +76,7 @@ Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-o
 
 ## Dentro do Rancher
 
-Para quem não usa terminal, a extensão do Rancher põe "Coletar evidências" no menu dos pods, Deployments e nós, e uma página em cada cluster. Ela usa a sessão da própria pessoa no Rancher, não instala nada nos clusters e baixa o mesmo pacote. Um admin a instala uma vez no Rancher: [`docs/rancher-extension.pt-BR.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.pt-BR.md).
+Para quem não usa terminal, a extensão do Rancher põe "Coletar evidências" no menu dos pods, Deployments e nós, e uma página em cada cluster. Ela usa a sessão da própria pessoa no Rancher, não instala nada nos clusters e baixa o mesmo pacote. Um admin a instala uma vez no Rancher, 2.10 ou mais novo: [`docs/rancher-extension.pt-BR.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.pt-BR.md).
 
 ## Modo webhook
 

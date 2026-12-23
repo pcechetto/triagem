@@ -1,20 +1,20 @@
-# Evidence: pod triagem-lab/imagepull-949f7965b-dg4rf
+# Evidence: pod triagem-lab/imagepull-949f7965b-mxkp8
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 20:19:37
+- Collected at: 2026-12-22 23:07:33
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.10.1
-- Target received: `triagem-lab/imagepull-949f7965b-dg4rf`, resolved as Pod triagem-lab/imagepull-949f7965b-dg4rf
-  - Pod triagem-lab/imagepull-949f7965b-dg4rf exists
+- triagem version: v0.11.0
+- Target received: `triagem-lab/imagepull-949f7965b-mxkp8`, resolved as Pod triagem-lab/imagepull-949f7965b-mxkp8
+  - Pod triagem-lab/imagepull-949f7965b-mxkp8 exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ImagePullFailing: Pod/imagepull-949f7965b-dg4rf, container web
+### ImagePullFailing: Pod/imagepull-949f7965b-mxkp8, container web
 
 The registry does not have the image nginx:no-such-tag-0000 of container web: the tag or the name is likely wrong.
 
@@ -33,9 +33,9 @@ Next steps (the commands only read):
 ## Key facts
 
 - container web in waiting: ImagePullBackOff
-- 2026-12-22 20:16:54: condition Ready=False (ContainersNotReady)
-- 2026-12-22 20:16:54: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-22 20:19:33: Pod/imagepull-949f7965b-dg4rf: Failed 17x; last message: Error: ImagePullBackOff
+- 2026-12-22 23:04:36: condition Ready=False (ContainersNotReady)
+- 2026-12-22 23:04:36: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-22 23:07:19: Pod/imagepull-949f7965b-mxkp8: Failed 17x; last message: Error: ImagePullBackOff
 
 ## Pod
 
@@ -43,8 +43,8 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: triagem-worker2
 - QoS: Burstable
-- Created at: 2026-12-22 20:16:54
-- Owner: Deployment/imagepull (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/imagepull-949f7965b (revision 1, created at 2026-12-22 20:16:54, replicas ready 0/1) → Pod
+- Created at: 2026-12-22 23:04:36
+- Owner: Deployment/imagepull (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/imagepull-949f7965b (revision 1, created at 2026-12-22 23:04:36, replicas ready 0/1) → Pod
 
 ### Containers
 
@@ -63,11 +63,11 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-22 20:16:55 |  |
-| Initialized | True |  | 2026-12-22 20:16:54 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 20:16:54 | containers with unready status: [web] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 20:16:54 | containers with unready status: [web] |
-| PodScheduled | True |  | 2026-12-22 20:16:54 |  |
+| PodReadyToStartContainers | True |  | 2026-12-22 23:04:36 |  |
+| Initialized | True |  | 2026-12-22 23:04:36 |  |
+| Ready | False | ContainersNotReady | 2026-12-22 23:04:36 | containers with unready status: [web] |
+| ContainersReady | False | ContainersNotReady | 2026-12-22 23:04:36 | containers with unready status: [web] |
+| PodScheduled | True |  | 2026-12-22 23:04:36 |  |
 
 ## Pod's node: triagem-worker2
 
@@ -77,10 +77,10 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 20:16:40 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 20:16:40 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 20:16:40 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 20:16:52 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 23:04:20 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 23:04:20 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 23:04:20 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-22 23:04:32 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
@@ -97,29 +97,29 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/startup-ccfb9f6d9-f8wb9 | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/oomkill-7df4bd888d-tkp9t | Running | 0/1 | 4 | OOMKilled | 32 Mi |
-| kube-system/kindnet-t2xxn | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-dg4rf | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-dfhfb | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/readiness-855686655b-kst2j | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-6b7pn | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-4mbzw | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/oomkill-7df4bd888d-gwbqz | Running | 0/1 | 5 | OOMKilled | 32 Mi |
+| triagem-lab/startup-ccfb9f6d9-jg7bh | Running | 0/1 | 5 | Completed | 16 Mi |
+| kube-system/kindnet-thssb | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-mxkp8 | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-nplrf | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/readiness-855686655b-fqzzm | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-896hk | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-8xjnz | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 20:16:42 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-22 20:16:52 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-22 20:16:54 | Pod/imagepull-949f7965b-dg4rf | pod created |
-| 2026-12-22 20:16:54 | Pod/imagepull-949f7965b-dg4rf | [Normal] Scheduled: Successfully assigned triagem-lab/imagepull-949f7965b-dg4rf to triagem-worker2 |
-| 2026-12-22 20:16:54 | ReplicaSet/imagepull-949f7965b | [Normal] SuccessfulCreate: Created pod: imagepull-949f7965b-dg4rf |
-| 2026-12-22 20:18:37 | Pod/imagepull-949f7965b-dg4rf | [Normal] Pulling: Pulling image "nginx:no-such-tag-0000" (4x, first at 2026-12-22 20:16:55) |
-| 2026-12-22 20:18:38 | Pod/imagepull-949f7965b-dg4rf | [Warning] Failed: Failed to pull image "nginx:no-such-tag-0000": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag-0000": failed to resolve reference "docker.io/library/nginx:no-such-tag-0000": docker.io/library/nginx:no-such-tag-0000: not found (4x, first at 2026-12-22 20:17:06) |
-| 2026-12-22 20:18:38 | Pod/imagepull-949f7965b-dg4rf | [Warning] Failed: Error: ErrImagePull (4x, first at 2026-12-22 20:17:06) |
-| 2026-12-22 20:19:33 | Pod/imagepull-949f7965b-dg4rf | [Normal] BackOff: Back-off pulling image "nginx:no-such-tag-0000" (9x, first at 2026-12-22 20:17:06) |
-| 2026-12-22 20:19:33 | Pod/imagepull-949f7965b-dg4rf | [Warning] Failed: Error: ImagePullBackOff (9x, first at 2026-12-22 20:17:06) |
+| 2026-12-22 23:04:22 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-22 23:04:32 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-22 23:04:36 | Pod/imagepull-949f7965b-mxkp8 | pod created |
+| 2026-12-22 23:04:36 | Pod/imagepull-949f7965b-mxkp8 | [Normal] Scheduled: Successfully assigned triagem-lab/imagepull-949f7965b-mxkp8 to triagem-worker2 |
+| 2026-12-22 23:04:36 | ReplicaSet/imagepull-949f7965b | [Normal] SuccessfulCreate: Created pod: imagepull-949f7965b-mxkp8 |
+| 2026-12-22 23:06:08 | Pod/imagepull-949f7965b-mxkp8 | [Normal] Pulling: Pulling image "nginx:no-such-tag-0000" (4x, first at 2026-12-22 23:04:36) |
+| 2026-12-22 23:06:09 | Pod/imagepull-949f7965b-mxkp8 | [Warning] Failed: Failed to pull image "nginx:no-such-tag-0000": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag-0000": failed to resolve reference "docker.io/library/nginx:no-such-tag-0000": docker.io/library/nginx:no-such-tag-0000: not found (4x, first at 2026-12-22 23:04:46) |
+| 2026-12-22 23:06:09 | Pod/imagepull-949f7965b-mxkp8 | [Warning] Failed: Error: ErrImagePull (4x, first at 2026-12-22 23:04:46) |
+| 2026-12-22 23:07:19 | Pod/imagepull-949f7965b-mxkp8 | [Normal] BackOff: Back-off pulling image "nginx:no-such-tag-0000" (9x, first at 2026-12-22 23:04:46) |
+| 2026-12-22 23:07:19 | Pod/imagepull-949f7965b-mxkp8 | [Warning] Failed: Error: ImagePullBackOff (9x, first at 2026-12-22 23:04:46) |
 
 ## Collection gaps
 

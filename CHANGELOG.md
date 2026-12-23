@@ -2,7 +2,7 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
-## Unreleased
+## v0.11.0 (2026-12-22)
 
 ### Added
 

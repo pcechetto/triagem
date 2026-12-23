@@ -3,16 +3,16 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/oomkill",
-  "collectedAt": "2026-12-22T23:21:21Z",
+  "collectedAt": "2026-12-23T02:09:05Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.10.1",
+  "cliVersion": "v0.11.0",
   "resolution": {
-    "input": "triagem-lab/oomkill-7df4bd888d-tkp9t",
-    "resolved": "Deployment triagem-lab/oomkill (derived from pod oomkill-7df4bd888d-tkp9t)",
+    "input": "triagem-lab/oomkill-7df4bd888d-gwbqz",
+    "resolved": "Deployment triagem-lab/oomkill (derived from pod oomkill-7df4bd888d-gwbqz)",
     "steps": [
-      "Pod triagem-lab/oomkill-7df4bd888d-tkp9t does not exist",
-      "Deployment triagem-lab/oomkill-7df4bd888d-tkp9t does not exist",
+      "Pod triagem-lab/oomkill-7df4bd888d-gwbqz does not exist",
+      "Deployment triagem-lab/oomkill-7df4bd888d-gwbqz does not exist",
       "name matches \u003cdeployment\u003e-\u003chash\u003e-\u003csuffix\u003e; derived Deployment triagem-lab/oomkill exists"
     ]
   },
@@ -47,90 +47,66 @@
   ],
   "keyFacts": [
     {
-      "code": "DeploymentReplicasNotReady",
-      "category": "deployment",
-      "object": "Deployment/oomkill",
-      "text": "deployment with 0 of 1 replicas ready"
-    },
-    {
-      "code": "DeploymentConditionFalse",
-      "category": "deployment",
-      "object": "Deployment/oomkill",
-      "condition": "Available",
-      "reason": "MinimumReplicasUnavailable",
-      "text": "condition Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-22T23:21:21Z"
-    },
-    {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/oomkill-7df4bd888d",
       "text": "current revision 1 created (app=python:3.12-alpine)",
-      "at": "2026-12-22T23:16:54Z"
+      "at": "2026-12-23T02:04:36Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "reason": "BackOff",
-      "text": "Pod/oomkill-7df4bd888d-tkp9t: BackOff 8x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-tkp9t_triagem-lab(7431a6d0-ba4f-43d7-b1ad-71d77fdda959)",
-      "at": "2026-12-22T23:20:47Z"
+      "text": "Pod/oomkill-7df4bd888d-gwbqz: BackOff 7x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-gwbqz_triagem-lab(8242ec4f-32c5-44d9-85b3-6d701e64a142)",
+      "at": "2026-12-23T02:08:42Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/oomkill-7df4bd888d-z776f",
+      "object": "Pod/oomkill-7df4bd888d-grlkk",
       "container": "app",
       "reason": "OOMKilled",
-      "text": "pod oomkill-7df4bd888d-z776f: container app: last termination OOMKilled, exit 137; 1 restart(s)",
-      "at": "2026-12-22T23:21:19Z"
-    },
-    {
-      "code": "ContainerTerminated",
-      "category": "container",
-      "object": "Pod/oomkill-7df4bd888d-z776f",
-      "container": "app",
-      "reason": "OOMKilled",
-      "text": "pod oomkill-7df4bd888d-z776f: container app terminated: OOMKilled, exit 137",
-      "at": "2026-12-22T23:21:20Z"
+      "text": "pod oomkill-7df4bd888d-grlkk: container app: last termination OOMKilled, exit 137; 1 restart(s)",
+      "at": "2026-12-23T02:09:03Z"
     }
   ],
   "findings": [
     {
       "code": "MemoryLimitExceeded",
-      "object": "Pod/oomkill-7df4bd888d-z776f",
+      "object": "Pod/oomkill-7df4bd888d-grlkk",
       "container": "app",
-      "text": "pod oomkill-7df4bd888d-z776f: container app was killed for using more memory than its limit (64Mi), \u003c1 min ago: the process likely needs more memory than that, or it leaks",
+      "text": "pod oomkill-7df4bd888d-grlkk: container app was killed for using more memory than its limit (64Mi), \u003c1 min ago: the process likely needs more memory than that, or it leaks",
       "evidence": [
         {
-          "file": "pods/oomkill-7df4bd888d-z776f/evidence.json",
+          "file": "pods/oomkill-7df4bd888d-grlkk/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "OOMKilled"
         },
         {
-          "file": "pods/oomkill-7df4bd888d-z776f/evidence.json",
+          "file": "pods/oomkill-7df4bd888d-grlkk/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "137"
         },
         {
-          "file": "pods/oomkill-7df4bd888d-z776f/evidence.json",
+          "file": "pods/oomkill-7df4bd888d-grlkk/evidence.json",
           "path": "/pod/containers/0/lastTermination/finishedAt",
-          "value": "2026-12-22T23:21:19Z"
+          "value": "2026-12-23T02:09:03Z"
         },
         {
-          "file": "pods/oomkill-7df4bd888d-z776f/evidence.json",
+          "file": "pods/oomkill-7df4bd888d-grlkk/evidence.json",
           "path": "/pod/containers/0/limits/memory",
           "value": "64Mi"
         },
         {
-          "file": "pods/oomkill-7df4bd888d-z776f/evidence.json",
+          "file": "pods/oomkill-7df4bd888d-grlkk/evidence.json",
           "path": "/pod/containers/0/restartCount",
           "value": "1"
         }
       ],
       "nextSteps": [
-        "compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-z776f --containers`",
-        "see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-z776f -c app --previous`",
+        "compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-grlkk --containers`",
+        "see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-grlkk -c app --previous`",
         "then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"
       ]
     }
@@ -138,29 +114,29 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "oomkill",
-    "uid": "36dc86b2-b99c-49a6-b139-fae6614f5334",
+    "uid": "fa63fe4a-e15b-4bf2-9919-20023b161985",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-22T23:16:54Z",
+    "createdAt": "2026-12-23T02:04:36Z",
     "desired": 1,
-    "ready": 0,
+    "ready": 1,
     "updated": 1,
-    "available": 0,
-    "unavailable": 1,
+    "available": 1,
+    "unavailable": 0,
     "conditions": [
       {
         "type": "Progressing",
         "status": "True",
         "reason": "NewReplicaSetAvailable",
         "message": "ReplicaSet \"oomkill-7df4bd888d\" has successfully progressed.",
-        "lastTransition": "2026-12-22T23:16:54Z"
+        "lastTransition": "2026-12-23T02:04:36Z"
       },
       {
         "type": "Available",
-        "status": "False",
-        "reason": "MinimumReplicasUnavailable",
-        "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-22T23:21:21Z"
+        "status": "True",
+        "reason": "MinimumReplicasAvailable",
+        "message": "Deployment has minimum availability.",
+        "lastTransition": "2026-12-23T02:09:04Z"
       }
     ],
     "replicaSets": [
@@ -172,8 +148,8 @@
           "app=python:3.12-alpine"
         ],
         "desired": 1,
-        "ready": 0,
-        "createdAt": "2026-12-22T23:16:54Z"
+        "ready": 1,
+        "createdAt": "2026-12-23T02:04:36Z"
       }
     ],
     "podsTotal": 1,
@@ -181,9 +157,9 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-z776f",
+        "name": "oomkill-7df4bd888d-grlkk",
         "phase": "Running",
-        "ready": "0/1",
+        "ready": "1/1",
         "restarts": 1,
         "lastReason": "OOMKilled",
         "memoryRequest": "32Mi"
@@ -198,114 +174,114 @@
       "message": "Scaled up replica set oomkill-7df4bd888d from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
       "object": "ReplicaSet/oomkill-7df4bd888d",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: oomkill-7df4bd888d-tkp9t",
+      "message": "Created pod: oomkill-7df4bd888d-gwbqz",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/oomkill-7df4bd888d-tkp9t to triagem-worker2",
+      "message": "Successfully assigned triagem-lab/oomkill-7df4bd888d-gwbqz to triagem-worker2",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"python:3.12-alpine\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"python:3.12-alpine\" in 5.194s (5.194s including waiting). Image size: 18585591 bytes.",
+      "message": "Successfully pulled image \"python:3.12-alpine\" in 4.283s (4.283s including waiting). Image size: 18585591 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:17:00Z",
-      "lastSeen": "2026-12-22T23:17:00Z"
+      "firstSeen": "2026-12-23T02:04:41Z",
+      "lastSeen": "2026-12-23T02:04:41Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 6,
-      "firstSeen": "2026-12-22T23:17:00Z",
-      "lastSeen": "2026-12-22T23:19:45Z"
+      "firstSeen": "2026-12-23T02:04:41Z",
+      "lastSeen": "2026-12-23T02:07:31Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
       "count": 6,
-      "firstSeen": "2026-12-22T23:17:00Z",
-      "lastSeen": "2026-12-22T23:19:45Z"
+      "firstSeen": "2026-12-23T02:04:41Z",
+      "lastSeen": "2026-12-23T02:07:31Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Normal",
       "reason": "Pulled",
       "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
       "source": "kubelet",
       "count": 5,
-      "firstSeen": "2026-12-22T23:17:00Z",
-      "lastSeen": "2026-12-22T23:19:45Z"
+      "firstSeen": "2026-12-23T02:04:41Z",
+      "lastSeen": "2026-12-23T02:07:31Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-tkp9t",
+      "object": "Pod/oomkill-7df4bd888d-gwbqz",
       "type": "Warning",
       "reason": "BackOff",
-      "message": "Back-off restarting failed container app in pod oomkill-7df4bd888d-tkp9t_triagem-lab(7431a6d0-ba4f-43d7-b1ad-71d77fdda959)",
+      "message": "Back-off restarting failed container app in pod oomkill-7df4bd888d-gwbqz_triagem-lab(8242ec4f-32c5-44d9-85b3-6d701e64a142)",
       "source": "kubelet",
-      "count": 8,
-      "firstSeen": "2026-12-22T23:17:01Z",
-      "lastSeen": "2026-12-22T23:20:47Z"
+      "count": 7,
+      "firstSeen": "2026-12-23T02:04:42Z",
+      "lastSeen": "2026-12-23T02:08:42Z"
     },
     {
       "object": "ReplicaSet/oomkill-7df4bd888d",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: oomkill-7df4bd888d-z776f",
+      "message": "Created pod: oomkill-7df4bd888d-grlkk",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T23:21:15Z",
-      "lastSeen": "2026-12-22T23:21:15Z"
+      "firstSeen": "2026-12-23T02:08:58Z",
+      "lastSeen": "2026-12-23T02:08:58Z"
     }
   ],
   "gaps": [
     {
       "code": "PodGone",
-      "text": "pod triagem-lab/oomkill-7df4bd888d-tkp9t no longer exists in the cluster; collected Deployment oomkill, derived from the name"
+      "text": "pod triagem-lab/oomkill-7df4bd888d-gwbqz no longer exists in the cluster; collected Deployment oomkill, derived from the name"
     },
     {
       "code": "LogsLostWithPod",
-      "text": "logs of pod oomkill-7df4bd888d-tkp9t were lost when the pod was removed"
+      "text": "logs of pod oomkill-7df4bd888d-gwbqz were lost when the pod was removed"
     }
   ],
   "rawFiles": [
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/oomkill-7df4bd888d-z776f"
+    "pods/oomkill-7df4bd888d-grlkk"
   ]
 }

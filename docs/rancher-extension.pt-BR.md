@@ -4,6 +4,8 @@
 
 Coleta as evidências de um pod, um Deployment ou um nó de dentro do Rancher, sem terminal, sem kubeconfig e sem instalar nada no computador. Ela diz o que pode estar errado, com a evidência, e baixa o mesmo pacote da CLI.
 
+**Precisa do Rancher 2.10 ou mais novo.** A versão aparece no canto inferior esquerdo da tela do Rancher. O Rancher 2.6 não tem extensões, e as da 2.7 à 2.9 têm outro formato. Nessas versões, use a CLI [pelo Rancher](install.pt-BR.md#rancher).
+
 - [Como usar](#como-usar), para a operação
 - [Como instalar](#como-instalar), para o admin do Rancher
 
