@@ -78,13 +78,38 @@ jobs:
           cat out.log
           grep -F "cannot tell whether localhost:5999/triagem:$VERSION is already published" out.log
 
+  # The page of the Rancher extension and its collector. The browser test needs a whole
+  # Rancher, so it is not here: make rancher-lab and make rancher-e2e.
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rancher-extension/package-lock.json
+      - run: npm --prefix rancher-extension ci --no-audit --no-fund
+      - run: make rancher-extension-test
+      - run: make rancher-extension VERSION=v0.0.0-ci
+      - name: the page only talks to Rancher
+        run: |
+          if grep -oE 'https?://[A-Za-z0-9./_-]+' bin/rancher-extension/plugin/triagem-0.0.0-ci.umd.min.js; then
+            echo "address outside Rancher in the page"; exit 1
+          fi
+
   install:
     uses: ./.github/workflows/install.yml
 
   # The only check the main ruleset requires: changing the jobs above does not
   # require changing the ruleset. "always" because a skipped check counts as passed.
   ci-ok:
-    needs: [test, publish, install]
+    needs: [test, publish, extension, install]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -92,4 +117,4 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          [ "$RESULTS" = "success success success" ]
+          [ "$RESULTS" = "success success success success" ]

@@ -1,0 +1,23 @@
+{
+  "name": "triagem-rancher",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build-pkg": "./node_modules/@rancher/shell/scripts/build-pkg.sh",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@rancher/shell": "3.0.14"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "overrides": {
+    "@types/node": "~25.3.0",
+    "@types/lodash": "4.17.5"
+  }
+}

@@ -52,7 +52,20 @@ colima stop                                                # [M]
 - `make webhook-e2e` [C][M] also creates an alert through the Alertmanager API and checks the package, the cooldown, the tokens, the permissions of the ServiceAccount and that the packages survive a new pod.
 - `test/chart` renders the chart with `helm` and compares its RBAC with `deploy/rbac-*.yaml`: change both together. Without `helm` installed the test is skipped, except in CI.
 
-### Collector of the Rancher extension
+### Rancher extension
+
+`rancher-extension/` is the page that a Rancher user sees, made with the official tool (`@rancher/shell`, Vue 3). The menu of a pod, a Deployment or a node opens the page with the target in its address, and the page collects right away; it is also in the menu of each cluster, with a field for the name that came in the alert. `pkg/triagem/target.ts`, `view.ts` and `text.ts` have no import from Rancher, so their tests run in plain Node, over the packages of `examples/`. `Triagem.vue` only shows text (no `v-html`): names, events and logs come from the cluster.
+
+```sh
+make rancher-extension-test   # [L] unit tests of the page; needs Node 24
+make rancher-extension        # [M] bin/rancher-extension/, in the layout Rancher downloads; installs about 500 MB of npm packages the first time
+make rancher-e2e              # [C] installs it in the Rancher lab (make rancher-lab) and uses it in a real browser
+```
+
+- The npm packages only compile the page: of about 1,800, a few helper files of the compiler end up in it. `.npmrc` stops them from running scripts when installed.
+- `RANCHER_IMAGE` and `K3S_IMAGE` choose other versions in `make rancher-lab`, e.g. `rancher/rancher:v2.10.3` with `rancher/k3s:v1.31.14-k3s1`.
+
+#### Collector
 
 `cmd/triagem-web` is the collection compiled to WebAssembly, for the page of the Rancher extension. It reuses `internal/collect`, `internal/diagnose` and `internal/report`, so the page and the CLI give the same package; `internal/web` has what differs: the requests use the Rancher session of the person, the package is a .zip in memory, and the errors say what to do without naming commands. The read-only guard is the same.
 
@@ -61,7 +74,7 @@ make web-test         # [L] tests the bridge with the page and internal/web comp
 make web              # [M] bin/web/triagem.wasm.gz (about 11 MB) and the loader of Go; fails over the 30 MB that Rancher accepts per file
 ```
 
-### Rancher
+### Rancher lab
 
 A real Rancher and a K3s cluster registered in it, in two containers, for what depends on the address of Rancher. Apart from the kind cluster, and not in CI: it downloads about 1 GB and uses about 4 GB of memory, so delete the kind cluster first on a small VM.
 

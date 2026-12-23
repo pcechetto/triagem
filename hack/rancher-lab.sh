@@ -3,8 +3,9 @@
 # check how triagem reaches a cluster through Rancher. Apart from the kind lab, and not in
 # CI: it downloads about 1 GB and needs about 4 GB of memory.
 #
-#   hack/rancher-lab.sh up      creates both, registers the cluster and writes the kubeconfigs
-#   hack/rancher-lab.sh down    deletes the containers, the network and the kubeconfigs
+#   hack/rancher-lab.sh up           creates both, registers the cluster and writes the kubeconfigs
+#   hack/rancher-lab.sh extension    installs bin/rancher-extension (make rancher-extension) in that Rancher
+#   hack/rancher-lab.sh down         deletes the containers, the network and the kubeconfigs
 #
 # Effects: CHANGES THE LOCAL MACHINE (two privileged containers and a network in Docker,
 # with ports only on 127.0.0.1, and the folder $DIR). The passwords are random.
@@ -21,12 +22,12 @@ set -euo pipefail
 RANCHER_IMAGE="${RANCHER_IMAGE:-rancher/rancher:v2.16.0}"
 K3S_IMAGE="${K3S_IMAGE:-rancher/k3s:v1.37.2-k3s1}"
 DIR="${DIR:-$HOME/.kube/triagem-rancher}"
-NET=triagem-rancher SERVER=triagem-rancher-server K3S=triagem-rancher-k3s
-SUBNET=172.30.50.0/24 SERVER_IP=172.30.50.2 K3S_IP=172.30.50.3
+NET=triagem-rancher SERVER=triagem-rancher-server K3S=triagem-rancher-k3s FILES=triagem-rancher-files
+SUBNET=172.30.50.0/24 SERVER_IP=172.30.50.2 K3S_IP=172.30.50.3 FILES_IP=172.30.50.4
 URL=https://127.0.0.1:8443
 
 down() {
-  docker rm -fv "$SERVER" "$K3S" >/dev/null 2>&1 || true
+  docker rm -fv "$SERVER" "$K3S" "$FILES" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   if [[ -d "$DIR" ]]; then rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/ca.pem; rmdir "$DIR"; fi
 }
@@ -40,9 +41,14 @@ api() {
 }
 
 login() { # <user>: its password is in $DIR/<user>.password
-  jq -n --arg u "$1" --rawfile p "$DIR/$1.password" '{type:"localProvider",username:$u,password:$p,responseType:"json"}' |
-    curl -sS --fail-with-body --cacert "$DIR/ca.pem" --connect-to "$SERVER_IP:443:127.0.0.1:8443" \
-      -H 'Content-Type: application/json' --data @- "https://$SERVER_IP/v1-public/login" | jq -r .token
+  local body; body="$(jq -n --arg u "$1" --rawfile p "$DIR/$1.password" '{type:"localProvider",username:$u,password:$p,responseType:"json"}')"
+  # The second address is the one of the versions before /v1-public, such as 2.10.
+  local path
+  for path in /v1-public/login "/v3-public/localProviders/local?action=login"; do
+    curl -sS --fail --cacert "$DIR/ca.pem" --connect-to "$SERVER_IP:443:127.0.0.1:8443" -H 'Content-Type: application/json' \
+      --data @<(printf '%s' "$body") "https://$SERVER_IP$path" 2>/dev/null | jq -er .token && return 0
+  done
+  echo "login of $1 refused" >&2; return 1
 }
 
 # wait_for <what> <seconds> <command>: until it succeeds.
@@ -104,6 +110,9 @@ YAML
   wait_for "the login of Rancher" 300 login admin
   local admin; admin="$(login admin)"
 
+  # Without this, the login page of the UI is the one of the first access, for the admin only.
+  api "$admin" PUT /v3/settings/first-login '{"value":"false"}' >/dev/null
+
   # Registered as "Generic" in the UI: this object, and then a manifest applied in the cluster.
   wait_for "the API of clusters" 300 api "$admin" GET /v1/provisioning.cattle.io.clusters
   api "$admin" POST /v1/provisioning.cattle.io.clusters '{"type":"provisioning.cattle.io.cluster",
@@ -156,8 +165,30 @@ kubeconfig() {
   kubectl --kubeconfig "$f" config use-context downstream >/dev/null
 }
 
+# extension: a web server with the files, in the network of the lab, and the object that
+# tells Rancher to download them. The Helm chart of an extension creates this same object.
+extension() {
+  local dir=bin/rancher-extension version annotations
+  version="$(jq -er .version "$dir/plugin/package.json")"
+  annotations="$(jq -ec .rancher.annotations rancher-extension/pkg/triagem/package.json)"
+  docker rm -fv "$FILES" >/dev/null 2>&1 || true
+  docker create --name "$FILES" --network "$NET" --ip "$FILES_IP" busybox:1.37 httpd -f -p 80 -h /www >/dev/null
+  docker cp -q "$dir" "$FILES:/www"
+  docker start "$FILES" >/dev/null
+  local ns=cattle-ui-plugin-system
+  # Rancher keeps the files of a version it already has: delete it, to test the same version again.
+  docker exec "$SERVER" kubectl -n "$ns" delete uiplugin triagem --ignore-not-found >/dev/null
+  jq -n --arg v "$version" --arg ns "$ns" --arg url "http://$FILES_IP" --argjson m "$annotations" '{apiVersion:"catalog.cattle.io/v1",kind:"UIPlugin",
+    metadata:{name:"triagem",namespace:$ns},spec:{plugin:{name:"triagem",version:$v,endpoint:$url,noCache:false,noAuth:false,metadata:$m}}}' |
+    docker exec -i "$SERVER" kubectl apply -f - >/dev/null
+  cached() { [[ "$(docker exec "$SERVER" kubectl -n "$ns" get uiplugin triagem -o jsonpath='{.status.cacheState} {.status.ready}')" == "cached true" ]]; }
+  wait_for "Rancher to download the extension" 90 cached
+  echo "extension $version installed in the lab: $URL"
+}
+
 case "${1:-}" in
   up) up ;;
+  extension) extension ;;
   down) down ;;
-  *) echo "usage: hack/rancher-lab.sh up|down" >&2; exit 2 ;;
+  *) echo "usage: hack/rancher-lab.sh up|extension|down" >&2; exit 2 ;;
 esac

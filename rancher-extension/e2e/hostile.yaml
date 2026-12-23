@@ -1,0 +1,27 @@
+# A container whose log tries to run a script in the page that shows it. The last error
+# line of the previous run goes in the hypothesis, which is the first thing on the page.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hostile
+  namespace: triagem-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: hostile}
+  template:
+    metadata:
+      labels: {app: hostile}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo 'error: </pre><img src=x onerror="window.hacked=1"><script>window.hacked=1</script> `<b>bold</b>`' >&2
+              exit 1
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}
