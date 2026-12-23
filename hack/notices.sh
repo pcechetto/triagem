@@ -4,6 +4,7 @@
 # for them in redistributions, and the binary carries that code.
 #
 #   hack/notices.sh linux/arm64 > THIRD_PARTY_NOTICES
+#   hack/notices.sh js/wasm ./cmd/triagem-web > THIRD_PARTY_NOTICES
 #
 # For each package in the build, it takes the license files from the folder of the
 # package up to the root of its module, because some modules keep copied code with a
@@ -13,11 +14,12 @@
 set -euo pipefail
 
 PLATFORM="${1:?platform, e.g. linux/amd64}"
+CMD="${2:-./cmd/triagem}"
 cd "$(dirname "$0")/.."
 export GOOS="${PLATFORM%/*}" GOARCH="${PLATFORM#*/}" CGO_ENABLED=0
 
 # module@version, folder of the module, folder of the package
-list="$(go list -deps -f '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}@{{.Module.Version}}{{"\t"}}{{.Module.Dir}}{{"\t"}}{{.Dir}}{{end}}{{end}}' ./cmd/triagem)"
+list="$(go list -deps -f '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}@{{.Module.Version}}{{"\t"}}{{.Module.Dir}}{{"\t"}}{{.Dir}}{{end}}{{end}}' "$CMD")"
 [[ -n "$list" ]] || { echo "no modules found for $PLATFORM" >&2; exit 1; }
 
 licenses() { find "$1" -maxdepth 1 -type f | grep -iE '/(licen[cs]e|copying|notice|patents)[^/]*$' | grep -viE '\.go$' || true; }

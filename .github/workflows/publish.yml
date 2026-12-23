@@ -1,5 +1,5 @@
-# Publishes the container image and the Helm chart of a version in GHCR, from the
-# packages of its release.
+# Publishes a version in GHCR: the container image and the Helm chart, from the packages of
+# its release, and the catalog image of the Rancher extension.
 #   - from release.yml, right after the release;
 #   - by hand (Run workflow, with the version), to finish a publication that failed.
 name: publish
@@ -21,7 +21,36 @@ permissions:
   contents: read
 
 jobs:
+  # Apart from the job that publishes: the npm packages that compile the page run here,
+  # where there is no permission to write anything.
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false   # nothing from another run goes into what is published
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: make rancher-extension VERSION="$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: hack/rancher-catalog.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rancher-catalog
+          path: bin/rancher-catalog
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
+    needs: extension
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -53,6 +82,11 @@ jobs:
           for arch in amd64 arm64; do
             gh attestation verify "dist/triagem_${VERSION}_linux_$arch.tar.gz" --repo "$GITHUB_REPOSITORY"
           done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rancher-catalog
+          path: bin/rancher-catalog
+      - run: chmod +x bin/rancher-catalog/server-*   # an artifact does not keep it
       - name: login to GHCR
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
@@ -68,4 +102,9 @@ jobs:
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/charts/triagem
           subject-digest: ${{ steps.push.outputs.chart-digest }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/triagem-rancher
+          subject-digest: ${{ steps.push.outputs.catalog-digest }}
           push-to-registry: true

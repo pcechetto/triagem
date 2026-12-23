@@ -74,6 +74,10 @@ triagem version
 
 Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (default: the machine's), `--timeout 60s`, `--impersonate`, `--lang`. It also works as a kubectl plugin: `kubectl triagem collect ...`.
 
+## Inside Rancher
+
+For those who do not use a terminal, the Rancher extension adds "Collect evidence" to the menu of pods, Deployments and nodes, and a page to each cluster. It uses the Rancher session of the person, installs nothing in the clusters and downloads the same package. An admin installs it once in Rancher: [`docs/rancher-extension.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.md).
+
 ## Webhook mode
 
 `triagem serve` receives alerts from Alertmanager, or a generic JSON from other tools, and collects right away, before the events expire and the previous logs are gone. The packages stay on the server, where you list and download them. It always uses `--impersonate` and two tokens: the one in the monitoring tool cannot read packages. How to run and configure it: [`docs/webhook.md`](docs/webhook.md). It installs with a Helm chart.

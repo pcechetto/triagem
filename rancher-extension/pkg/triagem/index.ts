@@ -6,7 +6,8 @@ import Triagem from './Triagem.vue';
 export default function(plugin: IPlugin): void {
   const t = texts(navigator.language);
 
-  plugin.metadata = require('./package.json');
+  // Rancher asks to reload the page until this is the version that is installed.
+  plugin.metadata = { ...require('./package.json'), version: process.env.VUE_APP_VERSION };
 
   // The page, in the menu of each cluster.
   plugin.addRoute('c-cluster', {

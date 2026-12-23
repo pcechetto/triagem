@@ -3,50 +3,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { after, before, describe, test } from 'node:test';
-import { chromium } from 'playwright';
+import { describe, test } from 'node:test';
+import { BASE, DIR, open, shot } from './lab.mjs';
 
-const BASE = 'https://127.0.0.1:8443';
-const DIR = path.join(os.homedir(), '.kube/triagem-rancher');
-const SHOTS = process.env.SHOTS; // folder for screenshots, if any
 const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/clusters\/([^"\s]+)/)[1];
 const podOf = (app) => execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'get', 'pods', '-l', `app=${ app }`,
   '-o', 'jsonpath={.items[0].metadata.name}'], { encoding: 'utf8' });
 
-let browser;
-
-before(async() => {
-  browser = await chromium.launch();
-});
-after(() => browser?.close());
-
-// open logs in and returns the page and what it asked for since the last reset.
-async function open(t, user, locale = 'pt-BR') {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, locale, timezoneId: 'America/Sao_Paulo', viewport: { width: 1400, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
-
-  t.after(() => context.close());
-  const page = await context.newPage();
-  const requests = [];
-
-  page.setDefaultTimeout(20000);
-  page.on('request', (r) => requests.push({ method: r.method(), url: r.url() }));
-  await page.goto(`${ BASE }/dashboard/auth/login`);
-  await page.getByTestId('local-login-username').fill(user);
-  await page.locator('input[type=password]').fill(fs.readFileSync(`${ DIR }/${ user }.password`, 'utf8'));
-  await page.locator('#submit').click();
-  await page.waitForURL((u) => !String(u).includes('/auth/login'));
-  // The news of the Rancher version open over the page until someone closes them.
-  const close = page.getByRole('button', { name: 'Close', exact: true });
-
-  await close.waitFor({ timeout: 4000 }).then(() => close.click()).catch(() => {});
-
-  return { page, requests, context };
-}
-
 const go = (page, where) => page.goto(`${ BASE }/dashboard/c/${ cluster }/explorer/${ where }`);
-const shot = (page, name) => SHOTS && page.screenshot({ path: `${ SHOTS }/${ name }.png`, fullPage: true });
 
 async function ask(page, target) {
   await page.getByTestId('triagem-target').fill(target);
