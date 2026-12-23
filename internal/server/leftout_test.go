@@ -273,12 +273,13 @@ func TestOtherAlertDue(t *testing.T) {
 		want            verdict
 		wait            time.Duration
 	}{
-		"arrives together":  {30 * time.Minute, 59 * time.Second, arrived, cooling, 0},
-		"arrives later":     {30 * time.Minute, 61 * time.Second, arrived, accepted, 239 * time.Second},
-		"without a name":    {30 * time.Minute, 10 * time.Minute, func(at time.Time) alert { return podAlert("", podB, at) }, cooling, 0},
-		"a short cooldown":  {2 * time.Minute, 90 * time.Second, arrived, accepted, 30 * time.Second},
-		"after 5 minutes":   {30 * time.Minute, 5 * time.Minute, arrived, accepted, 0},
-		"after the package": {30 * time.Minute, time.Second, func(at time.Time) alert { return podAlert("Restarts", podB, at) }, accepted, 299 * time.Second},
+		"arrives together":       {30 * time.Minute, 59 * time.Second, arrived, cooling, 0},
+		"arrives a minute later": {30 * time.Minute, time.Minute, arrived, accepted, 4 * time.Minute},
+		"arrives later":          {30 * time.Minute, 61 * time.Second, arrived, accepted, 239 * time.Second},
+		"without a name":         {30 * time.Minute, 10 * time.Minute, func(at time.Time) alert { return podAlert("", podB, at) }, cooling, 0},
+		"a short cooldown":       {2 * time.Minute, 90 * time.Second, arrived, accepted, 30 * time.Second},
+		"after 5 minutes":        {30 * time.Minute, 5 * time.Minute, arrived, accepted, 0},
+		"after the package":      {30 * time.Minute, time.Second, func(at time.Time) alert { return podAlert("Restarts", podB, at) }, accepted, 299 * time.Second},
 	} {
 		q, clk, _, take := queueWith(t, 10, c.cooldown)
 		offers(t, q, podAlert("Down", podA, t0), accepted)
