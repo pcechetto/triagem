@@ -151,15 +151,75 @@ jobs:
   install:
     uses: ./.github/workflows/install.yml
 
+  # The e2e creates clusters, so it only runs when something it tests changed. HEAD^1 is
+  # main before this change, in a pull request (a merge commit) and in main (a squash).
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        run: |
+          files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+          e2e=false
+          if grep -vE '^(cmd|internal)/.*(_test\.go$|/testdata/)' <<<"$files" |
+            grep -E '^(go\.(mod|sum)|Makefile|(cmd/triagem|internal|test/e2e|scenarios|deploy)/.*|hack/(kind\.yaml|cluster\.sh|kubeconfig-sa\.sh)|\.github/workflows/ci\.yml)$'; then e2e=true; fi
+          echo "e2e=$e2e" | tee -a "$GITHUB_OUTPUT"
+
+  # A real cluster for each version of Kubernetes: the oldest one we support and the one
+  # of the lab. The lost node and the webhook in the cluster stay in make e2e-node and
+  # make webhook-e2e.
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kubernetes: "1.33"
+            image: kindest/node:v1.33.12@sha256:3f5c8443c620245e4d355cfe09e96a91ead32ceaa569d3f1ca9edf0cb2fe2ff4
+          - kubernetes: "1.37"
+            image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    name: e2e (${{ matrix.kubernetes }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: kind
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install sigs.k8s.io/kind@v0.33.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          sudo sysctl -w fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+      - run: make cluster
+        env:
+          KIND_IMAGE: ${{ matrix.image }}
+      - run: make e2e
+      - name: what the cluster looked like
+        if: failure()
+        run: |
+          kubectl --context kind-triagem get nodes,pods -A -o wide
+          kubectl --context kind-triagem -n triagem-lab get events --sort-by=.lastTimestamp | tail -60
+
   # The only check the main ruleset requires: changing the jobs above does not
   # require changing the ruleset. "always" because a skipped check counts as passed.
+  # Every job must succeed; only the e2e may be skipped, when "changes" said so.
   ci-ok:
-    needs: [test, publish, extension, eks-lab, install]
+    needs: [test, publish, extension, eks-lab, install, changes, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS"
-          [ "$RESULTS" = "success success success success success" ]
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '. as $needs | to_entries | all(.value.result == "success" or
+            (.key == "e2e" and .value.result == "skipped" and $needs.changes.result == "success" and $needs.changes.outputs.e2e == "false"))' <<<"$NEEDS"
