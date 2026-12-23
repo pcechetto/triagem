@@ -27,6 +27,7 @@ jobs:
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags e2e ./test/e2e
       - run: go test ./...
+      - run: shellcheck --severity=warning hack/*.sh install/install.sh
       - name: Helm chart
         run: helm lint --strict charts/triagem --set existingSecret=x
       - name: build for every OS

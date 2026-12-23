@@ -22,7 +22,7 @@ DIST="$ROOT/dist"
 
 # macOS tar (bsdtar) writes Apple xattrs, which Linux tar complains about when extracting.
 TAR_OPTS=()
-if tar --version 2>/dev/null | grep -q bsdtar; then
+if [[ "$(tar --version 2>/dev/null)" == *bsdtar* ]]; then
   TAR_OPTS=(--no-xattrs --no-mac-metadata)
 fi
 export COPYFILE_DISABLE=1

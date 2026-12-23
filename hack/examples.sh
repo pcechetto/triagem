@@ -10,6 +10,7 @@
 # The collection itself runs as the read-only ServiceAccount ($KC).
 # Prerequisite: make e2e (scenarios applied, with evidence present).
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 CTX="${CTX:-kind-triagem}"
 KC="${KC:-$HOME/.kube/triagem-sa.config}"
@@ -26,9 +27,9 @@ pod_of() { kubectl --context "$CTX" -n "$NS" get pod -l "app=$1" -o jsonpath='{.
 # examples show the state each scenario exists for (CrashLoopBackOff, restarts)
 # and do not depend on how long ago the scenarios were applied.
 wait_for() {
-  local app="$1" want="$2" tmpl="" got="" f i; shift 2
+  local app="$1" want="$2" tmpl="" got="" f; shift 2
   for f in "$@"; do tmpl+="${tmpl:+ }{.items[0].status.containerStatuses[0].$f}"; done
-  for i in $(seq 150); do
+  for _ in $(seq 150); do
     got="$(kubectl --context "$CTX" -n "$NS" get pod -l "app=$app" -o jsonpath="$tmpl" 2>/dev/null || true)"
     [[ "$got" =~ $want ]] && return 0
     sleep 2
@@ -74,10 +75,13 @@ wait_for oomkill '^[1-9][0-9]* OOMKilled$' restartCount lastState.terminated.rea
 collect 08-pod-replaced          "$NS/$old"
 
 collect 09-pvc-pending           "$NS/$(pod_of pvc)"
-for i in $(seq 60); do   # the kubelet of the pressure worker rejects the pod on arrival
-  [[ "$(kubectl --context "$CTX" -n "$NS" get pod pressure -o jsonpath='{.status.reason}')" == Evicted ]] && break
+reason=""
+for _ in $(seq 60); do   # the kubelet of the pressure worker rejects the pod on arrival
+  reason="$(kubectl --context "$CTX" -n "$NS" get pod pressure -o jsonpath='{.status.reason}')"
+  [[ "$reason" == Evicted ]] && break
   sleep 2
 done
+[[ "$reason" == Evicted ]] || { echo "timeout: the pod pressure was not evicted (reason: '$reason')" >&2; exit 1; }
 collect 10-pod-evicted           "$NS/pressure"
 collect 11-node-pressure         "node/triagem-worker3"
 wait_for configmap '^CreateContainerConfigError$' state.waiting.reason
