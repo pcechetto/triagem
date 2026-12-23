@@ -81,7 +81,7 @@ As telas de administração do Rancher são em inglês.
 
    ![Janela de importação do catálogo, com o endereço da imagem](images/rancher-import.png)
 
-3. De volta a **Extensions** > **Available**, abra o menu ⋮ de **triagem** > **Install**. O Rancher a marca como "Third-Party" porque ela não é da SUSE.
+3. De volta a **Extensions** > **Available**, abra o menu ⋮ de **triagem** > **Install**. Em versões mais antigas, como a 2.10, os botões ficam no próprio cartão. O Rancher a marca como "Third-Party" porque ela não é da SUSE.
 4. No fim, clique em **Reload** ou recarregue a página do navegador. As outras pessoas veem a extensão quando recarregarem a delas.
 
 Se **triagem** não estiver na lista, o Rancher leu o catálogo antes de ele ficar pronto, e só tenta de novo depois de alguns minutos. No cluster `local`, **Apps** > **Repositories** > ⋮ de `triagem-rancher-charts` > **Refresh**.
@@ -92,7 +92,7 @@ O que ela cria, tudo no cluster `local`: um Deployment e um Service (`triagem-ra
 
 1. No cluster `local`, namespace `cattle-ui-plugin-system`: Deployment `triagem-rancher` > **Edit Config** > troque a versão em **Container Image** > **Save**.
 2. **Apps** > **Repositories** > ⋮ de `triagem-rancher-charts` > **Refresh**.
-3. **Extensions** > **Installed** > ⋮ de **triagem** > **Upgrade**, e recarregue a página.
+3. **Extensions** > **Installed** > ⋮ de **triagem** > **Upgrade** (**Update** nas versões mais antigas), e recarregue a página.
 
 ### Remover
 
@@ -110,4 +110,4 @@ Nesta ordem, não sobra nada.
 | triagem não aparece em **Available** | **Refresh** no repositório, como acima |
 | Está instalada, mas não aparece no menu dos clusters | Recarregue a página do navegador |
 
-Conferido em laboratório com o Rancher v2.16.0 e v2.10.3 e usuários locais. Não conferido: usuários de um diretório externo (AD, LDAP, SSO). A extensão não participa do login, então não deve haver diferença.
+Conferido em laboratório com o Rancher v2.16.0, em Docker e instalado por Helm, e v2.10.3, em Docker, com usuários locais. Não conferido: usuários de um diretório externo (AD, LDAP, SSO). A extensão não participa do login, então não deve haver diferença.

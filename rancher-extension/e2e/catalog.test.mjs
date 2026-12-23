@@ -25,7 +25,31 @@ function resolve(ip) {
 const tagOf = (image) => image.split(':').at(-1);
 const catalog = (field) => server('kubectl', 'get', 'clusterrepo/triagem-rancher-charts', '-o', `jsonpath={.status.${ field }}`);
 const plugin = () => server('kubectl', '-n', NS, 'get', 'uiplugin', 'triagem', '--ignore-not-found', '-o', 'jsonpath={.spec.plugin.version} {.status.cacheState}').trim();
-const cardOf = (page) => page.locator('[data-testid^="item-card-"][data-testid$="triagem"]').first();
+const cardOf = (page) => page.locator('[data-testid^="item-card-"][data-testid$="triagem"], [data-testid="extension-card-triagem"]').first();
+
+async function catalogs(page) {
+  await page.goto(`${ BASE }/dashboard/c/local/uiplugins`);
+  await page.getByTestId('extensions-page-menu').click();
+  await shot(page, 'admin-menu', {});
+  await page.getByText('Manage Extension Catalogs').click();
+}
+
+// choose clicks an action of the card: in its menu or, in older versions such as 2.10, in a
+// button of the card itself.
+async function choose(page, name, old, screenshot) {
+  await cardOf(page).waitFor();
+  await page.waitForTimeout(1000); // the actions change when the catalog is read
+  const button = cardOf(page).getByTestId(`extension-card-${ old }-btn-triagem`);
+  const menu = cardOf(page).getByTestId('item-card-header-action-menu');
+
+  await button.or(menu).first().waitFor();
+  if (await menu.count()) {
+    await menu.click();
+    await page.getByRole('menuitem', { name }).waitFor();
+  }
+  await shot(page, screenshot, {});
+  await (await menu.count() ? page.getByRole('menuitem', { name }) : button).click();
+}
 
 async function until(page, what, seconds, done) {
   for (let i = 0; i < seconds; i++) {
@@ -63,15 +87,14 @@ async function loaded(page) {
 test('import the catalog and install the extension', async(t) => {
   assert.ok(IMAGE, 'needs IMAGE');
   resolve(); // forgets the address of a previous import
+  // The pod of a previous import answers for 5 seconds more, also to the new Service.
+  server('kubectl', '-n', NS, 'wait', '--for=delete', 'pod', '-l', 'catalog.cattle.io/ui-extensions-catalog-image=triagem-rancher', '--timeout=30s');
   const { page } = await open(t, 'admin', 'en-US');
 
   page.setDefaultTimeout(60000);
-  await page.goto(`${ BASE }/dashboard/c/local/uiplugins`);
-  await page.getByTestId('extensions-page-menu').click();
-  await shot(page, 'admin-menu', {});
-  await page.getByText('Manage Extension Catalogs').click();
+  await catalogs(page);
   await page.getByTestId('extensions-catalog-load-dialog').click();
-  await page.getByLabel('Catalog Image Reference').fill(IMAGE);
+  await page.locator('.labeled-input').filter({ hasText: 'Catalog Image Reference' }).locator('input').fill(IMAGE);
   await shot(page, 'admin-import', {});
   await page.getByTestId('image-load-ext-modal-install-btn').click();
   await page.getByTestId('image-load-ext-modal-install-btn').waitFor({ state: 'detached' });
@@ -82,12 +105,7 @@ test('import the catalog and install the extension', async(t) => {
   await refresh(page, () => catalog('indexConfigMapName'));
 
   await page.goto(`${ BASE }/dashboard/c/local/uiplugins#available`);
-  const card = page.getByTestId('item-card-cluster/triagem-rancher-charts/triagem');
-
-  await card.waitFor();
-  await shot(page, 'admin-available', {});
-  await card.getByTestId('item-card-header-action-menu').click();
-  await page.getByRole('menuitem', { name: 'Install' }).click();
+  await choose(page, 'Install', 'install', 'admin-available');
   await page.getByTestId('install-ext-modal-install-btn').waitFor();
   await shot(page, 'admin-install', {});
   await page.getByTestId('install-ext-modal-install-btn').click();
@@ -110,10 +128,7 @@ test('update to the next version', { skip: !NEXT && 'needs NEXT' }, async(t) => 
   await refresh(page, () => catalog('downloadTime') !== before);
 
   await page.goto(`${ BASE }/dashboard/c/local/uiplugins#installed`);
-  await cardOf(page).getByTestId('item-card-header-action-menu').click();
-  await page.getByRole('menuitem', { name: /Upgrade/ }).waitFor();
-  await shot(page, 'admin-upgrade', {});
-  await page.getByRole('menuitem', { name: /Upgrade/ }).click();
+  await choose(page, 'Upgrade', 'update', 'admin-upgrade');
   await page.getByTestId('install-ext-modal-install-btn').click();
   await until(page, `version ${ tagOf(NEXT) }`, 40, () => plugin() === `${ tagOf(NEXT) } cached`);
   await page.goto(`${ BASE }/dashboard/c/local/uiplugins#installed`);
@@ -126,12 +141,11 @@ test('remove the extension and then the catalog', async(t) => {
   const { page } = await open(t, 'admin', 'en-US');
 
   await page.goto(`${ BASE }/dashboard/c/local/uiplugins#installed`);
-  await cardOf(page).getByTestId('item-card-header-action-menu').click();
-  await page.getByRole('menuitem', { name: /Uninstall/ }).click();
+  await choose(page, 'Uninstall', 'uninstall', 'admin-uninstall');
   await page.locator('#modals').getByRole('button', { name: 'Uninstall' }).click();
   await until(page, 'extension removed', 40, () => plugin() === '');
 
-  await page.goto(`${ BASE }/dashboard/c/local/uiplugins/catalogs`);
+  await catalogs(page);
   await page.getByRole('row').filter({ hasText: 'triagem-rancher' }).getByRole('button').last().click();
   await page.getByText(/Uninstall/).last().click();
   await page.locator('#modals').getByRole('button', { name: 'Uninstall' }).click();

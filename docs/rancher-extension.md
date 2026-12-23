@@ -79,7 +79,7 @@ One installation in Rancher serves all its clusters. Nothing is installed in the
 
    ![Window to import the catalog, with the address of the image](images/rancher-import.png)
 
-3. Back in **Extensions** > **Available**, open the ⋮ menu of **triagem** > **Install**. Rancher marks it as "Third-Party" because it is not from SUSE.
+3. Back in **Extensions** > **Available**, open the ⋮ menu of **triagem** > **Install**. In older versions, such as 2.10, the buttons are on the card itself. Rancher marks it as "Third-Party" because it is not from SUSE.
 4. When it ends, click **Reload**, or reload the page of the browser. Other people see it when they reload theirs.
 
 If **triagem** is not in the list, Rancher read the catalog before it was ready, and only tries again after some minutes. In the `local` cluster, **Apps** > **Repositories** > ⋮ of `triagem-rancher-charts` > **Refresh**.
@@ -90,7 +90,7 @@ It creates, all in the `local` cluster: a Deployment and a Service (`triagem-ran
 
 1. In the `local` cluster, namespace `cattle-ui-plugin-system`: Deployment `triagem-rancher` > **Edit Config** > change the version in **Container Image** > **Save**.
 2. **Apps** > **Repositories** > ⋮ of `triagem-rancher-charts` > **Refresh**.
-3. **Extensions** > **Installed** > ⋮ of **triagem** > **Upgrade**, and reload the page.
+3. **Extensions** > **Installed** > ⋮ of **triagem** > **Upgrade** (**Update** in older versions), and reload the page.
 
 ### Remove
 
@@ -108,4 +108,4 @@ In this order, nothing is left.
 | triagem is not in **Available** | **Refresh** the repository, as above |
 | It is installed, but not in the menu of the clusters | Reload the page of the browser |
 
-Checked in a lab with Rancher v2.16.0 and v2.10.3 and local users. Not checked: users of an external directory (AD, LDAP, SSO). The extension does not take part in the login, so it should make no difference.
+Checked in a lab with Rancher v2.16.0, in Docker and installed with Helm, and v2.10.3, in Docker, with local users. Not checked: users of an external directory (AD, LDAP, SSO). The extension does not take part in the login, so it should make no difference.
