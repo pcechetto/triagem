@@ -32,7 +32,7 @@ type Collector struct {
 	LogByteLimit int64         // byte cap per log
 	ExcerptLines int           // distinct log lines copied to the summary and the JSON
 	MaxNodePods  int           // pods from other namespaces listed on the pod's node, by memory request
-	Access       string        // how the collection authenticated (AccessPersonal or AccessImpersonated); translated into parameters.access
+	Access       string        // how the collection authenticated (AccessPersonal, AccessImpersonated or AccessSession); translated into parameters.access
 	Timeout      time.Duration // the deadline the caller sets (--timeout), named by MarkTimeout
 	Now          func() time.Time
 	Msg          i18n.Printer // language of the package text; the zero value is English
@@ -70,6 +70,7 @@ var packageNotes = []evidence.Item{
 var (
 	AccessPersonal     = i18n.N("kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy")
 	AccessImpersonated = i18n.N("impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard")
+	AccessSession      = i18n.N("Rancher session of the person who collected, in the browser, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy")
 )
 
 // collectRun accumulates what is collected in one call to CollectPod, CollectDeployment or CollectNode.

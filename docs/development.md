@@ -52,6 +52,15 @@ colima stop                                                # [M]
 - `make webhook-e2e` [C][M] also creates an alert through the Alertmanager API and checks the package, the cooldown, the tokens, the permissions of the ServiceAccount and that the packages survive a new pod.
 - `test/chart` renders the chart with `helm` and compares its RBAC with `deploy/rbac-*.yaml`: change both together. Without `helm` installed the test is skipped, except in CI.
 
+### Collector of the Rancher extension
+
+`cmd/triagem-web` is the collection compiled to WebAssembly, for the page of the Rancher extension. It reuses `internal/collect`, `internal/diagnose` and `internal/report`, so the page and the CLI give the same package; `internal/web` has what differs: the requests use the Rancher session of the person, the package is a .zip in memory, and the errors say what to do without naming commands. The read-only guard is the same.
+
+```bash
+make web-test         # [L] tests the bridge with the page and internal/web compiled to WebAssembly; needs Node
+make web              # [M] bin/web/triagem.wasm.gz (about 11 MB) and the loader of Go; fails over the 30 MB that Rancher accepts per file
+```
+
 ### Rancher
 
 A real Rancher and a K3s cluster registered in it, in two containers, for what depends on the address of Rancher. Apart from the kind cluster, and not in CI: it downloads about 1 GB and uses about 4 GB of memory, so delete the kind cluster first on a small VM.

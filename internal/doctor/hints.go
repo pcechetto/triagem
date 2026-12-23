@@ -14,10 +14,6 @@ import (
 // without its folder and the .exe of Windows.
 var missingPlugin = regexp.MustCompile(`executable (?:.*[/\\])?(.+?)(?:\.exe)? not found`)
 
-// rancherObject is in the refusals of Rancher itself. Before it passes a call to the
-// cluster, it checks that the user can read this object, which is not in the cluster.
-const rancherObject = "clusters.management.cattle.io"
-
 // rancherRefusesImpersonate says whether the answer to an impersonated call came from
 // Rancher, which only passes on the users and groups it knows. Checked with the source
 // and with Rancher v2.16.0. The name of the read identity tells these from the same
@@ -28,7 +24,7 @@ func rancherRefusesImpersonate(err error) bool {
 	}
 	text := strings.ReplaceAll(err.Error(), `\"`, `"`) // some answers are JSON inside a text
 	return strings.Contains(text, "not allowed to impersonate ") ||
-		strings.Contains(text, rancherObject) && strings.Contains(text, `User "`+kube.ReadUser+`"`) ||
+		strings.Contains(text, kube.RancherClusterObject) && strings.Contains(text, `User "`+kube.ReadUser+`"`) ||
 		strings.Contains(text, "setting up impersonation for user "+kube.ReadUser+":") ||
 		strings.Contains(text, "cattle-impersonation-system:cattle-impersonation-"+kube.ReadUser+`"`)
 }
@@ -53,9 +49,9 @@ func AuthHint(err error, msg i18n.Printer) string {
 		return msg.T("AWS session expired: run aws sso login (or renew your credentials) and try again")
 	case rancherRefusesImpersonate(err):
 		return msg.T("Rancher does not pass --impersonate on to the cluster: use the context of the direct access (Authorized Cluster Endpoint, on RKE2 and K3s), or collect without --impersonate")
-	case strings.Contains(text, rancherObject) && !strings.Contains(text, "system:unauthenticated"):
+	case strings.Contains(text, kube.RancherClusterObject) && !strings.Contains(text, "system:unauthenticated"):
 		return msg.T("your user has no access to this cluster in Rancher: check the context, or ask to be added to the cluster or to a project of it")
-	case apierrors.IsUnauthorized(err) || strings.Contains(text, rancherObject): // Rancher answers 403 to an expired token
+	case apierrors.IsUnauthorized(err) || strings.Contains(text, kube.RancherClusterObject): // Rancher answers 403 to an expired token
 		return msg.T("credential rejected: on EKS renew the AWS session; on Rancher download the kubeconfig again (the token may have expired)")
 	case apierrors.IsForbidden(err) && strings.Contains(text, "impersonate"):
 		return msg.T("your user cannot impersonate the read identity: run triagem doctor --impersonate, or collect without --impersonate")

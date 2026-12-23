@@ -31,6 +31,13 @@ jobs:
         run: helm lint --strict charts/triagem --set existingSecret=x
       - name: build for every OS
         run: for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/triagem; done
+      # go vet and staticcheck above skip the files that only exist for the browser.
+      - name: collector of the Rancher extension (WebAssembly)
+        run: |
+          GOOS=js GOARCH=wasm go vet ./cmd/triagem-web
+          GOBIN="$RUNNER_TEMP" go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          GOOS=js GOARCH=wasm "$RUNNER_TEMP/staticcheck" ./cmd/triagem-web ./internal/web
+          make web-test web
 
   # Rehearses the publication of the release (hack/publish.sh) with a registry that
   # only lives in this job: a tag is immutable, so an error there costs a version.
