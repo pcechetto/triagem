@@ -79,17 +79,20 @@ plan() {
   same_region
   same_account
   local ip; ip="$(address)"
+  rm -f "$ROOT"/hack/eks/*.tfplan
   tf init -input=false -lockfile=readonly >/dev/null
-  tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=lab.tfplan "$@"
+  tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=unchecked.tfplan "$@"
   enough_vcpus
+  mv "$ROOT/hack/eks/unchecked.tfplan" "$ROOT/hack/eks/lab.tfplan" # the only one that up applies
 }
 
 # EC2 starts no machine over the vCPU quota of the account, which is low in a new one: the
-# nodes would not come, and the cluster would cost anyway. Without the plan, up does nothing.
+# nodes would not come, and the cluster would cost anyway. The plan only gets the name that up
+# looks for after this, even if someone interrupts it.
 enough_vcpus() {
   local saved machines type nodes vcpus limit quota need=0
-  refuse() { rm -f "$ROOT/hack/eks/lab.tfplan"; die "$* The plan was discarded."; }
-  saved="$(tf show -json lab.tfplan)"
+  refuse() { rm -f "$ROOT/hack/eks/unchecked.tfplan"; die "$* The plan was discarded."; }
+  saved="$(tf show -json unchecked.tfplan)" || refuse "Cannot read the plan."
   machines="$(jq -r '[.resource_changes[]? | select(.type == "aws_eks_node_group") | .change.after // empty | {type: .instance_types[0], nodes: .scaling_config[0].max_size}]
     | group_by(.type)[] | "\(.[0].type) \(map(.nodes) | add)"' <<<"$saved")"
   [[ -n "$machines" ]] || refuse "The plan has no node."
@@ -349,7 +352,7 @@ down() {
     # Without AUTO_APPROVE=1, Terraform asks before it deletes. The address only fills in the variable.
     tf destroy -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var allowed_cidr=203.0.113.7/32 ${AUTO_APPROVE:+-auto-approve}
   fi
-  rm -f "$ROOT/hack/eks/lab.tfplan"
+  rm -f "$ROOT"/hack/eks/*.tfplan
   check # stops here if something is left, which may still need the kubeconfigs
   if [[ -d "$DIR" ]]; then
     rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/aws-config "$DIR"/aws-credentials "$DIR"/error

@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -23,6 +24,7 @@ type rule struct {
 	Out   string
 	Err   string // also makes the call fail
 	Times int    // answers only the first calls; 0 is all of them
+	Kill  bool   // ends the script at this call, like a closed terminal
 }
 
 // healthy is a lab that is on, and that ends without leaving anything.
@@ -103,7 +105,8 @@ func simulate(name string, args []string) int {
 		}
 		args = args[1:] // -chdir
 		if args[0] == "plan" {
-			written = filepath.Join(dir, "hack/eks/lab.tfplan")
+			out, _ := strings.CutPrefix(args[slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "-out=") })], "-out=")
+			written = filepath.Join(dir, "hack/eks", out)
 			region, _ := strings.CutPrefix(args[slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "region=") })], "region=")
 			content = fmt.Sprintf(`{"variables":{"region":{"value":%q},"karpenter":{"value":%t}},"resource_changes":[%s]}`,
 				region, slices.Contains(args, "karpenter=true"), os.Getenv("EKSLAB_NODES"))
@@ -124,11 +127,6 @@ func simulate(name string, args []string) int {
 	if _, err := log.WriteString(call + "\x00"); err != nil {
 		return fail("%v", err)
 	}
-	if call == "terraform show -json lab.tfplan" {
-		saved, _ := os.ReadFile(filepath.Join(dir, "hack/eks/lab.tfplan"))
-		fmt.Print(string(saved))
-		return 0
-	}
 	data, _ := os.ReadFile(filepath.Join(dir, "rules"))
 	var rules []rule
 	if err := json.Unmarshal(data, &rules); err != nil {
@@ -146,6 +144,9 @@ func simulate(name string, args []string) int {
 			}
 			_ = os.WriteFile(used, append(n, '.'), 0o600)
 		}
+		if r.Kill {
+			_ = syscall.Kill(0, syscall.SIGKILL) // the script and its programs: see Setpgid
+		}
 		fmt.Print(r.Out)
 		if r.Err != "" {
 			fmt.Fprintln(os.Stderr, r.Err)
@@ -156,6 +157,14 @@ func simulate(name string, args []string) int {
 				return fail("%v", err)
 			}
 		}
+		return 0
+	}
+	if plan, ok := strings.CutPrefix(call, "terraform show -json "); ok {
+		saved, err := os.ReadFile(filepath.Join(dir, "hack/eks", plan))
+		if err != nil {
+			return fail("%v", err)
+		}
+		fmt.Print(string(saved))
 		return 0
 	}
 	return fail("UNEXPECTED CALL: %s", call)
@@ -248,6 +257,7 @@ func (l *lab) run(args ...string) result {
 	l.write("rules", string(data))
 	cmd := exec.Command("bash", append([]string{filepath.Join(l.root, "hack/eks-lab.sh")}, args...)...)
 	cmd.Dir = l.root
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Env = append(os.Environ(), "PATH="+filepath.Join(l.root, "bin")+":"+os.Getenv("PATH"), "EKSLAB_TEST="+l.root, "DIR="+l.dir,
 		"AWS_PROFILE=company", "AWS_REGION=eu-west-1", "AWS_DEFAULT_REGION=eu-west-1", "KUBECONFIG=/company/config", "EKSLAB_REGION=us-east-2", "EKSLAB_NODES="+nodes(2, 1), "REGION=", "SKIP_CLEANUP=", "AUTO_APPROVE=", "AWS_PROFILE_NAME=")
 	cmd.Env = append(cmd.Env, l.env...)
@@ -320,7 +330,7 @@ func TestPlan(t *testing.T) {
 	l := newLab(t)
 	r := l.run("plan", "-var", "karpenter=true")
 	r.want(true)
-	r.inOrder("terraform init", "terraform plan -input=false -var aws_profile=triagem-lab -var region=us-east-2 -var allowed_cidr=203.0.113.7/32 -out=lab.tfplan -var karpenter=true")
+	r.inOrder("terraform init", "terraform plan -input=false -var aws_profile=triagem-lab -var region=us-east-2 -var allowed_cidr=203.0.113.7/32 -out=unchecked.tfplan -var karpenter=true")
 	r.never("kubectl", "terraform apply", "terraform destroy")
 
 	l = newLab(t, rule{Match: "^aws sts", Out: "999999999999\n"})
@@ -375,10 +385,14 @@ func TestQuota(t *testing.T) {
 		{"no answer about the machine", []rule{{Match: "^aws ec2 describe-instance-types", Err: "InvalidInstanceType"}}, nodes(2, 1), nil, false, "InvalidInstanceType"},
 		{"a machine that is not a number", []rule{{Match: "^aws ec2 describe-instance-types", Out: "None\n"}}, nodes(2, 1), nil, false, "Cannot tell the vCPUs of m7i-flex.large"},
 		{"a plan without nodes", nil, nodes(), nil, false, "The plan has no node"},
+		{"a plan that cannot be read", []rule{{Match: "^terraform show", Err: "show failed", Times: 1}}, nodes(2, 1), nil, false, "Cannot read the plan"},
+		{"interrupted before the quota", []rule{{Match: "^aws service-quotas", Kill: true}}, nodes(2, 1), nil, false, ""},
+		{"interrupted before the machine", []rule{{Match: "^aws ec2 describe-instance-types", Kill: true}}, nodes(2, 1), nil, false, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			l := newLab(t, c.rules...)
 			l.env = []string{"EKSLAB_NODES=" + c.nodes}
+			l.write("hack/eks/lab.tfplan", `{"variables":{"region":{"value":"us-east-2"}}}`) // of an older plan
 			l.run(append([]string{"plan"}, c.args...)...).want(c.ok, c.says)
 			up := l.run("up")
 			if up.ok != c.ok {
