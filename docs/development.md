@@ -10,7 +10,7 @@ Only Go is needed. The tests use the client-go fake clientset and golden files:
 make test          # [L] go test ./...
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the image and the chart.
+CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the images and the chart. The Rancher extension is compiled and tested there too, without a Rancher.
 
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
@@ -60,10 +60,29 @@ colima stop                                                # [M]
 make rancher-extension-test   # [L] unit tests of the page; needs Node 24
 make rancher-extension        # [M] bin/rancher-extension/, in the layout Rancher downloads; installs about 500 MB of npm packages the first time
 make rancher-e2e              # [C] installs it in the Rancher lab (make rancher-lab) and uses it in a real browser
+make rancher-catalog          # [M] the image that an admin imports, for this architecture
 ```
+
+The browser tests need the browser once: `cd rancher-extension && npx playwright install chromium-headless-shell` [M]. With `SHOTS=<folder>` they save screenshots.
 
 - The npm packages only compile the page: of about 1,800, a few helper files of the compiler end up in it. `.npmrc` stops them from running scripts when installed.
 - `RANCHER_IMAGE` and `K3S_IMAGE` choose other versions in `make rancher-lab`, e.g. `rancher/rancher:v2.10.3` with `rancher/k3s:v1.31.14-k3s1`.
+
+#### Catalog image
+
+The image has a Helm repository with one chart, whose only object is the UIPlugin that tells Rancher where the files are, and a small file server (`cmd/rancher-catalog`). `hack/rancher-catalog.sh` puts it together. `make rancher-e2e` does not go through it, to be faster; to test it as an admin does, by the pages of Rancher:
+
+```sh
+make rancher-catalog VERSION=v0.x.y && hack/rancher-lab.sh catalog      # [C] puts the image where the Rancher of the lab finds it
+cd rancher-extension
+IMAGE=ghcr.io/pcechetto/triagem-rancher:0.x.y node --test e2e/catalog.test.mjs   # [C] imports, installs and removes
+```
+
+`NEXT=<image>` adds an update to it. With a version that is already published, skip the first line.
+
+- The tag has no `v`: the import page of Rancher does not understand another format.
+- The version the page declares comes from the build. If it is not the installed one, Rancher asks to reload the page forever.
+- After SIGTERM the server still answers for 5 seconds. Without that, a refresh right after an update of the image waits 30 seconds for the old pod and fails.
 
 #### Collector
 
@@ -104,7 +123,7 @@ git push -u origin <short-name>               # then open the pull request
 
 ## Release
 
-A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address) and in `docs/webhook.md` and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
+A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address), in `docs/webhook.md` and in `docs/rancher-extension.md` and its Portuguese version and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
 
 ```sh
 git switch main && git pull --ff-only
@@ -119,13 +138,15 @@ The binaries are static (`CGO_ENABLED=0`) and run on any Linux distribution.
 
 There is no code signing yet (Authenticode on Windows, Apple notarization); it would remove the SmartScreen and Gatekeeper warnings that the installers work around today.
 
-### Image and chart
+### Images and chart
 
-After the release, `.github/workflows/publish.yml` takes the Linux packages from it, checks their SHA256 and attestation, and runs `hack/publish.sh`, which publishes the image `ghcr.io/pcechetto/triagem:v0.x.y` (amd64 and arm64) and the chart `oci://ghcr.io/pcechetto/charts/triagem` with version `0.x.y`. Both get an attestation. The versions in `Chart.yaml` are placeholders: the script fills them in.
+After the release, `.github/workflows/publish.yml` takes the Linux packages from it, checks their SHA256 and attestation, and runs `hack/publish.sh`, which publishes the image `ghcr.io/pcechetto/triagem:v0.x.y` (amd64 and arm64) and the chart `oci://ghcr.io/pcechetto/charts/triagem` with version `0.x.y`, and the catalog image of the Rancher extension, `ghcr.io/pcechetto/triagem-rancher:0.x.y`. All get an attestation. The versions in `Chart.yaml` are placeholders: the script fills them in.
+
+The extension is built in a job of its own, without permission to write: that is where the npm packages run.
 
 - A published version is never replaced. If something fails halfway, `gh workflow run publish.yml -f version=v0.x.y` does what is missing, with the script of main and the chart and packages of the tag.
 - CI runs the same script on every pull request, with a registry that only exists in that job.
-- A new package may start private in GHCR; the two of this repository were public from the first version. Check with `docker pull` after `docker logout ghcr.io`.
+- A new package may start private in GHCR; the first two of this repository were public from the first version. Check with `docker pull` after `docker logout ghcr.io`.
 
 ### Installers
 

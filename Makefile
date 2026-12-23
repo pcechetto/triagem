@@ -7,7 +7,7 @@ PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 IMAGE         ?= ghcr.io/pcechetto/triagem
 IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test web web-test rancher-extension rancher-extension-test rancher-e2e cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
+.PHONY: help build release test web web-test rancher-extension rancher-catalog rancher-extension-test rancher-e2e cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,10 @@ web: ## [M] builds the collector of the Rancher extension (WebAssembly) in bin/w
 
 rancher-extension: web ## [M] builds the Rancher extension in bin/rancher-extension/ (needs Node 24 and jq)
 	./hack/rancher-extension.sh $(VERSION)
+
+rancher-catalog: rancher-extension ## [M] builds the catalog image of the extension for this architecture (needs Helm)
+	./hack/rancher-catalog.sh
+	docker build --build-arg TARGETARCH=$(IMAGE_ARCH) -t $(IMAGE)-rancher:$(VERSION:v%=%) -f rancher-extension/Dockerfile bin/rancher-catalog
 
 rancher-extension-test: ## [L] unit tests of the page of the Rancher extension (needs Node 24)
 	cd rancher-extension && npm test

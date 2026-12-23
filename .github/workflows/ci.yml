@@ -42,6 +42,7 @@ jobs:
   # Rehearses the publication of the release (hack/publish.sh) with a registry that
   # only lives in this job: a tag is immutable, so an error there costs a version.
   publish:
+    needs: extension
     runs-on: ubuntu-latest
     env:
       VERSION: v0.0.0-ci
@@ -57,12 +58,27 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make release PLATFORMS="linux/amd64 linux/arm64"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rancher-catalog
+          path: bin/rancher-catalog
+      - run: chmod +x bin/rancher-catalog/server-*   # an artifact does not keep it
       - run: hack/publish.sh localhost:5000 "$VERSION"
       - name: run the published image
         run: |
           docker run --rm --read-only --cap-drop ALL "localhost:5000/triagem:$VERSION" version | tee /dev/stderr | grep -F "$VERSION"
           docker cp "$(docker create "localhost:5000/triagem:$VERSION"):/THIRD_PARTY_NOTICES" - | tar -xO | grep -F "k8s.io/client-go@"
           docker buildx imagetools inspect "localhost:5000/triagem:$VERSION" | tee /dev/stderr | grep -c 'Platform: *linux/a[mr][dm]64' | grep -x 2
+      - name: run the published catalog of the Rancher extension
+        run: |
+          image="localhost:5000/triagem-rancher:${VERSION#v}" at=http://127.0.0.1:8080
+          docker run -d --name catalog --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 "$image"
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$at/index.yaml" | grep -F "triagem-${VERSION#v}.tgz"
+          helm template triagem "$at/triagem-${VERSION#v}.tgz" | tee /dev/stderr | grep -F "/plugin/triagem-${VERSION#v}\""
+          files="plugin/triagem-${VERSION#v}"
+          curl -fsS "$at/$files/files.txt" | while read -r f; do curl -fsS "$at/$files/$f" | cmp - "bin/rancher-catalog/www/$files/$f"; done
+          docker cp catalog:/THIRD_PARTY_NOTICES - | tar -xO | grep -F "vue-loader@"
+          docker buildx imagetools inspect "$image" | tee /dev/stderr | grep -c 'Platform: *linux/a[mr][dm]64' | grep -x 2
       - name: render the published chart
         run: |
           helm template triagem oci://localhost:5000/charts/triagem --plain-http --version "${VERSION#v}" --set existingSecret=x \
@@ -70,7 +86,7 @@ jobs:
       - name: a second run replaces nothing
         run: |
           docker buildx rm triagem-publish
-          hack/publish.sh localhost:5000 "$VERSION" | tee /dev/stderr | grep -c "already published" | grep -x 2
+          hack/publish.sh localhost:5000 "$VERSION" | tee /dev/stderr | grep -c "already published" | grep -x 3
       - name: a registry that does not answer is not taken for an empty one
         run: |
           docker buildx rm triagem-publish
@@ -102,6 +118,13 @@ jobs:
           if grep -oE 'https?://[A-Za-z0-9./_-]+' bin/rancher-extension/plugin/triagem-0.0.0-ci.umd.min.js; then
             echo "address outside Rancher in the page"; exit 1
           fi
+      - run: hack/rancher-catalog.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rancher-catalog
+          path: bin/rancher-catalog
+          if-no-files-found: error
+          retention-days: 1
 
   install:
     uses: ./.github/workflows/install.yml

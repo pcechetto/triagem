@@ -17,8 +17,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: docker   # base image of the Dockerfile
-    directory: /
+  - package-ecosystem: docker   # base image of the Dockerfiles
+    directories: ["/", "/rancher-extension"]
     schedule: {interval: weekly}
   - package-ecosystem: npm   # only compiles the page of the Rancher extension
     directory: /rancher-extension

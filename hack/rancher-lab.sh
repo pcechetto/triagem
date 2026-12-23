@@ -5,6 +5,7 @@
 #
 #   hack/rancher-lab.sh up           creates both, registers the cluster and writes the kubeconfigs
 #   hack/rancher-lab.sh extension    installs bin/rancher-extension (make rancher-extension) in that Rancher
+#   hack/rancher-lab.sh catalog      puts the image of make rancher-catalog where that Rancher finds it
 #   hack/rancher-lab.sh down         deletes the containers, the network and the kubeconfigs
 #
 # Effects: CHANGES THE LOCAL MACHINE (two privileged containers and a network in Docker,
@@ -22,12 +23,12 @@ set -euo pipefail
 RANCHER_IMAGE="${RANCHER_IMAGE:-rancher/rancher:v2.16.0}"
 K3S_IMAGE="${K3S_IMAGE:-rancher/k3s:v1.37.2-k3s1}"
 DIR="${DIR:-$HOME/.kube/triagem-rancher}"
-NET=triagem-rancher SERVER=triagem-rancher-server K3S=triagem-rancher-k3s FILES=triagem-rancher-files
-SUBNET=172.30.50.0/24 SERVER_IP=172.30.50.2 K3S_IP=172.30.50.3 FILES_IP=172.30.50.4
+NET=triagem-rancher SERVER=triagem-rancher-server K3S=triagem-rancher-k3s FILES=triagem-rancher-files REGISTRY=triagem-rancher-registry
+SUBNET=172.30.50.0/24 SERVER_IP=172.30.50.2 K3S_IP=172.30.50.3 FILES_IP=172.30.50.4 REGISTRY_IP=172.30.50.5
 URL=https://127.0.0.1:8443
 
 down() {
-  docker rm -fv "$SERVER" "$K3S" "$FILES" >/dev/null 2>&1 || true
+  docker rm -fv "$SERVER" "$K3S" "$FILES" "$REGISTRY" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   if [[ -d "$DIR" ]]; then rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/ca.pem; rmdir "$DIR"; fi
 }
@@ -99,9 +100,15 @@ YAML
   rm -r "$conf"
   docker start "$K3S" >/dev/null
 
-  docker run -d --name "$SERVER" --privileged --network "$NET" --ip "$SERVER_IP" -p 127.0.0.1:8443:443 \
+  # Rancher pulls the images of ghcr.io from the registry of "catalog" first, if it is there.
+  docker create --name "$SERVER" --privileged --network "$NET" --ip "$SERVER_IP" -p 127.0.0.1:8443:443 \
     --env-file <(printf 'CATTLE_BOOTSTRAP_PASSWORD=%s\nCATTLE_SERVER_URL=https://%s\n' "$(cat "$DIR/admin.password")" "$SERVER_IP") \
     "$RANCHER_IMAGE" >/dev/null
+  local reg; reg="$(mktemp -d)"; mkdir -p "$reg/rancher/k3s"
+  printf 'mirrors:\n  ghcr.io:\n    endpoint: ["http://%s:5000"]\n' "$REGISTRY_IP" > "$reg/rancher/k3s/registries.yaml"
+  docker cp -q "$reg/rancher" "$SERVER:/etc/" # the image does not have this folder
+  rm -r "$reg"
+  docker start "$SERVER" >/dev/null
 
   wait_for "K3s" 120 docker exec "$K3S" kubectl get node k3s
   docker exec "$K3S" cat /etc/rancher/k3s/k3s.yaml | sed 's|https://127.0.0.1:6443|https://127.0.0.1:6550|' > "$DIR/direct.config"
@@ -186,9 +193,26 @@ extension() {
   echo "extension $version installed in the lab: $URL"
 }
 
+# catalog: the image goes to a registry of the lab, which answers for ghcr.io. From there
+# the import is by hand or by rancher-extension/e2e/catalog.test.mjs, as an admin does it.
+catalog() {
+  local version image
+  version="$(ls bin/rancher-catalog/www/plugin)"; version="${version#triagem-}"
+  image="pcechetto/triagem-rancher:$version"
+  docker inspect "$REGISTRY" >/dev/null 2>&1 ||
+    docker run -d --name "$REGISTRY" --network "$NET" --ip "$REGISTRY_IP" -p 127.0.0.1:5001:5000 \
+      registry:3@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a >/dev/null
+  ready() { curl -sf -o /dev/null http://127.0.0.1:5001/v2/; }
+  wait_for "the registry of the lab" 30 ready
+  docker tag "ghcr.io/$image" "localhost:5001/$image"
+  docker push -q "localhost:5001/$image" >/dev/null
+  echo "ghcr.io/$image"
+}
+
 case "${1:-}" in
   up) up ;;
   extension) extension ;;
+  catalog) catalog ;;
   down) down ;;
-  *) echo "usage: hack/rancher-lab.sh up|extension|down" >&2; exit 2 ;;
+  *) echo "usage: hack/rancher-lab.sh up|extension|catalog|down" >&2; exit 2 ;;
 esac

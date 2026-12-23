@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- Rancher extension, for those who do not use a terminal: "Collect evidence" in the menu of a pod, a Deployment or a node, and a page in each cluster for the name that came in the alert. It shows the hypotheses, what to do and what could not be read, in English or Portuguese, and downloads the same package as the CLI, as a `.zip`. It runs in the browser, with the Rancher session of the person and the same read-only guard: nothing is installed in the clusters. An admin imports the image `ghcr.io/pcechetto/triagem-rancher` once in Rancher (2.10 or later): [guide](docs/rancher-extension.md). In the package, `parameters.access` says that the collection used the Rancher session; `schemaVersion` stays 3.
+
 ## v0.10.1 (2026-12-22)
 
 ### Fixed

@@ -1,0 +1,24 @@
+{{- /* The object that tells Rancher to download the extension. The chart creates nothing else. */ -}}
+apiVersion: catalog.cattle.io/v1
+kind: UIPlugin
+metadata:
+  name: {{ .Chart.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+spec:
+  plugin:
+    name: {{ .Chart.Name }}
+    version: {{ .Chart.Version }}
+    endpoint: {{ required "plugin.endpoint" .Values.plugin.endpoint | quote }}
+    noCache: false
+    noAuth: {{ .Values.plugin.noAuth }}
+    # Without these, Rancher does not load the extension.
+    metadata:
+      {{- range $key := list "catalog.cattle.io/display-name" "catalog.cattle.io/rancher-version" "catalog.cattle.io/ui-extensions-version" }}
+      {{ $key }}: {{ required $key (index $.Chart.Annotations $key) | quote }}
+      {{- end }}

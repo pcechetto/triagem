@@ -74,6 +74,10 @@ triagem version
 
 Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (padrão: o da máquina), `--timeout 60s`, `--impersonate`, `--lang`. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
 
+## Dentro do Rancher
+
+Para quem não usa terminal, a extensão do Rancher põe "Coletar evidências" no menu dos pods, Deployments e nós, e uma página em cada cluster. Ela usa a sessão da própria pessoa no Rancher, não instala nada nos clusters e baixa o mesmo pacote. Um admin a instala uma vez no Rancher: [`docs/rancher-extension.pt-BR.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.pt-BR.md).
+
 ## Modo webhook
 
 `triagem serve` recebe alertas do Alertmanager, ou um JSON genérico de outras ferramentas, e coleta na hora, antes de os eventos expirarem e os logs anteriores se perderem. Os pacotes ficam no servidor, onde você lista e baixa. Ele sempre usa `--impersonate` e dois tokens: o que fica na ferramenta de monitoramento não lê pacotes. Como rodar e configurar: [`docs/webhook.md`](docs/webhook.md) (em inglês). A instalação é por um chart Helm.
