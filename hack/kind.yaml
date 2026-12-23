@@ -2,7 +2,7 @@
 # (hack/cluster.sh), which fills in EVICTION_THRESHOLD.
 # Pin the image to the Kubernetes version the CKA covers (check the current
 # curriculum at https://github.com/cncf/curriculum before creating the cluster)
-# and align the client-go minor in go.mod with it.
+# and keep the client-go minor in go.mod at most one away from it.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: triagem

@@ -43,10 +43,14 @@ func TestAllocation(t *testing.T) {
 		{"no pod", nil, amounts{"0", "0", "0", "0", "0"}},
 		{"two containers", running(containers(app, app)), amounts{"200m", "400m", "512Mi", "1Gi", "1"}},
 		{"no request and no limit", running(containers(container(nil, nil))), amounts{"0", "0", "0", "0", "1"}},
+		// The pod can use more than the limits of the others, so it has no limit to sum. It is
+		// the rule of kubectl describe node since 1.38; before, the others were summed.
 		{"one container without limits", running(containers(app, container(list("10m", "16Mi"), nil))),
-			amounts{"110m", "200m", "272Mi", "512Mi", "1"}},
+			amounts{"110m", "0", "272Mi", "0", "1"}},
 		{"one container without a CPU limit", running(containers(app, container(list("10m", "16Mi"), list("", "32Mi")))),
-			amounts{"110m", "200m", "272Mi", "544Mi", "1"}},
+			amounts{"110m", "0", "272Mi", "544Mi", "1"}},
+		{"a pod without limits does not change the sum of the others", append(running(containers(app)), running(containers(app, container(nil, nil)))...),
+			amounts{"200m", "200m", "512Mi", "512Mi", "2"}},
 		{"a native sidecar adds to the app", running(corev1.PodSpec{InitContainers: []corev1.Container{sidecar}, Containers: []corev1.Container{app}}),
 			amounts{"150m", "300m", "320Mi", "640Mi", "1"}},
 		{"an init container counts only when it asks for more than the app", running(corev1.PodSpec{
