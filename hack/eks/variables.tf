@@ -25,8 +25,9 @@ variable "aws_profile" {
 }
 
 variable "region" {
-  type    = string
-  default = "us-east-1"
+  description = "The new sign-up of AWS chooses the only region of the account by the country, and this is the one of Brazil. hack/eks-lab.sh has the same default"
+  type        = string
+  default     = "us-east-2"
 }
 
 variable "kubernetes_version" {
