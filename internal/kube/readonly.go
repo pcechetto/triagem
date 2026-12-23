@@ -70,6 +70,9 @@ func resourceFromPath(path string) (group, resource, sub string) {
 	if !ok {
 		return "", "", ""
 	}
+	if len(s) > 1 && s[0] == "watch" { // the old form of a watch, which API servers still answer
+		s = s[1:]
+	}
 	if len(s) >= 3 && s[0] == "namespaces" {
 		s = s[2:]
 	}
