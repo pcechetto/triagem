@@ -8,6 +8,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - `triagem collect <node>`: when the name is not found as a pod or a Deployment, the error now shows the command that collects a node, `triagem node <node>`. It used to say only that triagem collects nodes.
 
+### Fixed
+
+- `StartupProbeFailing` and `LivenessProbeFailing` no longer blame the probe for a container that exits on its own. One failed check while the app started was enough, and it hid `ContainerCrashing`, with the error line of the log. Now the kubelet must say that it killed the container, or the last run must have lasted long enough for the probe to kill it. Found with a Rancher pod that ended after 4 s, with a probe that waits 110 s.
+
 ## v0.11.0 (2026-12-22)
 
 ### Added

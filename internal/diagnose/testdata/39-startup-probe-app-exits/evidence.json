@@ -1,0 +1,660 @@
+{
+  "schemaVersion": 3,
+  "language": "pt-BR",
+  "kind": "pod",
+  "target": "cattle-system/rancher-7846d54d-glcvd",
+  "collectedAt": "2026-12-23T18:25:07Z",
+  "context": "triagem-lab",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.11.0-2-g8741d68-dirty",
+  "resolution": {
+    "input": "cattle-system/rancher-7846d54d-glcvd",
+    "resolved": "Pod cattle-system/rancher-7846d54d-glcvd",
+    "steps": [
+      "Pod cattle-system/rancher-7846d54d-glcvd existe"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "credencial do kubeconfig, com trava de somente leitura no cliente: só GET e HEAD; sem secrets, configmaps, exec, attach, portforward e proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "As hipóteses vêm de regras fixas sobre os dados coletados; cada uma cita a evidência, e nenhuma é causa raiz confirmada."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "container": "rancher",
+      "reason": "Error",
+      "text": "container rancher: último término Error, exit 1; 3 restart(s)",
+      "at": "2026-12-23T18:24:23Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "container": "rancher",
+      "reason": "CrashLoopBackOff",
+      "text": "container rancher em waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condição Ready=False (ContainersNotReady)",
+      "at": "2026-12-23T18:23:05Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condição ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-23T18:23:05Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "reason": "BackOff",
+      "text": "Pod/rancher-7846d54d-glcvd: BackOff 8x; última mensagem: Back-off restarting failed container rancher in pod rancher-7846d54d-glcvd_cattle-system(6146b9bf-5f1d-476e-86e4-7f1d0c10aac2)",
+      "at": "2026-12-23T18:24:36Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "reason": "Unhealthy",
+      "text": "Pod/rancher-7846d54d-glcvd: Unhealthy 1x; última mensagem: Startup probe failed: Get \"http://10.244.2.20:80/healthz\": dial tcp 10.244.2.20:80: connect: connection refused",
+      "at": "2026-12-23T18:23:45Z"
+    }
+  ],
+  "findings": [],
+  "pod": {
+    "namespace": "cattle-system",
+    "name": "rancher-7846d54d-glcvd",
+    "uid": "6146b9bf-5f1d-476e-86e4-7f1d0c10aac2",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-23T18:23:05Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "rancher-7846d54d",
+        "detail": "réplicas prontas 0/1",
+        "revision": "2",
+        "images": [
+          "rancher=rancher/rancher-server:v2.16.0"
+        ],
+        "createdAt": "2026-12-23T18:23:05Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "rancher",
+        "detail": "réplicas prontas 1/1, atualizadas 1",
+        "revision": "2"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-23T18:23:05Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-23T18:23:23Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [rancher]",
+        "lastTransition": "2026-12-23T18:23:05Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [rancher]",
+        "lastTransition": "2026-12-23T18:23:05Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-23T18:23:05Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "rancher-charts-copy",
+        "init": true,
+        "image": "rancher/rancher-assets:v2.16-20261126T1714Z",
+        "imageId": "docker.io/rancher/rancher-assets@sha256:f9921347734bbd46cd118a80f545b2438486767f941d9661d4a6fd49ca4ea750",
+        "ready": true,
+        "restartCount": 0,
+        "state": {
+          "type": "terminated",
+          "reason": "Completed",
+          "termination": {
+            "reason": "Completed",
+            "exitCode": 0,
+            "startedAt": "2026-12-23T18:23:23Z",
+            "finishedAt": "2026-12-23T18:23:23Z"
+          }
+        }
+      },
+      {
+        "name": "rancher",
+        "image": "rancher/rancher-server:v2.16.0",
+        "imageId": "docker.io/rancher/rancher-server@sha256:ae86dc8a452b95e96cf4c9eddac995d81d4a744212b08740074f9622340dd628",
+        "ready": false,
+        "restartCount": 3,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 40s restarting failed container=rancher pod=rancher-7846d54d-glcvd_cattle-system(6146b9bf-5f1d-476e-86e4-7f1d0c10aac2)"
+        },
+        "lastTermination": {
+          "reason": "Error",
+          "exitCode": 1,
+          "startedAt": "2026-12-23T18:24:19Z",
+          "finishedAt": "2026-12-23T18:24:23Z"
+        },
+        "probes": [
+          {
+            "type": "startup",
+            "action": "httpGet http :80/healthz",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 10,
+            "timeoutSeconds": 5,
+            "successThreshold": 1,
+            "failureThreshold": 12
+          },
+          {
+            "type": "liveness",
+            "action": "httpGet http :80/healthz",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 30,
+            "timeoutSeconds": 5,
+            "successThreshold": 1,
+            "failureThreshold": 5
+          },
+          {
+            "type": "readiness",
+            "action": "httpGet http :80/healthz",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 30,
+            "timeoutSeconds": 5,
+            "successThreshold": 1,
+            "failureThreshold": 5
+          }
+        ],
+        "env": [
+          {
+            "name": "CATTLE_NAMESPACE",
+            "source": "literal, redacted"
+          },
+          {
+            "name": "CATTLE_PEER_SERVICE",
+            "source": "literal, redacted"
+          },
+          {
+            "name": "CATTLE_BOOTSTRAP_PASSWORD",
+            "source": "secret bootstrap-secret/bootstrapPassword"
+          },
+          {
+            "name": "IMPERATIVE_API_DIRECT",
+            "source": "literal, redacted"
+          },
+          {
+            "name": "IMPERATIVE_API_APP_SELECTOR",
+            "source": "literal, redacted"
+          },
+          {
+            "name": "CATTLE_CHARTS_IMAGE",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-23T18:18:43Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-23T18:18:43Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-23T18:18:43Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-23T18:18:57Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053356Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053356Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "250m",
+        "pctRequests": 6.3,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053356Ki",
+        "requests": "202Mi",
+        "pctRequests": 3.4,
+        "limits": "512Mi",
+        "pctLimits": 8.7
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "15",
+        "pctRequests": 13.6
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "oomkill-7df4bd888d-92dlt",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "OOMKilled",
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-vr9xg",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "rancher-7846d54d-glcvd",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "Error"
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "helm-operation-28lfc",
+        "phase": "Succeeded",
+        "ready": "0/2",
+        "restarts": 0
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "helm-operation-c7vnr",
+        "phase": "Succeeded",
+        "ready": "0/2",
+        "restarts": 0
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "helm-operation-w7pxk",
+        "phase": "Succeeded",
+        "ready": "0/2",
+        "restarts": 0
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "rancher-webhook-7b874b6995-c896f",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-sg2w7",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem",
+        "name": "alertmanager-8445495cc-c65z4",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-kh6s7",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      }
+    ],
+    "podSelection": "pods do namespace cattle-system, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória",
+    "podsOmitted": 9
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:18:46.826637Z",
+      "lastSeen": "2026-12-23T18:18:46.826637Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:18:57Z",
+      "lastSeen": "2026-12-23T18:18:57Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned cattle-system/rancher-7846d54d-glcvd to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:05Z",
+      "lastSeen": "2026-12-23T18:23:05Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"rancher/rancher-assets:v2.16-20261126T1714Z\"",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:05Z",
+      "lastSeen": "2026-12-23T18:23:05Z"
+    },
+    {
+      "object": "ReplicaSet/rancher-7846d54d",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rancher-7846d54d-glcvd",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:05Z",
+      "lastSeen": "2026-12-23T18:23:05Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"rancher/rancher-assets:v2.16-20261126T1714Z\" in 17.415s (17.415s including waiting). Image size: 568923174 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:22Z",
+      "lastSeen": "2026-12-23T18:23:22Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:23Z",
+      "lastSeen": "2026-12-23T18:23:23Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:23Z",
+      "lastSeen": "2026-12-23T18:23:23Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"rancher/rancher-server:v2.16.0\"",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:23Z",
+      "lastSeen": "2026-12-23T18:23:23Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"rancher/rancher-server:v2.16.0\" in 14.622s (14.622s including waiting). Image size: 228551652 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:38Z",
+      "lastSeen": "2026-12-23T18:23:38Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Warning",
+      "reason": "Unhealthy",
+      "message": "Startup probe failed: Get \"http://10.244.2.20:80/healthz\": dial tcp 10.244.2.20:80: connect: connection refused",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T18:23:45Z",
+      "lastSeen": "2026-12-23T18:23:45Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-23T18:23:38Z",
+      "lastSeen": "2026-12-23T18:24:19Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-23T18:23:38Z",
+      "lastSeen": "2026-12-23T18:24:19Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"rancher/rancher-server:v2.16.0\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-23T18:23:41Z",
+      "lastSeen": "2026-12-23T18:24:19Z"
+    },
+    {
+      "object": "Pod/rancher-7846d54d-glcvd",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container rancher in pod rancher-7846d54d-glcvd_cattle-system(6146b9bf-5f1d-476e-86e4-7f1d0c10aac2)",
+      "source": "kubelet",
+      "count": 8,
+      "firstSeen": "2026-12-23T18:23:45Z",
+      "lastSeen": "2026-12-23T18:24:36Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "rancher-charts-copy",
+      "previous": false,
+      "file": "raw/logs/rancher-charts-copy.log",
+      "bytes": 899,
+      "lines": 17,
+      "excerpt": [
+        "2026-12-23T18:23:23.061507043Z Rancher Charts Copy Script",
+        "2026-12-23T18:23:23.061520001Z ===========================",
+        "2026-12-23T18:23:23.061566251Z Source: /var/lib/rancher-data/local-catalogs/v2",
+        "2026-12-23T18:23:23.061567793Z Destination: /charts",
+        "2026-12-23T18:23:23.061568835Z Chart Metadata:",
+        "2026-12-23T18:23:23.061569334Z   Charts:  release-v2.16 @ e8efb92c",
+        "2026-12-23T18:23:23.061570751Z   Partner: main @ ddf140ba",
+        "2026-12-23T18:23:23.061577084Z   RKE2:    main @ f3712728",
+        "2026-12-23T18:23:23.063036827Z Copying charts...",
+        "2026-12-23T18:23:23.498511531Z ✓ Charts copied successfully",
+        "2026-12-23T18:23:23.498525823Z   [repeated 3 times]",
+        "2026-12-23T18:23:23.498527615Z Available catalogs:",
+        "2026-12-23T18:23:23.500016191Z   - rancher-charts",
+        "2026-12-23T18:23:23.500833104Z   - rancher-partner-charts",
+        "2026-12-23T18:23:23.501586225Z   - rancher-rke2-charts"
+      ]
+    },
+    {
+      "container": "rancher",
+      "previous": false,
+      "file": "raw/logs/rancher.log",
+      "bytes": 15385,
+      "lines": 127,
+      "excerpt": [],
+      "sameAsPrevious": true
+    },
+    {
+      "container": "rancher",
+      "previous": true,
+      "file": "raw/logs/rancher.previous.log",
+      "bytes": 15385,
+      "lines": 127,
+      "excerpt": [
+        "2026-12-23T18:24:22.900607538Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=KontainerDriver controller",
+        "2026-12-23T18:24:22.900609163Z 2026/12/23 18:24:22 [INFO] Starting /v1, Kind=Endpoints controller",
+        "2026-12-23T18:24:22.900693999Z 2026/12/23 18:24:22 [INFO] Adding peer wss://10.244.3.10/v3/connect, 10.244.3.10",
+        "2026-12-23T18:24:22.900730542Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=Node controller",
+        "2026-12-23T18:24:22.901609070Z 2026/12/23 18:24:22 [INFO] Starting provisioning.cattle.io/v1, Kind=Cluster controller",
+        "2026-12-23T18:24:22.901912704Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=ClusterProxyConfig controller",
+        "2026-12-23T18:24:22.901928455Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=ProxyEndpoint controller",
+        "2026-12-23T18:24:22.901971540Z 2026/12/23 18:24:22 [INFO] Starting /v1, Kind=Namespace controller",
+        "2026-12-23T18:24:22.902052292Z 2026/12/23 18:24:22 [INFO] Starting rbac.authorization.k8s.io/v1, Kind=ClusterRole controller",
+        "2026-12-23T18:24:22.902661645Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=Setting controller",
+        "2026-12-23T18:24:22.903742762Z 2026/12/23 18:24:22 [INFO] [deferred-capi - WaitForClient] CAPI catalog App version is correct, initializing CAPI factory",
+        "2026-12-23T18:24:22.903795222Z 2026/12/23 18:24:22 [INFO] [rke2configserver] Initialized CAPI clients after deferred func execution",
+        "2026-12-23T18:24:22.903948018Z 2026/12/23 18:24:22 [INFO] Starting cluster controllers for local",
+        "2026-12-23T18:24:22.908018105Z 2026/12/23 18:24:22 [ERROR] Failed to connect to peer wss://10.244.3.10/v3/connect [local ID=10.244.2.20]: websocket: bad handshake",
+        "2026-12-23T18:24:22.908103816Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=GlobalRoleBinding controller",
+        "2026-12-23T18:24:22.908126650Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=Project controller",
+        "2026-12-23T18:24:22.908156276Z 2026/12/23 18:24:22 [INFO] Starting management.cattle.io/v3, Kind=ProjectRoleTemplateBinding controller",
+        "2026-12-23T18:24:22.908305614Z I1223 18:24:22.908277      43 leaderelection.go:258] \"Attempting to acquire leader lease...\" lock=\"kube-system/cattle-controllers\"",
+        "2026-12-23T18:24:22.982120851Z 2026/12/23 18:24:22 [INFO] catalog repository /var/lib/rancher-data/local-catalogs/v2/rancher-charts/4b40cac650031b74776e87c1a726b0484d0877c3ec137da0872547ff9b73a721: working tree restored",
+        "2026-12-23T18:24:23.005584799Z 2026/12/23 18:24:23 [INFO] Starting ext.cattle.io/v1, Kind=Token controller",
+        "2026-12-23T18:24:23.005747138Z 2026/12/23 18:24:23 [INFO] Starting cluster.x-k8s.io/v1beta2, Kind=Machine controller",
+        "2026-12-23T18:24:23.005750221Z 2026/12/23 18:24:23 [INFO] Starting cluster.x-k8s.io/v1beta2, Kind=Cluster controller",
+        "2026-12-23T18:24:23.017226920Z 2026/12/23 18:24:23 [INFO] Starting management.cattle.io/v3, Kind=Token controller  [repeated 2 times]",
+        "2026-12-23T18:24:23.017239754Z 2026/12/23 18:24:23 [INFO] Starting management.cattle.io/v3, Kind=User controller  [repeated 2 times]",
+        "2026-12-23T18:24:23.017241170Z 2026/12/23 18:24:23 [INFO] Starting management.cattle.io/v3, Kind=UserAttribute controller",
+        "2026-12-23T18:24:23.017241712Z 2026/12/23 18:24:23 [INFO] Starting management.cattle.io/v3, Kind=AuthConfig controller  [repeated 2 times]",
+        "2026-12-23T18:24:23.017242629Z 2026/12/23 18:24:23 [INFO] initializing required info for telemetry manager...",
+        "2026-12-23T18:24:23.017243087Z 2026/12/23 18:24:23 [INFO] waiting for telemetry manager to start...",
+        "2026-12-23T18:24:23.017243545Z 2026/12/23 18:24:23 [INFO] telemetry manager info not available yet, re-queing check...",
+        "2026-12-23T18:24:23.017244545Z 2026/12/23 18:24:23 [FATAL] failed to setup TLS listener: admission webhook \"rancher.cattle.io.settings.management.cattle.io\" denied the request: setting is read only"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/rancher.log",
+    "raw/logs/rancher.previous.log"
+  ]
+}
