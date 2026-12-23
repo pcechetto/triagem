@@ -1,0 +1,182 @@
+package collect
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+)
+
+// Each format, in a text of a program and in one of Kubernetes. Without message, both
+// are the same.
+func TestMaskFormats(t *testing.T) {
+	for _, c := range []struct{ in, want, message string }{
+		// URL
+		{`redis://:leak@redis:6379/0 up`, `redis://:[MASKED]@redis:6379/0 up`, ""},
+		{`postgres://app:p@leak@db/x up`, `postgres://app:[MASKED]@db/x up`, ""},
+		{`redis://:a@leak@h/0 redis://:leak@i/0`, `redis://:[MASKED]@h/0 redis://:[MASKED]@i/0`, ""},
+		{`{"url":"redis://:leak@redis","mail":"a@b.c"}`, `{"url":"redis://:[MASKED]@redis","mail":"a@b.c"}`, ""},
+		{`http://app:leak@mq?mail=a@b.c`, `http://app:[MASKED]@mq?mail=a@b.c`, ""},
+		{`on http://:8080/ and https://r.example:5000/app@sha256:ab`, `on http://:8080/ and https://r.example:5000/app@sha256:ab`, ""},
+		// Quotes
+		{`password='leak' ok`, `password='[MASKED]' ok`, ""},
+		{`{'password': 'leak', 'user': 'u'}`, `{'password': '[MASKED]', 'user': 'u'}`, ""},
+		{`{"password" : "leak"}`, `{"password" : "[MASKED]"}`, ""},
+		{`password="two leak" ok`, `password="[MASKED]" ok`, ""},
+		{`password='two leak' ok`, `password='[MASKED]' ok`, ""},
+		{`{"password": "abc\"leak", "user": "u"}`, `{"password": "[MASKED]", "user": "u"}`, ""},
+		{`{"password": "leak\\", "user": "u"}`, `{"password": "[MASKED]", "user": "u"}`, ""},
+		{`password='it''s leak' ok`, `password='[MASKED]' ok`, ""},
+		{`password:"leak"`, `password:"[MASKED]"`, ""},
+		{`{:password=>"leak"}`, `{:password=>"[MASKED]"}`, ""},
+		{`password := "leak"`, `password := "[MASKED]"`, ""},
+		{`password == 'leak'`, `password == '[MASKED]'`, ""},
+		{`password="leak cut`, `password="[MASKED]`, ""},
+		{"password='leak cut\nnext line'", "password='[MASKED]\nnext line'", ""},
+		// Text in quotes inside another
+		{`{"m":"{\"password\":\"leak\",\"user\":\"u\"}"}`, `{"m":"{\"password\":\"[MASKED]\",\"user\":\"u\"}"}`, ""},
+		{`{"m":"{\"password\": \"a\\\"leak\", \"user\":\"u\"}"}`, `{"m":"{\"password\": \"[MASKED]\", \"user\":\"u\"}"}`, ""},
+		{`{"m":"{\"password\": \"leak\\\\\", \"user\":\"u\"}"}`, `{"m":"{\"password\": \"[MASKED]\", \"user\":\"u\"}"}`, ""},
+		{`"{\"m\":\"{\\\"password\\\":\\\"two leak\\\"}\"}"`, `"{\"m\":\"{\\\"password\\\":\\\"[MASKED]\\\"}\"}"`, ""},
+		{`{"m":"token=leak\",x"}`, `{"m":"token=[MASKED]\",x"}`, ""},
+		// Options
+		{`mysql --password leak -u app`, `mysql --password [MASKED] -u app`, ""},
+		{`app -token leak`, `app -token [MASKED]`, ""},
+		{`command "mysql --password leak" timed out`, `command "mysql --password [MASKED]" timed out`, ""},
+		{`--password 'two leak' --user u`, `--password '[MASKED]' --user u`, ""},
+		{`--api-key "two leak"; date`, `--api-key "[MASKED]"; date`, ""},
+		{`$(get --token leak)|sort`, `$(get --token [MASKED])|sort`, ""},
+		{`Command '['mysql', '--password', 'leak']' returned 1`, `Command '['mysql', '--password', '[MASKED]']' returned 1`, ""},
+		{`["mysql" "--password" "leak"]`, `["mysql" "--password" "[MASKED]"]`, ""},
+		{`a,--token leak;--secret leak`, `a,--token [MASKED];--secret [MASKED]`, ""},
+		{`--token leak,password='leak'`, `--token [MASKED]'[MASKED]'`, ""},
+		{`--token leak,password='-leak'`, `--token [MASKED]'[MASKED]'`, ""},
+		{`bad token: --secret leak`, `bad token: [MASKED] [MASKED]`, `bad token: --secret [MASKED]`},
+		{`--token leak --secret leak`, `--token [MASKED] --secret [MASKED]`, ""},
+		// The value of --password-file is a path, but --password-file=/x was always masked.
+		{`--password-file /etc/leak`, `--password-file [MASKED]`, ""},
+		// Names
+		{`passwd=leak senha=leak access_key=leak accessKey=leak`, `passwd=[MASKED] senha=[MASKED] access_key=[MASKED] accessKey=[MASKED]`, ""},
+		{`private_key=leak API-KEY=leak client_secret=leak`, `private_key=[MASKED] API-KEY=[MASKED] client_secret=[MASKED]`, ""},
+		{`Authorization: Basic leak1234`, `Authorization: Basic [MASKED]`, ""},
+		{"id ASIA" + "ABCDEFGHIJKLMNOP", `id [MASKED: aws key]`, ""},
+		// A quote that closed a text, and a marker with more after it
+		{`level=error msg="invalid password:" token=leak`, `level=error msg="invalid password:" token=[MASKED]`, ""},
+		{`msg="bad token:" user=x password="leak"`, `msg="bad token:" user=x password="[MASKED]"`, ""},
+		{`{"msg":"bad token:","password":"leak"}`, `{"msg":"bad token:","password":"[MASKED]"}`, ""},
+		{`msg="no token=",user=x,password="leak"`, `msg="no token=",user=x,password="[MASKED]"`, ""},
+		{`msg="no token=" } password="leak"`, `msg="no token=" } password="[MASKED]"`, ""},
+		{`msg="no token=" for x password="leak"`, `msg="no token="[MASKED]"[MASKED]"`, ""},
+		// A name after a name: both may be the credential
+		{`bad token: password="leak"`, `bad token: [MASKED]"[MASKED]"`, `bad token: password="[MASKED]"`},
+		{`bad token= "password": "leak"`, `bad token= "[MASKED]": "[MASKED]"`, ""},
+		{`password=secret: denied`, `password=[MASKED] [MASKED]`, `password=[MASKED] denied`},
+		{`token_info="eyJhbGciOi.eyJzdWIiOi.abcdefghi user=x password=leak"`, `token_info="[MASKED]"`, ""},
+		{`secret="AKIA` + `ABCDEFGHIJKLMNOP leak" ok`, `secret="[MASKED]" ok`, ""},
+		{`secret=AKIA` + `ABCDEFGHIJKLMNOP:leak ok`, `secret=[MASKED] ok`, ""},
+		{`password="leak` + `==" ok`, `password="[MASKED]" ok`, ""},
+		// In a sentence of Kubernetes, a colon and a space are punctuation.
+		{`password: leak`, `password: [MASKED]`, `password: leak`},
+		{`password: 'two leak'`, `password: '[MASKED]'`, `password: 'two leak'`},
+	} {
+		if c.message == "" {
+			c.message = c.want
+		}
+		for name, got := range map[string]string{"output": maskOutput(c.in), "message": maskMessage(c.in)} {
+			want := map[string]string{"output": c.want, "message": c.message}[name]
+			if got != want {
+				t.Errorf("%s of %s\n got %s\nwant %s", name, c.in, got, want)
+			}
+		}
+		if again := maskOutput(c.want); again != c.want {
+			t.Errorf("masked twice: %s\n%s", c.want, again)
+		}
+	}
+}
+
+// What only looks like a credential stays: it is the evidence.
+func TestMaskKeeps(t *testing.T) {
+	for _, s := range []string{
+		`"password": "", 'password': '', password=""`,
+		`{"error":"missing password=","code":5}`,
+		`{"error":"invalid token: ","user":"bob"}`,
+		`{"m":"{\"error\":\"missing token=\",\"code\":5}"}`,
+		`msg="invalid token:" err="boom"`,
+		`msg="invalid token:" level=error`,
+		`{"secret": {"name": "tls"}}`,
+		"Enter password:\n2026-12-23T10:00:00Z connected",
+		"--token\n2026-12-23T10:00:00Z connected",
+		`app --token --verbose`,
+		`app --token -v`,
+		`['app', '--token', '--verbose']`,
+		`app --token | sort`,
+		`app --password > /dev/null`,
+		`the flag --token is required`,
+		`use --password or --token.`,
+		`--token has been deprecated`,
+		`db-token failed`,
+		`a pre--token x`,
+	} {
+		if got := maskOutput(s); got != s {
+			t.Errorf("changed:\n%s\n%s", s, got)
+		}
+	}
+}
+
+// The command of a probe is one text in evidence.json: a value with a space is one item,
+// and a header may be in two.
+func TestMaskProbeCommand(t *testing.T) {
+	command := []string{"get", "--token", "two leak", "-H", "Authorization: Bearer", "leak12345"}
+	got := probeAction(corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: command}})
+	if want := "exec get --token [MASKED] -H Authorization: Bearer [MASKED]"; got != want {
+		t.Errorf("got %s\nwant %s", got, want)
+	}
+	if command[2] != "two leak" {
+		t.Error("the object read from the API must not change")
+	}
+}
+
+func TestMaskCommand(t *testing.T) {
+	for _, c := range []struct{ command, args, wantCommand, wantArgs string }{
+		{"mysql|--password|leak|-u|app", "", "mysql|--password|[MASKED]|-u|app", ""},
+		{"mysql|--password", "two leak, and more|x", "mysql|--password", "[MASKED]|x"},
+		{"app|--token|--verbose|on", "", "app|--token|--verbose|on", ""},
+		{"app|--token||on", "", "app|--token||on", ""},
+		{"app|--token|leak|--secret|leak|on", "", "app|--token|[MASKED]|--secret|[MASKED]|on", ""},
+		{"app|--token=leak|on", "", "app|--token=[MASKED]|on", ""},
+		{"app|--password-file|/etc/leak", "", "app|--password-file|[MASKED]", ""},
+		{"sh|-c|app --token leak", "token|on", "sh|-c|app --token [MASKED]", "token|on"},
+		{"", "--token", "", "--token"},
+	} {
+		command, args := strings.Split(c.command, "|"), strings.Split(c.args, "|")
+		maskCommand(command, args)
+		if a, b := strings.Join(command, "|"), strings.Join(args, "|"); a != c.wantCommand || b != c.wantArgs {
+			t.Errorf("%s + %s\n got %s + %s\nwant %s + %s", c.command, c.args, a, b, c.wantCommand, c.wantArgs)
+		}
+	}
+}
+
+// Lines made of pieces of real logs, in any order: a quote that closes a text may look like
+// one that opens a value, and a name may come after another name. The order is always the
+// same, as the seed is fixed.
+func TestMaskMixedLines(t *testing.T) {
+	names := []string{"password", "db_password", "token", "api_key", "DB_SECRET"}
+	pieces := []string{
+		`N=S`, `N: S`, `N="S"`, `N='S'`, `N="S S"`, `"N":"S"`, `"N": "S"`, `'N': 'S'`, `\"N\":\"S\"`, `N = S`, `--N=S`, `--N S`, `--N "S"`, `redis://u:S@h:1`, `redis://:S@h`, `Bearer S`, `/x?N=S`,
+		`msg="bad N:"`, `msg="no N="`, `msg="N is wrong"`, `"error":"no N="`, `"msg":"Enter N:"`, `level=error`, `err="conn refused"`, `"code":5`, `it's`, `{`, `}`, `[`, `]`,
+		`N:`, `N=`, `N=""`, `N=''`, `'`, `"`, `(x)`, `eyJhbGciOi.eyJzdWIiOi.abcdefghi`, `N="eyJhbGciOi.eyJzdWIiOi.abcdefghi"`,
+	}
+	r := rand.New(rand.NewPCG(1, 2))
+	for range 30000 {
+		line := ""
+		for range 1 + r.IntN(4) {
+			piece := strings.ReplaceAll(pieces[r.IntN(len(pieces))], "N", names[r.IntN(len(names))])
+			piece = strings.ReplaceAll(strings.ReplaceAll(piece, "DB_SECRET", "db_secret"), "S", "leak12345")
+			line += piece + []string{" ", ",", ", ", ";", "&"}[r.IntN(5)]
+		}
+		if got := maskOutput(line); strings.Contains(got, "leak") {
+			t.Fatalf("%s\n%s", line, got)
+		}
+	}
+}
