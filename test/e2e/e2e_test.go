@@ -13,6 +13,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -208,8 +209,13 @@ func TestScenarios(t *testing.T) {
 	loc, _ := time.LoadLocation("America/Sao_Paulo")
 	output := t.TempDir()
 
+	// The scenarios that need the pressure node of kind do not exist in another cluster.
+	skip := strings.Split(os.Getenv("TRIAGEM_SKIP_SCENARIOS"), ",")
 	for _, c := range scenarios {
 		t.Run(c.app, func(t *testing.T) {
+			if slices.Contains(skip, c.app) {
+				t.Skip("in TRIAGEM_SKIP_SCENARIOS")
+			}
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 			defer cancel()

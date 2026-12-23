@@ -1,0 +1,33 @@
+# The application has a role in AWS, by Pod Identity, and the role allows nothing: the call
+# to S3 answers AccessDenied and the container ends. The cause is only in its log.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aws-app
+  namespace: triagem-lab
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aws-app
+  namespace: triagem-lab
+  labels: {app: aws-app}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: aws-app}
+  template:
+    metadata:
+      labels: {app: aws-app}
+    spec:
+      serviceAccountName: aws-app
+      containers:
+        - name: app
+          image: public.ecr.aws/aws-cli/aws-cli:2.32.0
+          args: ["s3api", "list-buckets"]
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 64Mi, cpu: 50m}
+            limits: {memory: 256Mi}

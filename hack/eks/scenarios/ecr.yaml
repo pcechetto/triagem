@@ -1,0 +1,50 @@
+# Two images of ECR that cannot be downloaded: a tag that does not exist, and a repository
+# whose policy refuses the nodes. Apply it with hack/eks-lab.sh apply, which writes the
+# address of the registry, with the account ID, in the place of REGISTRY.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecr-no-tag
+  namespace: triagem-lab
+  labels: {app: ecr-no-tag}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ecr-no-tag}
+  template:
+    metadata:
+      labels: {app: ecr-no-tag}
+    spec:
+      containers:
+        - name: app
+          image: REGISTRY/triagem-lab/app:no-such-tag-0000
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecr-denied
+  namespace: triagem-lab
+  labels: {app: ecr-denied}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ecr-denied}
+  template:
+    metadata:
+      labels: {app: ecr-denied}
+    spec:
+      containers:
+        - name: app
+          image: REGISTRY/triagem-lab/denied:v1
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}
