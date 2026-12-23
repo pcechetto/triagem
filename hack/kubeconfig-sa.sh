@@ -22,6 +22,7 @@ fi
 
 umask 077
 mkdir -p "$(dirname "$OUT")"
+if [[ -e "$OUT" ]]; then chmod 600 "$OUT"; fi # the umask is only for a new file
 cat >"$OUT" <<KUBECONFIG
 apiVersion: v1
 kind: Config

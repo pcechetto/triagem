@@ -46,8 +46,10 @@ rancher-catalog: rancher-extension ## [M] builds the catalog image of the extens
 rancher-extension-test: ## [L] unit tests of the page of the Rancher extension (needs Node 24)
 	cd rancher-extension && npm test
 
+# Node may hang when it exits, after the tests passed (nodejs/node#54918): by default, go
+# test only gives up after 11 min.
 web-test: ## [L] tests the collector of the Rancher extension compiled to WebAssembly (needs Node)
-	GOOS=js GOARCH=wasm go test -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/triagem-web ./internal/web
+	GOOS=js GOARCH=wasm go test -timeout 2m -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/triagem-web ./internal/web
 
 cluster: ## [C] creates the kind cluster (4 nodes, one with memory pressure) and waits for the nodes
 	CLUSTER=$(CLUSTER) ./hack/cluster.sh
