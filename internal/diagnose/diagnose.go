@@ -1581,8 +1581,9 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 // endedWithCheck tells whether the run ended together with a failed check, at a time when
 // the kubelet kills for it, with an exit code that does not tell a kill from a crash:
 // some apps answer the SIGTERM with 1, 2 or 130. The Killing event may be missing in a
-// long loop, as the kubelet only sends 25 events about a pod at once, and then one every
-// 5 minutes. An app that crashes just after a failed check looks the same.
+// long loop: the kubelet sends 25 Normal events about a pod at once, Pulled, Created and
+// Started included, and then one every 5 minutes. An app that crashes just after a failed
+// check looks the same.
 func (r *rules) endedWithCheck(c evidence.Container, probeType string, run *evidence.Termination) bool {
 	return slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
 		return p.Type == probeType && r.failedAtKill(p, run) && run.Reason != "OOMKilled" && run.FinishedAt.Sub(r.failedCheck(probeType)) <= 2*time.Second
