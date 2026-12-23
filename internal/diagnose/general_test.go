@@ -1,0 +1,637 @@
+package diagnose
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/pcechetto/triagem/internal/evidence"
+)
+
+func fixtures(t *testing.T) []string {
+	t.Helper()
+	dirs, err := os.ReadDir("testdata")
+	if err != nil || len(dirs) < 30 {
+		t.Fatalf("testdata: %d packages, %v", len(dirs), err)
+	}
+	names := make([]string, len(dirs))
+	for i, d := range dirs {
+		names[i] = d.Name()
+	}
+	return names
+}
+
+// cited returns what the citation points to, in the package as it would be written.
+func cited(t *testing.T, p *evidence.Package, doc any, c evidence.Citation) string {
+	t.Helper()
+	if c.File != evidence.EvidenceFile {
+		n, err := strconv.Atoi(strings.TrimPrefix(c.Path, "L"))
+		for _, f := range p.Files {
+			if lines := strings.Split(string(f.Content), "\n"); evidence.RawDir+"/"+f.Name == c.File && err == nil && n > 0 && n <= len(lines) {
+				return clip(lines[n-1])
+			}
+		}
+		return "no such line"
+	}
+	v, err := walk(doc, c.Path)
+	if err != nil {
+		return err.Error()
+	}
+	if f, ok := v.(float64); ok {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return clip(fmt.Sprint(v))
+}
+
+// The API leaves out what is empty, and what a Kubernetes version does not have. Without
+// any one of the fields, no rule may break or cite what is not in the package.
+func TestOneFieldLess(t *testing.T) {
+	for _, name := range fixtures(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			original, _ := load(t, name)
+			data, err := json.Marshal(original)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var doc map[string]any
+			if err := json.Unmarshal(data, &doc); err != nil {
+				t.Fatal(err)
+			}
+			less := func(path string) {
+				defer func() {
+					if e := recover(); e != nil {
+						t.Errorf("without %s: %v", path, e)
+					}
+				}()
+				data, _ := json.Marshal(doc)
+				p := &evidence.Package{}
+				if err := json.Unmarshal(data, p); err != nil {
+					t.Fatalf("without %s: %v", path, err)
+				}
+				p.Files = original.Files
+				fs := Run(p, en)
+				if len(fs) == 0 {
+					return
+				}
+				data, _ = json.Marshal(p)
+				var written any
+				_ = json.Unmarshal(data, &written)
+				for _, f := range fs {
+					for _, c := range f.Evidence {
+						if got := cited(t, p, written, c); got != c.Value {
+							t.Errorf("without %s: %s cites %s %s as %q, and the package has %q", path, f.Code, c.File, c.Path, c.Value, got)
+						}
+					}
+				}
+			}
+			var each func(path string, v any)
+			each = func(path string, v any) {
+				switch v := v.(type) {
+				case map[string]any:
+					for k, x := range v {
+						delete(v, k)
+						less(path + "/" + k)
+						v[k] = x
+						each(path+"/"+k, x)
+					}
+				case []any:
+					for i, x := range v {
+						each(path+"/"+strconv.Itoa(i), x)
+					}
+				}
+			}
+			for _, part := range []string{"pod", "node", "events"} {
+				each("/"+part, doc[part])
+			}
+			if doc["pod"] != nil {
+				delete(doc, "node") // not read, or not allowed
+				less("/node")
+			}
+		})
+	}
+}
+
+// Newer events that only look like the ones of a rule change nothing: another reason,
+// another object, or the same words in an event that is not a warning.
+func TestEventsThatOnlyLookAlike(t *testing.T) {
+	for name, change := range map[string]func(*evidence.Event) bool{
+		"another reason": func(e *evidence.Event) bool {
+			e.Reason = "Other"
+			return !strings.HasPrefix(e.Object, "PersistentVolumeClaim/") // any warning of a claim says why it waits
+		},
+		"another object": func(e *evidence.Event) bool { e.Object = "Pod/another"; return true },
+		"not a warning":  func(e *evidence.Event) bool { was := e.Type; e.Type = "Normal"; return was == "Warning" },
+	} {
+		for _, fixture := range fixtures(t) {
+			t.Run(name+"/"+fixture, func(t *testing.T) {
+				if name == "not a warning" && fixture == "32-volume-mounted-later" {
+					t.Skip("any FailedMount after the sandbox shows that it existed, and Kubernetes only records it as a warning")
+				}
+				p, _ := load(t, fixture)
+				want := Run(p, en)
+				q, _ := load(t, fixture)
+				later := q.CollectedAt.Add(-time.Millisecond)
+				for _, e := range slices.Clone(q.Events) {
+					if change(&e) {
+						e.FirstSeen, e.LastSeen, e.Count = &later, &later, 99
+						q.Events = append(q.Events, e)
+					}
+				}
+				got := Run(q, en)
+				if len(got) != len(want) {
+					t.Fatalf("hypotheses %v, want %v", codes(got), codes(want))
+				}
+				for i := range want {
+					if !reflect.DeepEqual(got[i], want[i]) {
+						t.Errorf("got  %+v\nwant %+v", got[i], want[i])
+					}
+				}
+			})
+		}
+	}
+}
+
+// The order of the lists, and conditions that no rule knows, change nothing either.
+func TestOrderAndOtherConditions(t *testing.T) {
+	unknown := func(cs []evidence.Condition) []evidence.Condition {
+		out := []evidence.Condition{}
+		old := evidenceTime.Add(-1000 * time.Hour)
+		for _, c := range cs {
+			c.Type, c.LastTransition = "example.com/"+c.Type, &old
+			out = append(out, c)
+		}
+		return append(out, cs...)
+	}
+	for name, change := range map[string]func(*evidence.Package){
+		"events in the opposite order": func(p *evidence.Package) {
+			slices.SortStableFunc(p.Events, func(a, b evidence.Event) int { return b.At().Compare(a.At()) })
+		},
+		"conditions in the opposite order": func(p *evidence.Package) {
+			if p.Pod != nil {
+				slices.Reverse(p.Pod.Conditions)
+			}
+		},
+		"unknown conditions": func(p *evidence.Package) {
+			if p.Pod != nil {
+				p.Pod.Conditions = unknown(p.Pod.Conditions)
+			}
+			if p.Node != nil {
+				p.Node.Conditions = unknown(p.Node.Conditions)
+			}
+		},
+	} {
+		for _, fixture := range fixtures(t) {
+			t.Run(name+"/"+fixture, func(t *testing.T) {
+				p, _ := load(t, fixture)
+				want := Run(p, en)
+				q, _ := load(t, fixture)
+				change(q)
+				got := Run(q, en)
+				if !slices.Equal(codes(got), codes(want)) {
+					t.Fatalf("hypotheses %v, want %v", codes(got), codes(want))
+				}
+				for i := range want {
+					if got[i].Text != want[i].Text || len(got[i].Evidence) != len(want[i].Evidence) {
+						t.Errorf("got  %+v\nwant %+v", got[i], want[i])
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestCitationErrors(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(evidence.EvidenceFile, `{"list":["a","b"],"n":1}`)
+	write("app.log", "one\ntwo\n")
+	for _, c := range []struct{ file, path, want string }{
+		{evidence.EvidenceFile, "/list/0", "a"}, {evidence.EvidenceFile, "/list/1", "b"}, {evidence.EvidenceFile, "/n", "1"},
+		{evidence.EvidenceFile, "/list/2", ""}, {evidence.EvidenceFile, "/list/-1", ""}, {evidence.EvidenceFile, "/list/x", ""},
+		{evidence.EvidenceFile, "/list", ""}, {evidence.EvidenceFile, "/none", ""}, {evidence.EvidenceFile, "/n/0", ""}, {evidence.EvidenceFile, "list", ""},
+		{"app.log", "L1", "one"}, {"app.log", "L2", "two"},
+		{"app.log", "L0", ""}, {"app.log", "L3", ""}, {"app.log", "L-1", ""}, {"app.log", "1", ""}, {"app.log", "Lx", ""}, {"none.log", "L1", ""},
+	} {
+		got, err := Resolve(dir, evidence.Citation{File: c.file, Path: c.path})
+		if got != c.want || (err != nil) != (c.want == "") {
+			t.Errorf("%s %s = %q, %v; want %q", c.file, c.path, got, err, c.want)
+		}
+	}
+}
+
+func TestClip(t *testing.T) {
+	long := strings.Repeat("ã", 200)
+	for in, want := range map[string]string{" a\nb ": "a b", long: long, long + "b": long + "…"} {
+		if got := clip(in); got != want {
+			t.Errorf("clip(%q) = %q", in, got)
+		}
+	}
+}
+
+func TestMinutes(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		59 * time.Second: "<1 min", time.Minute: "1 min", 59*time.Minute + 59*time.Second: "59 min", time.Hour: "1 h 0 min",
+		47*time.Hour + 59*time.Minute: "47 h 59 min", 48 * time.Hour: "2 d 0 h", 73 * time.Hour: "3 d 1 h",
+	} {
+		if got := minutes(d); got != want {
+			t.Errorf("minutes(%s) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+// only returns the single hypothesis of the package.
+func only(t *testing.T, p *evidence.Package, code string) evidence.Finding {
+	t.Helper()
+	fs := Run(p, en)
+	if len(fs) != 1 || fs[0].Code != code {
+		t.Fatalf("hypotheses %v, want only %s", codes(fs), code)
+	}
+	return fs[0]
+}
+
+// What the registry, or the way to it, answers for an image that cannot be pulled.
+func TestImagePullCauses(t *testing.T) {
+	const (
+		noImage = "the registry does not have the image"
+		refused = "the registry refused to serve the image"
+		noWay   = "the node could not reach the registry"
+		unknown = "cannot be pulled (ImagePullBackOff)"
+	)
+	for message, want := range map[string]string{
+		"rpc error: code = NotFound desc = failed to pull and unpack image: not found":               noImage,
+		"manifest unknown: manifest unknown":                                                         noImage,
+		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":      refused,
+		"pull access denied, repository does not exist or may require authorization":                 refused,
+		"no basic auth credentials: authentication required":                                         refused,
+		"unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 Forbidden": refused,
+		"dial tcp: lookup r.example on 10.0.0.2:53: no such host":                                    noWay,
+		"Get \"https://r.example/v2/\": net/http: TLS handshake: read: i/o timeout":                  noWay,
+		"proxyconnect tcp: connect: connection refused":                                              noWay,
+		"remote error: tls: handshake failure":                                                       noWay,
+		"dial tcp 10.0.0.9:443: connect: no route to host":                                           noWay,
+		"toomanyrequests: You have reached your pull rate limit":                                     unknown,
+		"": unknown,
+	} {
+		container := evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff"}}
+		inState, inEvent := pod(container), pod(container)
+		inState.Pod.Containers[0].State.Message = message
+		inEvent.Events = []evidence.Event{warning("Failed", `Failed to pull image "r.example/app:1": `+message)}
+		for where, p := range map[string]*evidence.Package{"state": inState, "event": inEvent} {
+			f := only(t, p, evidence.FindingImagePullFailing)
+			if !strings.Contains(f.Text, want) || message != "" && !hasCitation(f, evidence.EvidenceFile, clip(message)) {
+				t.Errorf("%q in the %s: %s\n%+v", message, where, f.Text, f.Evidence)
+			}
+		}
+	}
+}
+
+// The cause may be in the state of the container while the event does not tell it.
+func TestImagePullCauseOnlyInTheState(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ErrImagePull", Message: "manifest unknown"}})
+	p.Events = []evidence.Event{warning("Failed", `Failed to pull image "r.example/app:1": canceled`)}
+	if f := only(t, p, evidence.FindingImagePullFailing); !strings.Contains(f.Text, "does not have the image") {
+		t.Error(f.Text)
+	}
+}
+
+// The reason that rules out the most nodes comes first, and each kind of reason once.
+func TestSchedulerReasonsInOrder(t *testing.T) {
+	p := pendingOn("0/9 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu, 1 node(s) were unschedulable, 5 Insufficient memory.")
+	p.Pod.Containers = []evidence.Container{{Name: "a", Requests: map[string]string{"cpu": "2"}}, {Name: "b", Requests: map[string]string{"cpu": "1"}}}
+	f := only(t, p, evidence.FindingPodUnschedulable)
+	at := -1
+	for _, want := range []string{"the pod cannot be scheduled", "do not have enough free memory", "more cpu than the nodes have free (a=2, b=1)", "taints the pod does not tolerate", "some nodes are cordoned"} {
+		i := strings.Index(f.Text, want)
+		if i <= at {
+			t.Fatalf("%q is missing or out of order: %s", want, f.Text)
+		}
+		at = i
+	}
+	if hasStep(f, "describe pod") {
+		t.Errorf("a generic step, and the reasons have their own: %q", f.NextSteps)
+	}
+
+	f = only(t, pendingOn("0/3 nodes are available: 1 node(s) didn't find available persistent volumes to bind, 2 node(s) had no available volume zone."), evidence.FindingPodUnschedulable)
+	if strings.Count(f.Text, "PersistentVolumeClaim of the pod is not bound") != 1 {
+		t.Errorf("the same reason twice: %s", f.Text)
+	}
+
+	// A message that is not known still gets a text and a step.
+	f = only(t, pendingOn("no nodes available to schedule pods"), evidence.FindingPodUnschedulable)
+	if !strings.HasSuffix(f.Text, "the pod cannot be scheduled: no nodes available to schedule pods") || !hasStep(f, "describe pod x") {
+		t.Errorf("%s\n%q", f.Text, f.NextSteps)
+	}
+	// So does an event without the condition.
+	p = pod(evidence.Container{Name: "a"})
+	p.Pod.NodeName, p.Pod.Conditions = "", nil
+	p.Events = []evidence.Event{warning("FailedScheduling", "0/1 nodes are available: 1 Insufficient cpu.")}
+	if f = only(t, p, evidence.FindingPodUnschedulable); !strings.Contains(f.Text, "enough free cpu") {
+		t.Error(f.Text)
+	}
+}
+
+// Only PodScheduled=False with the reason Unschedulable means that no node takes the pod.
+func TestOtherConditions(t *testing.T) {
+	for _, c := range []evidence.Condition{
+		{Type: "PodScheduled", Status: "False", Reason: "SchedulingGated", Message: "waiting for a gate"},
+		{Type: "PodScheduled", Status: "True", Reason: "Unschedulable", Message: "old"},
+		{Type: "Ready", Status: "False", Reason: "Unschedulable", Message: "other"},
+	} {
+		p := pendingOn("")
+		p.Pod.Conditions = []evidence.Condition{c}
+		if fs := Run(p, en); len(fs) != 0 {
+			t.Errorf("%+v: %v", c, codes(fs))
+		}
+	}
+}
+
+func TestEvictionWithoutMessage(t *testing.T) {
+	// The message may be only in the event.
+	p := evicted("")
+	p.Events = []evidence.Event{warning("Evicted", "The node was low on resource: memory. Container app was using 300Mi, request is 0.")}
+	f := only(t, p, evidence.FindingPodEvicted)
+	if !strings.Contains(f.Text, "ran low on memory") || !hasCitation(f, evidence.EvidenceFile, "Container app was using 300Mi") || !hasCitation(f, evidence.EvidenceFile, "n1") {
+		t.Errorf("%s\n%+v", f.Text, f.Evidence)
+	}
+	// Or in neither.
+	f = only(t, evicted(""), evidence.FindingPodEvicted)
+	if !hasStep(f, "describe node n1") {
+		t.Errorf("no step for the node: %q", f.NextSteps)
+	}
+	p = evicted("some other reason")
+	p.Pod.NodeName = ""
+	if f = only(t, p, evidence.FindingPodEvicted); hasStep(f, "describe node") || !strings.Contains(f.Text, "some other reason") {
+		t.Errorf("a step for a node without a name: %s %q", f.Text, f.NextSteps)
+	}
+	// The condition that explains it, when the node still has it.
+	low := "The node was low on resource: memory."
+	f = only(t, evicted(low, evidence.Condition{Type: "MemoryPressure", Status: "True"}), evidence.FindingPodEvicted)
+	if !hasCitation(f, evidence.EvidenceFile, "MemoryPressure") {
+		t.Errorf("without the condition of the node: %+v", f.Evidence)
+	}
+	p = evicted(low)
+	p.Node = nil
+	only(t, p, evidence.FindingPodEvicted)
+	// A resource that has no condition cites none.
+	f = only(t, evicted("The node was low on resource: inodes.", evidence.Condition{Type: "Ready", Status: "True"}), evidence.FindingPodEvicted)
+	if hasCitation(f, evidence.EvidenceFile, "Ready") || hasCitation(f, evidence.EvidenceFile, "True") {
+		t.Errorf("cites a condition that explains nothing: %+v", f.Evidence)
+	}
+}
+
+func TestClaimMessages(t *testing.T) {
+	event := func(typ, reason, message string) evidence.Event {
+		return evidence.Event{Object: "PersistentVolumeClaim/data", Type: typ, Reason: reason, Message: message, Count: 1}
+	}
+	claim := evidence.Claim{Name: "data", Volume: "d", Phase: "Pending"}
+	withClass := claim
+	withClass.StorageClass = "fast"
+	lost := evidence.Claim{Name: "data", Volume: "d", Phase: "Lost", VolumeName: "pv-1"}
+	for _, c := range []struct {
+		name  string
+		claim evidence.Claim
+		event *evidence.Event
+		want  string
+	}{
+		{"no class at all", claim, new(event("Normal", "FailedBinding", "no persistent volumes available for this claim and no storage class is set")), "has no StorageClass, the cluster has no default one"},
+		{"the class came later", withClass, new(event("Normal", "FailedBinding", "no persistent volumes available for this claim and no storage class is set")), "is still Pending"},
+		{"the provisioner failed", withClass, new(event("Warning", "ProvisioningFailed", "quota exceeded")), "StorageClass fast failed to create the volume of PersistentVolumeClaim data (quota exceeded)"},
+		{"lost volume", lost, nil, "lost its PersistentVolume pv-1"},
+	} {
+		p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "unknown"}})
+		p.Pod.Claims = []evidence.Claim{c.claim}
+		if c.event != nil {
+			p.Events = []evidence.Event{*c.event}
+		}
+		f := only(t, p, evidence.FindingVolumeClaimNotBound)
+		if !strings.Contains(f.Text, c.want) || c.claim.VolumeName != "" && (!hasCitation(f, evidence.EvidenceFile, "pv-1") || !hasStep(f, "get pv pv-1")) {
+			t.Errorf("%s: %s\n%+v\n%q", c.name, f.Text, f.Evidence, f.NextSteps)
+		}
+	}
+	// Pending without an event, or an event of another kind, may just be new.
+	for _, events := range [][]evidence.Event{nil, {event("Normal", "WaitForFirstConsumer", "waiting for first consumer")}} {
+		p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "unknown"}})
+		p.Pod.Claims, p.Events = []evidence.Claim{claim}, events
+		if fs := Run(p, en); len(fs) != 0 {
+			t.Errorf("%v: %v", events, codes(fs))
+		}
+	}
+}
+
+// The pod that holds a volume: one on a lost node explains the wait better than one that
+// is ending, and this one better than the others.
+func TestWhoHoldsTheVolume(t *testing.T) {
+	ending := evidenceTime.Add(-time.Minute)
+	normal := evidence.Holder{Pod: "normal", Owner: "StatefulSet/db", Node: "n2", NodeReady: "True"}
+	leaving := evidence.Holder{Pod: "leaving", Node: "n3", NodeReady: "True", DeletionTimestamp: &ending}
+	lost := evidence.Holder{Pod: "lost", Node: "n4", NodeReady: "Unknown"}
+	for _, c := range []struct {
+		holders []evidence.Holder
+		want    string
+	}{
+		{[]evidence.Holder{normal}, "attached to node n2 for pod normal (StatefulSet/db)"},
+		{[]evidence.Holder{normal, leaving}, "attached to node n3 until pod leaving, which is being deleted, ends"},
+		{[]evidence.Holder{normal, leaving, lost}, "attached to node n4 for pod lost, and that node lost contact"},
+		{[]evidence.Holder{lost, leaving}, "attached to node n4 for pod lost, and that node lost contact"},
+	} {
+		p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+		p.Pod.Claims = []evidence.Claim{{Name: "data", Volume: "d", Phase: "Bound", VolumeName: "pv-1", HeldBy: c.holders}}
+		p.Events = []evidence.Event{warning("FailedAttachVolume", `Multi-Attach error for volume "pv-1" Volume is already exclusively attached to one node and can't be attached to another`)}
+		f := only(t, p, evidence.FindingVolumeNotMounting)
+		if !strings.Contains(f.Text, c.want) || strings.Contains(f.Text, "failed attempts") {
+			t.Errorf("want %q: %s", c.want, f.Text)
+		}
+		for _, h := range c.holders { // cites only the one of the text
+			if hasCitation(f, evidence.EvidenceFile, h.Node) != strings.Contains(c.want, h.Node) {
+				t.Errorf("node %s of pod %s in the evidence: %+v", h.Node, h.Pod, f.Evidence)
+			}
+		}
+	}
+}
+
+func TestInitContainerFromOneMinute(t *testing.T) {
+	for running, want := range map[time.Duration]int{59 * time.Second: 0, time.Minute: 1} {
+		start := evidenceTime.Add(-running)
+		p := pod(evidence.Container{Name: "wait", Init: true, State: evidence.State{Type: "running", StartedAt: &start}},
+			evidence.Container{Name: "next", Init: true, State: evidence.State{Type: "waiting", Reason: "PodInitializing"}},
+			evidence.Container{Name: "failed", State: evidence.State{Type: "waiting", Reason: "Other"}},
+			evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "PodInitializing"}})
+		p.Pod.Phase = "Pending"
+		p.Pod.Conditions = []evidence.Condition{{Type: "Ready", Status: "False", Message: "not ready"}, {Type: "Initialized", Status: "False", Message: "incomplete: [wait]"}}
+		fs := Run(p, en)
+		if len(fs) != want {
+			t.Fatalf("%s: %v", running, codes(fs))
+		}
+		if want == 1 && (!hasCitation(fs[0], evidence.EvidenceFile, "incomplete: [wait]") || !slices.ContainsFunc(fs[0].Evidence, func(c evidence.Citation) bool { return c.Path == "/pod/containers/3/state/reason" }) || hasCitation(fs[0], evidence.EvidenceFile, "Other") || hasCitation(fs[0], evidence.EvidenceFile, "not ready")) {
+			t.Errorf("evidence: %+v", fs[0].Evidence)
+		}
+	}
+}
+
+// A node that is full of pods did not run out of addresses before its limit.
+func TestFullNodeWithoutAddresses(t *testing.T) {
+	for used, want := range map[string]bool{"109": true, "110": false} {
+		p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+		p.Node = &evidence.Node{Name: "n1", Allocation: []evidence.Allocation{{Resource: "pods", Requests: used, Allocatable: "110"}, {Resource: "other", Requests: "1", Allocatable: "2"}}}
+		p.Events = []evidence.Event{warning("FailedCreatePodSandBox", `Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "1": plugin type="aws-cni" name="aws-cni" failed (add): add cmd: failed to assign an IP address to container`)}
+		f := only(t, p, evidence.FindingPodSandboxFailing)
+		if strings.Contains(f.Text, "before that limit") != want || strings.Count(f.Text, "pods it accepts") > 1 || !hasCitation(f, evidence.EvidenceFile, "ContainerCreating") {
+			t.Errorf("%s of 110 pods: %s", used, f.Text)
+		}
+	}
+}
+
+// What is not in the evidence of a loop: values that the package has for another reason.
+func TestLoopEvidence(t *testing.T) {
+	loop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
+	for _, state := range []evidence.State{{Type: "waiting", Reason: "ContainerCreating"}, {Type: "running", Reason: "CrashLoopBackOff"}} {
+		for _, code := range []int32{0, 1} {
+			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: state, LastTermination: ran(time.Second, code)})
+			if fs := Run(p, en); len(fs) != 0 {
+				t.Errorf("%+v, code %d: %v", state, code, codes(fs))
+			}
+		}
+	}
+	for code, want := range map[int32]string{0: evidence.FindingContainerCompletesInLoop, 1: evidence.FindingContainerCrashing} {
+		run := ran(time.Second, code)
+		run.Reason = "Finished"
+		p := pod(evidence.Container{Name: "app", RestartCount: 3, State: loop, LastTermination: run})
+		p.AddFile("logs/app.log", []byte("2026-12-16T11:59:00Z ERROR: from the current log\n"))
+		f := only(t, p, want)
+		if !hasCitation(f, evidence.EvidenceFile, "Finished") || !hasCitation(f, "raw/logs/app.log", "from the current log") || !strings.Contains(f.Text, "of the last run is: ERROR: from the current log") {
+			t.Errorf("code %d: %s\n%+v", code, f.Text, f.Evidence)
+		}
+		if hasStep(f, "environment variable") {
+			t.Errorf("a step about variables, and the container has none: %q", f.NextSteps)
+		}
+	}
+}
+
+func TestReadinessEvidence(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "running"}, Probes: []evidence.Probe{{Type: "readiness", Action: "httpGet http :80/"}}})
+	p.Pod.Conditions = []evidence.Condition{{Type: "Initialized", Status: "True"}, {Type: "Other", Status: "False"}, {Type: "Ready", Status: "False"}}
+	p.Events = []evidence.Event{warning("Unhealthy", "Readiness probe failed: HTTP probe failed with statuscode: 500")}
+	f := only(t, p, evidence.FindingReadinessProbeFailing)
+	var conditions []string
+	for _, c := range f.Evidence {
+		if strings.HasPrefix(c.Path, "/pod/conditions/") {
+			conditions = append(conditions, c.Path)
+		}
+	}
+	if !slices.Equal(conditions, []string{"/pod/conditions/2/status"}) {
+		t.Errorf("conditions cited: %v", conditions)
+	}
+}
+
+// The run that counts is the one that just ended, not the one before it.
+func TestProbeAndTheRunThatJustEnded(t *testing.T) {
+	probe := []evidence.Probe{{Type: "liveness", Action: "httpGet http :8080/health", Period: 10, FailureThreshold: 3}} // kills after 20 s
+	short, long := ran(5*time.Second, 137), ran(time.Minute, 137)
+	for _, c := range []struct {
+		before, now *evidence.Termination
+		want        string
+	}{{long, short, evidence.FindingContainerCrashing}, {short, long, evidence.FindingLivenessProbeFailing}} {
+		p := pod(evidence.Container{Name: "app", RestartCount: 4, LastTermination: c.before, Probes: probe, State: evidence.State{Type: "terminated", Reason: "Error", Termination: c.now}})
+		p.Events = []evidence.Event{warning("Unhealthy", "Liveness probe failed: connection refused")}
+		only(t, p, c.want)
+	}
+	// Without a log, the text does not promise a line of it.
+	p := pod(evidence.Container{Name: "app", RestartCount: 4, LastTermination: ran(time.Second, 1), State: evidence.State{Type: "terminated", Reason: "Error", Termination: ran(time.Second, 1)}})
+	if f := only(t, p, evidence.FindingContainerCrashing); !strings.Contains(f.Text, "the collected logs have no error line") {
+		t.Error(f.Text)
+	}
+}
+
+func TestVolumeAttempts(t *testing.T) {
+	for count, want := range map[int32]bool{1: false, 2: true} {
+		p := pod(evidence.Container{Name: "db", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+		p.Events = []evidence.Event{warning("FailedMount", `MountVolume.SetUp failed for volume "d" : hostPath type check failed: /data is not a directory`)}
+		p.Events[0].Count = count
+		if f := only(t, p, evidence.FindingVolumeNotMounting); strings.Contains(f.Text, "failed attempts") != want {
+			t.Errorf("count %d: %s", count, f.Text)
+		}
+	}
+}
+
+func TestNodePressureEvidence(t *testing.T) {
+	node := &evidence.Node{Name: "n1", Unschedulable: true, Conditions: []evidence.Condition{{Type: "MemoryPressure", Status: "True"}}, Metrics: &evidence.NodeMetrics{Usage: map[string]string{"memory": "7900Mi"}}}
+	p := evidence.NewPackage("node", "n1", evidenceTime)
+	p.Node = node
+	if f := only(t, p, evidence.FindingNodeUnderPressure); !hasCitation(f, evidence.EvidenceFile, "7900Mi") {
+		t.Errorf("without the usage of the node: %+v", f.Evidence)
+	}
+	since := evidenceTime.Add(-10 * time.Minute)
+	node.Conditions = []evidence.Condition{{Type: "Ready", Status: "False", Reason: "KubeletNotReady", Message: "container runtime is down", LastTransition: &since}}
+	if f := only(t, p, evidence.FindingNodeNotReady); !strings.Contains(f.Text, "container runtime is down") || !strings.Contains(f.Text, "also cordoned") {
+		t.Error(f.Text)
+	}
+}
+
+func TestMissingReferences(t *testing.T) {
+	// The kubelet joins the errors of the keys of one volume.
+	got := missingRefs(`references non-existent keys: couldn't find key a in ConfigMap lab/x, couldn't find key b in Secret lab/y, couldn't find key a in ConfigMap lab/x`)
+	if want := []missingRef{{"ConfigMap", "x", "a"}, {"Secret", "y", "b"}}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestLatestEventIsTheNewest(t *testing.T) {
+	older, newer := evidenceTime.Add(-time.Hour), evidenceTime.Add(-time.Minute)
+	first, last := warning("FailedScheduling", "0/1 nodes are available: 1 Insufficient cpu."), warning("FailedScheduling", "0/1 nodes are available: 1 Insufficient memory.")
+	first.LastSeen, last.LastSeen = &older, &newer
+	for _, events := range [][]evidence.Event{{first, last}, {last, first}} {
+		p := pod(evidence.Container{Name: "a"})
+		p.Pod.NodeName, p.Pod.Conditions, p.Events = "", nil, events
+		if f := only(t, p, evidence.FindingPodUnschedulable); !strings.Contains(f.Text, "enough free memory") {
+			t.Errorf("not the newest event: %s", f.Text)
+		}
+	}
+}
+
+// The Failed event of another problem does not hide the one that names what is missing.
+func TestMissingReferenceOnlyInTheEvent(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError"}})
+	p.Events = []evidence.Event{warning("Failed", `Error: configmap "settings" not found`), warning("Failed", "Error: context deadline exceeded")}
+	if f := only(t, p, evidence.FindingConfigMapOrSecretMissing); !strings.Contains(f.Text, "ConfigMap settings") {
+		t.Error(f.Text)
+	}
+}
+
+// Since when the pod has no sandbox, with and without the condition that says so.
+func TestSandboxSince(t *testing.T) {
+	ago := func(d time.Duration) *time.Time { at := evidenceTime.Add(-d); return &at }
+	for _, c := range []struct {
+		conditions []evidence.Condition
+		waiting    string
+		want       string // "" is no hypothesis: the sandbox exists
+	}{
+		{[]evidence.Condition{{Type: "PodReadyToStartContainers", Status: "False", LastTransition: ago(5 * time.Minute)}, {Type: "PodScheduled", Status: "True", LastTransition: ago(time.Hour)}}, "Other", "for 5 min,"},
+		{[]evidence.Condition{{Type: "Initialized", Status: "True", LastTransition: ago(time.Hour)}, {Type: "PodScheduled", Status: "True", LastTransition: ago(10 * time.Minute)}}, "ContainerCreating", "for 10 min,"},
+		{[]evidence.Condition{{Type: "PodScheduled", Status: "True", LastTransition: ago(10 * time.Minute)}}, "Other", ""},
+	} {
+		p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: c.waiting}})
+		p.Pod.Conditions = c.conditions
+		p.Events = []evidence.Event{warning("FailedCreatePodSandBox", "Failed to create pod sandbox: rpc error: code = Unknown desc = no space left on device")}
+		if c.want == "" {
+			if fs := Run(p, en); len(fs) != 0 {
+				t.Errorf("%v: %v", c.conditions, codes(fs))
+			}
+			continue
+		}
+		if f := only(t, p, evidence.FindingPodSandboxFailing); !strings.Contains(f.Text, c.want) {
+			t.Errorf("want %q: %s", c.want, f.Text)
+		}
+	}
+}

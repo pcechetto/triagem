@@ -852,6 +852,10 @@ func TestProbeOrApp(t *testing.T) {
 				if got := codes(fs); !slices.Equal(got, c.want) {
 					t.Fatalf("hypotheses = %v, want %v", got, c.want)
 				}
+				blamed := c.probe.Type == "startup" && c.killing == "app" && len(c.want) == 1
+				if strings.Contains(fs[0].Text, "is the kubelet stopping it") != blamed {
+					t.Errorf("the last termination was a kill = %t: %s", blamed, fs[0].Text)
+				}
 				last := fs[len(fs)-1]
 				if c.run.ExitCode == crash && last.Code == evidence.FindingContainerCrashing && !hasCitation(last, "raw/logs/app.previous.log", "FATAL: lost the database") {
 					t.Errorf("a crash without the line of the log: %+v", last)
