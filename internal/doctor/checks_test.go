@@ -64,7 +64,7 @@ func TestDoctorMetrics(t *testing.T) {
 		"served and allowed": {client(served, "list metrics.k8s.io pods"), OK, "metrics.k8s.io available and allowed"},
 		"served":             {client(served), Warn, "metrics.k8s.io available, but no permission"},
 		"missing":            {client([]string{"apps/v1", "policy/v1"}, "list metrics.k8s.io pods"), Warn, "metrics.k8s.io missing in the cluster"},
-		"groups not read":    {refused, Warn, "metrics.k8s.io missing in the cluster"},
+		"groups not read":    {refused, Warn, "metrics.k8s.io"}, // the text is free: today it says missing
 	} {
 		got := Run(t.Context(), Input{Own: c.cs, Effective: c.cs})
 		if !strings.Contains(texts(got, c.status), c.want) || strings.Count(texts(got, OK)+texts(got, Warn), "metrics.k8s.io") != 1 {

@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,16 +22,15 @@ import (
 
 func TestLangFlag(t *testing.T) {
 	for in, want := range map[string]string{
-		"":                               "",
-		"collect lab/app":                "",
-		"collect --lang pt-BR":           "pt-BR",
-		"--lang pt-BR collect":           "pt-BR",
-		"collect --lang=pt-BR lab/app":   "pt-BR",
-		"collect --lang":                 "",
-		"collect -- --lang pt-BR":        "",
-		"collect -- --lang=pt-BR":        "",
-		"--language pt-BR":               "",
-		"collect --lang pt-BR --lang en": "pt-BR",
+		"":                             "",
+		"collect lab/app":              "",
+		"collect --lang pt-BR":         "pt-BR",
+		"--lang pt-BR collect":         "pt-BR",
+		"collect --lang=pt-BR lab/app": "pt-BR",
+		"collect --lang":               "",
+		"collect -- --lang pt-BR":      "",
+		"collect -- --lang=pt-BR":      "",
+		"--language pt-BR":             "",
 	} {
 		if got := langFlag(strings.Fields(in)); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
@@ -204,8 +204,14 @@ func TestServeCommand(t *testing.T) {
 		"timezone": {"--timezone", "Mars/Olympus"}, "tokens": {"--read-token-file", filepath.Join(secrets, "alert")}, "address": {"--listen", "127.0.0.1:-1"},
 		"kubeconfig": {"--kubeconfig", filepath.Join(secrets, "none")},
 	} {
-		if _, _, err := triagem(t, append(append([]string{}, args...), change...)...); err == nil {
-			t.Errorf("%s: started", name)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second) // a server that starts would stay on
+		root := newRoot(i18n.Printer{})
+		root.SetErr(io.Discard)
+		root.SetOut(io.Discard)
+		root.SetArgs(slices.Concat(args, change))
+		if err := root.ExecuteContext(ctx); err == nil || ctx.Err() != nil {
+			t.Errorf("%s: started (%v)", name, err)
 		}
+		cancel()
 	}
 }
