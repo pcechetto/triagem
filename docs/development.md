@@ -1,6 +1,6 @@
 # Development
 
-Legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster.
+Legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster, [AWS] creates or deletes in an AWS account, which costs money.
 
 ## Unit tests
 
@@ -104,6 +104,43 @@ make clean-rancher-lab        # [C] deletes the containers and the kubeconfigs
 ```
 
 `hack/rancher-lab.sh` says what each kubeconfig can do. The answers of Rancher that the tests use (`internal/doctor/doctor_test.go`) came from this lab; when Rancher changes them, take the new ones here.
+
+### EKS lab
+
+A real EKS cluster, for what kind cannot show: access by IAM, EBS volumes, the AWS network plugin, a node that AWS deletes, Karpenter. `hack/eks/` has the Terraform and `hack/eks-lab.sh` the steps.
+
+**It costs money from `make eks-lab` until `make clean-eks-lab` ends:** the control plane, three `m7i-flex.large` nodes, their disks and their public addresses. It is made for one test session, created at the start and deleted at the end. Use a personal account only for tests, never the one of a company or a customer, and set a budget alert in it first.
+
+Once per machine and account:
+
+```sh
+brew install hashicorp/tap/terraform awscli jq                                 # [M]
+aws login --profile triagem-lab                                                # [M] temporary credentials, from the console session of an IAM user
+cp hack/eks/terraform.tfvars.example hack/eks/terraform.tfvars                  # [M] then write the account ID in it; Terraform refuses any other account
+```
+
+Each session:
+
+```sh
+make eks-check                                      # [L] nothing left from another session
+make eks-plan                                       # [L] what will be created; read it
+make eks-lab                                        # [AWS] about 15 to 20 minutes
+export KUBECONFIG=~/.kube/triagem-eks/admin.config  # only in this terminal; your kubeconfig does not change
+make eks-e2e                                        # [C] the scenarios of kind, without the two of the pressure node
+hack/eks-lab.sh apply hack/eks/scenarios/<file>     # [C] what only happens in AWS; each file says what it needs
+make clean-eks-lab                                  # [AWS] deletes everything, and ends with make eks-check
+```
+
+`hack/eks-lab.sh` without a command lists the others: the kubeconfigs of two people who are not admins, a node that loses contact, the published chart, Karpenter and Rancher.
+
+- **Parts that are off by default** are variables: `make eks-plan VARS="-var small_subnet=true"`, then `make eks-lab` again. A later plan without the variable removes that part.
+- **`make eks-lab` only applies the plan that `make eks-plan` saved,** so what was read is what is created.
+- **The order of `down` matters.** The volumes and the machines of Karpenter were created by the cluster, not by Terraform. They are deleted first, while the cluster still works; without it they would stay, and cost.
+- **`make eks-check` lists the whole region,** with or without the tag of the lab, and an error of AWS is not taken for an empty list. The session ends when it says `Nothing left`.
+- **The API server only accepts the address you had at `make eks-plan`.** If it changes, plan and apply again.
+- **The repository is public.** The packages of this lab have the account ID, instance IDs and addresses: keep them out of it, and change those values in the fixtures made from them.
+
+`terraform -chdir=hack/eks test` [L] plans the lab against a simulated AWS, without an account. It runs in CI.
 
 ## Branches
 

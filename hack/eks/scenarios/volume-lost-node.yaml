@@ -1,0 +1,48 @@
+# The node of a pod with an EBS volume goes down. The pod that replaces it goes to the
+# other node of the zone and waits: the volume is still attached to the lost node.
+#   hack/eks-lab.sh stop-kubelet <node of the pod>
+# The toleration replaces the pod after 30 seconds, instead of the 5 minutes of the default.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: orders-data
+  namespace: triagem-lab
+spec:
+  storageClassName: triagem-gp3
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: triagem-lab
+  labels: {app: orders}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: orders}
+  template:
+    metadata:
+      labels: {app: orders}
+    spec:
+      nodeSelector: {triagem-lab/group: zone-a}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do date >> /data/log; sleep 5; done"]
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: orders-data}
