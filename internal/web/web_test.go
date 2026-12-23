@@ -112,6 +112,25 @@ func TestCollect(t *testing.T) {
 	}
 }
 
+// The page has one field: the name of a node, as in the alert, is enough.
+func TestCollectNodeByName(t *testing.T) {
+	host, _ := rancher(t, nil)
+	for _, target := range []string{"n1", " n1 ", "node/n1"} {
+		res, err := Collect(t.Context(), Request{Host: host, Target: target}, "x")
+		if err != nil || !strings.HasSuffix(res.Name, "_node_n1") {
+			t.Errorf("%q: %v", target, err)
+		}
+	}
+	for _, r := range []Request{{Target: "n1", Namespace: "lab"}, {Target: "lab/n1"}, {Target: "n1", Kind: "pod"}} {
+		r.Host = host
+		_, err := Collect(t.Context(), r, "x")
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeNotFound {
+			t.Errorf("%+v: got %v, want not found", r, err)
+		}
+	}
+}
+
 func TestCollectNode(t *testing.T) {
 	host, _ := rancher(t, nil)
 	res, err := Collect(t.Context(), Request{Host: host, Target: "n1", Kind: "node", Timezone: "Not/AZone"}, "x")

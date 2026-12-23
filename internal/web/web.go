@@ -88,6 +88,11 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 		p, err = c.CollectNode(ctx, r.Target)
 	} else {
 		p, err = c.Collect(ctx, collect.Request{Input: r.Target, Namespace: r.Namespace, Kind: r.Kind, MaxPods: maxPods})
+		if mayBeNode(err, r) {
+			if n, nodeErr := c.CollectNode(ctx, strings.TrimSpace(r.Target)); nodeErr == nil {
+				p, err = n, nil
+			}
+		}
 	}
 	if err != nil {
 		return nil, explain(err, r, msg)
@@ -103,6 +108,15 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 		return nil, explain(fmt.Errorf(msg.T("writing package: %w"), err), r, msg)
 	}
 	return res, nil
+}
+
+// mayBeNode tells whether a name that is no pod and no Deployment may be the one of a
+// node. An alert about a node only has its name, and the person who pastes it in the page
+// does not know the node/<name> form of the CLI.
+func mayBeNode(err error, r Request) bool {
+	var target *collect.TargetError
+	return errors.As(err, &target) && target.NotFound && r.Namespace == "" && !strings.Contains(r.Target, "/") &&
+		(r.Kind == "" || r.Kind == collect.KindAuto)
 }
 
 // explain says what the person can do. The hints of the CLI (doctor.AuthHint) name
