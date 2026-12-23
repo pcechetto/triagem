@@ -20,3 +20,10 @@ updates:
   - package-ecosystem: docker   # base image of the Dockerfile
     directory: /
     schedule: {interval: weekly}
+  - package-ecosystem: npm   # only compiles the page of the Rancher extension
+    directory: /rancher-extension
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      extension:
+        patterns: ["*"]
