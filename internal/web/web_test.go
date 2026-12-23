@@ -177,6 +177,7 @@ func TestErrors(t *testing.T) {
 		{"no such target", nil, "missing", "lab", CodeNotFound, "pass the name of one of its pods"},
 		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
 		{"empty target", nil, "", "lab", CodeOther, ""},
+		{"two namespaces in the request", nil, "prod/app", "lab", CodeOther, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -187,7 +188,7 @@ func TestErrors(t *testing.T) {
 			if !errors.As(err, &e) {
 				t.Fatalf("got %v", err)
 			}
-			if e.Code != c.code || !strings.Contains(e.Text, c.text) || e.Detail == "" {
+			if e.Code != c.code || !strings.Contains(e.Text, c.text) || (c.text == "") != (e.Text == "") || e.Detail == "" {
 				t.Errorf("code %q text %q detail %q; want code %q and text with %q", e.Code, e.Text, e.Detail, c.code, c.text)
 			}
 			// No command and no kubeconfig: whoever reads this has neither.
