@@ -54,6 +54,10 @@ func TestPlannedResources(t *testing.T) {
 							VPC []struct {
 								CIDRs []string `json:"public_access_cidrs"`
 							} `json:"vpc_config"`
+							Machines []string `json:"instance_types"`
+							Scaling  []struct {
+								Max int `json:"max_size"`
+							} `json:"scaling_config"`
 							Encryption []any    `json:"encryption_config"`
 							Logs       []string `json:"enabled_cluster_log_types"`
 							Upgrade    []struct {
@@ -75,12 +79,19 @@ func TestPlannedResources(t *testing.T) {
 		if message.Run == "every_part" {
 			want = append(want, plannedForKarpenter...)
 		}
+		nodes, wantNodes := 0, 3
+		if message.Run == "every_part" {
+			wantNodes = 4
+		}
 		var got []string
 		for _, c := range message.Plan.Changes {
 			if c.Mode != "managed" {
 				continue
 			}
 			got = append(got, c.Type)
+			if a := c.Change.After; c.Type == "aws_eks_node_group" && len(a.Machines) == 1 && len(a.Scaling) == 1 {
+				nodes += a.Scaling[0].Max
+			}
 			if a := c.Change.After; c.Type == "aws_eks_cluster" {
 				if len(a.VPC) != 1 || !slices.Equal(a.VPC[0].CIDRs, []string{"203.0.113.7/32"}) {
 					t.Errorf("%s: the API server accepts %+v, want only 203.0.113.7/32", message.Run, a.VPC)
@@ -89,6 +100,9 @@ func TestPlannedResources(t *testing.T) {
 					t.Errorf("%s: options that cost more: %+v", message.Run, a)
 				}
 			}
+		}
+		if nodes != wantNodes { // the script counts the vCPUs from the same fields
+			t.Errorf("%s: %d nodes with a type and a size, want %d", message.Run, nodes, wantNodes)
 		}
 		slices.Sort(got)
 		slices.Sort(want)
