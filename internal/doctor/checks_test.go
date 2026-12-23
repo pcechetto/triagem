@@ -56,6 +56,11 @@ func TestDoctorMetrics(t *testing.T) {
 	served := []string{"apps/v1", "metrics.k8s.io/v1beta1", "policy/v1"}
 	refused := client(served, "list metrics.k8s.io pods")
 	refused.PrependReactor("get", "group", func(k8stesting.Action) (bool, runtime.Object, error) { return true, nil, errors.New("refused") })
+	unknown := client(served, "list metrics.k8s.io pods")
+	unknown.PrependReactor("create", "selfsubjectaccessreviews", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		at := a.(k8stesting.CreateAction).GetObject().(*authv1.SelfSubjectAccessReview).Spec.ResourceAttributes
+		return at.Group == "metrics.k8s.io", nil, errors.New("timeout")
+	})
 	for name, c := range map[string]struct {
 		cs     *fake.Clientset
 		status Status
@@ -64,7 +69,8 @@ func TestDoctorMetrics(t *testing.T) {
 		"served and allowed": {client(served, "list metrics.k8s.io pods"), OK, "metrics.k8s.io available and allowed"},
 		"served":             {client(served), Warn, "metrics.k8s.io available, but no permission"},
 		"missing":            {client([]string{"apps/v1", "policy/v1"}, "list metrics.k8s.io pods"), Warn, "metrics.k8s.io missing in the cluster"},
-		"groups not read":    {refused, Warn, "metrics.k8s.io"}, // the text is free: today it says missing
+		"groups not read":    {refused, Warn, "metrics.k8s.io: check failed (refused)"},
+		"access not checked": {unknown, Warn, "metrics.k8s.io: check failed (timeout)"},
 	} {
 		got := Run(t.Context(), Input{Own: c.cs, Effective: c.cs})
 		if !strings.Contains(texts(got, c.status), c.want) || strings.Count(texts(got, OK)+texts(got, Warn), "metrics.k8s.io") != 1 {

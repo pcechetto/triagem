@@ -95,10 +95,17 @@ func TestRetry(t *testing.T) {
 func TestRetryGivesUp(t *testing.T) {
 	f, tm, n := failing(t, errRefused, errRefused, errRefused, errRefused)
 	f.do("POST", "/v1/collect", alertToken, oneAlert)
+	// Another target of the workload, held by the first one: the log says that nothing comes of it.
+	if r := decode[response](t, f.do("POST", "/v1/collect", alertToken, `{"target":"api","namespace":"shop","kind":"deploy","alert":"Restarts"}`)); len(r.Skipped) != 1 || !strings.Contains(r.Skipped[0].Reason, "collected next") {
+		t.Fatalf("not held: %+v", r)
+	}
 	for f.drain(); tm.fire() > 0; f.drain() {
 	}
 	if *n != 4 || !slices.Equal(tm.waits, retryAfter) || strings.Count(f.logs.String(), "collection given up") != 1 {
 		t.Errorf("%d collections, waits %v\n%s", *n, tm.waits, f.logs)
+	}
+	if logs := f.logs.String(); strings.Count(logs, `"msg":"alert dropped`) != 1 || !strings.Contains(logs, `starts again","alert":"Restarts","target":"deploy shop/api"`) {
+		t.Errorf("the alert held is not in the log:\n%s", logs)
 	}
 	// The next notification starts again.
 	if r := decode[response](t, f.do("POST", "/v1/collect", alertToken, oneAlert)); len(r.Accepted) != 1 {

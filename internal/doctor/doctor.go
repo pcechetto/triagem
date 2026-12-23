@@ -175,14 +175,18 @@ func Run(ctx context.Context, e Input) []Item {
 			metrics = metrics || g.Name == "metrics.k8s.io"
 		}
 	}
+	ok := false
 	if metrics {
-		ok, _ := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods", Namespace: e.Namespace})
-		if ok {
-			add(OK, "", msg.T("metrics.k8s.io available and allowed: the package will have real CPU and memory usage"))
-		} else {
-			add(Warn, msg.T("optional: deploy/rbac-metrics.yaml"), msg.T("metrics.k8s.io available, but no permission: the package will have only requests and limits"))
-		}
-	} else {
+		ok, err = allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Group: "metrics.k8s.io", Resource: "pods", Namespace: e.Namespace})
+	}
+	switch {
+	case err != nil:
+		add(Warn, AuthHint(err, msg), msg.Tf("metrics.k8s.io: check failed (%v); without it, the package will have only requests and limits", err))
+	case ok:
+		add(OK, "", msg.T("metrics.k8s.io available and allowed: the package will have real CPU and memory usage"))
+	case metrics:
+		add(Warn, msg.T("optional: deploy/rbac-metrics.yaml"), msg.T("metrics.k8s.io available, but no permission: the package will have only requests and limits"))
+	default:
 		add(Warn, "", msg.T("metrics.k8s.io missing in the cluster: the package will have only requests and limits"))
 	}
 	return items

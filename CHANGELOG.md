@@ -14,6 +14,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The hint for an expired AWS session (`aws sso login`) never appeared: it depended on a text that only the AWS CLI writes, on the terminal, and that is not in the error. Now it appears when the AWS CLI fails, there is one for the other login commands of a kubeconfig, and one for a kubeconfig with the full path of a command that is not there, Windows included.
 - `StartupProbeFailing` and `LivenessProbeFailing` no longer blame the probe for a container that exits on its own. One failed check while the app started was enough, and it hid `ContainerCrashing`, with the error line of the log. Now the kubelet must say that it killed the container, or the last run must have ended like a kill: exit code 0, 137 or 143, at a time when the probe can kill. An app that fails one check while it starts, runs for 20 minutes and then crashes with another code is now `ContainerCrashing`. Both hypotheses appear when the kubelet killed the container before but the last run was too short for that, and when the last run ended with another code just as a check failed, without an event that tells which it was. Found with a Rancher pod that ended after 4 s, with a probe that waits 110 s.
 - `LivenessProbeFailing` and `StartupProbeFailing` now recognize the event of the kubelet when it kills a native sidecar, which has another text.
+- `triagem doctor` said that metrics.k8s.io was missing in the cluster, or that there was no permission, when it could not check. Now it says that the check failed, and why.
+- `triagem serve`: when a collection was given up, the other alerts of the workload that waited for it were dropped without a line in the log. Now there is one for each.
+- With `--lang` given twice, the last one counts, as with the other options. It was the first.
 
 ## v0.11.0 (2026-12-22)
 

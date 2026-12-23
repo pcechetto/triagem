@@ -41,7 +41,12 @@ func (s *Server) handle(ctx context.Context, a alert) {
 	if a.partial > 0 && (res == retry || res == release) {
 		res = cool // it has a package, although incomplete
 	}
-	if next := s.queue.done(a, res); next != nil {
+	next, dropped := s.queue.done(a, res)
+	for _, h := range dropped {
+		s.cfg.Log.Warn("alert dropped: the collection of the same workload was given up; its next notification starts again",
+			"alert", h.trigger.Alert, "target", h.target.String(), "source", h.trigger.Source)
+	}
+	if next != nil {
 		s.cfg.Log.Info("collection queued: the one of the same workload did not answer this alert",
 			"alert", next.trigger.Alert, "target", next.target.String(), "source", next.trigger.Source)
 	}

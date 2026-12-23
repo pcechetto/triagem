@@ -155,8 +155,9 @@ func (q *queue) start(key string, a alert, wait time.Duration) bool {
 // done ends a collection. With a package, the workload enters the cooldown and the
 // package answers the alerts that were held. Without one, the workload is as before,
 // so the next notification of the same alert tries again; the first alert held that
-// needs a collection starts now, and is returned.
-func (q *queue) done(a alert, r result) *alert {
+// needs a collection starts now, and is returned. If the collection was given up, none
+// starts, and the alerts held are returned as dropped.
+func (q *queue) done(a alert, r result) (next *alert, dropped []alert) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	key := a.target.workload()
@@ -172,13 +173,16 @@ func (q *queue) done(a alert, r result) *alert {
 		for _, x := range append(waited, a) {
 			s.alerts[x.trigger.Alert] = true
 		}
-		return nil
+		return nil, nil
 	}
 	if s.at.IsZero() {
 		delete(q.recent, key)
 	}
-	if r == retry || q.closed { // given up: the others would fail too
-		return nil
+	switch {
+	case q.closed: // close already counted the ones held
+		return nil, nil
+	case r == retry: // given up: the others would fail too
+		return nil, waited
 	}
 	for i, h := range waited {
 		wait, ok := q.due(q.recent[key], h)
@@ -190,9 +194,9 @@ func (q *queue) done(a alert, r result) *alert {
 		}
 		q.recent[key].held = waited[i+1:]
 		q.held += len(waited) - i - 1
-		return &h
+		return &h, nil
 	}
-	return nil
+	return nil, nil
 }
 
 // again puts a collection back in the queue after a while. Meanwhile its workload
