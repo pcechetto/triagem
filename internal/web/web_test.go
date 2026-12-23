@@ -177,6 +177,7 @@ func TestErrors(t *testing.T) {
 		{"no such target", nil, "missing", "lab", CodeNotFound, "pass the name of one of its pods"},
 		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
 		{"empty target", nil, "", "lab", CodeOther, ""},
+		{"two namespaces in the request", nil, "prod/app", "lab", CodeOther, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
