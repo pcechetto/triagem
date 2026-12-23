@@ -1546,15 +1546,22 @@ func probeMessage(m, prefix string) string {
 
 // restartedByProbe tells whether the kubelet restarts the container for a failing
 // probe of the type. The event of a failed check is not enough: a check also fails
-// while an app that then exits on its own is starting. It takes the kubelet's
-// Killing event or, as events expire, a last run long enough for a kill.
+// while an app that exits on its own later is starting. It takes the kubelet's
+// Killing event or, as events expire, a last run that ended like a kill.
 func (r *rules) restartedByProbe(c evidence.Container, probeType string) bool {
-	if c.RestartCount == 0 {
+	return c.RestartCount > 0 && (r.probeKill(c, probeType) >= 0 || r.endedByProbe(c, probeType, lastRun(c)))
+}
+
+// endedByProbe tells whether a probe of the type can have ended the run: at a time when
+// the kubelet kills for it and, without the Killing event, with the exit code of a
+// process that was stopped: 137, 143, or 0 for an app that handles SIGTERM. When false,
+// the run ended for another reason, even if the kubelet killed the container before.
+func (r *rules) endedByProbe(c evidence.Container, probeType string, run *evidence.Termination) bool {
+	if run != nil && (run.Reason == "OOMKilled" ||
+		r.probeKill(c, probeType) < 0 && !slices.Contains([]int32{0, 137, 143}, run.ExitCode)) {
 		return false
 	}
-	return r.probeKill(c, probeType) >= 0 || slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
-		return p.Type == probeType && couldKill(p, lastRun(c))
-	})
+	return slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool { return p.Type == probeType && couldKill(p, run) })
 }
 
 // probeKill is the index of the latest event in which the kubelet says that it
@@ -1581,7 +1588,9 @@ func (r *rules) livenessProbeFailing() {
 	for _, i := range cands {
 		c := r.pod.Containers[i]
 		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
-		r.explained[c.Name] = true
+		if r.endedByProbe(c, "liveness", lastRun(c)) {
+			r.explained[c.Name] = true
+		}
 	}
 	names, actions, first := r.probeSummary(cands, "liveness")
 	container := ""
@@ -1618,13 +1627,15 @@ func (r *rules) startupProbeFailing() {
 			at(itoa(p.Period), "pod", "containers", i, "probes", j, "periodSeconds"),
 			at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"),
 		}
-		r.explained[c.Name] = true
+		if r.endedByProbe(c, "startup", lastRun(c)) {
+			r.explained[c.Name] = true
+		}
 		budget := p.InitialDelay + p.FailureThreshold*p.Period
 		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
 			c.Name, probeMessage(e.Message, "Startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
 		if killed := r.probeKill(c, "startup"); killed >= 0 {
 			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
-			if t := c.LastTermination; t != nil && couldKill(p, t) {
+			if t := c.LastTermination; t != nil && r.endedByProbe(c, "startup", t) {
 				ev = append(ev, at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"))
 				text += r.msg.Tf("; its last termination (%s, code %d) is the kubelet stopping it, not the app failing on its own", orDash(t.Reason), t.ExitCode)
 			}
@@ -1930,10 +1941,21 @@ func killingProbe(c evidence.Container, run *evidence.Termination) int {
 	return -1
 }
 
-// couldKill tells whether the run lasted long enough for a kill by the probe. It
-// also could when the duration is unknown.
+// couldKill tells whether the run ended at a time when the kubelet can kill for the
+// probe. It also could when the duration is unknown.
 func couldKill(p evidence.Probe, run *evidence.Termination) bool {
-	return run == nil || run.StartedAt == nil || run.FinishedAt == nil || run.FinishedAt.Sub(*run.StartedAt) >= probeKillAfter(p)
+	if run == nil || run.StartedAt == nil || run.FinishedAt == nil {
+		return true
+	}
+	d := run.FinishedAt.Sub(*run.StartedAt)
+	return d >= probeKillAfter(p) && (p.Type != "startup" || d <= startupKillBy(p))
+}
+
+// startupKillBy is the longest run that a startup probe can end. After it the probe has
+// succeeded and does not run any more. A check can take timeoutSeconds, one more covers
+// the wait for the first, and the kubelet gives the app 30 s to stop by default.
+func startupKillBy(p evidence.Probe) time.Duration {
+	return time.Duration(p.InitialDelay+(p.FailureThreshold+1)*max(p.Period, p.Timeout)+30) * time.Second
 }
 
 // probeKillAfter is the shortest run after which the kubelet can kill a container

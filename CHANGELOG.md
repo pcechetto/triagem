@@ -10,7 +10,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
-- `StartupProbeFailing` and `LivenessProbeFailing` no longer blame the probe for a container that exits on its own. One failed check while the app started was enough, and it hid `ContainerCrashing`, with the error line of the log. Now the kubelet must say that it killed the container, or the last run must have lasted long enough for the probe to kill it. Found with a Rancher pod that ended after 4 s, with a probe that waits 110 s.
+- `StartupProbeFailing` and `LivenessProbeFailing` no longer blame the probe for a container that exits on its own. One failed check while the app started was enough, and it hid `ContainerCrashing`, with the error line of the log. Now the kubelet must say that it killed the container, or the last run must have ended like a kill: exit code 0, 137 or 143, at a time when the probe can kill. An app that fails one check while it starts, runs for 20 minutes and then crashes is now `ContainerCrashing`. When the kubelet killed the container before but the last run crashed by itself, both hypotheses appear. Found with a Rancher pod that ended after 4 s, with a probe that waits 110 s.
 
 ## v0.11.0 (2026-12-22)
 
