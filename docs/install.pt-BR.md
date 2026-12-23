@@ -110,12 +110,12 @@ Para remover: `sh install.sh --uninstall` (WSL e macOS) ou `install.cmd -Uninsta
 
 Use o kubeconfig que o Rancher gera para o cluster. O triagem passa pelo endereço do Rancher, com o seu token, e lê o que os seus papéis no Rancher permitem. Nada é instalado no Rancher.
 
-- **O token vence,** em 30 dias por padrão. O Rancher então responde 403, e não `Unauthorized`; a mensagem está na tabela acima.
+- **O token vence,** em 30 dias por padrão (em versões antigas, como a 2.6, não vence por padrão). O Rancher então responde 403, e não `Unauthorized`; a mensagem está na tabela acima.
 - **Papéis.** `View All Projects` e `View Nodes`, os dois no cluster, bastam para o pacote completo. Com `Read Only` em um projeto, colete com `-n <namespace>`: o pacote sai sem os dados do nó, e diz isso.
 - **Kubeconfig sem token.** Se o admin do Rancher desligou o token, o kubeconfig chama o comando `rancher`: instale a CLI do Rancher.
 - **Acesso direto.** Em clusters RKE2 e K3s com o Authorized Cluster Endpoint ligado, o kubeconfig traz mais um contexto, que não passa pelo Rancher. Só o [`--impersonate`](#5-opcional-garantia-também-pelo-rbac---impersonate) precisa dele.
 
-Conferido com o Rancher v2.16.0, um cluster K3s registrado nele e usuários locais do Rancher.
+Conferido com o Rancher v2.16.0 e v2.6.10, um cluster K3s registrado nele e usuários locais do Rancher.
 
 ### Idioma
 
@@ -159,8 +159,8 @@ tar -xzf triagem_<versao>_linux_amd64.tar.gz && sh triagem_<versao>_linux_amd64/
 **Versão fixa em vez da mais recente.** O comando de uma linha instala a `latest`. Para instalar exatamente uma versão já avaliada:
 
 ```sh
-curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.10.1/install.sh \
-  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.10.1 sh   # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.11.0/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.11.0 sh   # [M]
 ```
 
 **Remover:** `sh install.sh --uninstall` ou `install.cmd -Uninstall`. A linha do PATH no rc do shell fica, para não quebrar outras ferramentas; apague-a à mão se quiser.
@@ -172,7 +172,7 @@ Para clusters em que se queira que o próprio cluster limite a coleta, a CLI pod
 O admin aplica, uma vez por cluster:
 
 ```sh
-base=https://raw.githubusercontent.com/pcechetto/triagem/v0.10.1/deploy
+base=https://raw.githubusercontent.com/pcechetto/triagem/v0.11.0/deploy
 kubectl apply -f $base/rbac-read.yaml        # [C] ClusterRole de leitura + binding ao grupo triagem:read
 curl -fsSLO $base/rbac-impersonate.yaml      # [M] quem pode impersonar essa identidade: ajuste o grupo antes
 kubectl apply -f rbac-impersonate.yaml       # [C]

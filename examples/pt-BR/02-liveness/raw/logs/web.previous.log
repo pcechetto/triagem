@@ -1,46 +1,46 @@
-2026-12-22T23:18:53.983728023Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
-2026-12-22T23:18:53.983739690Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
-2026-12-22T23:18:53.984109731Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
-2026-12-22T23:18:53.987032308Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
-2026-12-22T23:18:53.991179174Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
-2026-12-22T23:18:53.991222674Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
-2026-12-22T23:18:53.991294965Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
-2026-12-22T23:18:53.992252088Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
-2026-12-22T23:18:53.992807421Z /docker-entrypoint.sh: Configuration complete; ready for start up
-2026-12-22T23:18:54.001129111Z 2026/12/22 23:18:53 [notice] 1#1: using the "epoll" event method
-2026-12-22T23:18:54.001137570Z 2026/12/22 23:18:53 [notice] 1#1: nginx/1.27.5
-2026-12-22T23:18:54.001138820Z 2026/12/22 23:18:53 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
-2026-12-22T23:18:54.001139403Z 2026/12/22 23:18:53 [notice] 1#1: OS: Linux 6.8.0-117-generic
-2026-12-22T23:18:54.001140486Z 2026/12/22 23:18:53 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
-2026-12-22T23:18:54.001141278Z 2026/12/22 23:18:53 [notice] 1#1: start worker processes
-2026-12-22T23:18:54.001470444Z 2026/12/22 23:18:53 [notice] 1#1: start worker process 37
-2026-12-22T23:18:54.001536902Z 2026/12/22 23:18:53 [notice] 1#1: start worker process 38
-2026-12-22T23:18:54.001834860Z 2026/12/22 23:18:53 [notice] 1#1: start worker process 39
-2026-12-22T23:18:54.001894818Z 2026/12/22 23:18:53 [notice] 1#1: start worker process 40
-2026-12-22T23:18:59.807167836Z 2026/12/22 23:18:59 [error] 39#39: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
-2026-12-22T23:18:59.807243378Z 10.244.3.1 - - [22/Dec/2026:23:18:59 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
-2026-12-22T23:19:04.803678807Z 10.244.3.1 - - [22/Dec/2026:23:19:04 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
-2026-12-22T23:19:04.803679307Z 2026/12/22 23:19:04 [error] 38#38: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
-2026-12-22T23:19:04.807243925Z 2026/12/22 23:19:04 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
-2026-12-22T23:19:04.807250675Z 2026/12/22 23:19:04 [notice] 38#38: gracefully shutting down
-2026-12-22T23:19:04.807252009Z 2026/12/22 23:19:04 [notice] 37#37: gracefully shutting down
-2026-12-22T23:19:04.807252717Z 2026/12/22 23:19:04 [notice] 39#39: gracefully shutting down
-2026-12-22T23:19:04.807253342Z 2026/12/22 23:19:04 [notice] 40#40: gracefully shutting down
-2026-12-22T23:19:04.807254175Z 2026/12/22 23:19:04 [notice] 38#38: exiting
-2026-12-22T23:19:04.807255175Z 2026/12/22 23:19:04 [notice] 37#37: exiting
-2026-12-22T23:19:04.807255800Z 2026/12/22 23:19:04 [notice] 39#39: exiting
-2026-12-22T23:19:04.807256467Z 2026/12/22 23:19:04 [notice] 40#40: exiting
-2026-12-22T23:19:04.807257050Z 2026/12/22 23:19:04 [notice] 37#37: exit
-2026-12-22T23:19:04.807257717Z 2026/12/22 23:19:04 [notice] 39#39: exit
-2026-12-22T23:19:04.807258300Z 2026/12/22 23:19:04 [notice] 38#38: exit
-2026-12-22T23:19:04.807258925Z 2026/12/22 23:19:04 [notice] 40#40: exit
-2026-12-22T23:19:04.816861240Z 2026/12/22 23:19:04 [notice] 1#1: signal 17 (SIGCHLD) received from 37
-2026-12-22T23:19:04.816865948Z 2026/12/22 23:19:04 [notice] 1#1: worker process 37 exited with code 0
-2026-12-22T23:19:04.816868657Z 2026/12/22 23:19:04 [notice] 1#1: signal 29 (SIGIO) received
-2026-12-22T23:19:04.819187194Z 2026/12/22 23:19:04 [notice] 1#1: signal 17 (SIGCHLD) received from 38
-2026-12-22T23:19:04.819190652Z 2026/12/22 23:19:04 [notice] 1#1: worker process 38 exited with code 0
-2026-12-22T23:19:04.819191319Z 2026/12/22 23:19:04 [notice] 1#1: signal 29 (SIGIO) received
-2026-12-22T23:19:04.821285773Z 2026/12/22 23:19:04 [notice] 1#1: signal 17 (SIGCHLD) received from 40
-2026-12-22T23:19:04.821288565Z 2026/12/22 23:19:04 [notice] 1#1: worker process 39 exited with code 0
-2026-12-22T23:19:04.821304440Z 2026/12/22 23:19:04 [notice] 1#1: worker process 40 exited with code 0
-2026-12-22T23:19:04.821364565Z 2026/12/22 23:19:04 [notice] 1#1: exit
+2026-12-23T02:06:06.768465150Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+2026-12-23T02:06:06.768497222Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2026-12-23T02:06:06.768889418Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2026-12-23T02:06:06.771874334Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+2026-12-23T02:06:06.775609071Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
+2026-12-23T02:06:06.775686086Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2026-12-23T02:06:06.775754145Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2026-12-23T02:06:06.777198891Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2026-12-23T02:06:06.777585797Z /docker-entrypoint.sh: Configuration complete; ready for start up
+2026-12-23T02:06:06.780765228Z 2026/12/23 02:06:06 [notice] 1#1: using the "epoll" event method
+2026-12-23T02:06:06.780770435Z 2026/12/23 02:06:06 [notice] 1#1: nginx/1.27.5
+2026-12-23T02:06:06.780771601Z 2026/12/23 02:06:06 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
+2026-12-23T02:06:06.780772143Z 2026/12/23 02:06:06 [notice] 1#1: OS: Linux 6.8.0-117-generic
+2026-12-23T02:06:06.780772726Z 2026/12/23 02:06:06 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2026-12-23T02:06:06.780996273Z 2026/12/23 02:06:06 [notice] 1#1: start worker processes
+2026-12-23T02:06:06.781012350Z 2026/12/23 02:06:06 [notice] 1#1: start worker process 37
+2026-12-23T02:06:06.781013892Z 2026/12/23 02:06:06 [notice] 1#1: start worker process 38
+2026-12-23T02:06:06.781014808Z 2026/12/23 02:06:06 [notice] 1#1: start worker process 39
+2026-12-23T02:06:06.781015683Z 2026/12/23 02:06:06 [notice] 1#1: start worker process 40
+2026-12-23T02:06:11.692998366Z 2026/12/23 02:06:11 [error] 37#37: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
+2026-12-23T02:06:11.693081756Z 10.244.3.1 - - [23/Dec/2026:02:06:11 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
+2026-12-23T02:06:16.693101800Z 2026/12/23 02:06:16 [error] 38#38: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
+2026-12-23T02:06:16.693253172Z 10.244.3.1 - - [23/Dec/2026:02:06:16 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
+2026-12-23T02:06:16.704039093Z 2026/12/23 02:06:16 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
+2026-12-23T02:06:16.704091203Z 2026/12/23 02:06:16 [notice] 38#38: gracefully shutting down
+2026-12-23T02:06:16.704097993Z 2026/12/23 02:06:16 [notice] 38#38: exiting
+2026-12-23T02:06:16.704116029Z 2026/12/23 02:06:16 [notice] 40#40: gracefully shutting down
+2026-12-23T02:06:16.704118737Z 2026/12/23 02:06:16 [notice] 37#37: gracefully shutting down
+2026-12-23T02:06:16.704121569Z 2026/12/23 02:06:16 [notice] 40#40: exiting
+2026-12-23T02:06:16.704124443Z 2026/12/23 02:06:16 [notice] 37#37: exiting
+2026-12-23T02:06:16.704127484Z 2026/12/23 02:06:16 [notice] 40#40: exit
+2026-12-23T02:06:16.704130067Z 2026/12/23 02:06:16 [notice] 38#38: exit
+2026-12-23T02:06:16.704132608Z 2026/12/23 02:06:16 [notice] 37#37: exit
+2026-12-23T02:06:16.704135482Z 2026/12/23 02:06:16 [notice] 39#39: gracefully shutting down
+2026-12-23T02:06:16.704138231Z 2026/12/23 02:06:16 [notice] 39#39: exiting
+2026-12-23T02:06:16.704140814Z 2026/12/23 02:06:16 [notice] 39#39: exit
+2026-12-23T02:06:16.713487656Z 2026/12/23 02:06:16 [notice] 1#1: signal 17 (SIGCHLD) received from 40
+2026-12-23T02:06:16.713524896Z 2026/12/23 02:06:16 [notice] 1#1: worker process 40 exited with code 0
+2026-12-23T02:06:16.713534893Z 2026/12/23 02:06:16 [notice] 1#1: signal 29 (SIGIO) received
+2026-12-23T02:06:16.714246934Z 2026/12/23 02:06:16 [notice] 1#1: signal 17 (SIGCHLD) received from 38
+2026-12-23T02:06:16.714260388Z 2026/12/23 02:06:16 [notice] 1#1: worker process 38 exited with code 0
+2026-12-23T02:06:16.714271385Z 2026/12/23 02:06:16 [notice] 1#1: signal 29 (SIGIO) received
+2026-12-23T02:06:16.716222855Z 2026/12/23 02:06:16 [notice] 1#1: signal 17 (SIGCHLD) received from 39
+2026-12-23T02:06:16.716234851Z 2026/12/23 02:06:16 [notice] 1#1: worker process 39 exited with code 0
+2026-12-23T02:06:16.716281421Z 2026/12/23 02:06:16 [notice] 1#1: worker process 37 exited with code 0
+2026-12-23T02:06:16.716458119Z 2026/12/23 02:06:16 [notice] 1#1: exit

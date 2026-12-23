@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "pt-BR",
   "kind": "pod",
-  "target": "triagem-lab/configmap-7d9f8c569f-xttzw",
-  "collectedAt": "2026-12-22T23:21:22Z",
+  "target": "triagem-lab/configmap-7d9f8c569f-p6d9s",
+  "collectedAt": "2026-12-23T02:09:05Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.10.1",
+  "cliVersion": "v0.11.0",
   "resolution": {
-    "input": "triagem-lab/configmap-7d9f8c569f-xttzw",
-    "resolved": "Pod triagem-lab/configmap-7d9f8c569f-xttzw",
+    "input": "triagem-lab/configmap-7d9f8c569f-p6d9s",
+    "resolved": "Pod triagem-lab/configmap-7d9f8c569f-p6d9s",
     "steps": [
-      "Pod triagem-lab/configmap-7d9f8c569f-xttzw existe"
+      "Pod triagem-lab/configmap-7d9f8c569f-p6d9s existe"
     ]
   },
   "parameters": {
@@ -46,7 +46,7 @@
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "container": "app",
       "reason": "CreateContainerConfigError",
       "text": "container app em waiting: CreateContainerConfigError"
@@ -54,34 +54,34 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condição Ready=False (ContainersNotReady)",
-      "at": "2026-12-22T23:16:54Z"
+      "at": "2026-12-23T02:04:36Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condição ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-22T23:16:54Z"
+      "at": "2026-12-23T02:04:36Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "reason": "Failed",
-      "text": "Pod/configmap-7d9f8c569f-xttzw: Failed 22x; última mensagem: Error: configmap \"app-settings\" not found",
-      "at": "2026-12-22T23:21:09Z"
+      "text": "Pod/configmap-7d9f8c569f-p6d9s: Failed 22x; última mensagem: Error: configmap \"app-settings\" not found",
+      "at": "2026-12-23T02:08:57Z"
     }
   ],
   "findings": [
     {
       "code": "ConfigMapOrSecretMissing",
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "container": "app",
       "text": "o container app não inicia: ele referencia ConfigMap app-settings, que não foi encontrado no namespace triagem-lab",
       "evidence": [
@@ -97,7 +97,7 @@
         },
         {
           "file": "evidence.json",
-          "path": "/events/6/message",
+          "path": "/events/7/message",
           "value": "Error: configmap \"app-settings\" not found"
         },
         {
@@ -115,13 +115,13 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "configmap-7d9f8c569f-xttzw",
-    "uid": "e62a828c-3875-4d53-aeae-5bce50a19dfc",
+    "name": "configmap-7d9f8c569f-p6d9s",
+    "uid": "1238dfd7-bb7a-4983-b029-086f69fb9132",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-22T23:16:54Z",
+    "createdAt": "2026-12-23T02:04:36Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -131,7 +131,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-22T23:16:54Z"
+        "createdAt": "2026-12-23T02:04:36Z"
       },
       {
         "kind": "Deployment",
@@ -144,31 +144,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-22T23:16:55Z"
+        "lastTransition": "2026-12-23T02:04:37Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-22T23:16:54Z"
+        "lastTransition": "2026-12-23T02:04:36Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-22T23:16:54Z"
+        "lastTransition": "2026-12-23T02:04:36Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-22T23:16:54Z"
+        "lastTransition": "2026-12-23T02:04:36Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-22T23:16:54Z"
+        "lastTransition": "2026-12-23T02:04:36Z"
       }
     ],
     "containers": [
@@ -211,28 +211,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-22T23:16:51Z"
+        "lastTransition": "2026-12-23T02:04:31Z"
       }
     ],
     "capacity": {
@@ -295,7 +295,7 @@
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-h2kwl",
+        "name": "liveness-7b94f5649c-kl7c4",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 6,
@@ -304,7 +304,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-q6jxv",
+        "name": "crashloop-7c6cd645cc-nzg2q",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -313,7 +313,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-cllsk",
+        "name": "exitszero-6765dbb7cb-rk69n",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -322,16 +322,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-z776f",
+        "name": "oomkill-7df4bd888d-grlkk",
         "phase": "Running",
-        "ready": "0/1",
+        "ready": "1/1",
         "restarts": 1,
         "lastReason": "OOMKilled",
         "memoryRequest": "32Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-mp54l",
+        "name": "kindnet-gv9vj",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -339,7 +339,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "configmap-7d9f8c569f-xttzw",
+        "name": "configmap-7d9f8c569f-p6d9s",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -355,11 +355,21 @@
       "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T02:04:19Z",
+      "lastSeen": "2026-12-23T02:04:19Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:41.750851Z",
-      "lastSeen": "2026-12-22T23:16:41.750851Z"
+      "firstSeen": "2026-12-23T02:04:21.640638Z",
+      "lastSeen": "2026-12-23T02:04:21.640638Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -368,68 +378,68 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:51Z",
-      "lastSeen": "2026-12-22T23:16:51Z"
+      "firstSeen": "2026-12-23T02:04:31Z",
+      "lastSeen": "2026-12-23T02:04:31Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/configmap-7d9f8c569f-xttzw to triagem-worker",
+      "message": "Successfully assigned triagem-lab/configmap-7d9f8c569f-p6d9s to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
       "object": "ReplicaSet/configmap-7d9f8c569f",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: configmap-7d9f8c569f-xttzw",
+      "message": "Created pod: configmap-7d9f8c569f-p6d9s",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:54Z",
-      "lastSeen": "2026-12-22T23:16:54Z"
+      "firstSeen": "2026-12-23T02:04:36Z",
+      "lastSeen": "2026-12-23T02:04:36Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:55Z",
-      "lastSeen": "2026-12-22T23:16:55Z"
+      "firstSeen": "2026-12-23T02:04:37Z",
+      "lastSeen": "2026-12-23T02:04:37Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 996ms (8.423s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 1.078s (8.48s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:17:03Z",
-      "lastSeen": "2026-12-22T23:17:03Z"
+      "firstSeen": "2026-12-23T02:04:45Z",
+      "lastSeen": "2026-12-23T02:04:45Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "type": "Warning",
       "reason": "Failed",
       "message": "Error: configmap \"app-settings\" not found",
       "source": "kubelet",
       "count": 22,
-      "firstSeen": "2026-12-22T23:17:03Z",
-      "lastSeen": "2026-12-22T23:21:09Z"
+      "firstSeen": "2026-12-23T02:04:45Z",
+      "lastSeen": "2026-12-23T02:08:57Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-xttzw",
+      "object": "Pod/configmap-7d9f8c569f-p6d9s",
       "type": "Normal",
       "reason": "Pulled",
       "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
       "source": "kubelet",
       "count": 21,
-      "firstSeen": "2026-12-22T23:17:03Z",
-      "lastSeen": "2026-12-22T23:21:09Z"
+      "firstSeen": "2026-12-23T02:04:46Z",
+      "lastSeen": "2026-12-23T02:08:57Z"
     }
   ],
   "gaps": [

@@ -110,12 +110,12 @@ To remove: `sh install.sh --uninstall` (WSL and macOS) or `install.cmd -Uninstal
 
 Use the kubeconfig that Rancher gives you for the cluster. triagem goes through the address of Rancher, with your token, and reads what your roles in Rancher allow. Nothing is installed in Rancher.
 
-- **The token expires,** after 30 days by default. Rancher then answers with a 403, not with `Unauthorized`; the table above has the message.
+- **The token expires,** after 30 days by default (in older versions, such as 2.6, it does not by default). Rancher then answers with a 403, not with `Unauthorized`; the table above has the message.
 - **Roles.** `View All Projects` and `View Nodes`, both on the cluster, are enough for the whole package. With `Read Only` on one project, collect with `-n <namespace>`: the package has no node data, and says so.
 - **Kubeconfig without a token.** If the Rancher admin turned the token off, the kubeconfig calls the `rancher` command: install the Rancher CLI.
 - **Direct access.** On RKE2 and K3s clusters with the Authorized Cluster Endpoint turned on, the kubeconfig has one more context, which does not go through Rancher. Only [`--impersonate`](#5-optional-enforcement-by-rbac-too---impersonate) needs it.
 
-Checked with Rancher v2.16.0, a K3s cluster registered in it and local users of Rancher.
+Checked with Rancher v2.16.0 and v2.6.10, a K3s cluster registered in it and local users of Rancher.
 
 ### Language
 
@@ -159,8 +159,8 @@ tar -xzf triagem_<version>_linux_amd64.tar.gz && sh triagem_<version>_linux_amd6
 **A pinned version instead of the latest.** The one-line command installs `latest`. To install exactly a version you already assessed:
 
 ```sh
-curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.10.1/install.sh \
-  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.10.1 sh   # [M]
+curl -fsSL https://github.com/pcechetto/triagem/releases/download/v0.11.0/install.sh \
+  | TRIAGEM_URL=https://github.com/pcechetto/triagem/releases/download/v0.11.0 sh   # [M]
 ```
 
 **Remove:** `sh install.sh --uninstall` or `install.cmd -Uninstall`. The PATH line in the shell rc stays, so as not to break other tools; delete it by hand if you want.
@@ -172,7 +172,7 @@ For clusters where the cluster itself should limit the collection, the CLI can i
 The admin applies, once per cluster:
 
 ```sh
-base=https://raw.githubusercontent.com/pcechetto/triagem/v0.10.1/deploy
+base=https://raw.githubusercontent.com/pcechetto/triagem/v0.11.0/deploy
 kubectl apply -f $base/rbac-read.yaml        # [C] read ClusterRole + binding to the triagem:read group
 curl -fsSLO $base/rbac-impersonate.yaml      # [M] who can impersonate that identity: adjust the group first
 kubectl apply -f rbac-impersonate.yaml       # [C]

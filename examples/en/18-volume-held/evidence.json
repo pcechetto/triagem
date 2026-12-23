@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "pod",
   "target": "triagem-lab/volume-waiting",
-  "collectedAt": "2026-12-22T23:22:15Z",
+  "collectedAt": "2026-12-23T02:10:09Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.10.1",
+  "cliVersion": "v0.11.0",
   "resolution": {
     "input": "triagem-lab/volume-waiting",
     "resolved": "Pod triagem-lab/volume-waiting",
@@ -50,7 +50,7 @@
       "condition": "PodReadyToStartContainers",
       "reason": "PodSandboxNotReady",
       "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
-      "at": "2026-12-22T23:21:23Z"
+      "at": "2026-12-23T02:09:06Z"
     },
     {
       "code": "PodConditionFalse",
@@ -59,7 +59,7 @@
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-22T23:21:23Z"
+      "at": "2026-12-23T02:09:06Z"
     },
     {
       "code": "PodConditionFalse",
@@ -68,7 +68,7 @@
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-22T23:21:23Z"
+      "at": "2026-12-23T02:09:06Z"
     },
     {
       "code": "WarningEvent",
@@ -76,34 +76,34 @@
       "object": "Pod/volume-waiting",
       "reason": "FailedAttachVolume",
       "text": "Pod/volume-waiting: FailedAttachVolume 1x; last message: Waiting for detach for volume \"triagem-held\" Volume is already used by pod(s) volume-holder",
-      "at": "2026-12-22T23:21:23Z"
+      "at": "2026-12-23T02:09:06Z"
     }
   ],
   "findings": [
     {
       "code": "VolumeNotMounting",
       "object": "Pod/volume-waiting",
-      "text": "the pod does not start, and has been waiting for volume triagem-held (PersistentVolumeClaim held) for \u003c1 min: it is still attached to node triagem-worker2 for pod volume-holder, and that node lost contact with the control plane: Kubernetes keeps the volume there while that pod exists, because it cannot tell whether the node still writes to it",
+      "text": "the pod does not start, and has been waiting for volume triagem-held (PersistentVolumeClaim held) for 1 min: it is still attached to node triagem-worker2 for pod volume-holder, and that node lost contact with the control plane: Kubernetes keeps the volume there while that pod exists, because it cannot tell whether the node still writes to it",
       "evidence": [
         {
           "file": "evidence.json",
-          "path": "/events/3/message",
+          "path": "/events/4/message",
           "value": "Waiting for detach for volume \"triagem-held\" Volume is already used by pod(s) volume-holder"
         },
         {
           "file": "evidence.json",
-          "path": "/events/3/count",
+          "path": "/events/4/count",
           "value": "1"
         },
         {
           "file": "evidence.json",
           "path": "/pod/conditions/4/lastTransition",
-          "value": "2026-12-22T23:21:23Z"
+          "value": "2026-12-23T02:09:06Z"
         },
         {
           "file": "evidence.json",
           "path": "/collectedAt",
-          "value": "2026-12-22T23:22:15Z"
+          "value": "2026-12-23T02:10:09Z"
         },
         {
           "file": "evidence.json",
@@ -148,43 +148,43 @@
   "pod": {
     "namespace": "triagem-lab",
     "name": "volume-waiting",
-    "uid": "013e0897-3386-4420-b89f-3fb8e157a1b9",
+    "uid": "170c1227-5952-4cce-b0b7-5681db116492",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-22T23:21:23Z",
+    "createdAt": "2026-12-23T02:09:06Z",
     "conditions": [
       {
         "type": "PodReadyToStartContainers",
         "status": "False",
         "reason": "PodSandboxNotReady",
         "message": "no pod sandbox exists",
-        "lastTransition": "2026-12-22T23:21:23Z"
+        "lastTransition": "2026-12-23T02:09:06Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-22T23:21:23Z"
+        "lastTransition": "2026-12-23T02:09:06Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-22T23:21:23Z"
+        "lastTransition": "2026-12-23T02:09:06Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-22T23:21:23Z"
+        "lastTransition": "2026-12-23T02:09:06Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-22T23:21:23Z"
+        "lastTransition": "2026-12-23T02:09:06Z"
       }
     ],
     "containers": [
@@ -237,28 +237,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-22T23:16:40Z"
+        "lastTransition": "2026-12-23T02:04:20Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-22T23:16:51Z"
+        "lastTransition": "2026-12-23T02:04:31Z"
       }
     ],
     "capacity": {
@@ -321,7 +321,7 @@
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-h2kwl",
+        "name": "liveness-7b94f5649c-kl7c4",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 6,
@@ -330,7 +330,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-q6jxv",
+        "name": "crashloop-7c6cd645cc-nzg2q",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -339,7 +339,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-cllsk",
+        "name": "exitszero-6765dbb7cb-rk69n",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -348,7 +348,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-z776f",
+        "name": "oomkill-7df4bd888d-grlkk",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 3,
@@ -357,7 +357,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-mp54l",
+        "name": "kindnet-gv9vj",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -365,7 +365,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "configmap-7d9f8c569f-xttzw",
+        "name": "configmap-7d9f8c569f-p6d9s",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -390,11 +390,21 @@
       "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-23T02:04:19Z",
+      "lastSeen": "2026-12-23T02:04:19Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:41.750851Z",
-      "lastSeen": "2026-12-22T23:16:41.750851Z"
+      "firstSeen": "2026-12-23T02:04:21.640638Z",
+      "lastSeen": "2026-12-23T02:04:21.640638Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -403,8 +413,8 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-22T23:16:51Z",
-      "lastSeen": "2026-12-22T23:16:51Z"
+      "firstSeen": "2026-12-23T02:04:31Z",
+      "lastSeen": "2026-12-23T02:04:31Z"
     },
     {
       "object": "Pod/volume-waiting",
@@ -413,8 +423,8 @@
       "message": "Successfully assigned triagem-lab/volume-waiting to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-22T23:21:23Z",
-      "lastSeen": "2026-12-22T23:21:23Z"
+      "firstSeen": "2026-12-23T02:09:06Z",
+      "lastSeen": "2026-12-23T02:09:06Z"
     },
     {
       "object": "Pod/volume-waiting",
@@ -423,8 +433,8 @@
       "message": "Waiting for detach for volume \"triagem-held\" Volume is already used by pod(s) volume-holder",
       "source": "attachdetach-controller",
       "count": 1,
-      "firstSeen": "2026-12-22T23:21:23Z",
-      "lastSeen": "2026-12-22T23:21:23Z"
+      "firstSeen": "2026-12-23T02:09:06Z",
+      "lastSeen": "2026-12-23T02:09:06Z"
     }
   ],
   "gaps": [

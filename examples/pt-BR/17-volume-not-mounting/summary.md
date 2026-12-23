@@ -1,20 +1,20 @@
-# Evidências: pod triagem-lab/volume-585856555d-4mbzw
+# Evidências: pod triagem-lab/volume-585856555d-8xjnz
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-22 20:21:22
+- Coletado em: 2026-12-22 23:09:05
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.10.1
-- Alvo recebido: `triagem-lab/volume-585856555d-4mbzw`, resolvido como Pod triagem-lab/volume-585856555d-4mbzw
-  - Pod triagem-lab/volume-585856555d-4mbzw existe
+- Versão do triagem: v0.11.0
+- Alvo recebido: `triagem-lab/volume-585856555d-8xjnz`, resolvido como Pod triagem-lab/volume-585856555d-8xjnz
+  - Pod triagem-lab/volume-585856555d-8xjnz existe
 
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### VolumeNotMounting: Pod/volume-585856555d-4mbzw
+### VolumeNotMounting: Pod/volume-585856555d-8xjnz
 
 O pod não inicia e espera pelo o volume reports há 4 min: o caminho /srv/reports-that-do-not-exist não existe no nó triagem-worker2 (10 tentativas falharam).
 
@@ -22,21 +22,21 @@ Evidências:
 
 - `evidence.json` `/events/4/message`: `MountVolume.SetUp failed for volume "reports" : hostPath type check failed, /srv/reports-that-do-not-exist is not a directory, unable to determine its type: path "/srv/reports-that-do-not-exist" does …`
 - `evidence.json` `/events/4/count`: `10`
-- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-22T23:16:55Z`
-- `evidence.json` `/collectedAt`: `2026-12-22T23:21:22Z`
+- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-23T02:04:37Z`
+- `evidence.json` `/collectedAt`: `2026-12-23T02:09:05Z`
 - `evidence.json` `/pod/containers/0/state/reason`: `ContainerCreating`
 
 Próximos passos (os comandos só leem):
 
 - no nó, confira o caminho: ele pode estar errado no spec, existir só em outros nós ou ficar num disco que não está montado
-- veja os volumes e os eventos do pod: `kubectl -n triagem-lab describe pod volume-585856555d-4mbzw`
+- veja os volumes e os eventos do pod: `kubectl -n triagem-lab describe pod volume-585856555d-8xjnz`
 
 ## Fatos principais
 
-- 2026-12-22 20:16:55: condição PodReadyToStartContainers=False (PodSandboxNotReady)
-- 2026-12-22 20:16:55: condição Ready=False (ContainersNotReady)
-- 2026-12-22 20:16:55: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-22 20:21:05: Pod/volume-585856555d-4mbzw: FailedMount 10x; última mensagem: MountVolume.SetUp failed for volume "reports" : hostPath type check failed, /srv … that-do-not-exist is not a directory, unable to determine its type: path "/srv/reports-that-do-not-exist" does not exist
+- 2026-12-22 23:04:37: condição PodReadyToStartContainers=False (PodSandboxNotReady)
+- 2026-12-22 23:04:37: condição Ready=False (ContainersNotReady)
+- 2026-12-22 23:04:37: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-22 23:08:47: Pod/volume-585856555d-8xjnz: FailedMount 10x; última mensagem: MountVolume.SetUp failed for volume "reports" : hostPath type check failed, /srv … that-do-not-exist is not a directory, unable to determine its type: path "/srv/reports-that-do-not-exist" does not exist
 
 ## Pod
 
@@ -44,8 +44,8 @@ Próximos passos (os comandos só leem):
 - Containers prontos: 0/1
 - Nó: triagem-worker2
 - QoS: Burstable
-- Criado em: 2026-12-22 20:16:55
-- Owner: Deployment/volume (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/volume-585856555d (revisão 1, criado em 2026-12-22 20:16:55, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-22 23:04:37
+- Owner: Deployment/volume (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/volume-585856555d (revisão 1, criado em 2026-12-22 23:04:37, réplicas prontas 0/1) → Pod
 
 ### Containers
 
@@ -64,11 +64,11 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-22 20:16:55 | no pod sandbox exists |
-| Initialized | True |  | 2026-12-22 20:16:55 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 20:16:55 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 20:16:55 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-22 20:16:55 |  |
+| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-22 23:04:37 | no pod sandbox exists |
+| Initialized | True |  | 2026-12-22 23:04:37 |  |
+| Ready | False | ContainersNotReady | 2026-12-22 23:04:37 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-22 23:04:37 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-22 23:04:37 |  |
 
 ## Nó do pod: triagem-worker2
 
@@ -78,10 +78,10 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 20:16:40 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 20:16:40 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 20:16:40 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 20:16:52 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 23:04:20 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 23:04:20 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 23:04:20 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-22 23:04:32 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
@@ -98,24 +98,24 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/startup-ccfb9f6d9-f8wb9 | Running | 0/1 | 6 | Completed | 16 Mi |
-| kube-system/kindnet-t2xxn | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-dg4rf | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-dfhfb | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/readiness-855686655b-kst2j | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-6b7pn | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-4mbzw | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/startup-ccfb9f6d9-jg7bh | Running | 0/1 | 6 | Completed | 16 Mi |
+| kube-system/kindnet-thssb | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-mxkp8 | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-nplrf | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/readiness-855686655b-fqzzm | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-896hk | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-8xjnz | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-22 20:16:42 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-22 20:16:52 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-22 20:16:55 | Pod/volume-585856555d-4mbzw | pod criado |
-| 2026-12-22 20:16:55 | Pod/volume-585856555d-4mbzw | [Normal] Scheduled: Successfully assigned triagem-lab/volume-585856555d-4mbzw to triagem-worker2 |
-| 2026-12-22 20:16:55 | ReplicaSet/volume-585856555d | [Normal] SuccessfulCreate: Created pod: volume-585856555d-4mbzw |
-| 2026-12-22 20:21:05 | Pod/volume-585856555d-4mbzw | [Warning] FailedMount: MountVolume.SetUp failed for volume "reports" : hostPath type check failed, /srv/reports-that-do-not-exist is not a directory, unable to determine its type: path "/srv/reports-that-do-not-exist" does not exist (10x, primeiro em 2026-12-22 20:16:55) |
+| 2026-12-22 23:04:22 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-22 23:04:32 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-22 23:04:37 | Pod/volume-585856555d-8xjnz | pod criado |
+| 2026-12-22 23:04:37 | Pod/volume-585856555d-8xjnz | [Normal] Scheduled: Successfully assigned triagem-lab/volume-585856555d-8xjnz to triagem-worker2 |
+| 2026-12-22 23:04:37 | ReplicaSet/volume-585856555d | [Normal] SuccessfulCreate: Created pod: volume-585856555d-8xjnz |
+| 2026-12-22 23:08:47 | Pod/volume-585856555d-8xjnz | [Warning] FailedMount: MountVolume.SetUp failed for volume "reports" : hostPath type check failed, /srv/reports-that-do-not-exist is not a directory, unable to determine its type: path "/srv/reports-that-do-not-exist" does not exist (10x, primeiro em 2026-12-22 23:04:37) |
 
 ## Lacunas da coleta
 

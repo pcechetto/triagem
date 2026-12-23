@@ -4,6 +4,8 @@
 
 Collects the evidence of a pod, a Deployment or a node from inside Rancher, with no terminal, kubeconfig or installation on your computer. It says what may be wrong, with the evidence, and downloads the same package as the CLI.
 
+**It needs Rancher 2.10 or later.** The version is at the bottom left of the Rancher page. Rancher 2.6 has no extensions, and the ones of 2.7 to 2.9 have another format. With those versions, use the CLI [through Rancher](install.md#rancher).
+
 - [How to use it](#how-to-use-it), for operations
 - [How to install it](#how-to-install-it), for the Rancher admin
 

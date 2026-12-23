@@ -3,12 +3,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { describe, test } from 'node:test';
+import { before, describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { BASE, DIR, open, shot } from './lab.mjs';
 
 const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/clusters\/([^"\s]+)/)[1];
-const podOf = (app) => execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'get', 'pods', '-l', `app=${ app }`,
-  '-o', 'jsonpath={.items[0].metadata.name}'], { encoding: 'utf8' });
+const get = (app, path) => execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'get', 'pods', '-l', `app=${ app }`,
+  '-o', `jsonpath={.items[0].${ path }}`], { encoding: 'utf8' });
+const podOf = (app) => get(app, 'metadata.name');
 
 const go = (page, where) => page.goto(`${ BASE }/dashboard/c/${ cluster }/explorer/${ where }`);
 
@@ -16,6 +18,16 @@ async function ask(page, target) {
   await page.getByTestId('triagem-target').fill(target);
   await page.getByTestId('triagem-collect').click();
 }
+
+// The pods of a lab that was just created still have to fail: until then there is nothing to find.
+before(async() => {
+  for (const app of ['oomkill', 'hostile']) {
+    for (let i = 0; !(Number(get(app, 'status.containerStatuses[0].restartCount')) > 0); i++) {
+      assert.ok(i < 60, `the pod of ${ app } did not restart in 2 minutes`);
+      await sleep(2000);
+    }
+  }
+});
 
 const codes = (page) => page.getByTestId('triagem-finding').evaluateAll((all) => all.map((e) => e.dataset.code));
 

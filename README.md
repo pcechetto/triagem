@@ -76,7 +76,7 @@ Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-ou
 
 ## Inside Rancher
 
-For those who do not use a terminal, the Rancher extension adds "Collect evidence" to the menu of pods, Deployments and nodes, and a page to each cluster. It uses the Rancher session of the person, installs nothing in the clusters and downloads the same package. An admin installs it once in Rancher: [`docs/rancher-extension.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.md).
+For those who do not use a terminal, the Rancher extension adds "Collect evidence" to the menu of pods, Deployments and nodes, and a page to each cluster. It uses the Rancher session of the person, installs nothing in the clusters and downloads the same package. An admin installs it once in Rancher, 2.10 or later: [`docs/rancher-extension.md`](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.md).
 
 ## Webhook mode
 
