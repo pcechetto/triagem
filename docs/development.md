@@ -12,6 +12,8 @@ make test          # [L] go test ./...
 
 CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the images and the chart. The Rancher extension is compiled and tested there too, without a Rancher.
 
+When a change touches what they test (the collector, the scenarios, the RBAC, `go.mod`), CI also runs `make cluster` and `make e2e` in two kind clusters: Kubernetes 1.33, the oldest version supported, and 1.37, the one of the lab. The job `changes` has the list of files. `make e2e-node` and `make webhook-e2e` only run on the workstation.
+
 To update the golden files after changing the format of the summary or the JSON: `go test ./internal/report -update` [M], then review the diff. A change in the JSON golden (`evidence_oom.golden.json`) is a contract change and goes into `CHANGELOG.md`. The summary has one golden per language (`summary_*.golden.md` and `summary_*.pt-BR.golden.md`).
 
 The diagnosis rules (`internal/diagnose`) are tested against real lab packages copied once from `examples/en` (or from an exploratory lab) into `internal/diagnose/testdata/`, plus synthetic cases for what the lab does not reproduce. Every test checks that each citation resolves to the value it quotes (`diagnose.Resolve`). A new rule needs: its code in `internal/evidence/codes.go`, its row and criterion in `docs/evidence.md` and its row in the two READMEs (`TestCodesDocumented`), a positive and a negative test, and, when the lab can reproduce it, a scenario in `scenarios/` with its expected code in `test/e2e`.
@@ -39,7 +41,7 @@ make clean-cluster                                         # [C] deletes the who
 colima stop                                                # [M]
 ```
 
-`make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival.
+`make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival. `KIND_IMAGE=kindest/node:v1.33.12@sha256:... make cluster` creates it with another version of Kubernetes; the images that CI uses are in `ci.yml`.
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
 
