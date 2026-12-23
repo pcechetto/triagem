@@ -314,6 +314,9 @@ func TestExcerptOfThePreviousRun(t *testing.T) {
 			if omitted := l.SameAsPrevious && len(l.Excerpt) == 0; omitted != (c.want && !l.Previous) {
 				t.Errorf("%s: %+v", c.name, l)
 			}
+			if l.SameAsPrevious && len(l.ErrorLines) != 0 {
+				t.Errorf("%s: the error lines stay: %+v", c.name, l)
+			}
 		}
 	}
 }
