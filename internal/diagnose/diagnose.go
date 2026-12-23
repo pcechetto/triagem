@@ -1584,11 +1584,8 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 // long loop, as the kubelet only sends 25 events about a pod at once, and then one every
 // 5 minutes. An app that crashes just after a failed check looks the same.
 func (r *rules) endedWithCheck(c evidence.Container, probeType string, run *evidence.Termination) bool {
-	if run == nil || run.Reason == "OOMKilled" || stopCode(run.ExitCode) || r.endedByProbe(c, probeType, run) {
-		return false
-	}
 	return slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
-		return p.Type == probeType && r.failedAtKill(p, run) && run.FinishedAt.Sub(r.failedCheck(probeType)) <= 2*time.Second
+		return p.Type == probeType && r.failedAtKill(p, run) && run.Reason != "OOMKilled" && run.FinishedAt.Sub(r.failedCheck(probeType)) <= 2*time.Second
 	})
 }
 

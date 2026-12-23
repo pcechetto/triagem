@@ -845,7 +845,7 @@ func TestProbeOrApp(t *testing.T) {
 				kind := strings.ToUpper(c.probe.Type[:1]) + c.probe.Type[1:]
 				p.Events = []evidence.Event{warning("Unhealthy", kind+" probe failed: dial tcp 10.0.0.9:8080: connect: connection refused")}
 				if c.killing != "" {
-					p.Events = append(p.Events, killing(c.killing, c.probe.Type, sidecar))
+					p.Events = slices.Insert(p.Events, 0, killing(c.killing, c.probe.Type, sidecar))
 				}
 				p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:59:00Z FATAL: lost the database\n"))
 				fs := Run(p, en)
@@ -892,6 +892,7 @@ func TestProbeAndTheTimeOfTheEvents(t *testing.T) {
 		{"startup, 1 min to stop, code 0", startup, 96 * time.Second, 0, 35 * time.Second, none, []string{"StartupProbeFailing/app"}, ""},
 		{"startup, 1 min to stop, code 1", startup, 96 * time.Second, 1, 35 * time.Second, 35 * time.Second, []string{"StartupProbeFailing/app"}, "the kubelet stopping it"},
 		{"startup, slow to stop, killed in a run before", startup, 156 * time.Second, 137, before, before, []string{"StartupProbeFailing/app"}, ""},
+		{"startup, check at the first moment of a kill, then SIGKILL", startup, 156 * time.Second, 137, 25 * time.Second, none, []string{"StartupProbeFailing/app"}, ""},
 		{"startup, check too early for a kill, then SIGKILL", startup, 156 * time.Second, 137, 24 * time.Second, none, []string{"ContainerCrashing/app"}, "the kubelet may have killed it for a failing liveness or startup probe"},
 		{"startup, check too early for a kill, then code 0", startup, 156 * time.Second, 0, 24 * time.Second, none, []string{"ContainerCompletesInLoop/app"}, ""},
 		{"startup, last check at the time of a kill, 20 min before the end", startup, 20 * time.Minute, 137, 35 * time.Second, none, []string{"ContainerCrashing/app"}, "memory"},
@@ -926,6 +927,9 @@ func TestProbeAndTheTimeOfTheEvents(t *testing.T) {
 				if !strings.Contains(last.Text, c.text) || strings.Contains(last.Text, "; or the kubelet stopped it") != (len(c.want) == 2) {
 					t.Errorf("text without %q: %s", c.text, last.Text)
 				}
+				if len(c.want) == 2 && !strings.Contains(last.Text, "exits on its own") {
+					t.Errorf("only one of the two causes: %s", last.Text)
+				}
 			})
 		}
 	}
@@ -941,6 +945,10 @@ func TestProbeOfWhichContainer(t *testing.T) {
 	}
 	oom := ran(40*time.Second, 137)
 	oom.Reason = "OOMKilled"
+	oomChild := ran(40*time.Second, 1)
+	oomChild.Reason = "OOMKilled"
+	failedNow := unhealthy("Liveness")
+	failedNow.LastSeen = oomChild.FinishedAt
 	ended := func(code int32) evidence.State {
 		run := ran(2*time.Second, code)
 		return evidence.State{Type: "terminated", Reason: run.Reason, Termination: run}
@@ -961,6 +969,9 @@ func TestProbeOfWhichContainer(t *testing.T) {
 		{"out of memory, and a kill before", []evidence.Container{
 			{Name: "app", State: loop, LastTermination: oom, Probes: []evidence.Probe{startup}}},
 			[]evidence.Event{unhealthy("Startup"), killing("app", "startup", false)}, []string{"MemoryLimitExceeded/app", "StartupProbeFailing/app"}},
+		{"out of memory in a child process, just after a failed check", []evidence.Container{
+			{Name: "app", State: loop, LastTermination: oomChild, Probes: []evidence.Probe{liveness}}},
+			[]evidence.Event{failedNow}, []string{"MemoryLimitExceeded/app"}},
 		{"killed in the run before, and the one that just ended crashed", []evidence.Container{
 			{Name: "app", State: ended(1), LastTermination: ran(40*time.Second, 1), Probes: []evidence.Probe{startup}}},
 			[]evidence.Event{unhealthy("Startup"), killing("app", "startup", false)}, []string{"StartupProbeFailing/app", "ContainerCrashing/app"}},
