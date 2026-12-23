@@ -803,9 +803,9 @@ func evicted(msg string, conds ...evidence.Condition) *evidence.Package {
 // Otherwise the container ended on its own and the check only failed while it started.
 func TestProbeOrApp(t *testing.T) {
 	liveness := evidence.Probe{Type: "liveness", Action: "httpGet http :8080/health", Period: 10, FailureThreshold: 3}                 // kills after 20 s
-	startup := evidence.Probe{Type: "startup", Action: "httpGet http :8080/started", InitialDelay: 5, Period: 10, FailureThreshold: 3} // from 25 to 75 s
+	startup := evidence.Probe{Type: "startup", Action: "httpGet http :8080/started", InitialDelay: 5, Period: 10, FailureThreshold: 3} // from 25 to 80 s
 	slow := startup
-	slow.Timeout = 20 // up to 115 s
+	slow.Timeout = 20 // up to 120 s
 	const crash, killed, stopped = 1, 137, 143
 	oom := ran(time.Minute, killed)
 	oom.Reason = "OOMKilled"
@@ -822,9 +822,9 @@ func TestProbeOrApp(t *testing.T) {
 		{"startup, ends with 0 20 min later", startup, ran(20*time.Minute, 0), "", []string{"ContainerCompletesInLoop/app"}},
 		{"startup, one second before the first kill", startup, ran(24*time.Second, stopped), "", []string{"ContainerCrashing/app"}},
 		{"startup, at the first kill", startup, ran(25*time.Second, stopped), "", []string{"StartupProbeFailing/app"}},
-		{"startup, at the last kill", startup, ran(75*time.Second, killed), "", []string{"StartupProbeFailing/app"}},
-		{"startup, one second after the last kill", startup, ran(76*time.Second, killed), "", []string{"ContainerCrashing/app"}},
-		{"startup, checks that take longer than the period", slow, ran(115*time.Second, killed), "", []string{"StartupProbeFailing/app"}},
+		{"startup, at the last kill", startup, ran(80*time.Second, killed), "", []string{"StartupProbeFailing/app"}},
+		{"startup, one second after the last kill", startup, ran(81*time.Second, killed), "", []string{"ContainerCrashing/app"}},
+		{"startup, checks that take longer than the period", slow, ran(120*time.Second, killed), "", []string{"StartupProbeFailing/app"}},
 		{"startup, crash at the time of a kill", startup, ran(40*time.Second, crash), "", []string{"ContainerCrashing/app"}},
 		{"startup, killed and ends with 1", startup, ran(40*time.Second, crash), "app", []string{"StartupProbeFailing/app"}},
 		{"startup, killed before, crash 20 min later", startup, ran(20*time.Minute, crash), "app", []string{"StartupProbeFailing/app", "ContainerCrashing/app"}},
@@ -845,8 +845,7 @@ func TestProbeOrApp(t *testing.T) {
 				kind := strings.ToUpper(c.probe.Type[:1]) + c.probe.Type[1:]
 				p.Events = []evidence.Event{warning("Unhealthy", kind+" probe failed: dial tcp 10.0.0.9:8080: connect: connection refused")}
 				if c.killing != "" {
-					p.Events = append(p.Events, evidence.Event{Object: "Pod/x", Type: "Normal", Reason: "Killing", Count: 1,
-						Message: fmt.Sprintf("Container %s failed %s probe, will be restarted", c.killing, c.probe.Type)})
+					p.Events = append(p.Events, killing(c.killing, c.probe.Type, sidecar))
 				}
 				p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:59:00Z FATAL: lost the database\n"))
 				fs := Run(p, en)
@@ -859,6 +858,132 @@ func TestProbeOrApp(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// killing is the event of the kubelet when it kills a container for a probe. The one of a
+// native sidecar has another text.
+func killing(container, probe string, sidecar bool) evidence.Event {
+	text := fmt.Sprintf("Container %s failed %s probe, will be restarted", container, probe)
+	if sidecar {
+		text = fmt.Sprintf("Init container %s failed %s probe", container, probe)
+	}
+	return evidence.Event{Object: "Pod/x", Type: "Normal", Reason: "Killing", Count: 1, Message: text}
+}
+
+// The time of the events tells more than how long the run lasted: a kill during the run is
+// what ended it, and so is, for a process that was stopped, a check that failed when the
+// kubelet kills for it, even if the app took minutes to stop.
+func TestProbeAndTheTimeOfTheEvents(t *testing.T) {
+	liveness := evidence.Probe{Type: "liveness", Action: "httpGet http :8080/health", Period: 10, FailureThreshold: 3}                 // kills after 20 s
+	startup := evidence.Probe{Type: "startup", Action: "httpGet http :8080/started", InitialDelay: 5, Period: 10, FailureThreshold: 3} // from 25 to 45 s, and 35 s to stop
+	const none, before = -time.Hour, -30 * time.Minute                                                                                 // no event, and one from before the run
+	const startupText, livenessText = "or the kubelet stopped it for the failing startup probe", "or the kubelet stopped it for the failing liveness probe"
+	for _, c := range []struct {
+		name         string
+		probe        evidence.Probe
+		lasted       time.Duration
+		code         int32
+		failed, kill time.Duration // from the start of the run
+		want         []string
+		text         string // in the last hypothesis
+	}{
+		{"startup, 2 min to stop, SIGKILL", startup, 156 * time.Second, 137, 35 * time.Second, none, []string{"StartupProbeFailing/app"}, ""},
+		{"startup, 1 min to stop, code 0", startup, 96 * time.Second, 0, 35 * time.Second, none, []string{"StartupProbeFailing/app"}, ""},
+		{"startup, 1 min to stop, code 1", startup, 96 * time.Second, 1, 35 * time.Second, 35 * time.Second, []string{"StartupProbeFailing/app"}, "the kubelet stopping it"},
+		{"startup, slow to stop, killed in a run before", startup, 156 * time.Second, 137, before, before, []string{"StartupProbeFailing/app"}, ""},
+		{"startup, check too early for a kill, then SIGKILL", startup, 156 * time.Second, 137, 24 * time.Second, none, []string{"ContainerCrashing/app"}, "the kubelet may have killed it for a failing liveness or startup probe"},
+		{"startup, check too early for a kill, then code 0", startup, 156 * time.Second, 0, 24 * time.Second, none, []string{"ContainerCompletesInLoop/app"}, ""},
+		{"startup, last check at the time of a kill, 20 min before the end", startup, 20 * time.Minute, 137, 35 * time.Second, none, []string{"ContainerCrashing/app"}, "memory"},
+		{"startup, last check of a run before", startup, 156 * time.Second, 137, before, none, []string{"ContainerCrashing/app"}, ""},
+		{"startup, stopped with 1", startup, 36 * time.Second, 1, 35 * time.Second, none, []string{"StartupProbeFailing/app", "ContainerCrashing/app"}, startupText},
+		{"liveness, stopped with 1", liveness, 10 * time.Minute, 1, 10 * time.Minute, none, []string{"LivenessProbeFailing/app", "ContainerCrashing/app"}, livenessText},
+		{"liveness, stopped with 130 in 2 s", liveness, 10 * time.Minute, 130, 598 * time.Second, none, []string{"LivenessProbeFailing/app", "ContainerCrashing/app"}, livenessText},
+		{"liveness, crash 3 s after a failed check", liveness, 10 * time.Minute, 1, 597 * time.Second, none, []string{"ContainerCrashing/app"}, "FATAL: lost the database"},
+		{"liveness, crash with a failed check too early for a kill", liveness, 19 * time.Second, 1, 19 * time.Second, none, []string{"ContainerCrashing/app"}, "FATAL: lost the database"},
+		{"liveness, killed and ends with 1", liveness, 10 * time.Minute, 1, 9 * time.Minute, 9 * time.Minute, []string{"LivenessProbeFailing/app"}, ""},
+	} {
+		for _, sidecar := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, sidecar=%t", c.name, sidecar), func(t *testing.T) {
+				run := ran(c.lasted, c.code)
+				p := pod(evidence.Container{Name: "app", Init: sidecar, Sidecar: sidecar, RestartCount: 4, LastTermination: run, Limits: map[string]string{"memory": "1Gi"},
+					State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}, Probes: []evidence.Probe{c.probe}})
+				p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:59:00Z FATAL: lost the database\n"))
+				kind := strings.ToUpper(c.probe.Type[:1]) + c.probe.Type[1:]
+				add := func(e evidence.Event, after time.Duration) {
+					if at := run.StartedAt.Add(after); after != none {
+						e.LastSeen = &at
+						p.Events = append(p.Events, e)
+					}
+				}
+				add(killing("app", c.probe.Type, sidecar), c.kill)
+				add(warning("Unhealthy", kind+" probe failed: dial tcp 10.0.0.9:8080: connect: connection refused"), c.failed)
+				fs := Run(p, en)
+				if got := codes(fs); !slices.Equal(got, c.want) {
+					t.Fatalf("hypotheses = %v, want %v", got, c.want)
+				}
+				last := fs[len(fs)-1]
+				if !strings.Contains(last.Text, c.text) || strings.Contains(last.Text, "; or the kubelet stopped it") != (len(c.want) == 2) {
+					t.Errorf("text without %q: %s", c.text, last.Text)
+				}
+			})
+		}
+	}
+}
+
+// Two containers or two probes, and only one of them explains the restarts.
+func TestProbeOfWhichContainer(t *testing.T) {
+	liveness := evidence.Probe{Type: "liveness", Action: "httpGet http :8080/health", Period: 10, FailureThreshold: 3}
+	startup := evidence.Probe{Type: "startup", Action: "httpGet http :8080/started", InitialDelay: 5, Period: 10, FailureThreshold: 3}
+	loop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
+	unhealthy := func(kind string) evidence.Event {
+		return warning("Unhealthy", kind+" probe failed: dial tcp 10.0.0.9:8080: connect: connection refused")
+	}
+	oom := ran(40*time.Second, 137)
+	oom.Reason = "OOMKilled"
+	ended := func(code int32) evidence.State {
+		run := ran(2*time.Second, code)
+		return evidence.State{Type: "terminated", Reason: run.Reason, Termination: run}
+	}
+	for _, c := range []struct {
+		name       string
+		containers []evidence.Container
+		events     []evidence.Event
+		want       []string
+	}{
+		{"only one of two containers has the probe", []evidence.Container{
+			{Name: "app", State: loop, LastTermination: ran(36*time.Second, 143), Probes: []evidence.Probe{startup}},
+			{Name: "side", State: loop, LastTermination: ran(36*time.Second, 143)}},
+			[]evidence.Event{unhealthy("Startup")}, []string{"StartupProbeFailing/app", "ContainerCrashing/side"}},
+		{"the startup probe passed long ago, and the kill is for liveness", []evidence.Container{
+			{Name: "app", State: loop, LastTermination: ran(20*time.Minute, 143), Probes: []evidence.Probe{startup, liveness}}},
+			[]evidence.Event{unhealthy("Startup"), unhealthy("Liveness"), killing("app", "liveness", false)}, []string{"LivenessProbeFailing/app"}},
+		{"out of memory, and a kill before", []evidence.Container{
+			{Name: "app", State: loop, LastTermination: oom, Probes: []evidence.Probe{startup}}},
+			[]evidence.Event{unhealthy("Startup"), killing("app", "startup", false)}, []string{"MemoryLimitExceeded/app", "StartupProbeFailing/app"}},
+		{"killed in the run before, and the one that just ended crashed", []evidence.Container{
+			{Name: "app", State: ended(1), LastTermination: ran(40*time.Second, 1), Probes: []evidence.Probe{startup}}},
+			[]evidence.Event{unhealthy("Startup"), killing("app", "startup", false)}, []string{"StartupProbeFailing/app", "ContainerCrashing/app"}},
+		{"no kill, and the run that just ended was too short for one", []evidence.Container{
+			{Name: "app", State: ended(137), LastTermination: ran(40*time.Second, 137), Probes: []evidence.Probe{liveness}}},
+			[]evidence.Event{unhealthy("Liveness")}, []string{"ContainerCrashing/app"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for i := range c.containers {
+				c.containers[i].RestartCount = 4
+			}
+			p := pod(c.containers...)
+			p.Events = c.events
+			fs := Run(p, en)
+			if got := codes(fs); !slices.Equal(got, c.want) {
+				t.Fatalf("hypotheses = %v, want %v", got, c.want)
+			}
+			for _, f := range fs {
+				if f.Code == evidence.FindingStartupProbeFailing && c.containers[0].LastTermination == oom && strings.Contains(f.Text, "its last termination") {
+					t.Errorf("the lack of memory is told as a stop by the kubelet: %s", f.Text)
+				}
+			}
+		})
 	}
 }
 
