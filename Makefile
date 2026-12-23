@@ -7,7 +7,7 @@ PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 IMAGE         ?= ghcr.io/pcechetto/triagem
 IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
+.PHONY: help build release test web web-test cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,6 +21,22 @@ release: ## [M] packages for Windows, macOS and Linux in dist/, with SHA256SUMS 
 
 test: ## [L] unit tests (client-go fake) and golden files
 	go test ./...
+
+# Rancher does not cache, and by default refuses, an extension file over 30 MB, so the
+# module goes compressed and the page decompresses it. wasm_exec.js is the loader of Go;
+# it only works with the module built by the same version.
+WEB_MAX_BYTES := 30000000
+
+web: ## [M] builds the collector of the Rancher extension (WebAssembly) in bin/web/
+	mkdir -p bin/web
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o bin/web/triagem.wasm ./cmd/triagem-web
+	gzip -9 -n -c bin/web/triagem.wasm > bin/web/triagem.wasm.gz
+	rm bin/web/triagem.wasm
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" bin/web/
+	@size=$$(wc -c < bin/web/triagem.wasm.gz); echo "bin/web/triagem.wasm.gz: $$size bytes"; test $$size -lt $(WEB_MAX_BYTES)
+
+web-test: ## [L] tests the collector of the Rancher extension compiled to WebAssembly (needs Node)
+	GOOS=js GOARCH=wasm go test -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/triagem-web ./internal/web
 
 cluster: ## [C] creates the kind cluster (4 nodes, one with memory pressure) and waits for the nodes
 	CLUSTER=$(CLUSTER) ./hack/cluster.sh

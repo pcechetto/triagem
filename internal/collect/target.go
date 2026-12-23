@@ -70,11 +70,13 @@ func KubectlType(target string) (kind, name string, ok bool) {
 	return kind, n, true
 }
 
-// TargetError is a target that was not found, or whose namespace conflicts
-// with -n. Prefix is the part before the slash, when the target had one.
+// TargetError is a target that was not found, whose namespace conflicts with -n, or
+// that needs a namespace. Prefix is the part before the slash, when the target had one.
 type TargetError struct {
 	msg, Input, Prefix string
 	NotFound           bool
+	SearchDenied       bool     // no namespace given, and the credential cannot search all of them
+	Candidates         []string // the objects with this name, when more than one namespace has it
 }
 
 func (e *TargetError) Error() string { return e.msg }
@@ -422,13 +424,14 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 		all = append(all, ds...)
 	}
 	sort.Strings(all)
-	return "", fmt.Errorf(c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s"),
-		name, name, strings.Join(all, ", "))
+	return "", &TargetError{Input: name, Candidates: all,
+		msg: fmt.Sprintf(c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s"), name, name, strings.Join(all, ", "))}
 }
 
 // searchDenied explains a target without a namespace when the credential reads
 // only some namespaces: the search needs to list in all of them. The API error
 // is left out, so the generic "run triagem doctor" hint is not added.
 func (c *Collector) searchDenied(name, resource string) error {
-	return fmt.Errorf(c.Msg.T("cannot search all namespaces for %q: no permission to list %s at the cluster scope; pass <namespace>/%s or -n <namespace>"), name, resource, name)
+	return &TargetError{Input: name, SearchDenied: true,
+		msg: fmt.Sprintf(c.Msg.T("cannot search all namespaces for %q: no permission to list %s at the cluster scope; pass <namespace>/%s or -n <namespace>"), name, resource, name)}
 }

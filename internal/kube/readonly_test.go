@@ -69,11 +69,20 @@ func TestCheckReadOnly(t *testing.T) {
 // without a path prefix in Host (Rancher).
 func TestConfigAppliesGuard(t *testing.T) {
 	for _, prefix := range []string{"", "/k8s/clusters/c-m-abc12"} {
-		t.Run("prefix="+prefix, func(t *testing.T) { testGuard(t, prefix) })
+		t.Run("prefix="+prefix, func(t *testing.T) {
+			testGuard(t, prefix, func(host string) (kubernetes.Interface, error) {
+				cfg := &rest.Config{Host: host}
+				applyReadOnlyGuard(cfg, i18n.Printer{})
+				return kubernetes.NewForConfig(cfg)
+			})
+		})
+		t.Run("ForHost prefix="+prefix, func(t *testing.T) {
+			testGuard(t, prefix, func(host string) (kubernetes.Interface, error) { return ForHost(host, i18n.Printer{}) })
+		})
 	}
 }
 
-func testGuard(t *testing.T, prefix string) {
+func testGuard(t *testing.T, prefix string, client func(host string) (kubernetes.Interface, error)) {
 	got := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got++
@@ -82,9 +91,7 @@ func testGuard(t *testing.T, prefix string) {
 	}))
 	defer srv.Close()
 
-	cfg := &rest.Config{Host: srv.URL + prefix}
-	applyReadOnlyGuard(cfg, i18n.Printer{})
-	cs, err := kubernetes.NewForConfig(cfg)
+	cs, err := client(srv.URL + prefix)
 	if err != nil {
 		t.Fatal(err)
 	}

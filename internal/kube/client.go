@@ -21,6 +21,10 @@ const (
 	ReadGroup = "triagem:read"
 )
 
+// RancherClusterObject is in the refusals of Rancher itself. Before it passes a call to
+// the cluster, it checks that the user can read this object, which is not in the cluster.
+const RancherClusterObject = "clusters.management.cattle.io"
+
 type Options struct {
 	Kubeconfig  string // empty: default rules (KUBECONFIG, ~/.kube/config)
 	Context     string // empty: current-context
@@ -44,6 +48,26 @@ func NewClient(o Options) (kubernetes.Interface, string, error) {
 	return cs, kubeContext, nil
 }
 
+// ForHost builds a client for an address, without a kubeconfig. Who authenticates is the
+// transport: in the browser, the cookie of the Rancher session. The read-only guard is
+// the same as in Config.
+func ForHost(host string, msg i18n.Printer) (kubernetes.Interface, error) {
+	cfg := &rest.Config{Host: host, QPS: clientQPS, Burst: clientBurst}
+	applyReadOnlyGuard(cfg, msg)
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return nil, fmt.Errorf(msg.T("creating client: %w"), err)
+	}
+	return cs, nil
+}
+
+// The client-go default (5 req/s, burst 10) slows down collecting a deployment
+// with several pods. 20/40 is still modest for the kube-apiserver.
+const (
+	clientQPS   = 20
+	clientBurst = 40
+)
+
 // Config builds the rest.Config; exported for doctor, which needs one client
 // with and one without impersonation.
 func Config(o Options) (*rest.Config, string, error) {
@@ -62,9 +86,7 @@ func Config(o Options) (*rest.Config, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
 	}
-	// The client-go default (5 req/s, burst 10) slows down collecting a deployment
-	// with several pods. 20/40 is still modest for the kube-apiserver.
-	cfg.QPS, cfg.Burst = 20, 40
+	cfg.QPS, cfg.Burst = clientQPS, clientBurst
 	if o.UserAgent != "" {
 		cfg.UserAgent = o.UserAgent
 	}

@@ -1,0 +1,191 @@
+package web
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
+)
+
+const prefix = "/k8s/clusters/c-m-abc12"
+
+// rancher answers as Rancher in front of a cluster with the pod lab/app and the node
+// n1. refuse, if not nil, may answer first. It returns the address and the requests.
+func rancher(t *testing.T, refuse func(w http.ResponseWriter, path string) bool) (string, func() []string) {
+	t.Helper()
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		got = append(got, r.Method+" "+r.URL.Path)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		path := strings.TrimPrefix(r.URL.Path, prefix)
+		if refuse != nil && refuse(w, path) {
+			return
+		}
+		switch path {
+		case "/version":
+			fmt.Fprint(w, `{"major":"1","minor":"37","gitVersion":"v1.37.2+k3s1"}`)
+		case "/api/v1/namespaces/lab/pods/app":
+			fmt.Fprint(w, `{"kind":"Pod","apiVersion":"v1",
+				"metadata":{"name":"app","namespace":"lab","uid":"u1","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"spec":{"nodeName":"n1","containers":[{"name":"app","image":"busybox:1.36","resources":{"limits":{"memory":"64Mi"}},"env":[{"name":"PASSWORD","value":"hunter2"}]}]},
+				"status":{"phase":"Running","containerStatuses":[{"name":"app","restartCount":4,"state":{"waiting":{"reason":"CrashLoopBackOff"}},
+					"lastState":{"terminated":{"reason":"OOMKilled","exitCode":137,"startedAt":"2026-12-20T00:01:00Z","finishedAt":"2026-12-20T00:02:00Z"}}}]}}`)
+		case "/api/v1/nodes/n1":
+			fmt.Fprint(w, `{"kind":"Node","apiVersion":"v1","metadata":{"name":"n1","uid":"n1","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"status":{"conditions":[{"type":"Ready","status":"True"}]}}`)
+		case "/api/v1/pods":
+			fmt.Fprint(w, `{"kind":"PodList","apiVersion":"v1","items":[]}`)
+		case "/apis/apps/v1/deployments":
+			fmt.Fprint(w, `{"kind":"DeploymentList","apiVersion":"apps/v1","items":[]}`)
+		default:
+			status(w, http.StatusNotFound, "NotFound", "not found")
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL + prefix, func() []string { mu.Lock(); defer mu.Unlock(); return got }
+}
+
+func status(w http.ResponseWriter, code int, reason, message string) {
+	w.WriteHeader(code)
+	b, _ := json.Marshal(map[string]any{"kind": "Status", "apiVersion": "v1", "status": "Failure", "reason": reason, "code": code, "message": message})
+	w.Write(b)
+}
+
+func TestCollect(t *testing.T) {
+	host, requests := rancher(t, nil)
+	res, err := Collect(t.Context(), Request{Host: host, Cluster: "prod", Target: "app", Namespace: "lab", Language: "pt-BR", Timezone: "America/Sao_Paulo"}, "v0.0.0-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p evidence.Package
+	if err := json.Unmarshal(res.Evidence, &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Context != "prod" || p.CLIVersion != "v0.0.0-test" || p.ClusterVersion != "v1.37.2+k3s1" || p.Language != "pt-BR" {
+		t.Errorf("origin: context %q, version %q, cluster %q, language %q", p.Context, p.CLIVersion, p.ClusterVersion, p.Language)
+	}
+	if len(p.Findings) != 1 || p.Findings[0].Code != evidence.FindingMemoryLimitExceeded {
+		t.Errorf("findings: %+v", p.Findings)
+	}
+	if !strings.HasPrefix(p.Parameters.Access, "sessão do Rancher") {
+		t.Errorf("access: %q", p.Parameters.Access)
+	}
+	for _, want := range []string{"## Hipóteses", "America/Sao_Paulo (UTC-03:00)", "`prod`"} {
+		if !bytes.Contains(res.Summary, []byte(want)) {
+			t.Errorf("summary without %q", want)
+		}
+	}
+	zr, err := zip.NewReader(bytes.NewReader(res.Zip), int64(len(res.Zip)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, f := range zr.File {
+		names[f.Name] = true
+	}
+	for _, f := range []string{"evidence.json", "summary.md", "raw/pod.yaml"} {
+		if !names[res.Name+"/"+f] {
+			t.Errorf("the zip has no %s: %v", f, names)
+		}
+	}
+	for _, b := range [][]byte{res.Evidence, res.Summary} {
+		if bytes.Contains(b, []byte("hunter2")) {
+			t.Error("value of an environment variable in the package")
+		}
+	}
+	for _, r := range requests() {
+		if !strings.HasPrefix(r, "GET "+prefix+"/") {
+			t.Errorf("request that is not a read in the address of the cluster: %s", r)
+		}
+	}
+}
+
+func TestCollectNode(t *testing.T) {
+	host, _ := rancher(t, nil)
+	res, err := Collect(t.Context(), Request{Host: host, Target: "n1", Kind: "node", Timezone: "Not/AZone"}, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(res.Name, "_node_n1") || !bytes.Contains(res.Summary, []byte("UTC")) {
+		t.Errorf("name %q, or an unknown timezone that did not become UTC", res.Name)
+	}
+}
+
+// What the person reads when it fails. The answers of Rancher are the ones seen in the
+// lab with v2.16.0 (see TestAuthHintRancher in internal/doctor).
+func TestErrors(t *testing.T) {
+	deny := func(match, reason, message string, code int) func(http.ResponseWriter, string) bool {
+		return func(w http.ResponseWriter, path string) bool {
+			if strings.HasPrefix(path, match) {
+				status(w, code, reason, message)
+				return true
+			}
+			return false
+		}
+	}
+	const noUser = `clusters.management.cattle.io "c-m-abc12" is forbidden: User "system:unauthenticated" cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
+	const notMember = `clusters.management.cattle.io "c-m-abc12" is forbidden: User "u-abc12" cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
+	cases := []struct {
+		name       string
+		refuse     func(http.ResponseWriter, string) bool
+		target, ns string
+		code, text string
+	}{
+		{"session ended", deny("/", "Forbidden", noUser, 403), "app", "lab", CodeSession, "Your Rancher session has ended"},
+		{"session ended, 401", deny("/", "Unauthorized", "Unauthorized", 401), "app", "lab", CodeSession, "Your Rancher session has ended"},
+		{"not a member of the cluster", deny("/", "Forbidden", notMember, 403), "app", "lab", CodeAccess, "no access to this cluster"},
+		{"project member, target without namespace", deny("/api/v1/pods", "Forbidden", `pods is forbidden: User "u-abc12" cannot list resource "pods" in API group "" at the cluster scope`, 403), "app", "", CodeAccess, "<namespace>/<name>"},
+		{"another project", deny("/api/v1/namespaces/lab/", "Forbidden", `pods "app" is forbidden: User "u-abc12" cannot get resource "pods" in API group "" in the namespace "lab"`, 403), "lab/app", "", CodeAccess, "cannot read this target"},
+		{"same name in two namespaces", func(w http.ResponseWriter, path string) bool {
+			if path != "/api/v1/pods" {
+				return false
+			}
+			fmt.Fprint(w, `{"kind":"PodList","apiVersion":"v1","items":[{"metadata":{"name":"app","namespace":"a"}},{"metadata":{"name":"app","namespace":"b"}}]}`)
+			return true
+		}, "app", "", CodeAmbiguous, "Found: Pod a/app, Pod b/app"},
+		{"no such target", nil, "missing", "lab", CodeNotFound, "pass the name of one of its pods"},
+		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
+		{"empty target", nil, "", "lab", CodeOther, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			host, _ := rancher(t, c.refuse)
+			_, err := Collect(t.Context(), Request{Host: host, Target: c.target, Namespace: c.ns}, "x")
+			var e *Error
+			if !errors.As(err, &e) {
+				t.Fatalf("got %v", err)
+			}
+			if e.Code != c.code || !strings.Contains(e.Text, c.text) || e.Detail == "" {
+				t.Errorf("code %q text %q detail %q; want code %q and text with %q", e.Code, e.Text, e.Detail, c.code, c.text)
+			}
+			// No command and no kubeconfig: whoever reads this has neither.
+			for _, word := range []string{"kubeconfig", "triagem doctor", "--"} {
+				if strings.Contains(e.Text, word) {
+					t.Errorf("text for the terminal: %q", e.Text)
+				}
+			}
+		})
+	}
+	t.Run("no network", func(t *testing.T) {
+		srv := httptest.NewServer(nil)
+		srv.Close()
+		_, err := Collect(t.Context(), Request{Host: srv.URL + prefix, Target: "app", Namespace: "lab", Language: string(i18n.Portuguese)}, "x")
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeUnreachable || !strings.Contains(e.Text, "rede ou VPN") {
+			t.Errorf("got %+v", e)
+		}
+	})
+}

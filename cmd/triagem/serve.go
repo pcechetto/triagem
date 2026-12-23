@@ -70,7 +70,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 					return nil, err
 				}
 				c.MarkTimeout(ctx, p)
-				o.stamp(ctx, p, cs, kubeContext)
+				c.Stamp(ctx, p, kubeContext, version)
 				return p, nil
 			}
 			s, err := server.New(cfg)

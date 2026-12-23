@@ -100,8 +100,26 @@ func prepareTemp(dir string, p *evidence.Package, loc *time.Location) (string, e
 }
 
 func write(dir string, p *evidence.Package, loc *time.Location) error {
+	return each(dir, p, loc, func(path string, content []byte) error {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			return err
+		}
+		return os.WriteFile(path, content, 0o600)
+	})
+}
+
+// each calls add for every file of the package, with its path inside dir. The folder and
+// the .zip (Zip) both come from here, so they have the same files.
+func each(dir string, p *evidence.Package, loc *time.Location, add func(path string, content []byte) error) error {
+	file := func(rel string, content []byte) error {
+		path, err := within(dir, rel)
+		if err != nil {
+			return err
+		}
+		return add(path, content)
+	}
 	for _, a := range p.Files {
-		if err := writeFile(dir, filepath.Join(evidence.RawDir, filepath.FromSlash(a.Name)), a.Content); err != nil {
+		if err := file(filepath.Join(evidence.RawDir, filepath.FromSlash(a.Name)), a.Content); err != nil {
 			return err
 		}
 	}
@@ -109,10 +127,10 @@ func write(dir string, p *evidence.Package, loc *time.Location) error {
 	if err != nil {
 		return err
 	}
-	if err := writeFile(dir, evidence.EvidenceFile, js); err != nil {
+	if err := file(evidence.EvidenceFile, js); err != nil {
 		return err
 	}
-	if err := writeFile(dir, evidence.SummaryFile, Markdown(p, loc)); err != nil {
+	if err := file(evidence.SummaryFile, Markdown(p, loc)); err != nil {
 		return err
 	}
 	for _, sp := range p.Subpackages {
@@ -120,25 +138,11 @@ func write(dir string, p *evidence.Package, loc *time.Location) error {
 		if err != nil {
 			return err
 		}
-		if err := os.MkdirAll(sub, 0o700); err != nil {
-			return err
-		}
-		if err := write(sub, sp.Package, loc); err != nil {
+		if err := each(sub, sp.Package, loc, add); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func writeFile(dir, rel string, content []byte) error {
-	path, err := within(dir, rel)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(path, content, 0o600)
 }
 
 // within prevents a name coming from the cluster from escaping the package directory.
