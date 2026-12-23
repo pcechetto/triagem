@@ -24,12 +24,23 @@ nodes:
   - role: worker
     # image: kindest/node:vX.Y.Z
     labels: {triagem-lab/pressure: "true"}
+    # kubeadm takes the arguments of the kubelet as a list in v1beta4 and as a map in
+    # v1beta3, which kind uses for older versions. kind applies the patch that matches.
     kubeadmConfigPatches:
       - |
         kind: JoinConfiguration
+        apiVersion: kubeadm.k8s.io/v1beta4
         nodeRegistration:
           taints:
             - {key: triagem-lab/pressure, value: "true", effect: NoSchedule}
           kubeletExtraArgs:
             - name: eviction-hard
               value: memory.available<EVICTION_THRESHOLD
+      - |
+        kind: JoinConfiguration
+        apiVersion: kubeadm.k8s.io/v1beta3
+        nodeRegistration:
+          taints:
+            - {key: triagem-lab/pressure, value: "true", effect: NoSchedule}
+          kubeletExtraArgs:
+            eviction-hard: memory.available<EVICTION_THRESHOLD
