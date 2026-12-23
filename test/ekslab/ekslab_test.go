@@ -36,11 +36,12 @@ var healthy = []rule{
 	{Match: `^terraform output -raw registry`, Out: "111122223333.dkr.ecr.us-east-1.amazonaws.com"},
 	{Match: `^terraform output -raw karpenter_queue`, Out: "triagem-lab-queue"},
 	{Match: `^terraform output -json role_arns`, Out: `{"analyst":"arn:aws:iam::111122223333:role/analyst","view":"arn:aws:iam::111122223333:role/view"}`},
+	{Match: `^aws sts get-caller-identity --query Account --output text$`, Out: "111122223333\n"},
 	{Match: `^aws eks describe-cluster`, Out: "ACTIVE\n"},
 	{Match: `^aws eks update-kubeconfig`},
 	{Match: `^aws iam create-access-key`, Out: `{"AccessKeyId":"KEYID","SecretAccessKey":"KEYSECRET"}`},
 	{Match: `^aws \S+ (list|describe)-.* --output text$`},
-	{Match: `^kubectl get crd nodepools`, Err: "not found"},
+	{Match: `^kubectl get crd nodepools.karpenter.sh --ignore-not-found -o name$`},
 	{Match: `^kubectl get nodes -o json`, Out: `{"items":[{"metadata":{"name":"n1"},"status":{"conditions":[{"type":"Ready","status":"True"}]}}]}`},
 	{Match: `^kubectl get services -A`, Out: `{"items":[{"metadata":{"namespace":"default","name":"kubernetes"},"spec":{"type":"ClusterIP"}}]}`},
 	{Match: `^kubectl get pv -o json`, Out: `{"items":[]}`},
@@ -76,7 +77,7 @@ func simulate(name string, args []string) int {
 		return value
 	}
 	dir, home := os.Getenv("EKSLAB_TEST"), os.Getenv("DIR")
-	written := "" // file that the program writes when it works
+	written, content := "", "written by "+name // file that the program writes when it works
 	switch name {
 	case "kubectl", "helm":
 		if k := take("--kubeconfig"); !strings.HasPrefix(k, home+"/") {
@@ -86,7 +87,10 @@ func simulate(name string, args []string) int {
 		if p := take("--profile"); !strings.HasPrefix(p, "triagem-lab") {
 			return fail("NOT THE LAB: aws with the profile %q", p)
 		}
-		take("--region")
+		region := take("--region") // without it, the region of the shell or of the profile
+		if want := os.Getenv("EKSLAB_REGION"); region != want {
+			return fail("NOT THE LAB: aws in the region %q, not in %q", region, want)
+		}
 		args = slices.DeleteFunc(args, func(a string) bool { return a == "--no-cli-pager" })
 		if slices.Contains(args, "update-kubeconfig") {
 			written = args[slices.Index(args, "--kubeconfig")+1]
@@ -98,6 +102,8 @@ func simulate(name string, args []string) int {
 		args = args[1:] // -chdir
 		if args[0] == "plan" {
 			written = filepath.Join(dir, "hack/eks/lab.tfplan")
+			region, _ := strings.CutPrefix(args[slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "region=") })], "region=")
+			content = fmt.Sprintf(`{"variables":{"region":{"value":%q}}}`, region)
 		}
 	}
 	call := strings.TrimSpace(name + " " + strings.Join(args, " "))
@@ -114,6 +120,11 @@ func simulate(name string, args []string) int {
 	}
 	if _, err := log.WriteString(call + "\x00"); err != nil {
 		return fail("%v", err)
+	}
+	if call == "terraform show -json lab.tfplan" {
+		saved, _ := os.ReadFile(filepath.Join(dir, "hack/eks/lab.tfplan"))
+		fmt.Print(string(saved))
+		return 0
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, "rules"))
 	var rules []rule
@@ -138,7 +149,7 @@ func simulate(name string, args []string) int {
 			return 254
 		}
 		if written != "" {
-			if err := os.WriteFile(written, []byte("written by "+name), 0o666); err != nil {
+			if err := os.WriteFile(written, []byte(content), 0o666); err != nil {
 				return fail("%v", err)
 			}
 		}
@@ -235,7 +246,7 @@ func (l *lab) run(args ...string) result {
 	cmd := exec.Command("bash", append([]string{filepath.Join(l.root, "hack/eks-lab.sh")}, args...)...)
 	cmd.Dir = l.root
 	cmd.Env = append(os.Environ(), "PATH="+filepath.Join(l.root, "bin")+":"+os.Getenv("PATH"), "EKSLAB_TEST="+l.root, "DIR="+l.dir,
-		"AWS_PROFILE=company", "KUBECONFIG=/company/config", "REGION=", "SKIP_CLEANUP=", "AUTO_APPROVE=", "AWS_PROFILE_NAME=")
+		"AWS_PROFILE=company", "AWS_REGION=eu-west-1", "AWS_DEFAULT_REGION=eu-west-1", "KUBECONFIG=/company/config", "EKSLAB_REGION=us-east-1", "REGION=", "SKIP_CLEANUP=", "AUTO_APPROVE=", "AWS_PROFILE_NAME=")
 	cmd.Env = append(cmd.Env, l.env...)
 	out, err := cmd.CombinedOutput()
 	r := result{t: l.t, out: string(out), ok: err == nil}
@@ -337,6 +348,17 @@ func TestUp(t *testing.T) {
 	l.mode("kube", 0o700)
 	l.mode("kube/admin.config", 0o600)
 
+	// The plan is for another region: applied here, no other command would find the lab.
+	l = newLab(t)
+	l.env = []string{"REGION=sa-east-1"}
+	l.run("plan").want(true)
+	l.env = nil
+	r = l.run("up")
+	r.want(false, "the plan is for sa-east-1, not for us-east-1", "REGION=sa-east-1")
+	r.never("terraform apply", "aws", "kubectl")
+	l.env = []string{"REGION=sa-east-1", "EKSLAB_REGION=sa-east-1"}
+	l.run("up").want(true)
+
 	l = newLab(t, rule{Match: "^terraform apply", Err: "InvalidParameterCombination: not eligible for Free Tier"})
 	l.run("plan").want(true)
 	r = l.run("up")
@@ -371,13 +393,48 @@ func TestAccessKey(t *testing.T) {
 	}
 
 	// A role that never answers. After it, the command goes on with the same key.
-	l.rules = []rule{{Match: "^aws eks update-kubeconfig", Err: "AccessDenied: sts:AssumeRole"}}
+	keys := rule{Match: "^aws iam list-access-keys --user-name triagem-lab-person ", Out: "OTHER\tKEYID\n"}
+	l.rules = []rule{keys, {Match: "^aws eks update-kubeconfig", Err: "AccessDenied: sts:AssumeRole"}}
 	r = l.run("access-key")
 	r.want(false, "sts:AssumeRole")
 	r.never("aws iam create-access-key")
-	l.rules = nil
+	l.rules = []rule{keys}
 	r = l.run("access-key")
 	r.want(true)
+	r.never("aws iam create-access-key")
+
+	// AWS does not answer: the key may be good, and its secret is only here.
+	l.rules = []rule{{Match: "^aws iam list-access-keys", Err: "Throttling"}}
+	r = l.run("access-key")
+	r.want(false, "Throttling")
+	r.never("aws iam create-access-key")
+	if !strings.Contains(l.read("kube/aws-credentials"), "KEYSECRET") {
+		t.Error("the key was deleted without knowing whether AWS still has it")
+	}
+
+	// The user of another session was deleted, and its key with it.
+	for _, known := range []string{"", "None\n", "KEYID2\tOTHER\n"} {
+		l.write("kube/aws-credentials", "[triagem-lab-person]\naws_access_key_id = KEYID\naws_secret_access_key = OLD\n")
+		l.rules = []rule{{Match: "^aws iam list-access-keys", Out: known}}
+		r = l.run("access-key")
+		r.want(true, "AWS does not have the key")
+		r.inOrder("aws iam list-access-keys", "aws iam create-access-key", "aws eks update-kubeconfig")
+		if got := l.read("kube/aws-credentials"); !strings.Contains(got, "KEYSECRET") || strings.Contains(got, "OLD") {
+			t.Errorf("credentials:\n%s", got)
+		}
+	}
+
+	// Without the folder, AWS would create a key whose secret nobody keeps.
+	l = newLab(t).on()
+	_ = os.RemoveAll(l.dir)
+	l.run("access-key").want(true)
+	l.mode("kube", 0o700)
+	l.mode("kube/aws-credentials", 0o600)
+	l = newLab(t).on()
+	_ = os.RemoveAll(l.dir)
+	l.write("kube", "a file")
+	r = l.run("access-key")
+	r.want(false)
 	r.never("aws iam create-access-key")
 }
 
@@ -449,7 +506,7 @@ func TestInstallers(t *testing.T) {
 
 func TestDown(t *testing.T) {
 	const destroy = "terraform destroy -var aws_profile=triagem-lab -var region=us-east-1 -var allowed_cidr="
-	lastCheck := "aws iam list-users"
+	const lastCheck = "aws iam list-users"
 	notFound := "An error occurred (ResourceNotFoundException) when calling the DescribeCluster operation: No cluster found for name: triagem-lab."
 
 	t.Run("a lab that is on", func(t *testing.T) {
@@ -487,6 +544,26 @@ func TestDown(t *testing.T) {
 		r.want(true)
 		r.inOrder("aws eks update-kubeconfig", "kubectl get --raw /readyz", "kubectl delete namespace", destroy, lastCheck)
 	})
+	for _, status := range []string{"CREATING", "FAILED", "DELETING"} {
+		t.Run("the cluster is "+status, func(t *testing.T) { // AWS gives no kubeconfig of it
+			l := newLab(t, rule{Match: "^aws eks describe-cluster", Out: status + "\n"}, rule{Match: "^aws eks update-kubeconfig", Err: "Cluster status is " + status}).on()
+			_ = os.RemoveAll(l.dir)
+			r := l.run("down")
+			r.want(true, "The cluster is "+status, "Nothing left")
+			r.inOrder("aws eks describe-cluster", destroy, lastCheck)
+			r.never("kubectl")
+		})
+	}
+	t.Run("the cluster is UPDATING", func(t *testing.T) {
+		r := newLab(t, rule{Match: "^aws eks describe-cluster", Out: "UPDATING\n"}).on().run("down")
+		r.want(true)
+		r.inOrder("kubectl delete namespace", destroy)
+	})
+	t.Run("a status that the script does not know", func(t *testing.T) {
+		r := newLab(t, rule{Match: "^aws eks describe-cluster", Out: "SLEEPING\n"}).on().run("down")
+		r.want(false, "SLEEPING")
+		r.never("terraform destroy", "kubectl")
+	})
 	t.Run("AWS does not answer", func(t *testing.T) {
 		l := newLab(t, rule{Match: "^aws eks describe-cluster", Err: "ExpiredTokenException"}).on()
 		r := l.run("down")
@@ -520,7 +597,7 @@ func TestDown(t *testing.T) {
 	})
 	t.Run("what the cluster created in AWS", func(t *testing.T) {
 		l := newLab(t,
-			rule{Match: "^kubectl get crd nodepools"},
+			rule{Match: "^kubectl get crd nodepools", Out: "customresourcedefinition.apiextensions.k8s.io/nodepools.karpenter.sh\n"},
 			rule{Match: "^kubectl get services -A", Out: `{"items":[{"metadata":{"namespace":"a","name":"web"},"spec":{"type":"LoadBalancer"}},{"metadata":{"namespace":"b","name":"in"},"spec":{"type":"ClusterIP"}},{"metadata":{"namespace":"c","name":"api"},"spec":{"type":"LoadBalancer"}}]}`},
 			rule{Match: "^kubectl get nodes -o json", Out: `{"items":[{"metadata":{"name":"n1"},"status":{"conditions":[{"type":"Ready","status":"True"}]}},{"metadata":{"name":"lost"},"status":{"conditions":[{"type":"MemoryPressure","status":"Unknown"},{"type":"Ready","status":"Unknown"}]}}]}`},
 		).on()
@@ -530,10 +607,10 @@ func TestDown(t *testing.T) {
 			"kubectl -n a delete service web", "kubectl -n c delete service api", "kubectl delete namespace", destroy)
 		r.never("kubectl taint node n1", "kubectl -n b")
 	})
-	for _, step := range []string{"^kubectl delete nodepools", "^kubectl wait --for=delete nodeclaims", "^kubectl get nodes", "^kubectl taint", "^kubectl get services", "^kubectl -n a delete service", "^kubectl delete namespace", "^kubectl get pv"} {
+	for _, step := range []string{"^kubectl get crd nodepools", "^kubectl delete nodepools", "^kubectl wait --for=delete nodeclaims", "^kubectl get nodes", "^kubectl taint", "^kubectl get services", "^kubectl -n a delete service", "^kubectl delete namespace", "^kubectl get pv"} {
 		t.Run("stops when this fails: "+step, func(t *testing.T) {
 			l := newLab(t, rule{Match: step, Err: "timed out"},
-				rule{Match: "^kubectl get crd nodepools"},
+				rule{Match: "^kubectl get crd nodepools", Out: "customresourcedefinition.apiextensions.k8s.io/nodepools.karpenter.sh\n"},
 				rule{Match: "^kubectl get services -A", Out: `{"items":[{"metadata":{"namespace":"a","name":"web"},"spec":{"type":"LoadBalancer"}}]}`},
 				rule{Match: "^kubectl get nodes -o json", Out: `{"items":[{"metadata":{"name":"lost"},"status":{"conditions":[{"type":"Ready","status":"False"}]}}]}`},
 			).on()
@@ -552,10 +629,49 @@ func TestDown(t *testing.T) {
 	t.Run("another region", func(t *testing.T) {
 		l := newLab(t).on()
 		l.env = []string{"REGION=sa-east-1"}
-		for _, cmd := range []string{"down", "plan"} {
+		l.write("hack/eks/lab.tfplan", "x")
+		for _, cmd := range []string{"down", "plan", "up", "check", "access-key"} {
 			r := l.run(cmd)
 			r.want(false, "REGION=us-east-1")
 			r.never("terraform", "aws")
+		}
+	})
+	t.Run("another region, and the state is not here", func(t *testing.T) {
+		l := newLab(t)
+		l.write("kube/admin.config", "clusters:\n- name: arn:aws:eks:sa-east-1:111122223333:cluster/triagem-lab\ncontexts:\n- context:\n    cluster: arn:aws:eks:sa-east-1:111122223333:cluster/triagem-lab\n")
+		for _, cmd := range []string{"down", "check"} {
+			r := l.run(cmd)
+			r.want(false, "the lab is in sa-east-1, not in us-east-1: run again with REGION=sa-east-1")
+			r.never("terraform", "aws")
+		}
+		if l.read("kube/admin.config") == "" {
+			t.Error("the kubeconfig was deleted, and it is what tells where the lab is")
+		}
+		l.env = []string{"REGION=sa-east-1", "EKSLAB_REGION=sa-east-1"}
+		l.run("down").want(true, "Nothing left in sa-east-1")
+	})
+	t.Run("another account", func(t *testing.T) {
+		l := newLab(t, rule{Match: "^aws sts get-caller-identity", Out: "999999999999\n"}).on()
+		for _, cmd := range []string{"down", "check", "access-key"} {
+			r := l.run(cmd)
+			r.want(false, "is in the account 999999999999, and the lab is in 111122223333")
+			if len(r.calls) != 1 {
+				t.Errorf("%s: calls after the wrong account: %v", cmd, r.calls)
+			}
+		}
+		l.rules = []rule{{Match: "^aws sts get-caller-identity", Err: "ExpiredToken"}}
+		l.run("check").want(false, "ExpiredToken", "cannot tell the AWS account")
+		if l.read("kube/admin.config") == "" {
+			t.Error("the kubeconfig was deleted, and the lab is still on")
+		}
+	})
+	t.Run("something is left", func(t *testing.T) {
+		l := newLab(t, rule{Match: "^aws ec2 describe-volumes", Out: "vol-1\t10\tavailable\n"}).on()
+		r := l.run("down")
+		r.want(false, "vol-1", "still exists")
+		r.inOrder(destroy, lastCheck)
+		if l.read("kube/admin.config") == "" {
+			t.Error("the kubeconfig was deleted, and something is left")
 		}
 	})
 	t.Run("a file of someone else", func(t *testing.T) {
@@ -572,17 +688,18 @@ func TestDown(t *testing.T) {
 func TestCheck(t *testing.T) {
 	l := newLab(t)
 	r := l.run("check")
-	r.want(true, "Nothing left in us-east-1")
+	r.want(true, "Nothing left in us-east-1, account 111122223333.")
 	r.never("terraform", "kubectl")
 	queries := len(r.calls)
-	if queries < 14 {
-		t.Errorf("only %d lists", queries)
+	lists := r.calls[1:] // the first asks for the account
+	if len(lists) < 14 {
+		t.Errorf("only %d lists", len(lists))
 	}
 	l.rules = []rule{{Match: "^aws sqs list-queues", Out: "None\n"}}
 	l.run("check").want(true)
 
 	// Each kind of resource, alone, is enough to fail. An error is not an empty list.
-	for _, call := range r.calls {
+	for _, call := range lists {
 		call = "^" + regexp.QuoteMeta(call)
 		l.rules = []rule{{Match: call, Out: "forgotten-1\n"}}
 		r := l.run("check")
@@ -595,6 +712,27 @@ func TestCheck(t *testing.T) {
 		r.want(false, "cannot list")
 		if strings.Contains(r.out, "Nothing left") {
 			t.Errorf("%s: an error was taken for an empty list", call)
+		}
+	}
+}
+
+// The account comes from terraform.tfvars, which a person writes.
+func TestAccount(t *testing.T) {
+	for content, ok := range map[string]bool{
+		"account_id = \"111122223333\"":                                    true,
+		"region = \"x\"\n  account_id=\"111122223333\" # personal\n":       true,
+		"# account_id = \"999999999999\"\naccount_id = \"111122223333\"\n": true,
+		"# account_id = \"111122223333\"":                                  false,
+		"account_id = \"1111\"":                                            false,
+		"":                                                                 false,
+	} {
+		l := newLab(t)
+		l.write("hack/eks/terraform.tfvars", content)
+		for _, cmd := range []string{"check", "plan"} {
+			r := l.run(cmd)
+			if r.ok != ok || !ok && (!strings.Contains(r.out, "fill in the account") || len(r.calls) != 0) {
+				t.Errorf("%s with %q: worked = %t, calls %v\n%s", cmd, content, r.ok, r.calls, r.out)
+			}
 		}
 	}
 }

@@ -19,7 +19,8 @@
 # test/ekslab tests every command with simulated programs.
 #
 # Every command uses the profile $AWS_PROFILE_NAME and the kubeconfig in $DIR, never the
-# current ones, and Terraform refuses an account other than the one in terraform.tfvars.
+# current ones. An account other than the one in terraform.tfvars is refused, and so is a
+# region ($REGION, us-east-1 by default) other than the one of the lab.
 # Needs terraform, aws (2.32 or newer), kubectl, helm, curl and jq.
 #
 # Kubeconfigs in $DIR, each with one context:
@@ -42,32 +43,58 @@ helm_() { helm --kubeconfig "$DIR/admin.config" "$@"; }
 die() { echo "$*" >&2; exit 1; }
 
 # In another region, Terraform does not find what it created, and forgets it: it would stay,
-# and cost.
+# and cost. The kubeconfig also has the region, for when the state is not here.
 same_region() {
-  local state="$ROOT/hack/eks/terraform.tfstate" regions
-  [[ -s "$state" ]] || return 0
-  regions="$(jq -r '[.resources[]?.instances[]?.attributes.arn? // empty | split(":")[3] | select(. != "")] | unique | join(" ")' "$state")"
+  local state="$ROOT/hack/eks/terraform.tfstate" regions=''
+  if [[ -s "$state" ]]; then
+    regions="$(jq -r '[.resources[]?.instances[]?.attributes.arn? // empty | split(":")[3] | select(. != "")] | unique | join(" ")' "$state")"
+  fi
+  if [[ -z "$regions" && -s "$DIR/admin.config" ]]; then
+    regions="$(sed -nE 's/.*arn:aws[a-z-]*:eks:([a-z0-9-]+):.*/\1/p' "$DIR/admin.config" | sort -u | paste -sd ' ' -)"
+  fi
   [[ -z "$regions" || "$regions" == "$REGION" ]] || die "the lab is in $regions, not in $REGION: run again with REGION=$regions"
+}
+
+# Terraform refuses another account by itself. The aws commands do not: an empty account
+# would look like a lab that was deleted.
+same_account() {
+  local want got
+  want="$(account)"
+  got="$(aws_ sts get-caller-identity --query Account --output text)" || die "cannot tell the AWS account of the profile $AWS_PROFILE_NAME"
+  [[ "$got" == "$want" ]] || die "the profile $AWS_PROFILE_NAME is in the account $got, and the lab is in $want (hack/eks/terraform.tfvars)"
+}
+
+account() {
+  local file="$ROOT/hack/eks/terraform.tfvars" id=''
+  if [[ -f "$file" ]]; then id="$(sed -nE 's/^[[:space:]]*account_id[[:space:]]*=[[:space:]]*"([0-9]{12})".*/\1/p' "$file")"; fi
+  [[ -n "$id" ]] || die "copy hack/eks/terraform.tfvars.example to terraform.tfvars and fill in the account"
+  echo "$id"
 }
 
 # The address of this machine on the internet, the only one the API server accepts.
 address() { curl -fsS -4 --max-time 10 https://checkip.amazonaws.com; }
 
 plan() {
-  [[ -f "$ROOT/hack/eks/terraform.tfvars" ]] || die "copy hack/eks/terraform.tfvars.example to terraform.tfvars and fill in the account"
+  account >/dev/null
   same_region
   local ip; ip="$(address)"
   tf init -input=false -lockfile=readonly >/dev/null
   tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=lab.tfplan "$@"
 }
 
+private_dir() { mkdir -p "$DIR"; chmod 700 "$DIR"; }
+
 admin_kubeconfig() {
-  mkdir -p "$DIR"; chmod 700 "$DIR"
+  private_dir
   (umask 077; aws_ eks update-kubeconfig --name "$NAME" --alias "$NAME" --kubeconfig "$DIR/admin.config" >/dev/null)
 }
 
 up() {
+  local planned
   [[ -f "$ROOT/hack/eks/lab.tfplan" ]] || die "run hack/eks-lab.sh plan first, and read it"
+  same_region
+  planned="$(tf show -json lab.tfplan | jq -r .variables.region.value)"
+  [[ "$planned" == "$REGION" ]] || die "the plan is for $planned, not for $REGION: run again with REGION=$planned"
   tf apply -input=false lab.tfplan
   rm "$ROOT/hack/eks/lab.tfplan"
   admin_kubeconfig
@@ -78,11 +105,23 @@ up() {
 }
 
 # A person without SSO: a key that can only become one of the two roles. The files stay in
-# $DIR, not in ~/.aws, and the kubeconfigs point to them. Run again, it keeps the key.
+# $DIR, not in ~/.aws, and the kubeconfigs point to them. Run again, it keeps the key,
+# unless AWS does not have it any more: the user was deleted with the lab of another session.
 access_key() {
-  local user role arns key; user="$(tf output -raw user_name)"; arns="$(tf output -json role_arns)"
+  same_region
+  same_account
+  private_dir # before the key: AWS shows its secret only once
+  local user role arns key known; user="$(tf output -raw user_name)"; arns="$(tf output -json role_arns)"
   local config="$DIR/aws-config" credentials="$DIR/aws-credentials"
   umask 077
+  if [[ -s "$credentials" ]]; then
+    known="$(aws_ iam list-access-keys --user-name "$user" --query 'AccessKeyMetadata[].AccessKeyId' --output text)"
+    key="$(sed -n 's/^aws_access_key_id = //p' "$credentials")"
+    if [[ -z "$key" ]] || ! grep -qwF -- "$key" <<<"$known"; then
+      echo "AWS does not have the key in $credentials any more: creating another"
+      rm "$credentials"
+    fi
+  fi
   if [[ ! -s "$credentials" ]]; then
     key="$(aws_ iam create-access-key --user-name "$user" --query AccessKey --output json)"
     printf '%s' "$key" |
@@ -96,7 +135,7 @@ access_key() {
   for role in analyst view; do
     local i ok='' # AWS takes some seconds to accept a new key
     for ((i = 0; i < 12; i++)); do
-      if AWS_CONFIG_FILE="$config" AWS_SHARED_CREDENTIALS_FILE="$credentials" aws --profile "$NAME-$role" eks update-kubeconfig \
+      if AWS_CONFIG_FILE="$config" AWS_SHARED_CREDENTIALS_FILE="$credentials" aws --profile "$NAME-$role" --region "$REGION" eks update-kubeconfig \
         --name "$NAME" --alias "$NAME-$role" --kubeconfig "$DIR/$role.config" >/dev/null 2>"$DIR/error"; then ok=1; break; fi
       sleep 5
     done
@@ -181,7 +220,7 @@ karpenter() {
 # Reached by port-forward, so it needs no public address. With cert-manager, which the chart
 # asks for, Rancher signs its own certificate and puts the CA in the kubeconfigs it gives.
 rancher() {
-  mkdir -p "$DIR"; chmod 700 "$DIR"
+  private_dir
   [[ -s "$DIR/rancher.password" ]] || (umask 077; openssl rand -hex 16 | tr -d '\n' > "$DIR/rancher.password")
   helm_ upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager --version "$CERT_MANAGER_VERSION" \
     --namespace cert-manager --create-namespace --set crds.enabled=true --wait --timeout 5m
@@ -192,13 +231,21 @@ rancher() {
   echo "https://localhost:8443, user admin, password in $DIR/rancher.password"
 }
 
-# When "up" stops early there may be no cluster, and then nothing to empty. An error of AWS
-# is never taken for that.
-cluster_exists() {
-  local error
-  if error="$(aws_ eks describe-cluster --name "$NAME" --query cluster.status --output text 2>&1 >/dev/null)"; then return 0; fi
-  [[ "$error" == *ResourceNotFoundException* ]] || die "cannot tell whether the cluster exists: $error"
-  return 1
+# When "up" stops early there may be no cluster, or one that is not ready and refuses a
+# kubeconfig (CREATING, FAILED), and then there is nothing to empty. An error of AWS is
+# never taken for that.
+cluster_answers() {
+  local status
+  if ! status="$(aws_ eks describe-cluster --name "$NAME" --query cluster.status --output text 2>&1)"; then
+    [[ "$status" == *ResourceNotFoundException* ]] || die "cannot tell whether the cluster exists: $status"
+    return 1
+  fi
+  status="${status##*$'\n'}" # without the warnings of the CLI
+  case "$status" in
+    ACTIVE | UPDATING) return 0 ;;
+    CREATING | FAILED | DELETING) echo "The cluster is $status: Terraform deletes it without emptying it first."; return 1 ;;
+    *) die "cannot tell whether the cluster works: $status" ;;
+  esac
 }
 
 # What the cluster created in AWS and Terraform does not know: machines of Karpenter,
@@ -206,7 +253,8 @@ cluster_exists() {
 empty_cluster() {
   [[ -s "$DIR/admin.config" ]] || admin_kubeconfig
   k get --raw /readyz >/dev/null || die "the API server does not answer. If the address of this machine changed, run plan (with the same -var) and up, and try again. To delete the lab without emptying the cluster first: SKIP_CLEANUP=1, and then delete in AWS what check lists"
-  if k get crd nodepools.karpenter.sh >/dev/null 2>&1; then
+  local karpenter; karpenter="$(k get crd nodepools.karpenter.sh --ignore-not-found -o name)"
+  if [[ -n "$karpenter" ]]; then
     k delete nodepools.karpenter.sh --all --timeout=10m
     k wait --for=delete nodeclaims.karpenter.sh --all --timeout=10m
   fi
@@ -232,29 +280,33 @@ empty_cluster() {
 down() {
   local resources=''
   same_region
+  same_account
   if [[ -f "$ROOT/hack/eks/terraform.tfstate" ]]; then
     tf init -input=false -lockfile=readonly >/dev/null
     resources="$(tf state list)"
   fi
   if [[ -n "$resources" ]]; then
-    local found=no
-    if [[ -z "${SKIP_CLEANUP:-}" ]] && cluster_exists; then found=yes; fi
-    if [[ "$found" = yes ]]; then empty_cluster; fi # not in the condition above, where bash ignores errors
+    local works=no
+    if [[ -z "${SKIP_CLEANUP:-}" ]] && cluster_answers; then works=yes; fi
+    if [[ "$works" = yes ]]; then empty_cluster; fi # not in the condition above, where bash ignores errors
     # Without AUTO_APPROVE=1, Terraform asks before it deletes. The address only fills in the variable.
     tf destroy -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var allowed_cidr=203.0.113.7/32 ${AUTO_APPROVE:+-auto-approve}
   fi
   rm -f "$ROOT/hack/eks/lab.tfplan"
+  check # stops here if something is left, which may still need the kubeconfigs
   if [[ -d "$DIR" ]]; then
     rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/aws-config "$DIR"/aws-credentials "$DIR"/error
-    rmdir "$DIR" 2>/dev/null || echo "$DIR has other files, and stays" # and the check below still runs
+    rmdir "$DIR" 2>/dev/null || echo "$DIR has other files, and stays"
   fi
-  check
 }
 
 # Everything in the region that costs money, with any tag or none: what was forgotten may
 # not have the tag of the lab. An error of AWS is never taken for an empty list.
 check() {
-  local left=0 out
+  local left=0 out where
+  same_region
+  same_account
+  where="$REGION, account $(account)"
   list() {
     local what="$1"; shift
     out="$(aws_ "$@" --output text)" || die "cannot list: $what"
@@ -275,8 +327,8 @@ check() {
   list "log groups" logs describe-log-groups --query 'logGroups[].logGroupName'
   list "networks of the lab" ec2 describe-vpcs --filters "Name=tag:Project,Values=$NAME" --query 'Vpcs[].VpcId'
   list "users of the lab" iam list-users --query "Users[?starts_with(UserName, '$NAME')].UserName"
-  if ((left)); then die "The above still exists in $REGION."; fi
-  echo "Nothing left in $REGION."
+  if ((left)); then die "The above still exists in $where."; fi
+  echo "Nothing left in $where."
 }
 
 cmd="${1:-}"; shift || true

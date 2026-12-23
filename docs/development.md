@@ -138,8 +138,8 @@ make clean-eks-lab                                  # [AWS] deletes everything, 
 - **Parts that are off by default** are variables: `make eks-plan VARS="-var small_subnet=true"`, then `make eks-lab` again. A later plan without the variable removes that part.
 - **`make eks-lab` only applies the plan that `make eks-plan` saved,** so what was read is what is created.
 - **The order of `down` matters.** The volumes and the machines of Karpenter were created by the cluster, not by Terraform. They are deleted first, while the cluster still works; without it they would stay, and cost.
-- **If `make eks-lab` stops in the middle,** what it created is on, and costs: run `make clean-eks-lab`. It works without a kubeconfig, and without a cluster.
-- **`make eks-check` lists the whole region,** with or without the tag of the lab, and an error of AWS is not taken for an empty list. The session ends when it says `Nothing left`.
+- **If `make eks-lab` stops in the middle,** what it created is on, and costs: run `make clean-eks-lab`. It works without a kubeconfig, without a cluster, and with a cluster that is not ready yet.
+- **`make eks-check` lists the whole region,** with or without the tag of the lab, and an error of AWS is not taken for an empty list. It stops when the profile is in another account, or when the lab is in another region. The session ends when it says `Nothing left`, with the region and the account; only then are the kubeconfigs deleted.
 - **The API server only accepts the address you had at `make eks-plan`.** If it changes, plan and apply again.
 - **The repository is public.** The packages of this lab have the account ID, instance IDs and addresses: keep them out of it, and change those values in the fixtures made from them.
 
