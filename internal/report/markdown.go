@@ -124,6 +124,9 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 		m.f("\n")
 	}
 
+	if d.PodSelection == "" { // the pods were not listed: it is in the gaps
+		return
+	}
 	m.f("### %s\n\n%s.\n\n", m.msg.T("Collected pods"), d.PodSelection)
 	if len(d.SelectedPods) == 0 {
 		return

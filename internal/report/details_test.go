@@ -16,15 +16,75 @@ var at = time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
 
 func rendered(p *evidence.Package) string { return string(Markdown(p, time.UTC)) }
 
+// emptyHeadings returns the headings with nothing below them: no text, a table without
+// rows, or only punctuation. One that is followed by a heading of a lower level has content.
+func emptyHeadings(markdown string) []string {
+	var empty []string
+	heading, level, content, rows := "", 0, false, 0
+	end := func(next int) {
+		if heading != "" && !content && rows <= 2 && next <= level { // 2: the names of the columns, and the line below
+			empty = append(empty, heading)
+		}
+	}
+	inLog := false
+	for line := range strings.Lines(markdown) {
+		line = strings.TrimSpace(line)
+		name := strings.TrimLeft(line, "#")
+		switch {
+		case strings.HasPrefix(line, "````"):
+			inLog, content = !inLog, true
+		case inLog:
+		case name != line && strings.HasPrefix(name, " "):
+			end(len(line) - len(name))
+			heading, level, content, rows = line, len(line)-len(name), false, 0
+		case strings.HasPrefix(line, "|"):
+			rows++
+		case strings.Trim(line, " .:-") != "":
+			content = true
+		}
+	}
+	end(0)
+	return empty
+}
+
+func TestEmptyHeadings(t *testing.T) {
+	for text, want := range map[string]string{
+		"# A\n\n## B\n\ntext\n":                  "",
+		"## A\n\n## B\n\ntext\n":                 "## A",
+		"## A\n\ntext\n\n### B\n\n.\n":           "### B",
+		"### A\n\n.\n\n## B\n\n- x\n":            "### A",
+		"### A\n\n| N |\n|---|\n\n## B\n\n- x\n": "### A",
+		"### A\n\n| N |\n|---|\n| x |\n":         "",
+		"### A\n\n````\n# not a heading\n````\n": "",
+	} {
+		if got := strings.Join(emptyHeadings(text), ", "); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}
+
 // What a package does not have leaves no empty heading behind.
 func TestNoEmptyHeadings(t *testing.T) {
+	deployment, node := evidence.NewPackage("deploy", "lab/d", at), evidence.NewPackage("node", "n1", at)
+	deployment.Deployment = &evidence.Deployment{Name: "d", Desired: 2}
+	deployment.Gap(evidence.GapPodsNotListed, "deployment pods not listed: context deadline exceeded")
+	node.Node = &evidence.Node{Name: "n1", Info: &evidence.NodeInfo{Kubelet: "v1.37.0"}} // the least that the API has
+	for _, p := range []*evidence.Package{deployment, node} {
+		if empty := emptyHeadings(rendered(p)); len(empty) > 0 {
+			t.Errorf("%s: %q in:\n%s", p.Target, empty, rendered(p))
+		}
+	}
+
 	p := evidence.NewPackage("pod", "lab/a", at)
 	p.Pod = &evidence.Pod{Name: "a", Containers: []evidence.Container{{Name: "app", State: evidence.State{Type: "running", StartedAt: &at}}}}
-	p.Node = &evidence.Node{Name: "n1"}
+	p.Node = &evidence.Node{Name: "n1", Info: node.Node.Info}
 	p.Deployment = &evidence.Deployment{Name: "d"}
 	p.Events = []evidence.Event{{Object: "Pod/a", Type: "Normal", Reason: "Pulled", Message: "ok", Count: 1, LastSeen: &at}}
 	p.Logs = []evidence.Log{{Container: "app", File: "raw/logs/app.log", Lines: 1, Excerpt: []string{"x"}}}
 	got := rendered(p)
+	if empty := emptyHeadings(got); len(empty) > 0 {
+		t.Errorf("%q in:\n%s", empty, got)
+	}
 	for _, never := range []string{"### ReplicaSets", "Owner:", "env:", "### Allocation", "### Node pods", "Error lines before", "Taints", "Unschedulable", "(1x", "termination message", "\n\n\n"} {
 		if strings.Contains(got, never) {
 			t.Errorf("found %q in:\n%s", never, got)
