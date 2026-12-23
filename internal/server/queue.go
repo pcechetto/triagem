@@ -156,7 +156,7 @@ func (q *queue) start(key string, a alert, wait time.Duration) bool {
 // package answers the alerts that were held. Without one, the workload is as before,
 // so the next notification of the same alert tries again; the first alert held that
 // needs a collection starts now, and is returned. If the collection was given up, none
-// starts, and the alerts held are returned as dropped.
+// starts, and the alerts held that needed one are returned as dropped.
 func (q *queue) done(a alert, r result) (next *alert, dropped []alert) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -182,7 +182,10 @@ func (q *queue) done(a alert, r result) (next *alert, dropped []alert) {
 	case q.closed: // close already counted the ones held
 		return nil, nil
 	case r == retry: // given up: the others would fail too
-		return nil, waited
+		return nil, slices.DeleteFunc(waited, func(h alert) bool {
+			_, ok := q.due(q.recent[key], h)
+			return !ok // an earlier package answers it
+		})
 	}
 	for i, h := range waited {
 		wait, ok := q.due(q.recent[key], h)

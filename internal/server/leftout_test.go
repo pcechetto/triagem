@@ -241,6 +241,24 @@ func TestHeldAlertsAfterGivingUp(t *testing.T) {
 	}
 }
 
+// Of the alerts held, the ones that an earlier package answers are not dropped: their next
+// notification is skipped, and does not start a collection.
+func TestGivingUpAfterAPackage(t *testing.T) {
+	q, clk, _, take := queueWith(t, 10, 30*time.Minute)
+	offers(t, q, podAlert("Down", podA, t0), accepted)
+	q.done(take(), cool)
+	clk.add(10 * time.Minute)
+	other := podAlert("Pending", podC, clk.now())
+	offers(t, q, podAlert("Restarts", podA, clk.now()), accepted)
+	offers(t, q, podAlert("Down", podB, t0), held)
+	offers(t, q, other, held)
+	if next, dropped := q.done(take(), retry); next != nil || q.held != 0 || len(dropped) != 1 || dropped[0].target.Name != podC {
+		t.Errorf("next %+v, %d held, dropped %+v", next, q.held, dropped)
+	}
+	offers(t, q, podAlert("Down", podB, t0), cooling)
+	offers(t, q, other, accepted)
+}
+
 // The collection of another alert gives no package: the workload goes back to the
 // cooldown of the package it has, and that alert may be tried again.
 func TestOtherAlertWithoutAPackage(t *testing.T) {
