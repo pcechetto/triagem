@@ -1,4 +1,5 @@
-# Target legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster.
+# Target legend: [L] read-only, [M] changes the local machine, [C] changes the lab cluster,
+# [AWS] creates or deletes in an AWS account, which costs money.
 CLUSTER       ?= triagem
 KCTX          ?= kind-$(CLUSTER)
 SA_KUBECONFIG ?= $(HOME)/.kube/triagem-sa.config
@@ -7,7 +8,7 @@ PLATFORMS     ?= windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 IMAGE         ?= ghcr.io/pcechetto/triagem
 IMAGE_ARCH    ?= $(shell go env GOARCH)
 
-.PHONY: help build release test web web-test rancher-extension rancher-catalog rancher-extension-test rancher-e2e cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab
+.PHONY: help build release test web web-test rancher-extension rancher-catalog rancher-extension-test rancher-e2e cluster scenarios rbac rbac-check kubeconfig-sa e2e e2e-node metrics image webhook webhook-e2e examples clean-scenarios clean-cluster rancher-lab clean-rancher-lab eks-plan eks-lab eks-e2e eks-check clean-eks-lab
 
 help: ## [L] lists the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -105,3 +106,22 @@ rancher-e2e: rancher-extension ## [C] installs the extension in the Rancher lab 
 
 clean-rancher-lab: ## [C] deletes the Rancher lab
 	./hack/rancher-lab.sh down
+
+# The EKS lab costs money until make clean-eks-lab ends. Steps: docs/development.md.
+EKS_DIR := $(HOME)/.kube/triagem-eks
+
+eks-plan: ## [L] shows what the EKS lab would create in AWS (VARS="-var karpenter=true" for its other parts)
+	./hack/eks-lab.sh plan $(VARS)
+
+eks-lab: ## [AWS] creates or changes the EKS lab as in the last make eks-plan; it costs money
+	./hack/eks-lab.sh up
+
+eks-e2e: export KUBECONFIG = $(EKS_DIR)/admin.config
+eks-e2e: ## [C] make e2e in the EKS lab, without the scenarios of the pressure node of kind
+	TRIAGEM_SKIP_SCENARIOS=pressure,node-pressure $(MAKE) e2e KCTX=triagem-lab SA_KUBECONFIG=$(EKS_DIR)/sa.config
+
+eks-check: ## [L] lists what still exists in AWS, and fails if there is something
+	./hack/eks-lab.sh check
+
+clean-eks-lab: ## [AWS] deletes the EKS lab and checks that nothing was left
+	./hack/eks-lab.sh down
