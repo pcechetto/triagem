@@ -191,7 +191,7 @@ func TestErrors(t *testing.T) {
 				t.Errorf("code %q text %q detail %q; want code %q and text with %q", e.Code, e.Text, e.Detail, c.code, c.text)
 			}
 			// No command and no kubeconfig: whoever reads this has neither.
-			for _, word := range []string{"kubeconfig", "triagem doctor", "--"} {
+			for _, word := range []string{"kubeconfig", "triagem doctor", "triagem node", "--"} {
 				if strings.Contains(e.Text, word) {
 					t.Errorf("text for the terminal: %q", e.Text)
 				}

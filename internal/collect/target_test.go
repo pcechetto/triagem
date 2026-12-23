@@ -273,6 +273,42 @@ func TestTargetHint(t *testing.T) {
 	}
 }
 
+// A name that is no pod and no Deployment may be the one of a node, as in an
+// alert: the hint is the command that collects it (personal lab, v0.10.1).
+func TestNodeHint(t *testing.T) {
+	// The Deployment api exists in prod and in hml.
+	objs := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0])
+	const want = "for a node, use: triagem node worker-3"
+	cases := []struct {
+		name string
+		req  Request
+		want string
+	}{
+		{"name only", Request{Input: "worker-3"}, want},
+		{"spaces around", Request{Input: " worker-3 ", Namespace: "prod"}, want},
+		{"context namespace", Request{Input: "worker-3", ContextNamespace: "prod"}, want},
+		{"-n", Request{Input: "worker-3", Namespace: "prod"}, want},
+		{"triagem pod", Request{Input: "worker-3", Kind: KindPod}, want},
+		{"namespace in the target", Request{Input: "prod/db"}, ""},
+		{"another kind", Request{Input: "statefulset/db"}, ""},
+		{"kubectl form", Request{Input: "pod/db", Namespace: "prod"}, ""},
+		{"ambiguous", Request{Input: "api"}, ""},
+		{"namespace conflict", Request{Input: "prod/api", Namespace: "hml"}, ""},
+	}
+	for _, cs := range cases {
+		t.Run(cs.name, func(t *testing.T) {
+			c, _ := testCollector(objs...)
+			_, err := c.Collect(context.Background(), cs.req)
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if hint := NodeHint(err, c.Msg); hint != cs.want {
+				t.Fatalf("error %v, hint %q; want %q", err, hint, cs.want)
+			}
+		})
+	}
+}
+
 // A pod and a Deployment with the same name: the pod comes first, as before,
 // and the package says the Deployment was left out (lab situation B5).
 func TestCollectSameNamePodAndDeployment(t *testing.T) {
