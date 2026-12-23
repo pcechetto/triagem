@@ -16,6 +16,7 @@
 # Effects: "up", "access-key" and "down" CHANGE THE AWS ACCOUNT, and the lab COSTS MONEY
 # until "down" ends. "plan" and "check" only read. The others CHANGE THE LAB CLUSTER. In
 # this machine, only the folder $DIR and hack/eks (state and plan, which git ignores).
+# test/ekslab tests every command with simulated programs.
 #
 # Every command uses the profile $AWS_PROFILE_NAME and the kubeconfig in $DIR, never the
 # current ones, and Terraform refuses an account other than the one in terraform.tfvars.
@@ -40,22 +41,36 @@ k() { kubectl --kubeconfig "$DIR/admin.config" "$@"; }
 helm_() { helm --kubeconfig "$DIR/admin.config" "$@"; }
 die() { echo "$*" >&2; exit 1; }
 
+# In another region, Terraform does not find what it created, and forgets it: it would stay,
+# and cost.
+same_region() {
+  local state="$ROOT/hack/eks/terraform.tfstate" regions
+  [[ -s "$state" ]] || return 0
+  regions="$(jq -r '[.resources[]?.instances[]?.attributes.arn? // empty | split(":")[3] | select(. != "")] | unique | join(" ")' "$state")"
+  [[ -z "$regions" || "$regions" == "$REGION" ]] || die "the lab is in $regions, not in $REGION: run again with REGION=$regions"
+}
+
 # The address of this machine on the internet, the only one the API server accepts.
 address() { curl -fsS -4 --max-time 10 https://checkip.amazonaws.com; }
 
 plan() {
   [[ -f "$ROOT/hack/eks/terraform.tfvars" ]] || die "copy hack/eks/terraform.tfvars.example to terraform.tfvars and fill in the account"
+  same_region
   local ip; ip="$(address)"
   tf init -input=false -lockfile=readonly >/dev/null
   tf plan -input=false -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var "allowed_cidr=$ip/32" -out=lab.tfplan "$@"
+}
+
+admin_kubeconfig() {
+  mkdir -p "$DIR"; chmod 700 "$DIR"
+  (umask 077; aws_ eks update-kubeconfig --name "$NAME" --alias "$NAME" --kubeconfig "$DIR/admin.config" >/dev/null)
 }
 
 up() {
   [[ -f "$ROOT/hack/eks/lab.tfplan" ]] || die "run hack/eks-lab.sh plan first, and read it"
   tf apply -input=false lab.tfplan
   rm "$ROOT/hack/eks/lab.tfplan"
-  mkdir -p "$DIR"; chmod 700 "$DIR"
-  (umask 077; aws_ eks update-kubeconfig --name "$NAME" --alias "$NAME" --kubeconfig "$DIR/admin.config" >/dev/null)
+  admin_kubeconfig
   k wait --for=condition=Ready nodes --all --timeout=5m
   k apply -f "$ROOT/scenarios/00-namespace.yaml" -f "$ROOT/hack/eks/scenarios/00-storageclass.yaml"
   echo "The lab is on, and costs money until: hack/eks-lab.sh down"
@@ -63,14 +78,16 @@ up() {
 }
 
 # A person without SSO: a key that can only become one of the two roles. The files stay in
-# $DIR, not in ~/.aws, and the kubeconfigs point to them.
+# $DIR, not in ~/.aws, and the kubeconfigs point to them. Run again, it keeps the key.
 access_key() {
-  local user role arns; user="$(tf output -raw user_name)"; arns="$(tf output -json role_arns)"
+  local user role arns key; user="$(tf output -raw user_name)"; arns="$(tf output -json role_arns)"
   local config="$DIR/aws-config" credentials="$DIR/aws-credentials"
-  [[ ! -e "$credentials" ]] || die "$credentials already exists"
   umask 077
-  aws_ iam create-access-key --user-name "$user" --query AccessKey --output json |
-    jq -r '"[triagem-lab-person]\naws_access_key_id = \(.AccessKeyId)\naws_secret_access_key = \(.SecretAccessKey)"' > "$credentials"
+  if [[ ! -s "$credentials" ]]; then
+    key="$(aws_ iam create-access-key --user-name "$user" --query AccessKey --output json)"
+    printf '%s' "$key" |
+      jq -r '"[triagem-lab-person]\naws_access_key_id = \(.AccessKeyId)\naws_secret_access_key = \(.SecretAccessKey)"' > "$credentials"
+  fi
   : > "$config"
   for role in analyst view; do
     printf '[profile %s]\nrole_arn = %s\nsource_profile = triagem-lab-person\nregion = %s\nduration_seconds = 900\n\n' \
@@ -175,10 +192,20 @@ rancher() {
   echo "https://localhost:8443, user admin, password in $DIR/rancher.password"
 }
 
+# When "up" stops early there may be no cluster, and then nothing to empty. An error of AWS
+# is never taken for that.
+cluster_exists() {
+  local error
+  if error="$(aws_ eks describe-cluster --name "$NAME" --query cluster.status --output text 2>&1 >/dev/null)"; then return 0; fi
+  [[ "$error" == *ResourceNotFoundException* ]] || die "cannot tell whether the cluster exists: $error"
+  return 1
+}
+
 # What the cluster created in AWS and Terraform does not know: machines of Karpenter,
 # volumes and load balancers. They go first, while the controllers that delete them still run.
 empty_cluster() {
-  k get --raw /readyz >/dev/null || die "the API server does not answer. If the address of this machine changed, run plan (with the same -var) and up, and try again"
+  [[ -s "$DIR/admin.config" ]] || admin_kubeconfig
+  k get --raw /readyz >/dev/null || die "the API server does not answer. If the address of this machine changed, run plan (with the same -var) and up, and try again. To delete the lab without emptying the cluster first: SKIP_CLEANUP=1, and then delete in AWS what check lists"
   if k get crd nodepools.karpenter.sh >/dev/null 2>&1; then
     k delete nodepools.karpenter.sh --all --timeout=10m
     k wait --for=delete nodeclaims.karpenter.sh --all --timeout=10m
@@ -204,12 +231,15 @@ empty_cluster() {
 
 down() {
   local resources=''
+  same_region
   if [[ -f "$ROOT/hack/eks/terraform.tfstate" ]]; then
     tf init -input=false -lockfile=readonly >/dev/null
     resources="$(tf state list)"
   fi
   if [[ -n "$resources" ]]; then
-    if [[ -z "${SKIP_CLEANUP:-}" ]]; then empty_cluster; fi
+    local found=no
+    if [[ -z "${SKIP_CLEANUP:-}" ]] && cluster_exists; then found=yes; fi
+    if [[ "$found" = yes ]]; then empty_cluster; fi # not in the condition above, where bash ignores errors
     # Without AUTO_APPROVE=1, Terraform asks before it deletes. The address only fills in the variable.
     tf destroy -var "aws_profile=$AWS_PROFILE_NAME" -var "region=$REGION" -var allowed_cidr=203.0.113.7/32 ${AUTO_APPROVE:+-auto-approve}
   fi
