@@ -24,7 +24,8 @@ locals {
   )
 }
 
-# Zones where the control plane and the nodes can be. EKS refuses use1-az3.
+# Zones where the control plane and the nodes can be. EKS refuses use1-az3, of
+# us-east-1; other regions do not have it.
 data "aws_availability_zones" "usable" {
   state            = "available"
   exclude_zone_ids = ["use1-az3"]

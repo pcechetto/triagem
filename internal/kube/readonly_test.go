@@ -24,6 +24,12 @@ func TestCheckReadOnly(t *testing.T) {
 		{"GET", "/apis/metrics.k8s.io/v1beta1/nodes"},
 		{"GET", "/version"},
 		{"GET", "/apis"},
+		{"GET", "/api/v1/watch/namespaces/loja/events"},
+		{"GET", "/api"},
+		{"GET", "/api/v1"},
+		{"GET", "/apis/apps"},
+		{"GET", "/apis/apps/v1"},
+		{"HEAD", "/api/v1/pods"},
 		{"POST", "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"},
 	}
 	// The Rancher kubeconfig points to https://<rancher>/k8s/clusters/<id>:
@@ -43,6 +49,15 @@ func TestCheckReadOnly(t *testing.T) {
 		{"POST", "/api/v1/namespaces/loja/pods"},
 		{"POST", "/api/v1/namespaces/loja/pods/api-1/exec"},
 		{"POST", "/apis/authorization.k8s.io/v1/subjectaccessreviews"},
+		{"POST", "/apis/example.com/v1/selfsubjectaccessreviews"}, // the same name in another group
+		{"POST", "/api/v1/selfsubjectaccessreviews"},
+		{"HEAD", "/api/v1/namespaces/loja/secrets/db"},
+		{"GET", "/api/v1/watch/secrets"},
+		{"GET", "/api/v1/watch/namespaces/loja/secrets"},
+		{"GET", "/api/v1/watch/namespaces/loja/secrets/db"},
+		{"GET", "/api/v1/watch/namespaces/loja/configmaps"},
+		{"GET", "/api/v9/secrets"},
+		{"GET", "/api/v0/secrets"},
 		{"GET", "/api/v1/namespaces/loja/secrets/db"},
 		{"GET", "/api/v1/secrets"},
 		{"GET", "/api/v1/namespaces/loja/configmaps"},
@@ -60,8 +75,10 @@ func TestCheckReadOnly(t *testing.T) {
 		}
 	}
 	// A prefix containing "api" not followed by a version does not fool the parser.
-	if CheckReadOnly(i18n.Printer{}, "GET", "/api/gateway/api/v1/namespaces/loja/secrets/db") == nil {
-		t.Error("secret behind a prefix with an api segment should be blocked")
+	for _, prefix := range []string{"/api/gateway", "/api/version", "/api/v", "/api/v-1", "/api/x1", "/apis/x/version", "/apis"} {
+		if CheckReadOnly(i18n.Printer{}, "GET", prefix+"/api/v1/namespaces/loja/secrets/db") == nil {
+			t.Errorf("secret behind the prefix %s should be blocked", prefix)
+		}
 	}
 }
 

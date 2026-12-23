@@ -31,7 +31,7 @@ resource "aws_iam_role_policy" "describe_cluster" {
 
 resource "aws_iam_user" "person" {
   name          = "${local.name}-person"
-  force_destroy = true # also deletes a forgotten key
+  force_destroy = false # with true, Terraform calls iam:DeleteLoginProfile, which the free plan denies. hack/eks-lab.sh down deletes the keys
 }
 
 resource "aws_iam_user_policy" "assume" {
