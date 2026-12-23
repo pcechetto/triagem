@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -206,22 +207,27 @@ func TestInterruptedKeepsTheBestPackage(t *testing.T) {
 	}
 }
 
-// After an incomplete package, the API server does not answer at all: when the tries end,
-// the workload still has that package.
+// After an incomplete package, the API server does not answer at all, or the target is
+// gone: when the tries end, the workload still has that package.
 func TestInterruptedThenGivenUp(t *testing.T) {
-	f, tm := interrupted(t, 2)
-	partial, n := f.cfg.Collect, 0
-	f.cfg.Collect = func(ctx context.Context, tg Target) (*evidence.Package, error) {
-		if n++; n > 1 {
-			return nil, errRefused
+	for name, c := range map[string]struct {
+		err         error
+		collections int
+	}{"no answer": {errRefused, 4}, "gone": {errors.New("not found"), 2}} {
+		f, tm := interrupted(t, 2)
+		partial, n := f.cfg.Collect, 0
+		f.cfg.Collect = func(ctx context.Context, tg Target) (*evidence.Package, error) {
+			if n++; n > 1 {
+				return nil, c.err
+			}
+			return partial(ctx, tg)
 		}
-		return partial(ctx, tg)
-	}
-	f.do("POST", "/v1/collect", alertToken, oneAlert)
-	for f.drain(); tm.fire() > 0; f.drain() {
-	}
-	if r := decode[response](t, f.do("POST", "/v1/collect", alertToken, oneAlert)); n != 4 || len(r.Accepted) != 0 || len(f.packages(t)) != 1 {
-		t.Errorf("%d collections, response %+v", n, r)
+		f.do("POST", "/v1/collect", alertToken, oneAlert)
+		for f.drain(); tm.fire() > 0; f.drain() {
+		}
+		if r := decode[response](t, f.do("POST", "/v1/collect", alertToken, oneAlert)); n != c.collections || len(r.Accepted) != 0 || len(f.packages(t)) != 1 {
+			t.Errorf("%s: %d collections, response %+v", name, n, r)
+		}
 	}
 }
 

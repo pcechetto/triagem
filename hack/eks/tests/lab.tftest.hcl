@@ -3,10 +3,10 @@
 
 mock_provider "aws" {
   mock_data "aws_availability_zones" {
-    defaults = { names = ["us-east-1a", "us-east-1b", "us-east-1c"] }
+    defaults = { names = ["us-east-2a", "us-east-2b", "us-east-2c"] }
   }
   mock_data "aws_ec2_instance_type_offerings" {
-    defaults = { locations = ["us-east-1c", "us-east-1b", "us-east-1f"] }
+    defaults = { locations = ["us-east-2c", "us-east-2b", "us-east-2f"] }
   }
   mock_data "aws_iam_policy_document" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
@@ -34,7 +34,7 @@ run "default" {
   command = plan
 
   assert {
-    condition     = local.zones == tolist(["us-east-1b", "us-east-1c"])
+    condition     = local.zones == tolist(["us-east-2b", "us-east-2c"])
     error_message = "Two zones that have both the control plane and the instance type: ${jsonencode(local.zones)}"
   }
   assert {
@@ -44,6 +44,10 @@ run "default" {
   assert {
     condition     = toset(keys(module.eks.eks_managed_node_groups)) == toset(["zone-a", "zone-b"])
     error_message = "Node groups: ${jsonencode(keys(module.eks.eks_managed_node_groups))}"
+  }
+  assert {
+    condition     = aws_iam_user.person.name == "triagem-lab-person" && aws_iam_user.person.force_destroy == false
+    error_message = "hack/eks-lab.sh down deletes the keys of triagem-lab-person. With force_destroy, Terraform makes a call that the free plan of AWS denies."
   }
   assert {
     condition     = length(module.karpenter) == 0 && length(aws_iam_role_policy_attachment.ebs_csi) == 1
