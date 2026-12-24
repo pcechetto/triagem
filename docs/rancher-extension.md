@@ -58,7 +58,7 @@ One installation in Rancher serves all its clusters. Nothing is installed in the
 - **You can check the origin.** The code is open, and the image has an attestation that says which commit and which workflow made it:
 
   ```sh
-  gh attestation verify oci://ghcr.io/pcechetto/triagem-rancher:0.13.0 -R pcechetto/triagem   # [L]
+  gh attestation verify oci://ghcr.io/pcechetto/triagem-rancher:0.13.1 -R pcechetto/triagem   # [L]
   ```
 
 - **It gives no access to anyone.** Each person reads what their roles already allow. For a full package, `View All Projects` and `View Nodes` in the cluster are enough. A member of only one project gets the package without the data of the node, and the page says so.
@@ -70,7 +70,7 @@ One installation in Rancher serves all its clusters. Nothing is installed in the
 - The `local` cluster, where Rancher runs, must be able to pull the image from `ghcr.io`. Without internet access, copy it to your registry and use that address:
 
   ```sh
-  docker buildx imagetools create --tag registry.example.com/tools/triagem-rancher:0.13.0 ghcr.io/pcechetto/triagem-rancher:0.13.0   # writes to your registry
+  docker buildx imagetools create --tag registry.example.com/tools/triagem-rancher:0.13.1 ghcr.io/pcechetto/triagem-rancher:0.13.1   # writes to your registry
   ```
 
   Keep `triagem-rancher` as the last part of the name: Rancher makes the address of the catalog from it.
@@ -78,7 +78,7 @@ One installation in Rancher serves all its clusters. Nothing is installed in the
 ### Install
 
 1. **Extensions**, in the menu on the left > ⋮ at the top right > **Manage Extension Catalogs** > **Import Extension Catalog**.
-2. In **Catalog Image Reference**, `ghcr.io/pcechetto/triagem-rancher:0.13.0`, without a `v` before the version > **Load**.
+2. In **Catalog Image Reference**, `ghcr.io/pcechetto/triagem-rancher:0.13.1`, without a `v` before the version > **Load**.
 
    ![Window to import the catalog, with the address of the image](images/rancher-import.png)
 
@@ -106,7 +106,7 @@ In this order, nothing is left.
 
 | What happens | Why, and what to do |
 |---|---|
-| "Unable to determine image name" | The version has a `v`. Use `0.13.0` |
+| "Unable to determine image name" | The version has a `v`. Use `0.13.1` |
 | The catalog does not become Active | The `local` cluster cannot pull the image. See the events of the pod in `cattle-ui-plugin-system` |
 | triagem is not in **Available** | **Refresh** the repository, as above |
 | It is installed, but not in the menu of the clusters | Reload the page of the browser |

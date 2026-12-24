@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T16:28:54Z"
+  creationTimestamp: "2026-12-24T19:26:36Z"
   generateName: oomkill-7df4bd888d-
   generation: 1
   labels:
     app: oomkill
     pod-template-hash: 7df4bd888d
-  name: oomkill-7df4bd888d-m6k9r
+  name: oomkill-7df4bd888d-txkvq
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: oomkill-7df4bd888d
-    uid: ceea4f02-0911-48ad-92a2-f1782839ff72
-  resourceVersion: "1627"
-  uid: 8d586591-9fea-4a47-b63e-5da8b54597a1
+    uid: 1544213a-aa97-4a92-b1b8-f0fae183a0e4
+  resourceVersion: "1632"
+  uid: 3f37e929-3012-4df2-90d8-c69ba0f6ca3e
 spec:
   containers:
   - command:
@@ -40,11 +40,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-ffwm9
+      name: kube-api-access-xwzm4
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker
+  nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -63,7 +63,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-ffwm9
+  - name: kube-api-access-xwzm4
     projected:
       defaultMode: 420
       sources:
@@ -87,31 +87,31 @@ status:
     memory: 32Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:28:55Z"
+    lastTransitionTime: "2026-12-24T19:26:36Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:28:54Z"
+    lastTransitionTime: "2026-12-24T19:26:36Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:30:23Z"
+    lastTransitionTime: "2026-12-24T19:27:57Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:30:23Z"
+    lastTransitionTime: "2026-12-24T19:27:57Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:28:54Z"
+    lastTransitionTime: "2026-12-24T19:26:36Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -119,16 +119,16 @@ status:
   - allocatedResources:
       cpu: 50m
       memory: 32Mi
-    containerID: containerd://8947e3eb347bd10a02f2106c6b1ba025d6264c603622df2b993ad100fd01afb5
+    containerID: containerd://4974367612f1749275298d176f30b5aa2ce57c7a60fa186c498e3799a224c4a9
     image: docker.io/library/python:3.12-alpine
     imageID: docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
     lastState:
       terminated:
-        containerID: containerd://8947e3eb347bd10a02f2106c6b1ba025d6264c603622df2b993ad100fd01afb5
+        containerID: containerd://4974367612f1749275298d176f30b5aa2ce57c7a60fa186c498e3799a224c4a9
         exitCode: 137
-        finishedAt: "2026-12-24T16:30:23Z"
+        finishedAt: "2026-12-24T19:27:57Z"
         reason: OOMKilled
-        startedAt: "2026-12-24T16:30:23Z"
+        startedAt: "2026-12-24T19:27:57Z"
     name: app
     ready: false
     resources:
@@ -141,7 +141,7 @@ status:
     started: false
     state:
       waiting:
-        message: back-off 1m20s restarting failed container=app pod=oomkill-7df4bd888d-m6k9r_triagem-lab(8d586591-9fea-4a47-b63e-5da8b54597a1)
+        message: back-off 1m20s restarting failed container=app pod=oomkill-7df4bd888d-txkvq_triagem-lab(3f37e929-3012-4df2-90d8-c69ba0f6ca3e)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -161,17 +161,17 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-ffwm9
+      name: kube-api-access-xwzm4
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.4
+  hostIP: 172.18.0.3
   hostIPs:
-  - ip: 172.18.0.4
+  - ip: 172.18.0.3
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.2.2
+  podIP: 10.244.1.2
   podIPs:
-  - ip: 10.244.2.2
+  - ip: 10.244.1.2
   qosClass: Burstable
   resources:
     limits:
@@ -179,4 +179,4 @@ status:
     requests:
       cpu: 28m
       memory: 32Mi
-  startTime: "2026-12-24T16:28:54Z"
+  startTime: "2026-12-24T19:26:36Z"
