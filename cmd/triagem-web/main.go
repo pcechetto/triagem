@@ -4,10 +4,10 @@
 // WebAssembly. It adds one object to the page:
 //
 //	triagemCollector.version
-//	triagemCollector.collect(request) -> Promise<{name, evidence, summary, zip}>
+//	triagemCollector.collect(request) -> Promise<{name, evidence, summary, observed, zip}>
 //
-// request is a JSON text (web.Request). evidence and summary are texts, and zip is a
-// Uint8Array. The promise is rejected with a JSON text (web.Error).
+// request is a JSON text (web.Request). evidence and summary are texts, observed is a list
+// of texts, and zip is a Uint8Array. The promise is rejected with a JSON text (web.Error).
 package main
 
 import (
@@ -52,7 +52,11 @@ func collect(request string) (any, error) {
 	}
 	zip := js.Global().Get("Uint8Array").New(len(res.Zip))
 	js.CopyBytesToJS(zip, res.Zip)
-	return map[string]any{"name": res.Name, "evidence": string(res.Evidence), "summary": string(res.Summary), "zip": zip}, nil
+	observed := make([]any, len(res.Observed)) // js.ValueOf takes no []string
+	for i, line := range res.Observed {
+		observed[i] = line
+	}
+	return map[string]any{"name": res.Name, "observed": observed, "evidence": string(res.Evidence), "summary": string(res.Summary), "zip": zip}, nil
 }
 
 // promise runs f outside the event loop of the page, which the requests of f need.

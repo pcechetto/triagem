@@ -25,9 +25,10 @@ Abra o cluster, escolha **triagem** no menu da esquerda, cole o nome como veio n
 
 ![Resultado de uma coleta: o que pode estar errado, o que fazer e a evidência](images/rancher-result.pt-BR.png)
 
-1. **O que pode estar errado** vem de regras fixas. Não é causa confirmada: confira a evidência antes de agir. Quando nenhuma regra se aplica, a tela avisa, e o pacote continua com o que foi coletado.
-2. **O que não foi possível ler** é tão importante quanto o resto: o que aparece ali não foi conferido.
-3. **Baixar pacote (.zip)** tem tudo, para anexar ao card. **Copiar resumo** copia o texto, para colar nele.
+1. **O que foi observado** vem primeiro em toda coleta, com ou sem problema: o estado, os restarts, o último término, as condições, os eventos Warning e o número de linhas de erro em cada log. O que não foi possível ler aparece assim, nunca como zero ou nenhum.
+2. **O que pode estar errado** aparece abaixo, só quando uma regra fixa se aplica. Não é causa confirmada: confira a evidência antes de agir.
+3. **O que não foi possível ler** é tão importante quanto o resto: o que aparece ali não foi conferido.
+4. **Baixar pacote (.zip)** tem tudo, para anexar ao card. **Copiar resumo** copia o texto, para colar nele.
 
 O pacote tem trechos dos logs da aplicação. Envie só para quem pode vê-los.
 
