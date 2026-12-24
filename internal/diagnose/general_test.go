@@ -136,7 +136,7 @@ func TestOneFieldLess(t *testing.T) {
 					}
 				}
 			}
-			for _, part := range []string{"pod", "node", "events"} {
+			for _, part := range []string{"pod", "node", "events", "deployment"} {
 				each("/"+part, doc[part])
 			}
 			if doc["pod"] != nil {

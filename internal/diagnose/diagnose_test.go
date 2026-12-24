@@ -324,6 +324,33 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("node without its network plugin: %+v", f)
 			}
 		}},
+		// From the exploratory lab: a namespace whose quota allows no pods (situation A10).
+		{"40-quota", []string{"PodCreationFailing/"}, func(t *testing.T, f evidence.Finding) {
+			if f.Object != "Deployment/quota" || !strings.Contains(f.Text, "ResourceQuota no-pods of namespace triagem-explore-quota") || !strings.Contains(f.Text, "0 of 1 ready") ||
+				!hasCitation(f, "evidence.json", "(combined from similar events): Error creating") || !hasStep(f, "kubectl -n triagem-explore-quota describe resourcequota no-pods") {
+				t.Errorf("quota: %+v", f)
+			}
+		}},
+		// A command that the image does not have (situation A7).
+		{"41-no-command", []string{"ContainerNotStarting/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `"/app/server"`) || !hasCitation(f, "evidence.json", "StartError") || !hasCitation(f, "evidence.json", "128") ||
+				!hasStep(f, "describe pod no-command-58776745bd-4ddwv") || !hasStep(f, "rollout history deployment/no-command") {
+				t.Errorf("program that is not in the image: %+v", f)
+			}
+		}},
+		// A Job that fails, with an error line in the log, and one of a CronJob, without it
+		// (situations B2j and B2c).
+		{"42-job-fails", []string{"ContainerExitedWithError/migrate"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "of Job migrate ended with code 3") || !strings.HasSuffix(f.Text, "ERROR: relation orders does not exist") ||
+				!hasCitation(f, "raw/logs/migrate.log", "ERROR: relation orders does not exist") || !hasStep(f, "describe job migrate") {
+				t.Errorf("Job: %+v", f)
+			}
+		}},
+		{"43-cronjob-fails", []string{"ContainerExitedWithError/report"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "of Job report-29963502 ended with code 4") || !strings.Contains(f.Text, "no error line") || !hasStep(f, "logs report-29963502-kgf8s -c report`") {
+				t.Errorf("Job of a CronJob: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -756,7 +783,7 @@ func TestCodesWithoutTheRest(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network", "39-startup-probe-app-exits"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network", "39-startup-probe-app-exits", "40-quota", "41-no-command", "42-job-fails", "43-cronjob-fails"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {

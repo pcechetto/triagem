@@ -54,7 +54,7 @@ web-test: ## [L] tests the collector of the Rancher extension compiled to WebAss
 cluster: ## [C] creates the kind cluster (4 nodes, one with memory pressure) and waits for the nodes
 	CLUSTER=$(CLUSTER) ./hack/cluster.sh
 
-scenarios: ## [C] applies the 14 failure scenarios in triagem-lab
+scenarios: ## [C] applies the 17 failure scenarios in triagem-lab
 	kubectl --context $(KCTX) apply -f scenarios/
 
 rbac: ## [C] applies the production RBAC (read and impersonation) and the lab SA

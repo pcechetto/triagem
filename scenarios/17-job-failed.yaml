@@ -1,0 +1,32 @@
+# Scenario 17: a Job fails. Its container ends with code 3 after an error line in the
+# log, and restartPolicy Never leaves the pod as Failed, without a restart. With
+# backoffLimit 0 the Job does not try again, so there is a single pod.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration
+  namespace: triagem-lab
+  labels: {app: migration, triagem-scenario: "17"}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels: {app: migration}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "applying 0042_add_price"
+              echo "ERROR: relation orders does not exist"
+              exit 3
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}

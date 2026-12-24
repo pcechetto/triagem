@@ -95,6 +95,11 @@ wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
 collect 15-exits-zero            "$NS/$(pod_of exitszero)"
 collect 17-volume-not-mounting   "$NS/$(pod_of volume)"
 collect 19-sandbox-network       "$NS/$(pod_of sandbox)"
+collect 20-pod-creation          "$NS/noaccount"            # ns + deployment, which has no pod
+wait_for noprogram '^([2-9]|[1-9][0-9]+) CrashLoopBackOff StartError$' restartCount state.waiting.reason lastState.terminated.reason
+collect 21-program-missing       "$NS/$(pod_of noprogram)"
+wait_for migration '^3$' state.terminated.exitCode
+collect 22-job-failed            "$NS/$(pod_of migration)"
 
 # Last: the pods of the other scenarios on this node would lose contact too.
 export CTX

@@ -408,7 +408,7 @@ func TestCombinedEventOfAProbe(t *testing.T) {
 
 // A pod that ended does not restart its containers: they ended with it.
 func TestProbeOfAPodThatEnded(t *testing.T) {
-	for phase, want := range map[string][]string{"Running": {"LivenessProbeFailing/app"}, "Failed": {}, "Succeeded": {}} {
+	for phase, want := range map[string][]string{"Running": {"LivenessProbeFailing/app"}, "Failed": {"ContainerExitedWithError/app"}, "Succeeded": {}} {
 		run := ran(time.Minute, 137)
 		p := inBackOff(nil, false, []evidence.Probe{livenessProbe}, seen(run, time.Minute, time.Minute, failed("liveness")))
 		p.Pod.Phase = phase
