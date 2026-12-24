@@ -1,6 +1,7 @@
 package collect
 
 import (
+	"bytes"
 	"regexp"
 
 	corev1 "k8s.io/api/core/v1"
@@ -22,28 +23,53 @@ var credentialPatterns = []struct {
 	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]"},
 	// Authorization: Bearer/Basic <value>.
 	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked},
-	// User and password embedded in a URL: scheme://user:password@host.
-	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]+):[^@\s/]+@`), "$1:" + Masked + "@"},
+	// Password embedded in a URL: scheme://user:password@host. Redis has no user, and an
+	// @ of the password should be %40, but the clients that accept it also write it.
+	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]*):[^@\s/]+(?:@[^@\s/?#"'<>,]+)*@`), "$1:" + Masked + "@"},
 	// AWS access key.
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
 }
 
-// secretName is a name that indicates a secret.
-const secretName = `(?i)\b([\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*)`
+const (
+	// secretName is a name that indicates a secret.
+	secretName = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*`
+	// quote opens or closes a value. Inside another text in quotes, as JSON in a log
+	// line, it has backslashes.
+	quote  = `\\*["']`
+	equals = `[ \t]*(?:=>|:=|=+)[ \t]*`
+)
 
-// keyValue masks key=value, key: value and "key": "value" for names that
-// indicate a secret. It runs after credentialPatterns, so the value may already
-// be a marker (token=<jwt> became "token=[MASKED: jwt]"): the marker
-// alternative comes first in group 3, and maskKeyValue keeps it as it is.
-var keyValue = regexp.MustCompile(secretName + `("?\s*[=:]\s*"?)(\[MASKED(?:: [a-z ]+)?\]|[^\s"',;&}]+)`)
+// Each of these ends where the value starts, after its quote. They run after
+// credentialPatterns, so the value may already be a marker, which stays as it is:
+// token=<jwt> is "token=[MASKED: jwt]".
+var (
+	// keyValue is key=value, key: value and "key": "value".
+	keyValue = regexp.MustCompile(`(?i)\b` + secretName + `(?:` + quote + `)?(?:` + equals + `|[ \t]*:[ \t]*)(?:` + quote + `)?`)
+	// keyValueInMessage is keyValue without "key: value", which in a sentence of
+	// Kubernetes is punctuation, not a credential: `for volume "app-secret" : secret
+	// "tls" not found`, "failed to fetch oauth token: unauthorized".
+	keyValueInMessage = regexp.MustCompile(`(?i)\b` + secretName + `(?:(?:` + quote + `)?` + equals + `(?:` + quote + `)?|:(?:` + quote + `)?|` + quote + `[ \t]*:[ \t]*` + quote + `)`)
+	// option is --key value, also as items of a list: ["--key", "value"].
+	option = regexp.MustCompile(`(?i)(?:^|[^\w.-])--?` + secretName + `(?:[ \t]+(?:` + quote + `)?|` + quote + `[ \t]*,?[ \t]*` + quote + `)`)
+	// optionName is an option alone, whose value is the next item of the command.
+	optionName = regexp.MustCompile(`(?i)^--?` + secretName + `$`)
+)
 
-// keyValueInMessage is keyValue without "key: value", which in a sentence of
-// Kubernetes is punctuation, not a credential: `for volume "app-secret" : secret
-// "tls" not found`, "failed to fetch oauth token: unauthorized".
-var keyValueInMessage = regexp.MustCompile(secretName + `("?\s*=\s*"?|:|":\s*")(\[MASKED(?:: [a-z ]+)?\]|[^\s"',;&}]+)`)
+// What ends a value without quotes, in a pair and in an option of a command.
+const (
+	pairEnd   = " \t\r\f\"',;&}"
+	optionEnd = " \t\r\f\"';&|)"
+)
 
-// marker matches exactly one marker written by credentialPatterns.
-var marker = regexp.MustCompile(`^\[MASKED(?:: [a-z ]+)?\]$`)
+var (
+	openingQuote = regexp.MustCompile(quote + `$`)
+	marker       = regexp.MustCompile(`^\[MASKED(?:: [a-z ]+)?\]`)
+	// notValue: the quote before it closed a text, as in {"error":"no password=","code":5}
+	// and msg="no token:" code=5, or an object starts there.
+	notValue = regexp.MustCompile(`^(?:[][{}(),;:\s]*|[\s,;&]+[\w.-]+=.*)$`)
+	// notOptionValue: another option, an operator, or a sentence about the option.
+	notOptionValue = regexp.MustCompile(`(?i)^(?:[-=:<>|&;\\].*|(?:an?|and|are|as|at|but|can|cannot|does|flag|for|from|given|has|have|if|in|instead|is|may|must|needs|not|of|on|option|or|requires|set|should|to|was|when|will|with|without)[.,:]?)$`)
+)
 
 // MaskCredentials replaces known credentials with markers.
 func MaskCredentials(b []byte) []byte { return mask(b, keyValue) }
@@ -52,13 +78,91 @@ func mask(b []byte, pairs *regexp.Regexp) []byte {
 	for _, p := range credentialPatterns {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
-	return pairs.ReplaceAllFunc(b, func(m []byte) []byte {
-		idx := pairs.FindSubmatchIndex(m)
-		if marker.Match(m[idx[6]:idx[7]]) {
-			return m
+	b = maskValues(b, optionEnd, notOptionValue, option, pairs)
+	return maskValues(b, pairEnd, notValue, pairs)
+}
+
+// maskValues masks the value that follows each match of names[0]. Neither crosses a line.
+func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Regexp) []byte {
+	out := make([]byte, 0, len(b))
+	for line := range bytes.Lines(b) {
+		name, after := names[0].FindIndex(line), false
+		for name != nil {
+			out = append(out, line[:name[1]]...)
+			quote := openingQuote.Find(line[name[0]:name[1]])
+			line = line[name[1]:]
+			size := valueSize(line, quote, end)
+			value := line[:size]
+			name = nameAcross(line, size, names)
+			switch {
+			case len(marker.Find(value)) == size: // nothing, or only a marker
+				out, line = append(out, value...), line[size:]
+				name = nil
+			case !after && keep.Match(value), len(quote) > 0 && name != nil && name[0] > 0 && keep.Match(value[:name[0]]):
+				name = nil // not a value, but the credential of another name may be there
+			default:
+				out, line = append(out, Masked...), line[size:]
+				if name != nil {
+					name = []int{0, name[1] - size}
+				}
+			}
+			if after = name != nil; !after {
+				name = names[0].FindIndex(line)
+			}
 		}
-		return pairs.Expand(nil, []byte("$1$2"+Masked), m, idx)
-	})
+		out = append(out, line...)
+	}
+	return out
+}
+
+// nameAcross finds a name that starts in the value and ends after it, so what follows is a
+// value too: bad token: password="x", and msg="no token=" for x password="y", where the
+// first quote closed a text.
+func nameAcross(line []byte, size int, names []*regexp.Regexp) []int {
+	for _, name := range names {
+		for _, m := range name.FindAllIndex(line[:min(size+32, len(line))], -1) {
+			if m[0] < size && m[1] > size {
+				return m
+			}
+		}
+	}
+	return nil
+}
+
+// valueSize returns the size of the value at the start of a line. A value cut before its
+// closing quote goes to the end of the line.
+func valueSize(line, quote []byte, end string) int {
+	b := bytes.TrimSuffix(line, []byte("\n"))
+	if len(quote) == 0 {
+		start := len(marker.Find(b)) // it may have a space
+		i := bytes.IndexAny(b[start:], end)
+		if i < 0 {
+			return len(b)
+		}
+		i += start
+		if b[i] == '"' || b[i] == '\'' { // the backslashes belong to the quote
+			return len(bytes.TrimRight(b[:i], `\`))
+		}
+		return i
+	}
+	// Each text in quotes inside another doubles the backslashes and adds one: ", \" and
+	// \\\". More of them before a quote mean a quote, or a backslash, of the value itself.
+	slashes := len(quote) - 1
+	run := 0
+	for i := 0; i < len(b); i++ {
+		if b[i] == '\\' {
+			run++
+			continue
+		}
+		if b[i] == quote[slashes] && run%(2*(slashes+1)) == slashes {
+			if !bytes.HasPrefix(b[i+1:], quote) || i == slashes {
+				return i - slashes
+			}
+			i += len(quote) // twice is a quote of the value: 'it''s'
+		}
+		run = 0
+	}
+	return len(b)
 }
 
 // maskOutput masks a text that comes from a program, as in its logs.

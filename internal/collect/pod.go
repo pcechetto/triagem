@@ -3,6 +3,7 @@ package collect
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
@@ -329,13 +330,15 @@ func probeAction(h corev1.ProbeHandler) string {
 		if scheme == "" {
 			scheme = "http"
 		}
-		return fmt.Sprintf("httpGet %s :%s%s", scheme, h.HTTPGet.Port.String(), h.HTTPGet.Path)
+		return fmt.Sprintf("httpGet %s :%s%s", scheme, h.HTTPGet.Port.String(), maskOutput(h.HTTPGet.Path))
 	case h.TCPSocket != nil:
 		return "tcpSocket :" + h.TCPSocket.Port.String()
 	case h.GRPC != nil:
 		return fmt.Sprintf("grpc :%d", h.GRPC.Port)
 	case h.Exec != nil:
-		return "exec " + string(MaskCredentials([]byte(strings.Join(h.Exec.Command, " "))))
+		command := slices.Clone(h.Exec.Command)
+		maskCommand(command)
+		return "exec " + maskOutput(strings.Join(command, " "))
 	}
 	return "desconhecida"
 }

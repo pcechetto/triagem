@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -89,8 +90,9 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 	}
 }
 
-// omitRepeatedExcerpt drops the current excerpt from the package when it repeats
-// the previous run's; the raw file stays intact.
+// omitRepeatedExcerpt drops the current excerpt and error lines from the package when
+// both repeat the previous run's; the raw file stays intact. Two runs may end with the same
+// lines after different errors.
 func omitRepeatedExcerpt(logs []evidence.Log, container string) {
 	current, previous := -1, -1
 	for i, l := range logs {
@@ -106,13 +108,11 @@ func omitRepeatedExcerpt(logs []evidence.Log, container string) {
 		return
 	}
 	a, b := logs[current], logs[previous]
-	if len(a.Excerpt) != len(b.Excerpt) || len(a.ErrorLines) != len(b.ErrorLines) {
-		return
+	same := func(x, y string) bool {
+		return repeatKey(reLineNumber.ReplaceAllString(x, "")) == repeatKey(reLineNumber.ReplaceAllString(y, ""))
 	}
-	for i := range a.Excerpt {
-		if repeatKey(a.Excerpt[i]) != repeatKey(b.Excerpt[i]) {
-			return
-		}
+	if !slices.EqualFunc(a.Excerpt, b.Excerpt, same) || !slices.EqualFunc(a.ErrorLines, b.ErrorLines, same) {
+		return
 	}
 	logs[current].Excerpt, logs[current].ErrorLines, logs[current].SameAsPrevious = []string{}, nil, true
 }
@@ -258,6 +258,10 @@ var (
 	reTimestampKubelet = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 	reTimestampApp     = regexp.MustCompile(`\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}:\d{2}([.,]\d+)?Z?|\[\d{2}/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\]`)
 )
+
+// reLineNumber is what errorLines writes before each line. The same error may be on
+// another line of the other run.
+var reLineNumber = regexp.MustCompile(`^L\d+: `)
 
 // repeatKey ignores timestamps so the same repeated message counts as one.
 func repeatKey(line string) string {

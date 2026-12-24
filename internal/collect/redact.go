@@ -24,24 +24,27 @@ func RedactPod(pod *corev1.Pod) *corev1.Pod {
 	c := pod.DeepCopy()
 	c.APIVersion, c.Kind = "v1", "Pod"
 	c.ManagedFields = nil
-	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	redactAnnotations(c.Annotations)
 	redactSpec(&c.Spec)
 	maskPodStatus(&c.Status)
 	return c
 }
 
-// redactAnnotations hides the values of annotations whose name suggests a credential.
+// redactAnnotations removes last-applied-configuration, which repeats the whole spec, hides
+// the values of annotations whose name suggests a credential, and masks the others.
 func redactAnnotations(a map[string]string) {
+	delete(a, corev1.LastAppliedConfigAnnotation)
 	for k := range a {
 		if sensitiveAnnotationKey.MatchString(k) {
 			a[k] = RedactedValue
+		} else {
+			a[k] = maskOutput(a[k])
 		}
 	}
 }
 
 // redactSpec redacts env and masks credentials in command, args, probes and
-// lifecycle hooks (exec and httpGet headers) of all containers.
+// lifecycle hooks (exec, httpGet path and headers) of all containers.
 func redactSpec(s *corev1.PodSpec) {
 	for i := range s.InitContainers {
 		c := &s.InitContainers[i]
@@ -61,8 +64,7 @@ func redactSpec(s *corev1.PodSpec) {
 // function takes the fields, which already belong to the DeepCopy.
 func redactContainer(env []corev1.EnvVar, command, args []string, liveness, readiness, startup *corev1.Probe, lc *corev1.Lifecycle) {
 	redactEnv(env)
-	maskList(command)
-	maskList(args)
+	maskCommand(command, args)
 	for _, p := range []*corev1.Probe{liveness, readiness, startup} {
 		if p != nil {
 			redactHandler(p.Exec, p.HTTPGet)
@@ -81,27 +83,38 @@ func redactContainer(env []corev1.EnvVar, command, args []string, liveness, read
 var sensitiveHeader = regexp.MustCompile(`(?i)^(proxy-)?authorization$|^(set-)?cookie$`)
 
 // redactHandler handles what ProbeHandler and LifecycleHandler have in common:
-// the exec command is masked like command and args; an httpGet header value is
-// redacted if the name indicates a credential, masked otherwise.
+// the exec command is masked like command and args, and so is the path of an httpGet; a
+// header value is redacted if the name indicates a credential, masked otherwise.
 func redactHandler(exec *corev1.ExecAction, get *corev1.HTTPGetAction) {
 	if exec != nil {
-		maskList(exec.Command)
+		maskCommand(exec.Command)
 	}
 	if get != nil {
+		get.Path = maskOutput(get.Path)
 		for i := range get.HTTPHeaders {
 			h := &get.HTTPHeaders[i]
 			if sensitiveHeader.MatchString(h.Name) || sensitiveAnnotationKey.MatchString(h.Name) {
 				h.Value = RedactedValue
 			} else {
-				h.Value = string(MaskCredentials([]byte(h.Value)))
+				h.Value = maskOutput(h.Value)
 			}
 		}
 	}
 }
 
-func maskList(l []string) {
-	for i := range l {
-		l[i] = string(MaskCredentials([]byte(l[i])))
+// maskCommand masks the items of a command in place. The value of an option may be the
+// next item, also when command ends with the option and args starts with the value.
+func maskCommand(lists ...[]string) {
+	value := false
+	for _, l := range lists {
+		for i := range l {
+			if value && l[i] != "" && !strings.HasPrefix(l[i], "-") {
+				l[i], value = Masked, false
+				continue
+			}
+			value = optionName.MatchString(l[i])
+			l[i] = maskOutput(l[i])
+		}
 	}
 }
 
@@ -166,7 +179,6 @@ func NodeYAML(node *corev1.Node) ([]byte, error) {
 	for i := range c.Status.Conditions {
 		c.Status.Conditions[i].Message = maskMessage(c.Status.Conditions[i].Message)
 	}
-	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	redactAnnotations(c.Annotations)
 	return yaml.Marshal(c)
 }
@@ -176,7 +188,6 @@ func DeploymentYAML(d *appsv1.Deployment) ([]byte, error) {
 	c := d.DeepCopy()
 	c.APIVersion, c.Kind = "apps/v1", "Deployment"
 	c.ManagedFields = nil
-	delete(c.Annotations, corev1.LastAppliedConfigAnnotation)
 	redactAnnotations(c.Annotations)
 	redactAnnotations(c.Spec.Template.Annotations)
 	redactSpec(&c.Spec.Template.Spec)
