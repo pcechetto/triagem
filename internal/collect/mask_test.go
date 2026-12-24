@@ -67,6 +67,53 @@ func TestMaskFormats(t *testing.T) {
 		{`app --pass leak --db-pwd leak --credential leak --pass=leak`, `app --pass [MASKED] --db-pwd [MASKED] --credential [MASKED] --pass=[MASKED]`, ""},
 		{`openssl -passin pass:leak -pass pass:leak`, `openssl -passin pass:[MASKED] -pass [MASKED]`, ""},
 		{`pass=1234 pwd=123 DB_PWD=/leak`, `pass=[MASKED] pwd=[MASKED] DB_PWD=[MASKED]`, ""},
+		{`DBPASS=leak SSHPASS='leak' userpass=leak DBPWD=/leak`, `DBPASS=[MASKED] SSHPASS='[MASKED]' userpass=[MASKED] DBPWD=[MASKED]`, ""},
+		{`mqtt.subPass=leak {"dbAllPass":"leak"} --subPass leak`, `mqtt.subPass=[MASKED] {"dbAllPass":"[MASKED]"} --subPass [MASKED]`, ""},
+		{`{"name":"SSHPASS","value":"leak"} app --dbpass leak`, `{"name":"SSHPASS","value":"[MASKED]"} app --dbpass [MASKED]`, ""},
+		// Lists
+		{`{"password":["leak"],"user":["u"]}`, `{"password":["[MASKED]"],"user":["u"]}`, ""},
+		{`{"X-Api-Key": [ "leak", "two leak" ,"","leak"], "code": ["5"]}`, `{"X-Api-Key": [ "[MASKED]", "[MASKED]" ,"","[MASKED]"], "code": ["5"]}`, ""},
+		{`{"m":"{\"token\":[\"leak\",\"leak\"],\"user\":[\"u\"]}"}`, `{"m":"{\"token\":[\"[MASKED]\",\"[MASKED]\"],\"user\":[\"u\"]}"}`, ""},
+		{`tokens=["leak" "leak"] user=["u" "v"]`, `tokens=["[MASKED]" "[MASKED]"] user=["u" "v"]`, ""},
+		{`tokens: ['leak', 'leak'] ok`, `tokens: ['[MASKED]', '[MASKED]'] ok`, `tokens: ['leak', 'leak'] ok`},
+		{`{"token":["eyJhbGciOi.eyJzdWIiOi.abcdefghi","leak"]}`, `{"token":["[MASKED: jwt]","[MASKED]"]}`, ""},
+		{`bad token: password=["leak" "leak"]`, `bad token: [MASKED]"[MASKED]" "[MASKED]"]`, `bad token: password=["[MASKED]" "[MASKED]"]`},
+		{`{"token":["leak api_key=","leak"]}`, `{"token":["[MASKED]","[MASKED]"]}`, ""},
+		{`password:["leak","leak"]`, `password:["[MASKED]","[MASKED]"]`, ""},
+		{`msg="bad tokens=[" x password="leak"`, `msg="bad tokens=["[MASKED]"[MASKED]"`, ""},
+		{`msg="no tokens=[" password="leak"`, `msg="no tokens=[" password="[MASKED]"`, ""},
+		// Headers
+		{`> Authorization: Token leak12345`, `> Authorization: Token [MASKED]`, ""},
+		{`-H 'authorization: token leakleakleakleak' -v`, `-H 'authorization: token [MASKED]' -v`, ""},
+		{`{"Authorization":["ApiKey leak1=="],"a":1}`, `{"Authorization":["ApiKey [MASKED]"],"a":1}`, ""},
+		{`map[Authorization:[Splunk leak-1-a] Host:[h]]`, `map[Authorization:[Splunk [MASKED]] Host:[h]]`, ""},
+		{`Proxy-Authorization: Negotiate leak1`, `Proxy-Authorization: Negotiate [MASKED]`, ""},
+		{`authorization: token oauth2_token=leak`, `authorization: token [MASKED][MASKED]`, ""},
+		{`Authorization: Token access_token_secret="leak"`, `Authorization: Token [MASKED]"[MASKED]"`, ""},
+		{`bad token: Authorization: Token leak12345`, `bad token: [MASKED] Token [MASKED]`, `bad token: Authorization: Token [MASKED]`},
+		{`> Cookie: sid=leak; theme=leak;x=leak`, `> Cookie: [MASKED]`, ""},
+		{`< Set-Cookie: sid=leak; Path=/; HttpOnly`, `< Set-Cookie: [MASKED]`, ""},
+		{`{"cookie":"sid=leak; b=leak","user":"u"}`, `{"cookie":"[MASKED]","user":"u"}`, ""},
+		{`{"m":"{\"Cookie\":\"sid=leak; b=leak\",\"user\":\"u\"}"}`, `{"m":"{\"Cookie\":\"[MASKED]\",\"user\":\"u\"}"}`, ""},
+		{`{"Set-Cookie":["sid=leak; Path=/","b=leak"],"code":["5"]}`, `{"Set-Cookie":["[MASKED]"],"code":["5"]}`, ""},
+		{`map[Set-Cookie:[sid=leak; Path=/ b=leak] Host:[h]]`, `map[Set-Cookie:[[MASKED]] Host:[h]]`, ""},
+		{`curl -b x -H "Cookie: sid=leak" http://a/b?c=d`, `curl -b x -H "Cookie: [MASKED]" http://a/b?c=d`, ""},
+		{`{"Cookie":"prefs=a\u0026leak; sid=leak","user":"u"}`, `{"Cookie":"[MASKED]","user":"u"}`, ""},
+		{`Cookie: session="leak"; id="leak"; sid=leak`, `Cookie: [MASKED]`, ""},
+		{`map[Cookie:[a="leak"; b=leak] Set-Cookie:[a=leak b="leak"] Host:[h]]`, `map[Cookie:[[MASKED]] Set-Cookie:[[MASKED]] Host:[h]]`, ""},
+		{`{"cookies":[ "sid=leak", "b=leak" ],"status":500}`, `{"cookies":[ "[MASKED]" ],"status":500}`, ""},
+		{`{"m":"{\"cookies\":[\"sid=leak\"],\"status\":500}"}`, `{"m":"{\"cookies\":[\"[MASKED]\"],\"status\":500}"}`, ""},
+		{`DB_PASS=command`, `DB_PASS=[MASKED]`, ""}, {`dbPass=exec(leak`, `dbPass=[MASKED]`, ""}, {`sshpass: leak`, `sshpass: [MASKED]`, `sshpass: leak`},
+		{`{"cookies":["a=leak",["c=d"]],"status":500}`, `{"cookies":["[MASKED]",["c=d"]],"status":500}`, ""},
+		{`{"m":"cookies=[a=leak","user":["x"]}`, `{"m":"cookies=[[MASKED]","user":["x"]}`, ""},
+		{`{"m":"cookies=[a=leak","user":"x]"}`, `{"m":"cookies=[[MASKED]","user":"x]"}`, ""},
+		{`Cookie:[sid=leak status=500 password=leak`, `Cookie:[[MASKED] status=500 password=[MASKED]`, ""},
+		{`cookie= password="leak" x`, `cookie= [MASKED] x`, ""},
+		{`Cookie: a=leak; token=eyJhbGciOi.eyJzdWIiOi.abcdefghi; b=leak`, `Cookie: [MASKED]`, ""},
+		{`map[Cookie:[a=leak; token=eyJhbGciOi.eyJzdWIiOi.abcdefghi b=leak] Host:[h]]`, `map[Cookie:[[MASKED]] Host:[h]]`, ""},
+		// Token as the user of a URL
+		{`clone https://leakleakleakleak` + `@git.example/a/b.git`, `clone https://[MASKED]@git.example/a/b.git`, ""},
+		{`git+https://leakleakleakleak` + `:@git.example/a https://leakleakleakleak` + `:x-oauth-basic@h/b`, `git+https://[MASKED]:@git.example/a https://[MASKED]:[MASKED]@h/b`, ""},
 		// Environment variables
 		{`{"name":"DB_PASSWORD","value":"leak"}`, `{"name":"DB_PASSWORD","value":"[MASKED]"}`, ""},
 		{`{"name": "DB_PASS", "value": "two leak"}, {"name":"LOG","value":"debug"}`, `{"name": "DB_PASS", "value": "[MASKED]"}, {"name":"LOG","value":"debug"}`, ""},
@@ -134,6 +181,16 @@ func TestMaskKeeps(t *testing.T) {
 		`pass=5 fail=0`, `pass: 12, fail: 1`, `{"pass":12,"fail":0}`, `pass=5/10 pass=98%`, `checks_pass=true`, `# pass 5`,
 		`--- PASS: TestServe (0.00s)`, `PASS: test_login`,
 		`bypass=all by_pass=all ByPass=all proxy-by-pass=all compass=north`, `passed=yes passing=yes passenger=ana pass_rate=high`,
+		`BYPASS=on COMPASS=north NOPROXY_BYPASS=on encompass=x lowpass=f multipass=x`, `DBPASS=5`, `{"bypass":["a","b"]}`, `Compass=north ByPass=on`,
+		`/bin/sh: 1: sshpass: not found`, `sshpass: command not found`, `exec: "sshpass": executable file not found in $PATH`,
+		`ssh_askpass: exec(/usr/bin/ssh-askpass): No such file or directory`, `XPASS: tests/test_a.py::test_x`,
+		`{"cookies":[{"name":"sid","value":"abc=="}],"status":500}`, `{"cookies":["theme",{"name":"sid","value":"abc=","attrs":["Secure"]}],"status":500}`,
+		`["bad cookies: [","/x?a=1"]`, `{"msg":"bad cookies: [","url":"/x?a=1","error":"timeout","tags":["y"]}`, `{"msg":"bad cookies: [","req":{"url":"/x?a=1"},"error":"timeout","tags":["y"]}`,
+		`{"pass":["5"]}`, `{"password":[]}`, `{"password":[""]}`, `{"passwords":[{"id":1}]}`,
+		`authorization: token expired`, `Authorization: token is not valid`, `authorization: denied by policy v1`, `the token 12345 of Authorization`,
+		`cookie: not found`, `invalid cookie name=x`, `Set-Cookie: `, `"cookie":""`, `cookies=[]`, `cookies: 3`,
+		`git clone git@git.example:a/b.git`, `ssh://git@git.example/a`, `https://git@git.example/a`, `git+https://my-org@git.example/a`, `postgres://application_reader@db/x`,
+		`https://registry.example.com/a/b@sha256:ab`, `https://registry.example.com?mail=a@b.c`,
 		`proxy_pass=http://10.0.0.1:8080`, `{"Access-Control-Allow-Credentials":"true"}`,
 		`pwd=/app PWD=/srv/app OLDPWD=/x`, `pwd: "/app"`, `pwd=.`, `pwd=C:\app`, `cd $(pwd) && ls`, `pwd=$(pwd)`, `docker run --pwd /app`,
 		`GOOGLE_APPLICATION_CREDENTIALS=/var/run/key.json`, `credentials=~/.aws/credentials`,
@@ -203,6 +260,20 @@ func TestMaskMixedLines(t *testing.T) {
 		}
 		if got := maskOutput(line); strings.Contains(got, "leak") {
 			t.Fatalf("%s\n%s", line, got)
+		}
+	}
+}
+
+// An annotation has its whole value redacted, so pass and pwd count only as a word.
+func TestSensitiveAnnotationKey(t *testing.T) {
+	for _, k := range []string{"pass", "x.io/pass", "x.io/db-pass", "db_pwd", "dbPass", "x.io/smtpPwd", "x.io/api-key", "credentials"} {
+		if !sensitiveAnnotationKey.MatchString(k) {
+			t.Errorf("%s should be redacted", k)
+		}
+	}
+	for _, k := range []string{"x.io/bypass", "x.io/compass", "x.io/pass-rate", "x.io/passed", "x.io/oldpwd"} {
+		if sensitiveAnnotationKey.MatchString(k) {
+			t.Errorf("%s should stay", k)
 		}
 	}
 }
