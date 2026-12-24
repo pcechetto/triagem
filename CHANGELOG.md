@@ -15,6 +15,16 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Fixed
 
 - In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
+- `LivenessProbeFailing` and `StartupProbeFailing` now compare the time of the events with the run that ended, and no longer blame the probe when:
+  - the last failed check was long before the end, as one while the app started and an end 20 minutes later. It is `ContainerCrashing` with code 137 or 143 and, with code 0, `ContainerCompletesInLoop`, which used to raise nothing after a run that long;
+  - the container was restarted long ago and a check fails now, or the kubelet lost the container (`ContainerStatusUnknown`);
+  - the kubelet sent no `Killing` event, in a recent run and with too few events for one to be missing: a check that fails at each start of the app no longer explains why the app ended minutes later;
+  - the kubelet killed the container for the liveness probe, and the startup probe had only failed before it succeeded;
+  - the check `errored`, as when its command is not in the image: the kubelet ignores the result;
+  - the pod was evicted or ended.
+- A container that the kubelet killed for a probe in a run before, and that now ends with an error of its own, gets both hypotheses. The error line of the log was hidden.
+- The probe hypotheses were missing when Kubernetes combined the events of the failed checks into one (`(combined from similar events)`), as when each message has another port.
+- A probe with a very high `failureThreshold` made the times negative, in the rules and in the text.
 
 ## v0.11.1 (2026-12-23)
 
