@@ -29,6 +29,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The guard that blocks requests for secrets and configmaps read the wrong part of the path when the address of the cluster has `/api/v1/` in it, as behind a gateway (`https://<host>/api/v1/clusters/<id>`), and would have let one through. triagem never asks for them: the guard is the second barrier. Rancher addresses (`/k8s/clusters/<id>`) were not affected.
 - `ImagePullFailing` no longer takes a word in the name of the image, in an address or in a digest for the cause. An image such as `auth-denied`, a tag such as `1.403` or a digest with `403` in it was enough to blame the credentials, and `haproxy-tls:1.2` to blame the network. It also reads the event into which Kubernetes combines many similar pull errors.
 - `PodSandboxFailing`: when the program of the network plugin is not on the node, the page of the Rancher extension did not show the command of the step (`ls -l /opt/cni/bin`) in the part for the terminal.
+- `ImagePullFailing` finds the cause when the name of the image ends as a credential does (`db-pass:1.2`, `sshpass:1.10`): the mask hides the tag in the message of the event, and the event was left out.
 
 ## v0.11.1 (2026-12-23)
 
