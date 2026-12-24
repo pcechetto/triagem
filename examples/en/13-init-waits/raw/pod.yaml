@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-23T02:04:36Z"
+  creationTimestamp: "2026-12-24T01:01:25Z"
   generateName: initwait-8699d6c4b4-
   generation: 1
   labels:
     app: initwait
     pod-template-hash: 8699d6c4b4
-  name: initwait-8699d6c4b4-nplrf
+  name: initwait-8699d6c4b4-tqksz
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: initwait-8699d6c4b4
-    uid: 94c099ab-d5a0-4e7f-83bc-cfa6df7a5ac6
-  resourceVersion: "966"
-  uid: 4ec5f135-9611-4092-b6f3-172c6723fe3f
+    uid: de2f6fd9-20fd-4488-ac4b-05f2dc2e66c8
+  resourceVersion: "976"
+  uid: 72cff358-e202-418c-b5a1-57654281825d
 spec:
   containers:
   - command:
@@ -37,7 +37,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-xqtmp
+      name: kube-api-access-4mvnd
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,9 +63,9 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-xqtmp
+      name: kube-api-access-4mvnd
       readOnly: true
-  nodeName: triagem-worker2
+  nodeName: triagem-worker
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -84,7 +84,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-xqtmp
+  - name: kube-api-access-4mvnd
     projected:
       defaultMode: 420
       sources:
@@ -108,33 +108,33 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-23T02:04:37Z"
+    lastTransitionTime: "2026-12-24T01:01:25Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-23T02:04:36Z"
+    lastTransitionTime: "2026-12-24T01:01:25Z"
     message: 'containers with incomplete status: [wait-db]'
     observedGeneration: 1
     reason: ContainersNotInitialized
     status: "False"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-23T02:04:36Z"
+    lastTransitionTime: "2026-12-24T01:01:25Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-23T02:04:36Z"
+    lastTransitionTime: "2026-12-24T01:01:25Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-23T02:04:36Z"
+    lastTransitionTime: "2026-12-24T01:01:25Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -151,17 +151,17 @@ status:
         reason: PodInitializing
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-xqtmp
+      name: kube-api-access-4mvnd
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.4
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.4
+  - ip: 172.18.0.2
   initContainerStatuses:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://f55fef0f30dce574706bdc495352e631a74572fb518140fb780389f341f04eed
+    containerID: containerd://944670c05b59c2d6a04bc0ce6e540c4b8cb4659006368d2cca55efc0e28a5af6
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -177,7 +177,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-23T02:04:49Z"
+        startedAt: "2026-12-24T01:01:39Z"
     user:
       linux:
         gid: 0
@@ -187,14 +187,14 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-xqtmp
+      name: kube-api-access-4mvnd
       readOnly: true
       recursiveReadOnly: Disabled
   observedGeneration: 1
   phase: Pending
-  podIP: 10.244.2.5
+  podIP: 10.244.1.5
   podIPs:
-  - ip: 10.244.2.5
+  - ip: 10.244.1.5
   qosClass: Burstable
   resources:
     limits:
@@ -202,4 +202,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-23T02:04:36Z"
+  startTime: "2026-12-24T01:01:25Z"
