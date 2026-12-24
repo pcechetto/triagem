@@ -457,3 +457,102 @@ func TestStartupKillWithoutTheLastEvents(t *testing.T) {
 		t.Fatalf("hypotheses = %v: %+v", got, fs)
 	}
 }
+
+// The check that failed as the app started also fails after the restart, and the event has
+// only the time of the last one. The events that the kubelet sent still tell whether it
+// killed the container.
+func TestEventsWithoutAKill(t *testing.T) {
+	const run = 3 * time.Minute
+	start := evidenceTime.Add(-run - 10*time.Second)
+	at := func(d time.Duration) *time.Time { u := start.Add(d); return &u }
+	event := func(source, reason, message string, count int32, last time.Duration) evidence.Event {
+		return evidence.Event{Object: "Pod/x", Container: "app", Type: "Normal", Reason: reason, Message: message, Source: source, Count: count, FirstSeen: at(0), LastSeen: at(last)}
+	}
+	check := event("kubelet", "Unhealthy", "Liveness probe failed: "+refused, 2, run+4*time.Second)
+	check.Type = "Warning"
+	started := event("kubelet", "Started", "Container started", 2, run)
+	for _, c := range []struct {
+		name   string
+		code   int32
+		change func(p *evidence.Package)
+		blamed bool
+	}{
+		{"ended on its own", 0, nil, false},
+		{"stopped by something else", 143, nil, false},
+		{"24 events", 0, func(p *evidence.Package) { p.Events[1].Count = 22 }, false},
+		{"25 events: the kubelet may have dropped one", 0, func(p *evidence.Package) { p.Events[1].Count = 23 }, true},
+		{"30 minutes ago", 0, func(p *evidence.Package) { p.CollectedAt = start.Add(run + 30*time.Minute) }, false},
+		{"longer ago: the event may have expired", 0, func(p *evidence.Package) { p.CollectedAt = start.Add(run + 30*time.Minute + time.Second) }, true},
+		{"no time of the collection", 0, func(p *evidence.Package) { p.CollectedAt = time.Time{} }, true},
+		{"no time of the run", 0, func(p *evidence.Package) { p.Pod.Containers[0].LastTermination.StartedAt = nil }, true},
+		{"a package that does not tell the source of the events", 0, func(p *evidence.Package) { p.Events[0].Source, p.Events[1].Source = "", "" }, true},
+		{"many events of others", 0, func(p *evidence.Package) {
+			node := event("kubelet", "NodeNotReady", "", 30, 0)
+			node.Object = "Node/node-1"
+			p.Events = append(p.Events, event("default-scheduler", "Scheduled", "", 30, 0), node)
+		}, false},
+		{"killed in that run, in words that triagem does not know", 0, func(p *evidence.Package) {
+			p.Events = append(p.Events, event("kubelet", "Killing", "Killing container app: unhealthy", 1, 0))
+		}, true},
+		{"killed, without the time", 0, func(p *evidence.Package) {
+			e := event("kubelet", "Killing", "Killing container app: unhealthy", 1, 0)
+			e.FirstSeen, e.LastSeen = nil, nil
+			p.Events = append(p.Events, e)
+		}, true},
+		{"killed in a run before", 0, func(p *evidence.Package) {
+			p.Events = append(p.Events, event("kubelet", "Killing", "Killing container app: unhealthy", 1, -time.Second))
+		}, false},
+		{"the kubelet killed another container", 0, func(p *evidence.Package) {
+			p.Events = append(p.Events, about("other", event("kubelet", "Killing", "Container other failed liveness probe, will be restarted", 1, run)))
+		}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := pod(evidence.Container{Name: "app", RestartCount: 1, State: evidence.State{Type: "running", StartedAt: at(run)}, Probes: []evidence.Probe{livenessProbe},
+				LastTermination: &evidence.Termination{ExitCode: c.code, StartedAt: at(0), FinishedAt: at(run)}})
+			p.Events = []evidence.Event{check, started}
+			if c.change != nil {
+				c.change(p)
+			}
+			want := []string{}
+			if c.blamed {
+				want = []string{"LivenessProbeFailing/app"}
+			}
+			if got := codes(Run(p, en)); !slices.Equal(got, want) {
+				t.Errorf("hypotheses = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// The same events, in a run that ended within 2 s of a failed check with an error, and in
+// a loop that the kubelet killed only before.
+func TestCrashWithoutAKill(t *testing.T) {
+	last := ran(time.Minute, 1)
+	check := seen(last, time.Minute, time.Minute, failed("liveness"))
+	old := seen(last, -time.Minute, -time.Minute, killing("app", "liveness", false))
+	for _, c := range []struct {
+		name   string
+		code   int32
+		events []evidence.Event
+		want   []string
+	}{
+		{"an error as a check failed", 1, []evidence.Event{check}, []string{"ContainerCrashing/app"}},
+		{"137 after a kill of a run before", 137, []evidence.Event{check, old}, []string{"LivenessProbeFailing/app", "ContainerCrashing/app"}},
+	} {
+		for _, source := range []string{"kubelet", ""} {
+			run := *last
+			run.ExitCode = c.code
+			p := inBackOff(&run, false, []evidence.Probe{livenessProbe}, c.events...)
+			for i := range p.Events {
+				p.Events[i].Source = source
+			}
+			want := c.want
+			if source == "" { // not known: as a kill of this run
+				want = map[int32][]string{1: {"LivenessProbeFailing/app", "ContainerCrashing/app"}, 137: {"LivenessProbeFailing/app"}}[c.code]
+			}
+			if got := codes(Run(p, en)); !slices.Equal(got, want) {
+				t.Errorf("%s, source %q: hypotheses = %v, want %v", c.name, source, got, want)
+			}
+		}
+	}
+}

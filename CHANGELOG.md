@@ -30,6 +30,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `LivenessProbeFailing` and `StartupProbeFailing` now compare the time of the events with the run that ended, and no longer blame the probe when:
   - the last failed check was long before the end, as one while the app started and an end 20 minutes later. It is `ContainerCrashing` with code 137 or 143 and, with code 0, `ContainerCompletesInLoop`, which used to raise nothing after a run that long;
   - the container was restarted long ago and a check fails now, or the kubelet lost the container (`ContainerStatusUnknown`);
+  - the kubelet sent no `Killing` event, in a recent run and with few events, so none is missing: a check that fails at each start of the app no longer explains why the app ended minutes later;
   - the kubelet killed the container for the liveness probe, and the startup probe had only failed before it succeeded;
   - the check `errored`, as when its command is not in the image: the kubelet ignores the result;
   - the pod was evicted or ended.

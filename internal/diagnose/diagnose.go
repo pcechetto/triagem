@@ -1572,7 +1572,7 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 	}
 	stopped := run == nil || stopCode(run.ExitCode)
 	switch {
-	case r.otherProbe(c, probeType, run):
+	case r.otherProbe(c, probeType, run) || r.notKilled(c, run):
 		return false
 	// The time of the Killing event tells that it is of a run before.
 	case !stopped && (k < 0 || timed(run) && !r.p.Events[k].At().IsZero()):
@@ -1596,9 +1596,31 @@ func (r *rules) endedByProbe(c evidence.Container, probeType string, run *eviden
 // Started included, and then one every 5 minutes. An app that crashes just after a failed
 // check looks the same.
 func (r *rules) endedWithCheck(c evidence.Container, probeType string, run *evidence.Termination) bool {
-	return !r.otherProbe(c, probeType, run) && slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
+	return !r.otherProbe(c, probeType, run) && !r.notKilled(c, run) && slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
 		return p.Type == probeType && r.failedAtKill(c, p, run) && run.Reason != "OOMKilled" && run.FinishedAt.Sub(r.failedCheck(c, probeType)) <= 2*time.Second
 	})
+}
+
+// notKilled tells whether the events of the pod show that the kubelet did not kill the
+// container during the run. It says so in an event, which lasts an hour by default and is
+// only dropped after 25 events about the pod: with a recent run and fewer events than
+// that, there was no kill. The count and the time of the failed checks do not tell it when
+// the current run has one too: all of them are in the same event, with its last time.
+func (r *rules) notKilled(c evidence.Container, run *evidence.Termination) bool {
+	if !timed(run) || r.p.CollectedAt.IsZero() || r.p.CollectedAt.Sub(*run.FinishedAt) > 30*time.Minute {
+		return false
+	}
+	var sent int32
+	for _, e := range r.p.Events {
+		if e.Object != "Pod/"+r.pod.Name || e.Source != "kubelet" {
+			continue
+		}
+		if e.Reason == "Killing" && mayBeAbout(e, c) && (e.At().IsZero() || !e.At().Before(*run.StartedAt)) {
+			return false
+		}
+		sent += e.Count
+	}
+	return sent > 0 && sent < 25
 }
 
 // otherProbe tells whether an event of the time of the run rules out a probe of the type
