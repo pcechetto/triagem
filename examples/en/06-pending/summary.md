@@ -2,11 +2,11 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-23 22:05:47
+- Collected at: 2026-12-23 23:11:07
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.11.1
+- triagem version: v0.12.0
 - Target received: `triagem-lab/pending`, resolved as Deployment triagem-lab/pending
   - Pod triagem-lab/pending does not exist
   - Deployment triagem-lab/pending exists
@@ -15,15 +15,15 @@
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### PodUnschedulable: Pod/pending-658cddc497-gt4vc
+### PodUnschedulable: Pod/pending-658cddc497-xzx8z
 
-Pod pending-658cddc497-gt4vc: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes).
+Pod pending-658cddc497-xzx8z: the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes).
 
 Evidence:
 
-- `pods/pending-658cddc497-gt4vc/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
-- `pods/pending-658cddc497-gt4vc/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
-- `pods/pending-658cddc497-gt4vc/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
+- `pods/pending-658cddc497-xzx8z/evidence.json` `/pod/conditions/0/reason`: `Unschedulable`
+- `pods/pending-658cddc497-xzx8z/evidence.json` `/pod/conditions/0/message`: `0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.`
+- `pods/pending-658cddc497-xzx8z/evidence.json` `/pod/containers/0/requests/memory`: `64Gi`
 
 Next steps (the commands only read):
 
@@ -34,29 +34,29 @@ Next steps (the commands only read):
 ## Key facts
 
 - deployment with 0 of 1 replicas ready
-- 2026-12-23 22:01:25: condition Available=False (MinimumReplicasUnavailable)
-- 2026-12-23 22:01:24: current revision 1 created (app=busybox:1.36)
-- 2026-12-23 22:01:24: Pod/pending-658cddc497-gt4vc: FailedScheduling 2x; last message: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
+- 2026-12-23 23:08:09: condition Available=False (MinimumReplicasUnavailable)
+- 2026-12-23 23:08:08: current revision 1 created (app=busybox:1.36)
+- 2026-12-23 23:08:08: Pod/pending-658cddc497-xzx8z: FailedScheduling 1x; last message: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
 
 ## Deployment
 
 - Replicas: desired 1, ready 0, updated 1, available 0, unavailable 1
 - Current revision: 1
 - Strategy: RollingUpdate
-- Created at: 2026-12-23 22:01:24
+- Created at: 2026-12-23 23:08:08
 
 ### Deployment conditions
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| Available | False | MinimumReplicasUnavailable | 2026-12-23 22:01:25 | Deployment does not have minimum availability. |
-| Progressing | True | ReplicaSetUpdated | 2026-12-23 22:01:24 | ReplicaSet "pending-658cddc497" is progressing. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-23 23:08:09 | Deployment does not have minimum availability. |
+| Progressing | True | ReplicaSetUpdated | 2026-12-23 23:08:08 | ReplicaSet "pending-658cddc497" is progressing. |
 
 ### ReplicaSets (newest revision first)
 
 | ReplicaSet | Revision | Current | Ready | Images | Created at |
 |---|---|---|---|---|---|
-| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-23 22:01:24 |
+| pending-658cddc497 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-23 23:08:08 |
 
 ### Collected pods
 
@@ -64,17 +64,17 @@ problematic pods (not ready, with restarts or Pending): 1 of 1.
 
 | Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
-| pending-658cddc497-gt4vc | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-gt4vc/summary.md](pods/pending-658cddc497-gt4vc/summary.md) |
+| pending-658cddc497-xzx8z | Pending | 0/1 | 0 | - | [pods/pending-658cddc497-xzx8z/summary.md](pods/pending-658cddc497-xzx8z/summary.md) |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-23 22:01:24 | ReplicaSet/pending-658cddc497 | ReplicaSet created (revision 1: app=busybox:1.36) |
-| 2026-12-23 22:01:24 | Deployment/pending | condition Progressing=True (ReplicaSetUpdated) |
-| 2026-12-23 22:01:24 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
-| 2026-12-23 22:01:24 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-gt4vc |
-| 2026-12-23 22:01:25 | Deployment/pending | condition Available=False (MinimumReplicasUnavailable) |
+| 2026-12-23 23:08:08 | ReplicaSet/pending-658cddc497 | ReplicaSet created (revision 1: app=busybox:1.36) |
+| 2026-12-23 23:08:08 | Deployment/pending | condition Progressing=True (ReplicaSetUpdated) |
+| 2026-12-23 23:08:08 | Deployment/pending | [Normal] ScalingReplicaSet: Scaled up replica set pending-658cddc497 from 0 to 1 |
+| 2026-12-23 23:08:08 | ReplicaSet/pending-658cddc497 | [Normal] SuccessfulCreate: Created pod: pending-658cddc497-xzx8z |
+| 2026-12-23 23:08:09 | Deployment/pending | condition Available=False (MinimumReplicasUnavailable) |
 
 ## Collection gaps
 

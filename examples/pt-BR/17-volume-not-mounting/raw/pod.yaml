@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T01:01:25Z"
+  creationTimestamp: "2026-12-24T02:08:09Z"
   generateName: volume-585856555d-
   generation: 1
   labels:
     app: volume
     pod-template-hash: 585856555d
-  name: volume-585856555d-j5gkv
+  name: volume-585856555d-2cvrj
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: volume-585856555d
-    uid: 177448ad-0f15-4eb3-9944-12040136d914
-  resourceVersion: "831"
-  uid: 3e9e5320-cd0a-4c83-9953-427a6d139c15
+    uid: 24633cb0-0e7a-40d9-bfb3-b77d995fa139
+  resourceVersion: "816"
+  uid: 9568a495-0382-4cb0-bd57-72ed6ce4baca
 spec:
   containers:
   - command:
@@ -41,7 +41,7 @@ spec:
     - mountPath: /reports
       name: reports
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r6tvt
+      name: kube-api-access-fkrb8
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -68,7 +68,7 @@ spec:
       path: /srv/reports-that-do-not-exist
       type: Directory
     name: reports
-  - name: kube-api-access-r6tvt
+  - name: kube-api-access-fkrb8
     projected:
       defaultMode: 420
       sources:
@@ -92,33 +92,33 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T01:01:25Z"
+    lastTransitionTime: "2026-12-24T02:08:09Z"
     message: no pod sandbox exists
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T01:01:25Z"
+    lastTransitionTime: "2026-12-24T02:08:09Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T01:01:25Z"
+    lastTransitionTime: "2026-12-24T02:08:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T01:01:25Z"
+    lastTransitionTime: "2026-12-24T02:08:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T01:01:25Z"
+    lastTransitionTime: "2026-12-24T02:08:09Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -137,12 +137,12 @@ status:
     - mountPath: /reports
       name: reports
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-r6tvt
+      name: kube-api-access-fkrb8
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.2
+  hostIP: 172.18.0.3
   hostIPs:
-  - ip: 172.18.0.2
+  - ip: 172.18.0.3
   observedGeneration: 1
   phase: Pending
   qosClass: Burstable
@@ -152,4 +152,4 @@ status:
     requests:
       cpu: 10m
       memory: 8Mi
-  startTime: "2026-12-24T01:01:25Z"
+  startTime: "2026-12-24T02:08:09Z"

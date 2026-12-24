@@ -1526,7 +1526,7 @@ func eventMessage(e evidence.Event) string {
 }
 
 // mayBeAbout tells whether the event is about the container, as far as the package tells:
-// a package of triagem v0.11.0 or older does not have the container of the events, and an
+// a package of triagem v0.11.1 or older does not have the container of the events, and an
 // event that combines similar ones never has it.
 func mayBeAbout(e evidence.Event, c evidence.Container) bool {
 	return e.Container == "" || e.Container == c.Name
