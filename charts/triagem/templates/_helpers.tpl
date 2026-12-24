@@ -10,8 +10,8 @@
 {{- include "triagem.text" (list "serviceAccount.name" .Values.serviceAccount.name) | default (include "triagem.fullname" .) -}}
 {{- end -}}
 
-{{/* A name of the user: (list "<value>" .Values.<value>). A number is refused, because the
-file of values has already changed it: 0123 loses the zero and 12345678 becomes 1.2345678e+07. */}}
+{{/* A name or a tag of the user: (list "<value>" .Values.<value>). A number is refused, because the
+file of values has already changed it: 0123 loses the zero, 1.10 becomes 1.1 and 12345678 becomes 1.2345678e+07. */}}
 {{- define "triagem.text" -}}
 {{- $value := index . 1 -}}
 {{- if kindIs "string" $value -}}

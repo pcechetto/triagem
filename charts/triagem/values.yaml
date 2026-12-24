@@ -7,7 +7,7 @@ existingSecret: ""
 
 image:
   repository: ghcr.io/pcechetto/triagem
-  tag: ""      # default: the appVersion of the chart
+  tag: ""      # default: the appVersion of the chart; a number goes in quotes
   digest: ""   # sha256:...; wins over the tag
   pullPolicy: IfNotPresent
 imagePullSecrets: []

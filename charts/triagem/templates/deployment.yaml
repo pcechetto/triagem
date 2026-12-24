@@ -37,7 +37,7 @@ spec:
       containers:
         - name: triagem
           {{- with .Values.image }}
-          image: {{ .repository }}{{ if .digest }}@{{ .digest }}{{ else }}:{{ .tag | default $.Chart.AppVersion }}{{ end }}
+          image: {{ .repository }}{{ if .digest }}@{{ .digest }}{{ else }}:{{ include "triagem.text" (list "image.tag" .tag) | default $.Chart.AppVersion }}{{ end }}
           imagePullPolicy: {{ .pullPolicy }}
           {{- end }}
           args:

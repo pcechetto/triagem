@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- A number without quotes in `image.tag` of a values file became another tag: `20261224` was `2.0261224e+07`, and `1.10` was `1.1`, which may be another image. The chart now refuses a number and says to put it in quotes. In the command line, use `--set-string` instead of `--set`.
+
 ## v0.14.0 (2026-12-24)
 
 ### Added
