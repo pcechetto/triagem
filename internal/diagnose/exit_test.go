@@ -89,6 +89,24 @@ func TestContainerExitedWithErrorCauses(t *testing.T) {
 			[]string{describe, readLog, "initialDelaySeconds", job}},
 		{"stopped long after a failed check", 137, stopped(3 * time.Second), " on its own; the kubelet may have killed it for a failing liveness or startup probe, or the node", " /pod/nodeName",
 			[]string{"look for a Killing event", "`kubectl describe node n1`", readLog, job}},
+		// The kubelet kills with the failureThreshold-th failure: before it, something else stopped the pod.
+		{"stopped after too few failed checks", 137, func(p *evidence.Package) {
+			stopped(0)(p)
+			p.Events[0].Count = 2
+		}, " on its own; the kubelet may have killed it for a failing liveness or startup probe, or the node", " /pod/nodeName",
+			[]string{"look for a Killing event", "`kubectl describe node n1`", readLog, job}},
+		{"stopped after enough failed checks of two events", 137, func(p *evidence.Package) {
+			stopped(0)(p)
+			p.Events[0].Count = 2
+			p.Events = append(p.Events, at(5*time.Minute+50*time.Second, warning("Unhealthy", "Liveness probe failed: timeout")))
+			p.Events[2].Count = 1
+		}, ": the kubelet stopped it for its failing liveness probe, it did not exit on its own", " /events/1/message /events/0/message",
+			[]string{describe, readLog, "initialDelaySeconds", job}},
+		{"stopped before the probe could kill", 137, func(p *evidence.Package) {
+			stopped(0)(p)
+			p.Pod.Containers[0].Probes = []evidence.Probe{{Type: "liveness", Action: "exec ok", Period: 3600, FailureThreshold: 3}}
+		}, " on its own; it has no memory limit, so the node may have run out of memory", " /pod/nodeName",
+			[]string{"`kubectl describe node n1`", readLog, job}},
 		{"stopped before the failed check", 137, stopped(-time.Second), " on its own; the kubelet may have killed it for a failing liveness or startup probe, or the node", " /pod/nodeName",
 			[]string{"look for a Killing event", "`kubectl describe node n1`", readLog, job}},
 		{"another container stopped", 137, func(p *evidence.Package) {

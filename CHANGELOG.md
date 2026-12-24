@@ -7,6 +7,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Added
 
 - Gaps `LogStartOmitted` and `LogEndMissing`: which part of a log over `parameters.logByteLimit` is not in the package. `schemaVersion` stays 3.
+- Three hypotheses, for cases that had none or only a general one. `schemaVersion` stays 3:
+  - `PodCreationFailing`: Kubernetes refuses to create pods of a Deployment. The text tells a ResourceQuota with no room, a ResourceQuota that requires requests or limits, the PodSecurity level of the namespace and a ServiceAccount that does not exist apart, and quotes any other message. It also appears when only part of the replicas exists, and not for the events of a problem that ended, nor when all the pods exist. The text tells how long ago the last refusal was. It is the first hypothesis about the Deployment itself (`object` is `Deployment/<name>`);
+  - `ContainerNotStarting`: the container runtime cannot start a container (`StartError`, code 128). With `CrashLoopBackOff` this was `ContainerCrashing`: whoever filters by that code has to add the new one. The text tells a program that is not in the container, a name with no executable file in the `PATH`, a file that cannot be executed and a mount of a file over a directory (or the opposite) apart, and quotes any other message;
+  - `ContainerExitedWithError`: a container ended with an error and was not restarted, as in a Job that fails, with the exit code and the last error line of its log. For codes 137 and 143 it gives the possible causes, those with an event first. A pod that Kubernetes ended (`Evicted`, `DeadlineExceeded`) or that is being deleted does not raise it.
 
 ### Fixed
 

@@ -1907,6 +1907,19 @@ func (r *rules) stopAfterCheck(c evidence.Container, probeType string) (stop, ch
 	if after := r.p.Events[stop].At().Sub(r.p.Events[check].At()); after < 0 || after > 2*time.Second {
 		return -1, -1
 	}
+	// The kubelet only kills with the failureThreshold-th failure: before it, something else
+	// stopped the pod, such as a sandbox that died.
+	var failures int32
+	for _, e := range r.p.Events {
+		if r.checkOf(e, c, probeType, "failed") {
+			failures += max(e.Count, 1)
+		}
+	}
+	if !slices.ContainsFunc(c.Probes, func(p evidence.Probe) bool {
+		return p.Type == probeType && failures >= p.FailureThreshold && r.failedAtKill(c, p, lastRun(c))
+	}) {
+		return -1, -1
+	}
 	return stop, check
 }
 
