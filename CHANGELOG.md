@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- Gaps `LogStartOmitted` and `LogEndMissing`: which part of a log over `parameters.logByteLimit` is not in the package. `schemaVersion` stays 3.
+
+### Fixed
+
+- A log whose last `--tail` lines take more than 5 MiB came without its end, which is where the error usually is, and nothing said so. Now triagem asks again for fewer lines until the end fits, and a gap says that the start was left out, or why the end could not be read.
+- A Deployment whose ReplicaSets could not be listed was reported with no pods. The pods are now recognized by the name of their ReplicaSet, and the gap says so. When that is not possible, the package says that the pods are not known.
+- The restarts of a native sidecar now count in the choice of the pods of a Deployment: a pod whose only problem was its sidecar was left out as healthy.
+- Pods that ended, such as old evicted ones, no longer take the place of a pod that fails now in the package of a Deployment. They come last among the problematic ones.
+- The package of a static pod (`etcd`, `kube-apiserver`) had none of the events of its kubelet, which writes them with another UID. The probe hypotheses depend on them.
+
 ## v0.12.0 (2026-12-24)
 
 ### Added
