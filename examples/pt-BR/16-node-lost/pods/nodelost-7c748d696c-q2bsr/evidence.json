@@ -1,0 +1,559 @@
+{
+  "schemaVersion": 3,
+  "language": "pt-BR",
+  "kind": "pod",
+  "target": "triagem-lab/nodelost-7c748d696c-q2bsr",
+  "collectedAt": "2026-12-24T22:59:28Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonando triagem (grupo triagem:read, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, persistentvolumeclaims, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "As hipóteses vêm de regras fixas sobre os dados coletados; cada uma cita a evidência, e nenhuma é causa raiz confirmada."
+    },
+    {
+      "code": "PodStatusStale",
+      "text": "O nó triagem-worker2 perdeu contato com o control plane (Ready=Unknown): a fase e o estado dos containers dos pods dele são os últimos que o kubelet informou, e podem ter mudado desde então."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "condition": "Ready",
+      "text": "condição Ready=False (sem reason)",
+      "at": "2026-12-24T22:59:22Z"
+    },
+    {
+      "code": "NodeConditionAbnormal",
+      "category": "node",
+      "object": "Node/triagem-worker2",
+      "condition": "Ready",
+      "reason": "NodeStatusUnknown",
+      "text": "nó triagem-worker2: condição Ready=Unknown (NodeStatusUnknown)",
+      "at": "2026-12-24T22:59:22Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "reason": "NodeNotReady",
+      "text": "Pod/nodelost-7c748d696c-q2bsr: NodeNotReady 1x; última mensagem: Node is not ready",
+      "at": "2026-12-24T22:59:22Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "NodeNotReady",
+      "object": "Node/triagem-worker2",
+      "text": "o nó triagem-worker2 perdeu contato com o control plane há \u003c1 min (Kubelet stopped posting node status): a máquina está desligada, o kubelet dela parou ou a rede entre os dois caiu; a fase e o estado dos containers dos pods dele são os últimos informados",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/3/status",
+          "value": "Unknown"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/3/reason",
+          "value": "NodeStatusUnknown"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/3/message",
+          "value": "Kubelet stopped posting node status."
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/conditions/3/lastTransition",
+          "value": "2026-12-24T22:59:22Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/collectedAt",
+          "value": "2026-12-24T22:59:28Z"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/taints/0",
+          "value": "node.kubernetes.io/unreachable:NoSchedule"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/node/taints/1",
+          "value": "node.kubernetes.io/unreachable:NoExecute"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/events/12/message",
+          "value": "Node triagem-worker2 status is now: NodeNotReady"
+        }
+      ],
+      "nextSteps": [
+        "veja se outros nós também não estão prontos, o que aponta para a rede ou o control plane, e não para esta máquina: `kubectl get nodes`",
+        "veja as condições, os taints e os eventos do nó: `kubectl describe node triagem-worker2`",
+        "confira se a máquina está ligada e, nela, o kubelet: `systemctl status kubelet`, `journalctl -u kubelet -n 100`",
+        "veja o que roda no nó: `kubectl get pods -A -o wide --field-selector spec.nodeName=triagem-worker2`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "nodelost-7c748d696c-q2bsr",
+    "uid": "1e898a3e-e491-4bde-875b-a56af1a0ba8a",
+    "phase": "Running",
+    "ready": "2/2",
+    "nodeName": "triagem-worker2",
+    "qos": "Burstable",
+    "createdAt": "2026-12-24T22:58:28Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "nodelost-7c748d696c",
+        "detail": "réplicas prontas 0/2",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36",
+          "agent=busybox:1.36"
+        ],
+        "createdAt": "2026-12-24T22:58:28Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "nodelost",
+        "detail": "réplicas prontas 0/2, atualizadas 2",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-24T22:58:28Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-24T22:58:28Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "lastTransition": "2026-12-24T22:59:22Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "True",
+        "lastTransition": "2026-12-24T22:58:28Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-24T22:58:28Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": true,
+        "restartCount": 0,
+        "state": {
+          "type": "running",
+          "startedAt": "2026-12-24T22:58:28Z"
+        },
+        "requests": {
+          "cpu": "5m",
+          "memory": "8Mi"
+        },
+        "limits": {
+          "memory": "16Mi"
+        }
+      },
+      {
+        "name": "agent",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": true,
+        "restartCount": 0,
+        "state": {
+          "type": "running",
+          "startedAt": "2026-12-24T22:58:28Z"
+        },
+        "requests": {
+          "cpu": "5m",
+          "memory": "8Mi"
+        },
+        "limits": {
+          "memory": "16Mi"
+        }
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker2",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "Unknown",
+        "reason": "NodeStatusUnknown",
+        "message": "Kubelet stopped posting node status.",
+        "lastTransition": "2026-12-24T22:59:22Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "Unknown",
+        "reason": "NodeStatusUnknown",
+        "message": "Kubelet stopped posting node status.",
+        "lastTransition": "2026-12-24T22:59:22Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "Unknown",
+        "reason": "NodeStatusUnknown",
+        "message": "Kubelet stopped posting node status.",
+        "lastTransition": "2026-12-24T22:59:22Z"
+      },
+      {
+        "type": "Ready",
+        "status": "Unknown",
+        "reason": "NodeStatusUnknown",
+        "message": "Kubelet stopped posting node status.",
+        "lastTransition": "2026-12-24T22:59:22Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "taints": [
+      "node.kubernetes.io/unreachable:NoSchedule",
+      "node.kubernetes.io/unreachable:NoExecute"
+    ],
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "275m",
+        "pctRequests": 6.9,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053344Ki",
+        "requests": "226Mi",
+        "pctRequests": 3.8,
+        "limits": "496Mi",
+        "pctLimits": 8.4
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "12",
+        "pctRequests": 10.9
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "liveness-7b94f5649c-zdx2s",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-9qjk5",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "oomkill-7df4bd888d-gqgkl",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 1,
+        "lastReason": "OOMKilled",
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-tgwx6",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "configmap-7d9f8c569f-c74fk",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "imagepull-949f7965b-9gjsr",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ImagePullBackOff",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "initwait-8699d6c4b4-st6xv",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "PodInitializing",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "nodelost-7c748d696c-q2bsr",
+        "phase": "Running",
+        "ready": "2/2",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "nodelost-7c748d696c-rw5ql",
+        "phase": "Running",
+        "ready": "2/2",
+        "restarts": 0,
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-t74kl",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "volume-holder",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "ContainerCreating",
+        "memoryRequest": "8Mi"
+      }
+    ],
+    "podSelection": "pods do namespace triagem-lab, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória",
+    "podsOmitted": 1
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:52:44.146478Z",
+      "lastSeen": "2026-12-24T22:52:44.146478Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:52:54Z",
+      "lastSeen": "2026-12-24T22:52:54Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/nodelost-7c748d696c-q2bsr to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "agent",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "agent",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "container": "agent",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "ReplicaSet/nodelost-7c748d696c",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: nodelost-7c748d696c-q2bsr",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "ReplicaSet/nodelost-7c748d696c",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: nodelost-7c748d696c-rw5ql",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:58:28Z",
+      "lastSeen": "2026-12-24T22:58:28Z"
+    },
+    {
+      "object": "Pod/nodelost-7c748d696c-q2bsr",
+      "type": "Warning",
+      "reason": "NodeNotReady",
+      "message": "Node is not ready",
+      "source": "node-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:59:22Z",
+      "lastSeen": "2026-12-24T22:59:22Z"
+    },
+    {
+      "object": "Node/triagem-worker2",
+      "type": "Normal",
+      "reason": "NodeNotReady",
+      "message": "Node triagem-worker2 status is now: NodeNotReady",
+      "source": "node-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:59:22Z",
+      "lastSeen": "2026-12-24T22:59:22Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados"
+    },
+    {
+      "code": "LogUnavailable",
+      "text": "logs deste pod indisponíveis: o nó triagem-worker2 perdeu contato com o control plane, e o kubelet dele não respondeu"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

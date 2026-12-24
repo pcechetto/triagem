@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/imagepull-949f7965b-jqfht",
-  "collectedAt": "2026-12-24T21:19:05Z",
+  "target": "triagem-lab/imagepull-949f7965b-9gjsr",
+  "collectedAt": "2026-12-24T22:57:29Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.13.1-5-g9eb7dea",
+  "cliVersion": "v0.14.0",
   "resolution": {
-    "input": "triagem-lab/imagepull-949f7965b-jqfht",
-    "resolved": "Pod triagem-lab/imagepull-949f7965b-jqfht",
+    "input": "triagem-lab/imagepull-949f7965b-9gjsr",
+    "resolved": "Pod triagem-lab/imagepull-949f7965b-9gjsr",
     "steps": [
-      "Pod triagem-lab/imagepull-949f7965b-jqfht exists"
+      "Pod triagem-lab/imagepull-949f7965b-9gjsr exists"
     ]
   },
   "parameters": {
@@ -46,7 +46,7 @@
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "reason": "ImagePullBackOff",
       "text": "container web in waiting: ImagePullBackOff"
@@ -54,34 +54,34 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-24T21:16:09Z"
+      "at": "2026-12-24T22:53:08Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-24T21:16:09Z"
+      "at": "2026-12-24T22:53:08Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "reason": "Failed",
-      "text": "Pod/imagepull-949f7965b-jqfht: Failed 18x; last message: Error: ImagePullBackOff",
-      "at": "2026-12-24T21:18:59Z"
+      "text": "Pod/imagepull-949f7965b-9gjsr: Failed 24x; last message: Error: ImagePullBackOff",
+      "at": "2026-12-24T22:57:20Z"
     }
   ],
   "findings": [
     {
       "code": "ImagePullFailing",
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "text": "the registry does not have the image nginx:no-such-tag-0000 of container web: the tag or the name is likely wrong",
       "evidence": [
@@ -114,13 +114,13 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "imagepull-949f7965b-jqfht",
-    "uid": "4bb1dbd8-49ec-4be5-a653-fe06032de82e",
+    "name": "imagepull-949f7965b-9gjsr",
+    "uid": "c78529e0-52fa-44c7-8254-53c62f507561",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker2",
     "qos": "Burstable",
-    "createdAt": "2026-12-24T21:16:09Z",
+    "createdAt": "2026-12-24T22:53:08Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -130,7 +130,7 @@
         "images": [
           "web=nginx:no-such-tag-0000"
         ],
-        "createdAt": "2026-12-24T21:16:09Z"
+        "createdAt": "2026-12-24T22:53:08Z"
       },
       {
         "kind": "Deployment",
@@ -143,31 +143,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:08Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-24T21:16:09Z"
+        "lastTransition": "2026-12-24T22:53:08Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "lastTransition": "2026-12-24T21:16:09Z"
+        "lastTransition": "2026-12-24T22:53:08Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [web]",
-        "lastTransition": "2026-12-24T21:16:09Z"
+        "lastTransition": "2026-12-24T22:53:08Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-24T21:16:09Z"
+        "lastTransition": "2026-12-24T22:53:08Z"
       }
     ],
     "containers": [
@@ -206,28 +206,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-24T21:16:05Z"
+        "lastTransition": "2026-12-24T22:52:54Z"
       }
     ],
     "capacity": {
@@ -261,17 +261,17 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "210m",
-        "pctRequests": 5.3,
+        "requests": "200m",
+        "pctRequests": 5,
         "limits": "0"
       },
       {
         "resource": "memory",
         "allocatable": "6053344Ki",
-        "requests": "138Mi",
-        "pctRequests": 2.3,
-        "limits": "256Mi",
-        "pctLimits": 4.3
+        "requests": "154Mi",
+        "pctRequests": 2.6,
+        "limits": "352Mi",
+        "pctLimits": 6
       },
       {
         "resource": "ephemeral-storage",
@@ -283,23 +283,32 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "6",
-        "pctRequests": 5.5
+        "requests": "8",
+        "pctRequests": 7.3
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-gf2tf",
+        "name": "liveness-7b94f5649c-zdx2s",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
-        "lastReason": "OOMKilled",
-        "memoryRequest": "32Mi"
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-9qjk5",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-svcnr",
+        "name": "kindnet-tgwx6",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -307,7 +316,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-jqfht",
+        "name": "configmap-7d9f8c569f-c74fk",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "imagepull-949f7965b-9gjsr",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -316,7 +334,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-gvgcn",
+        "name": "initwait-8699d6c4b4-st6xv",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -325,15 +343,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "migration-96sl7",
-        "phase": "Failed",
-        "ready": "0/1",
-        "restarts": 0,
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "readiness-855686655b-l9b5q",
+        "name": "readiness-855686655b-t74kl",
         "phase": "Running",
         "ready": "1/2",
         "restarts": 0,
@@ -351,8 +361,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-24T21:15:55.058524Z",
-      "lastSeen": "2026-12-24T21:15:55.058524Z"
+      "firstSeen": "2026-12-24T22:52:44.146478Z",
+      "lastSeen": "2026-12-24T22:52:44.146478Z"
     },
     {
       "object": "Node/triagem-worker2",
@@ -361,83 +371,83 @@
       "message": "Node triagem-worker2 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:05Z",
-      "lastSeen": "2026-12-24T21:16:05Z"
+      "firstSeen": "2026-12-24T22:52:54Z",
+      "lastSeen": "2026-12-24T22:52:54Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/imagepull-949f7965b-jqfht to triagem-worker2",
+      "message": "Successfully assigned triagem-lab/imagepull-949f7965b-9gjsr to triagem-worker2",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:09Z",
-      "lastSeen": "2026-12-24T21:16:09Z"
+      "firstSeen": "2026-12-24T22:53:08Z",
+      "lastSeen": "2026-12-24T22:53:08Z"
     },
     {
       "object": "ReplicaSet/imagepull-949f7965b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: imagepull-949f7965b-jqfht",
+      "message": "Created pod: imagepull-949f7965b-9gjsr",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:09Z",
-      "lastSeen": "2026-12-24T21:16:09Z"
+      "firstSeen": "2026-12-24T22:53:08Z",
+      "lastSeen": "2026-12-24T22:53:08Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"nginx:no-such-tag-0000\"",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-24T21:16:10Z",
-      "lastSeen": "2026-12-24T21:17:40Z"
+      "count": 5,
+      "firstSeen": "2026-12-24T22:53:08Z",
+      "lastSeen": "2026-12-24T22:56:41Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "type": "Warning",
       "reason": "Failed",
       "message": "Failed to pull image \"nginx:no-such-tag-0000\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:no-such-tag-0000\": failed to resolve reference \"docker.io/library/nginx:no-such-tag-0000\": docker.io/library/nginx:no-such-tag-0000: not found",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-24T21:16:15Z",
-      "lastSeen": "2026-12-24T21:17:41Z"
+      "count": 5,
+      "firstSeen": "2026-12-24T22:53:15Z",
+      "lastSeen": "2026-12-24T22:56:42Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "type": "Warning",
       "reason": "Failed",
       "message": "Error: ErrImagePull",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-24T21:16:15Z",
-      "lastSeen": "2026-12-24T21:17:41Z"
+      "count": 5,
+      "firstSeen": "2026-12-24T22:53:15Z",
+      "lastSeen": "2026-12-24T22:56:42Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "type": "Normal",
       "reason": "BackOff",
       "message": "Back-off pulling image \"nginx:no-such-tag-0000\"",
       "source": "kubelet",
-      "count": 10,
-      "firstSeen": "2026-12-24T21:16:16Z",
-      "lastSeen": "2026-12-24T21:18:59Z"
+      "count": 14,
+      "firstSeen": "2026-12-24T22:53:16Z",
+      "lastSeen": "2026-12-24T22:57:20Z"
     },
     {
-      "object": "Pod/imagepull-949f7965b-jqfht",
+      "object": "Pod/imagepull-949f7965b-9gjsr",
       "container": "web",
       "type": "Warning",
       "reason": "Failed",
       "message": "Error: ImagePullBackOff",
       "source": "kubelet",
-      "count": 10,
-      "firstSeen": "2026-12-24T21:16:16Z",
-      "lastSeen": "2026-12-24T21:18:59Z"
+      "count": 14,
+      "firstSeen": "2026-12-24T22:53:16Z",
+      "lastSeen": "2026-12-24T22:57:20Z"
     }
   ],
   "gaps": [
