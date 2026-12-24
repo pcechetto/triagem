@@ -133,6 +133,25 @@ var scenarios = []scenario{
 		return len(p.Pod.Containers) == 1 && p.Pod.Containers[0].State.Reason == "ContainerCreating" &&
 			hasEvent(p, "FailedCreatePodSandBox", "failed to setup network for sandbox")
 	}, nil},
+	{"noaccount", func(p *evidence.Package) bool {
+		return len(p.Subpackages) == 0 && hasEvent(p, "FailedCreate", `serviceaccount "does-not-exist" not found`)
+	}, func(ctx context.Context, cs kubernetes.Interface) (*evidence.Package, error) {
+		return collect.New(cs).CollectDeployment(ctx, ns, "noaccount", 5)
+	}},
+	{"noprogram", func(p *evidence.Package) bool {
+		if len(p.Pod.Containers) != 1 {
+			return false
+		}
+		t := p.Pod.Containers[0].LastTermination
+		return t != nil && t.Reason == "StartError" && t.ExitCode == 128
+	}, nil},
+	{"migration", func(p *evidence.Package) bool {
+		if len(p.Pod.Containers) != 1 || p.Pod.Phase != "Failed" {
+			return false
+		}
+		t := p.Pod.Containers[0].State.Termination
+		return t != nil && t.ExitCode == 3 && slices.ContainsFunc(p.Pod.Owners, func(o evidence.Owner) bool { return o.Kind == "Job" && o.Name == "migration" })
+	}, nil},
 	{"node-pressure", func(p *evidence.Package) bool {
 		for _, c := range p.Node.Conditions {
 			if c.Type == "MemoryPressure" && c.Status == "True" {
@@ -164,6 +183,9 @@ var wantFinding = map[string]string{
 	"exitszero": evidence.FindingContainerCompletesInLoop,
 	"volume":    evidence.FindingVolumeNotMounting,
 	"sandbox":   evidence.FindingPodSandboxFailing,
+	"noaccount": evidence.FindingPodCreationFailing,
+	"noprogram": evidence.FindingContainerNotStarting,
+	"migration": evidence.FindingContainerExitedWithError,
 	// The node package: the pod packages of the pressure scenario cite the
 	// condition in PodEvicted instead.
 	"node-pressure": evidence.FindingNodeUnderPressure,

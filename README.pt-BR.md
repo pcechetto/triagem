@@ -99,6 +99,7 @@ Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipót
 
 | Código | Significado |
 |---|---|
+| `PodCreationFailing` | o Kubernetes recusa criar pods do Deployment: um ResourceQuota cheio, o nível de PodSecurity do namespace ou uma ServiceAccount que não existe, por exemplo |
 | `PodUnschedulable` | o scheduler não encontra nó para o pod |
 | `ImagePullFailing` | a imagem de um container não pode ser baixada |
 | `MemoryLimitExceeded` | um container foi morto por memória (OOMKilled) |
@@ -106,7 +107,9 @@ Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipót
 | `StartupProbeFailing` | o kubelet reinicia um container porque a startup probe dele falha antes de a aplicação subir |
 | `ReadinessProbeFailing` | um container não está pronto porque a readiness probe dele falha |
 | `ContainerCrashing` | um container termina com erro e é reiniciado em loop |
+| `ContainerNotStarting` | o runtime não consegue iniciar um container: o programa dele não existe ou não pode ser executado, ou uma montagem é inválida, por exemplo |
 | `ContainerCompletesInLoop` | um container termina com código 0 e é reiniciado em loop, porque a `restartPolicy` é `Always` |
+| `ContainerExitedWithError` | um container terminou com erro e não foi reiniciado, e o pod dele terminou como `Failed`, como em um Job que falha |
 | `VolumeClaimNotBound` | um PersistentVolumeClaim do pod não tem volume, e o pod fica esperando |
 | `PodEvicted` | o kubelet despejou (eviction) ou recusou o pod |
 | `NodeNotReady` | um nó perdeu contato com o control plane, ou o kubelet dele informa que o nó não está pronto |

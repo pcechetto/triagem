@@ -1,0 +1,28 @@
+# Scenario 16: the container never starts, because the image does not have the program
+# of its command. The runtime fails before the process exists (RunContainerError, then
+# StartError with code 128), and the kubelet tries again in a loop. There is no log:
+# the message of the runtime is all there is.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noprogram
+  namespace: triagem-lab
+  labels: {app: noprogram, triagem-scenario: "16"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: noprogram}
+  template:
+    metadata:
+      labels: {app: noprogram}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["/app/server"]
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          resources:
+            requests: {memory: 8Mi, cpu: 10m}
+            limits: {memory: 32Mi}

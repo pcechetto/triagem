@@ -1,0 +1,176 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-24T15:11:50Z"
+  generateName: job-liveness-
+  generation: 1
+  labels:
+    app: job-liveness
+    batch.kubernetes.io/controller-uid: cc6544df-823d-4cbb-8120-d7f2c487e717
+    batch.kubernetes.io/job-name: job-liveness
+    controller-uid: cc6544df-823d-4cbb-8120-d7f2c487e717
+    job-name: job-liveness
+  name: job-liveness-4q9pw
+  namespace: c5
+  ownerReferences:
+  - apiVersion: batch/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: Job
+    name: job-liveness
+    uid: cc6544df-823d-4cbb-8120-d7f2c487e717
+  resourceVersion: "1253"
+  uid: cb912536-c1c4-4f57-9c26-d9b57558acaa
+spec:
+  containers:
+  - command:
+    - sleep
+    - "3600"
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    livenessProbe:
+      exec:
+        command:
+        - "false"
+      failureThreshold: 2
+      periodSeconds: 3
+      successThreshold: 1
+      timeoutSeconds: 1
+    name: app
+    resources:
+      limits:
+        cpu: 100m
+        memory: 32Mi
+      requests:
+        cpu: 10m
+        memory: 32Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-mqqpx
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 2
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-mqqpx
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 10m
+    memory: 32Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-24T15:12:05Z"
+    message: pod sandbox is not ready
+    observedGeneration: 1
+    reason: PodSandboxNotReady
+    status: "False"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-24T15:11:50Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-24T15:12:05Z"
+    observedGeneration: 1
+    reason: PodFailed
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-24T15:12:05Z"
+    observedGeneration: 1
+    reason: PodFailed
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-24T15:11:50Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 10m
+      memory: 32Mi
+    containerID: containerd://16b8a36c50add28ada8475250846876b471cd5ced1d309d0924840b4de7a6e5b
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState: {}
+    name: app
+    ready: false
+    resources:
+      limits:
+        cpu: 100m
+        memory: 32Mi
+      requests:
+        cpu: 10m
+        memory: 32Mi
+    restartCount: 0
+    started: false
+    state:
+      terminated:
+        containerID: containerd://16b8a36c50add28ada8475250846876b471cd5ced1d309d0924840b4de7a6e5b
+        exitCode: 137
+        finishedAt: "2026-12-24T15:12:04Z"
+        reason: Error
+        startedAt: "2026-12-24T15:11:58Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-mqqpx
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.5
+  hostIPs:
+  - ip: 172.18.0.5
+  observedGeneration: 1
+  phase: Failed
+  podIP: 10.244.1.4
+  podIPs:
+  - ip: 10.244.1.4
+  qosClass: Burstable
+  resources:
+    requests:
+      memory: 32Mi
+  startTime: "2026-12-24T15:11:50Z"

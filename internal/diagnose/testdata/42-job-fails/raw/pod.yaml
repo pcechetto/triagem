@@ -1,0 +1,173 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-20T23:41:00Z"
+  generateName: migrate-
+  generation: 1
+  labels:
+    app: migrate
+    batch.kubernetes.io/controller-uid: c2dd27f5-79be-45cb-ae08-09c1ddbca366
+    batch.kubernetes.io/job-name: migrate
+    controller-uid: c2dd27f5-79be-45cb-ae08-09c1ddbca366
+    job-name: migrate
+  name: migrate-jmnl2
+  namespace: triagem-explore
+  ownerReferences:
+  - apiVersion: batch/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: Job
+    name: migrate
+    uid: c2dd27f5-79be-45cb-ae08-09c1ddbca366
+  resourceVersion: "1694"
+  uid: aec92a5f-652f-4e72-8cbf-11f74521081e
+spec:
+  containers:
+  - command:
+    - sh
+    - -c
+    - 'echo ''applying 0042_add_index''; echo ''ERROR: relation orders does not exist''
+      >&2; exit 3'
+    env:
+    - name: FAKE_PASSWORD
+      value: '[REDACTED]'
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: migrate
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-j92sc
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-j92sc
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 10m
+    memory: 16Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:41:02Z"
+    message: pod sandbox is not ready
+    observedGeneration: 1
+    reason: PodSandboxNotReady
+    status: "False"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:41:00Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:41:01Z"
+    observedGeneration: 1
+    reason: PodFailed
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:41:01Z"
+    observedGeneration: 1
+    reason: PodFailed
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-20T23:41:00Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 10m
+      memory: 16Mi
+    containerID: containerd://5fb407f2e94eb1e7b210ac993ebccadf162825a67b0bf04c3682f76358c99758
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState: {}
+    name: migrate
+    ready: false
+    resources:
+      limits:
+        memory: 64Mi
+      requests:
+        cpu: 10m
+        memory: 16Mi
+    restartCount: 0
+    started: false
+    state:
+      terminated:
+        containerID: containerd://5fb407f2e94eb1e7b210ac993ebccadf162825a67b0bf04c3682f76358c99758
+        exitCode: 3
+        finishedAt: "2026-12-20T23:41:00Z"
+        reason: Error
+        startedAt: "2026-12-20T23:41:00Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-j92sc
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.3
+  hostIPs:
+  - ip: 172.18.0.3
+  observedGeneration: 1
+  phase: Failed
+  podIP: 10.244.2.13
+  podIPs:
+  - ip: 10.244.2.13
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      memory: 16Mi
+  startTime: "2026-12-20T23:41:00Z"

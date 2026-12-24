@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "deploy",
+  "target": "triagem-explore-quota/quota",
+  "collectedAt": "2026-12-20T23:42:33Z",
+  "context": "triagem-sa@kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "v0.6.1-1-g318a013",
+  "resolution": {
+    "input": "triagem-explore-quota/quota",
+    "resolved": "Deployment triagem-explore-quota/quota",
+    "steps": [
+      "Pod triagem-explore-quota/quota does not exist",
+      "Deployment triagem-explore-quota/quota exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentReplicasNotReady",
+      "category": "deployment",
+      "object": "Deployment/quota",
+      "text": "deployment with 0 of 1 replicas ready"
+    },
+    {
+      "code": "DeploymentConditionFalse",
+      "category": "deployment",
+      "object": "Deployment/quota",
+      "condition": "Available",
+      "reason": "MinimumReplicasUnavailable",
+      "text": "condition Available=False (MinimumReplicasUnavailable)",
+      "at": "2026-12-20T23:40:51Z"
+    },
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "text": "current revision 1 created (app=busybox:1.36)",
+      "at": "2026-12-20T23:40:49Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "reason": "FailedCreate",
+      "text": "ReplicaSet/quota-78d9b88b76: FailedCreate 15x; last message: (combined from similar events): Error creating: pods \"quota-78d9b88b76-78fl5\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "at": "2026-12-20T23:42:13Z"
+    }
+  ],
+  "findings": [],
+  "deployment": {
+    "namespace": "triagem-explore-quota",
+    "name": "quota",
+    "uid": "6ba624ff-558e-4205-a0ea-89efc89289a7",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-20T23:40:49Z",
+    "desired": 1,
+    "ready": 0,
+    "updated": 0,
+    "available": 0,
+    "unavailable": 1,
+    "conditions": [
+      {
+        "type": "Progressing",
+        "status": "True",
+        "reason": "NewReplicaSetCreated",
+        "message": "Created new replica set \"quota-78d9b88b76\"",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      },
+      {
+        "type": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "lastTransition": "2026-12-20T23:40:51Z"
+      },
+      {
+        "type": "ReplicaFailure",
+        "status": "True",
+        "reason": "FailedCreate",
+        "message": "pods \"quota-78d9b88b76-5c64d\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+        "lastTransition": "2026-12-20T23:40:49Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "quota-78d9b88b76",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "desired": 1,
+        "ready": 0,
+        "createdAt": "2026-12-20T23:40:49Z"
+      }
+    ],
+    "podsTotal": 0,
+    "podSelection": "no pods found for the deployment",
+    "selectedPods": []
+  },
+  "events": [
+    {
+      "object": "Deployment/quota",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set quota-78d9b88b76 from 0 to 1",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:40:49Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-5c64d\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:49Z",
+      "lastSeen": "2026-12-20T23:40:49Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-wlvhk\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:50Z",
+      "lastSeen": "2026-12-20T23:40:50Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-qvwz8\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:50Z",
+      "lastSeen": "2026-12-20T23:40:50Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-cgtcx\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:50Z",
+      "lastSeen": "2026-12-20T23:40:50Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-trqpn\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:50Z",
+      "lastSeen": "2026-12-20T23:40:50Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-7w64m\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:50Z",
+      "lastSeen": "2026-12-20T23:40:50Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-fddwt\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:51Z",
+      "lastSeen": "2026-12-20T23:40:51Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-sw5dx\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:51Z",
+      "lastSeen": "2026-12-20T23:40:51Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"quota-78d9b88b76-gmnfj\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-20T23:40:52Z",
+      "lastSeen": "2026-12-20T23:40:52Z"
+    },
+    {
+      "object": "ReplicaSet/quota-78d9b88b76",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "(combined from similar events): Error creating: pods \"quota-78d9b88b76-78fl5\" is forbidden: exceeded quota: no-pods, requested: pods=1, used: pods=0, limited: pods=0",
+      "source": "replicaset-controller",
+      "count": 6,
+      "firstSeen": "2026-12-20T23:40:53Z",
+      "lastSeen": "2026-12-20T23:42:13Z"
+    }
+  ],
+  "gaps": [],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ]
+}

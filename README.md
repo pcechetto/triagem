@@ -99,6 +99,7 @@ Fixed rules read the package, never the cluster, and no AI is involved. A hypoth
 
 | Code | Meaning |
 |---|---|
+| `PodCreationFailing` | Kubernetes refuses to create pods of the Deployment: a full ResourceQuota, the PodSecurity level of the namespace or a ServiceAccount that does not exist, for example |
 | `PodUnschedulable` | the scheduler finds no node for the pod |
 | `ImagePullFailing` | the image of a container cannot be pulled |
 | `MemoryLimitExceeded` | a container was killed for memory (OOMKilled) |
@@ -106,7 +107,9 @@ Fixed rules read the package, never the cluster, and no AI is involved. A hypoth
 | `StartupProbeFailing` | the kubelet restarts a container because its startup probe fails before the app is up |
 | `ReadinessProbeFailing` | a container is not ready because its readiness probe fails |
 | `ContainerCrashing` | a container exits with an error and is restarted in a loop |
+| `ContainerNotStarting` | the container runtime cannot start a container: its program is not there or cannot be executed, or a mount is invalid, for example |
 | `ContainerCompletesInLoop` | a container ends with code 0 and is restarted in a loop, as `restartPolicy` is `Always` |
+| `ContainerExitedWithError` | a container ended with an error and was not restarted, so its pod ended as `Failed`, as in a Job that fails |
 | `VolumeClaimNotBound` | a PersistentVolumeClaim of the pod has no volume, so the pod waits |
 | `PodEvicted` | the kubelet evicted or rejected the pod |
 | `NodeNotReady` | a node lost contact with the control plane, or its kubelet reports that it is not ready |
