@@ -2,7 +2,9 @@ package collect
 
 import (
 	"context"
+	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -63,12 +65,13 @@ func (c *Collector) nodeEvents(ctx context.Context, name string) ([]corev1.Event
 // count) and new ones (eventTime and series), used by the kube-scheduler, for example.
 func eventFrom(ev corev1.Event) evidence.Event {
 	e := evidence.Event{
-		Object:  ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,
-		Type:    ev.Type,
-		Reason:  ev.Reason,
-		Message: maskReason(ev.Reason, ev.Message),
-		Source:  sourceFrom(ev),
-		Count:   ev.Count,
+		Object:    ev.InvolvedObject.Kind + "/" + ev.InvolvedObject.Name,
+		Container: containerOf(ev),
+		Type:      ev.Type,
+		Reason:    ev.Reason,
+		Message:   maskReason(ev.Reason, ev.Message),
+		Source:    sourceFrom(ev),
+		Count:     ev.Count,
 	}
 	switch {
 	case !ev.FirstTimestamp.IsZero():
@@ -91,6 +94,22 @@ func eventFrom(ev corev1.Event) evidence.Event {
 		e.Count = 1
 	}
 	return e
+}
+
+// containerPath is how the kubelet names the container in an event about it.
+var containerPath = regexp.MustCompile(`^spec\.(?:containers|initContainers|ephemeralContainers)\{([^{}]+)\}$`)
+
+// containerOf returns the container that the event is about, or "". After 10 similar
+// events, client-go writes the next ones into a single event, whatever their container,
+// and that event keeps the path of the first: it does not tell the container.
+func containerOf(ev corev1.Event) string {
+	if strings.HasPrefix(ev.Message, evidence.CombinedEvents) {
+		return ""
+	}
+	if m := containerPath.FindStringSubmatch(ev.InvolvedObject.FieldPath); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 func sourceFrom(ev corev1.Event) string {
