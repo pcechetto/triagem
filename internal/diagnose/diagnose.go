@@ -1604,23 +1604,27 @@ func (r *rules) endedWithCheck(c evidence.Container, probeType string, run *evid
 // notKilled tells whether the events of the pod show that the kubelet did not kill the
 // container during the run. It says so in an event, which lasts an hour by default and is
 // only dropped after 25 events about the pod: with a recent run and fewer events than
-// that, there was no kill. The count and the time of the failed checks do not tell it when
-// the current run has one too: all of them are in the same event, with its last time.
+// that, there was no kill. In a pod older than an hour, events that expired may have used
+// the 25: only the Started event of the restart, sent after the Killing one, tells that
+// they had not. The count and the time of the failed checks do not tell it when the
+// current run has one too: all of them are in the same event, with its last time.
 func (r *rules) notKilled(c evidence.Container, run *evidence.Termination) bool {
 	if !timed(run) || r.p.CollectedAt.IsZero() || r.p.CollectedAt.Sub(*run.FinishedAt) > 30*time.Minute {
 		return false
 	}
 	var sent int32
+	known := r.p.CollectedAt.Sub(r.pod.CreatedAt) <= time.Hour
 	for _, e := range r.p.Events {
 		if e.Object != "Pod/"+r.pod.Name || e.Source != "kubelet" {
 			continue
 		}
+		known = known || e.Reason == "Started" && mayBeAbout(e, c) && !e.At().Before(*run.FinishedAt)
 		if e.Reason == "Killing" && mayBeAbout(e, c) && (e.At().IsZero() || !e.At().Before(*run.StartedAt)) {
 			return false
 		}
 		sent += e.Count
 	}
-	return sent > 0 && sent < 25
+	return known && sent > 0 && sent < 25
 }
 
 // otherProbe tells whether an event of the time of the run rules out a probe of the type
@@ -2087,7 +2091,7 @@ func (r *rules) killingProbe(c evidence.Container, run *evidence.Termination) in
 		stop = defaultStop
 	}
 	return slices.IndexFunc(c.Probes, func(p evidence.Probe) bool {
-		if p.Type != "liveness" && p.Type != "startup" || !couldKill(p, run, stop) || r.otherProbe(c, p.Type, run) {
+		if p.Type != "liveness" && p.Type != "startup" || !couldKill(p, run, stop) || r.otherProbe(c, p.Type, run) || r.notKilled(c, run) {
 			return false
 		}
 		return !r.quiet(c, p, run, stop) || clean && !during(run, r.failedCheck(c, p.Type))

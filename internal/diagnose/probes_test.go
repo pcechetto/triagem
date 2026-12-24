@@ -486,6 +486,15 @@ func TestEventsWithoutAKill(t *testing.T) {
 		{"no time of the collection", 0, func(p *evidence.Package) { p.CollectedAt = time.Time{} }, true},
 		{"no time of the run", 0, func(p *evidence.Package) { p.Pod.Containers[0].LastTermination.StartedAt = nil }, true},
 		{"a package that does not tell the source of the events", 0, func(p *evidence.Package) { p.Events[0].Source, p.Events[1].Source = "", "" }, true},
+		{"a pod of an hour, without the event of the restart", 0, func(p *evidence.Package) {
+			p.Events, p.Pod.CreatedAt = p.Events[:1], p.CollectedAt.Add(-time.Hour)
+		}, false},
+		{"an older one: the events that expired may have used the limit", 0, func(p *evidence.Package) {
+			p.Events, p.Pod.CreatedAt = p.Events[:1], p.CollectedAt.Add(-time.Hour-time.Second)
+		}, true},
+		{"an older one, with the event of the restart", 0, func(p *evidence.Package) { p.Pod.CreatedAt = p.CollectedAt.Add(-48 * time.Hour) }, false},
+		{"an older one, with the event of the start of that run", 0, func(p *evidence.Package) { p.Events[1].LastSeen = at(run - time.Second) }, true},
+		{"an older one, where another container was restarted", 0, func(p *evidence.Package) { p.Events[1].Container = "other" }, true},
 		{"many events of others", 0, func(p *evidence.Package) {
 			node := event("kubelet", "NodeNotReady", "", 30, 0)
 			node.Object = "Node/node-1"
@@ -524,34 +533,40 @@ func TestEventsWithoutAKill(t *testing.T) {
 	}
 }
 
-// The same events, in a run that ended within 2 s of a failed check with an error, and in
-// a loop that the kubelet killed only before.
+// The same events in a container that waits for the next restart: what is raised in place of
+// the probe, and that its text does not give the kubelet as the cause.
 func TestCrashWithoutAKill(t *testing.T) {
 	last := ran(time.Minute, 1)
 	check := seen(last, time.Minute, time.Minute, failed("liveness"))
+	before := seen(last, 45*time.Second, 45*time.Second, failed("liveness"))
 	old := seen(last, -time.Minute, -time.Minute, killing("app", "liveness", false))
+	const probe, crash, completes = "LivenessProbeFailing/app", "ContainerCrashing/app", "ContainerCompletesInLoop/app"
 	for _, c := range []struct {
-		name   string
-		code   int32
-		events []evidence.Event
-		want   []string
+		name          string
+		code          int32
+		events        []evidence.Event
+		want, unknown []string // unknown: the source of the events is not known, so the kubelet may have killed it
+		text          string
 	}{
-		{"an error as a check failed", 1, []evidence.Event{check}, []string{"ContainerCrashing/app"}},
-		{"137 after a kill of a run before", 137, []evidence.Event{check, old}, []string{"LivenessProbeFailing/app", "ContainerCrashing/app"}},
+		{"an error as a check failed", 1, []evidence.Event{check}, []string{crash}, []string{probe, crash}, "exits on its own with code 1"},
+		{"137 after a kill of a run before", 137, []evidence.Event{check, old}, []string{probe, crash}, []string{probe}, "the most likely cause is using more memory than its limit"},
+		{"137", 137, []evidence.Event{before}, []string{crash}, []string{probe}, "the most likely cause is using more memory than its limit"},
+		{"143", 143, []evidence.Event{before}, []string{crash}, []string{probe}, "no liveness or startup probe explains it"},
+		{"a task that ends", 0, []evidence.Event{before}, []string{completes}, []string{probe}, "ends with code 0"},
 	} {
-		for _, source := range []string{"kubelet", ""} {
+		for source, want := range map[string][]string{"kubelet": c.want, "": c.unknown} {
 			run := *last
 			run.ExitCode = c.code
 			p := inBackOff(&run, false, []evidence.Probe{livenessProbe}, c.events...)
+			p.Pod.CreatedAt = run.StartedAt.Add(-2 * time.Minute)
 			for i := range p.Events {
 				p.Events[i].Source = source
 			}
-			want := c.want
-			if source == "" { // not known: as a kill of this run
-				want = map[int32][]string{1: {"LivenessProbeFailing/app", "ContainerCrashing/app"}, 137: {"LivenessProbeFailing/app"}}[c.code]
-			}
-			if got := codes(Run(p, en)); !slices.Equal(got, want) {
+			fs := Run(p, en)
+			if got := codes(fs); !slices.Equal(got, want) {
 				t.Errorf("%s, source %q: hypotheses = %v, want %v", c.name, source, got, want)
+			} else if text := fs[len(fs)-1].Text; source != "" && !strings.Contains(text, c.text) {
+				t.Errorf("%s: %q does not have %q", c.name, text, c.text)
 			}
 		}
 	}
