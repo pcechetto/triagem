@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/initwait-8699d6c4b4-7hksq",
-  "collectedAt": "2026-12-24T19:29:44Z",
+  "target": "triagem-lab/initwait-8699d6c4b4-gvgcn",
+  "collectedAt": "2026-12-24T21:20:33Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.13.1",
+  "cliVersion": "v0.13.1-5-g9eb7dea",
   "resolution": {
-    "input": "triagem-lab/initwait-8699d6c4b4-7hksq",
-    "resolved": "Pod triagem-lab/initwait-8699d6c4b4-7hksq",
+    "input": "triagem-lab/initwait-8699d6c4b4-gvgcn",
+    "resolved": "Pod triagem-lab/initwait-8699d6c4b4-gvgcn",
     "steps": [
-      "Pod triagem-lab/initwait-8699d6c4b4-7hksq exists"
+      "Pod triagem-lab/initwait-8699d6c4b4-gvgcn exists"
     ]
   },
   "parameters": {
@@ -46,47 +46,47 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "condition": "Initialized",
       "reason": "ContainersNotInitialized",
       "text": "condition Initialized=False (ContainersNotInitialized)",
-      "at": "2026-12-24T19:26:36Z"
+      "at": "2026-12-24T21:16:09Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-24T19:26:36Z"
+      "at": "2026-12-24T21:16:09Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-24T19:26:36Z"
+      "at": "2026-12-24T21:16:09Z"
     }
   ],
   "findings": [
     {
       "code": "InitContainerNotFinishing",
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "container": "wait-db",
-      "text": "init container wait-db has been running for 2 min without finishing, and the pod's containers only start after it ends; the last line of its log is: waiting for db:5432",
+      "text": "init container wait-db has been running for 4 min without finishing, and the pod's containers only start after it ends; the last line of its log is: waiting for db:5432",
       "evidence": [
         {
           "file": "evidence.json",
           "path": "/pod/containers/0/state/startedAt",
-          "value": "2026-12-24T19:26:50Z"
+          "value": "2026-12-24T21:16:24Z"
         },
         {
           "file": "evidence.json",
           "path": "/collectedAt",
-          "value": "2026-12-24T19:29:44Z"
+          "value": "2026-12-24T21:20:33Z"
         },
         {
           "file": "evidence.json",
@@ -100,13 +100,13 @@
         },
         {
           "file": "raw/logs/wait-db.log",
-          "path": "L35",
-          "value": "2026-12-24T19:29:41.196850802Z waiting for db:5432"
+          "path": "L50",
+          "value": "2026-12-24T21:20:29.806689681Z waiting for db:5432"
         }
       ],
       "nextSteps": [
-        "follow its log to see whether it is waiting or making progress: `kubectl -n triagem-lab logs initwait-8699d6c4b4-7hksq -c wait-db -f --tail=20`",
-        "see its command and arguments, which say what it waits for: `kubectl -n triagem-lab describe pod initwait-8699d6c4b4-7hksq`",
+        "follow its log to see whether it is waiting or making progress: `kubectl -n triagem-lab logs initwait-8699d6c4b4-gvgcn -c wait-db -f --tail=20`",
+        "see its command and arguments, which say what it waits for: `kubectl -n triagem-lab describe pod initwait-8699d6c4b4-gvgcn`",
         "if it waits for a dependency, such as a database or another Service, check that its Service exists and has ready endpoints: `kubectl -n triagem-lab get service,endpointslices`",
         "see whether the init container came with a new revision: `kubectl -n triagem-lab rollout history deployment/initwait`"
       ]
@@ -114,13 +114,13 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "initwait-8699d6c4b4-7hksq",
-    "uid": "d7f5cae2-c41d-4193-91ad-0f1aa97f312c",
+    "name": "initwait-8699d6c4b4-gvgcn",
+    "uid": "a217731e-09ab-4b58-98b0-125a7cfa0d9d",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker2",
     "qos": "Burstable",
-    "createdAt": "2026-12-24T19:26:36Z",
+    "createdAt": "2026-12-24T21:16:09Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -130,7 +130,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-24T19:26:36Z"
+        "createdAt": "2026-12-24T21:16:09Z"
       },
       {
         "kind": "Deployment",
@@ -143,33 +143,33 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-24T19:26:36Z"
+        "lastTransition": "2026-12-24T21:16:10Z"
       },
       {
         "type": "Initialized",
         "status": "False",
         "reason": "ContainersNotInitialized",
         "message": "containers with incomplete status: [wait-db]",
-        "lastTransition": "2026-12-24T19:26:36Z"
+        "lastTransition": "2026-12-24T21:16:09Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T19:26:36Z"
+        "lastTransition": "2026-12-24T21:16:09Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T19:26:36Z"
+        "lastTransition": "2026-12-24T21:16:09Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-24T19:26:36Z"
+        "lastTransition": "2026-12-24T21:16:09Z"
       }
     ],
     "containers": [
@@ -182,7 +182,7 @@
         "restartCount": 0,
         "state": {
           "type": "running",
-          "startedAt": "2026-12-24T19:26:50Z"
+          "startedAt": "2026-12-24T21:16:24Z"
         },
         "requests": {
           "cpu": "10m",
@@ -226,28 +226,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-24T19:26:31Z"
+        "lastTransition": "2026-12-24T21:16:05Z"
       }
     ],
     "capacity": {
@@ -257,7 +257,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053348Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -267,7 +267,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053348Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "info": {
@@ -281,17 +281,17 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "190m",
-        "pctRequests": 4.8,
+        "requests": "210m",
+        "pctRequests": 5.3,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053348Ki",
-        "requests": "130Mi",
-        "pctRequests": 2.2,
-        "limits": "288Mi",
-        "pctLimits": 4.9
+        "allocatable": "6053344Ki",
+        "requests": "138Mi",
+        "pctRequests": 2.3,
+        "limits": "256Mi",
+        "pctLimits": 4.3
       },
       {
         "resource": "ephemeral-storage",
@@ -303,23 +303,23 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "8",
-        "pctRequests": 7.3
+        "requests": "6",
+        "pctRequests": 5.5
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-477bg",
+        "name": "oomkill-7df4bd888d-x5ghk",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
-        "lastReason": "StartError",
-        "memoryRequest": "8Mi"
+        "restarts": 1,
+        "lastReason": "OOMKilled",
+        "memoryRequest": "32Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-l5mt8",
+        "name": "kindnet-svcnr",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -327,7 +327,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-p9lnk",
+        "name": "imagepull-949f7965b-jqfht",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -336,7 +336,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-7hksq",
+        "name": "initwait-8699d6c4b4-gvgcn",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -345,7 +345,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "migration-7zzw7",
+        "name": "migration-96sl7",
         "phase": "Failed",
         "ready": "0/1",
         "restarts": 0,
@@ -353,29 +353,11 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "readiness-855686655b-cph4f",
+        "name": "readiness-855686655b-l9b5q",
         "phase": "Running",
         "ready": "1/2",
         "restarts": 0,
         "memoryRequest": "24Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-dc9nz",
-        "phase": "Pending",
-        "ready": "0/1",
-        "restarts": 0,
-        "lastReason": "ContainerCreating",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "volume-585856555d-wf577",
-        "phase": "Pending",
-        "ready": "0/1",
-        "restarts": 0,
-        "lastReason": "ContainerCreating",
-        "memoryRequest": "8Mi"
       }
     ],
     "podSelection": "pods in namespace triagem-lab, pods with restarts or not ready, those of the network plugin, and the 5 largest by memory request",
@@ -386,21 +368,11 @@
       "object": "Node/triagem-worker2",
       "type": "Normal",
       "reason": "Starting",
-      "message": "Starting kubelet.",
-      "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-24T19:26:19Z",
-      "lastSeen": "2026-12-24T19:26:19Z"
-    },
-    {
-      "object": "Node/triagem-worker2",
-      "type": "Normal",
-      "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:21.313349Z",
-      "lastSeen": "2026-12-24T19:26:21.313349Z"
+      "firstSeen": "2026-12-24T21:15:55.058524Z",
+      "lastSeen": "2026-12-24T21:15:55.058524Z"
     },
     {
       "object": "Node/triagem-worker2",
@@ -409,72 +381,72 @@
       "message": "Node triagem-worker2 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:31Z",
-      "lastSeen": "2026-12-24T19:26:31Z"
+      "firstSeen": "2026-12-24T21:16:05Z",
+      "lastSeen": "2026-12-24T21:16:05Z"
     },
     {
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/initwait-8699d6c4b4-7hksq to triagem-worker2",
+      "message": "Successfully assigned triagem-lab/initwait-8699d6c4b4-gvgcn to triagem-worker2",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:36Z",
-      "lastSeen": "2026-12-24T19:26:36Z"
+      "firstSeen": "2026-12-24T21:16:09Z",
+      "lastSeen": "2026-12-24T21:16:09Z"
     },
     {
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "ReplicaSet/initwait-8699d6c4b4",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: initwait-8699d6c4b4-gvgcn",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T21:16:09Z",
+      "lastSeen": "2026-12-24T21:16:09Z"
+    },
+    {
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "container": "wait-db",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:36Z",
-      "lastSeen": "2026-12-24T19:26:36Z"
+      "firstSeen": "2026-12-24T21:16:10Z",
+      "lastSeen": "2026-12-24T21:16:10Z"
     },
     {
-      "object": "ReplicaSet/initwait-8699d6c4b4",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: initwait-8699d6c4b4-7hksq",
-      "source": "replicaset-controller",
-      "count": 1,
-      "firstSeen": "2026-12-24T19:26:36Z",
-      "lastSeen": "2026-12-24T19:26:36Z"
-    },
-    {
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "container": "wait-db",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 1.008s (13.913s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 972ms (13.9s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:50Z",
-      "lastSeen": "2026-12-24T19:26:50Z"
+      "firstSeen": "2026-12-24T21:16:24Z",
+      "lastSeen": "2026-12-24T21:16:24Z"
     },
     {
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "container": "wait-db",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:50Z",
-      "lastSeen": "2026-12-24T19:26:50Z"
+      "firstSeen": "2026-12-24T21:16:24Z",
+      "lastSeen": "2026-12-24T21:16:24Z"
     },
     {
-      "object": "Pod/initwait-8699d6c4b4-7hksq",
+      "object": "Pod/initwait-8699d6c4b4-gvgcn",
       "container": "wait-db",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:50Z",
-      "lastSeen": "2026-12-24T19:26:50Z"
+      "firstSeen": "2026-12-24T21:16:24Z",
+      "lastSeen": "2026-12-24T21:16:24Z"
     }
   ],
   "logs": [
@@ -482,11 +454,12 @@
       "container": "wait-db",
       "previous": false,
       "file": "raw/logs/wait-db.log",
-      "bytes": 1785,
-      "lines": 35,
+      "bytes": 2550,
+      "lines": 50,
       "excerpt": [
-        "2026-12-24T19:29:41.196850802Z waiting for db:5432  [repeated 35 times]"
-      ]
+        "2026-12-24T21:20:29.806689681Z waiting for db:5432  [repeated 50 times]"
+      ],
+      "errorLineCount": 0
     }
   ],
   "gaps": [

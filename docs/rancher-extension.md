@@ -23,7 +23,7 @@ Open the cluster, choose **triagem** in the menu on the left, paste the name as 
 
 ### The result
 
-![Result of a collection: what may be wrong, what to do and the evidence](images/rancher-result.png)
+![Result of a collection: what was observed and, below it, what may be wrong, with what to do](images/rancher-result.png)
 
 1. **What was observed** comes first in every collection, with or without a problem: the state, the restarts, the last termination, the conditions, the Warning events and the number of error lines in each log. What could not be read is said so, never shown as zero or none.
 2. **What may be wrong** appears below, only when a fixed rule applies. It is not a confirmed cause: check the evidence before you act.

@@ -1,16 +1,16 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T19:26:36Z"
+  creationTimestamp: "2026-12-24T21:16:09Z"
   generateName: migration-
   generation: 1
   labels:
     app: migration
-    batch.kubernetes.io/controller-uid: a16e5e2d-b212-4380-a801-8715a644fc60
+    batch.kubernetes.io/controller-uid: 3be0818c-944c-4998-bc0e-77d7c98aee03
     batch.kubernetes.io/job-name: migration
-    controller-uid: a16e5e2d-b212-4380-a801-8715a644fc60
+    controller-uid: 3be0818c-944c-4998-bc0e-77d7c98aee03
     job-name: migration
-  name: migration-7zzw7
+  name: migration-96sl7
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: batch/v1
@@ -18,9 +18,9 @@ metadata:
     controller: true
     kind: Job
     name: migration
-    uid: a16e5e2d-b212-4380-a801-8715a644fc60
-  resourceVersion: "1057"
-  uid: 4960a756-39aa-4b2e-b64b-bcc389f653ae
+    uid: 3be0818c-944c-4998-bc0e-77d7c98aee03
+  resourceVersion: "1064"
+  uid: 9f6aa7aa-df61-4276-a270-06dac60727d6
 spec:
   containers:
   - command:
@@ -46,7 +46,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-9pzbb
+      name: kube-api-access-xfczl
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -69,7 +69,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-9pzbb
+  - name: kube-api-access-xfczl
     projected:
       defaultMode: 420
       sources:
@@ -93,31 +93,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:51Z"
+    lastTransitionTime: "2026-12-24T21:16:25Z"
     message: pod sandbox is not ready
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:50Z"
+    lastTransitionTime: "2026-12-24T21:16:24Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:50Z"
+    lastTransitionTime: "2026-12-24T21:16:24Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -125,7 +125,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://d46e7e2499ef65cd94add3354beaf3a4089f098f141a05eaad56b489b63b3f72
+    containerID: containerd://e5f1f5fc277300b948a32ebf0e1f989238e75d3c70764cfbcbb3c7589d6e2056
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -141,11 +141,11 @@ status:
     started: false
     state:
       terminated:
-        containerID: containerd://d46e7e2499ef65cd94add3354beaf3a4089f098f141a05eaad56b489b63b3f72
+        containerID: containerd://e5f1f5fc277300b948a32ebf0e1f989238e75d3c70764cfbcbb3c7589d6e2056
         exitCode: 3
-        finishedAt: "2026-12-24T19:26:49Z"
+        finishedAt: "2026-12-24T21:16:23Z"
         reason: Error
-        startedAt: "2026-12-24T19:26:49Z"
+        startedAt: "2026-12-24T21:16:23Z"
     user:
       linux:
         gid: 0
@@ -155,7 +155,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-9pzbb
+      name: kube-api-access-xfczl
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.3
@@ -172,4 +172,4 @@ status:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-24T19:26:36Z"
+  startTime: "2026-12-24T21:16:09Z"
