@@ -277,6 +277,8 @@ func TestServeOptions(t *testing.T) {
 			"ownerReferences":[{"apiVersion":"apps/v1","kind":"ReplicaSet","name":"shop-1","uid":"rs1","controller":true}]},` + more + `}`
 	}
 	pending := `"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},"status":{"phase":"Pending"}`
+	onLostNode := `"spec":{"nodeName":"n2","containers":[{"name":"app","image":"busybox:1.36"}]},
+		"status":{"phase":"Running","containerStatuses":[{"name":"app","ready":true,"state":{"running":{"startedAt":"2026-12-20T00:00:00Z"}}}]}`
 	answers := map[string]string{
 		"/apis/apps/v1/namespaces/lab/deployments/shop": `{"kind":"Deployment","apiVersion":"apps/v1","metadata":{"name":"shop","namespace":"lab","uid":"d2"},
 			"spec":{"replicas":2,"selector":{"matchLabels":{"app":"shop"}}}}`,
@@ -285,8 +287,8 @@ func TestServeOptions(t *testing.T) {
 		"/api/v1/namespaces/lab/pods":        `{"kind":"PodList","apiVersion":"v1","items":[` + pod("shop-a", pending) + `,` + pod("shop-b", pending) + `]}`,
 		"/api/v1/namespaces/lab/pods/shop-a": pod("shop-a", pending),
 		"/api/v1/namespaces/lab/pods/shop-b": pod("shop-b", pending),
-		"/api/v1/namespaces/lab/pods/stuck": pod("stuck", `"spec":{"nodeName":"n2","containers":[{"name":"app","image":"busybox:1.36"}]},
-			"status":{"phase":"Running","containerStatuses":[{"name":"app","ready":true,"state":{"running":{"startedAt":"2026-12-20T00:00:00Z"}}}]}`),
+		"/api/v1/namespaces/lab/pods/early":  pod("early", onLostNode),
+		"/api/v1/namespaces/lab/pods/stuck":  pod("stuck", onLostNode),
 		"/api/v1/nodes/n2": `{"kind":"Node","apiVersion":"v1","metadata":{"name":"n2","uid":"n2"},
 			"status":{"conditions":[{"type":"Ready","status":"Unknown","reason":"NodeStatusUnknown"}]}}`,
 	}
@@ -320,9 +322,12 @@ func TestServeOptions(t *testing.T) {
 	}
 
 	// The alert of a pod of the lost node goes into the package of the node, and the pod
-	// is not collected.
-	s.send(`{"target":"lab/stuck","kind":"pod","alert":"PodDown"}`)
-	s.wait("alert added to the package of its node, which lost contact")
+	// is not collected. The server knows that the node is lost a little after the log of its
+	// package, so the first pod may still be collected.
+	for _, pod := range []string{"early", "stuck"} {
+		s.send(`{"target":"lab/` + pod + `","kind":"pod","alert":"PodDown"}`)
+		s.wait("alert added to the package of its node, which lost contact")
+	}
 	if alerts := readFile(t, node, "alerts.json"); !strings.Contains(alerts, "PodDown") {
 		t.Errorf("alerts of the node: %s", alerts)
 	}
