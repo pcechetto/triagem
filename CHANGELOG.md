@@ -15,6 +15,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The hypotheses come below the facts, and their section only appears when a rule applies.
 - The ClusterRoles and ClusterRoleBindings of the chart have a `:` between the namespace and the release: `triagem-triagem-webhook-read` is now `triagem:triagem-webhook-read`. The release `prod` in the namespace `triagem` and the release `triagem` in `triagem-prod` had the same names, and the second one could not be installed. `helm upgrade` creates the new ones and deletes the old ones. If something of yours refers to the old names, change it.
 - The packages of the release bring `examples/`, which the README links to.
+- The collection of a Deployment reads what its pods share only once: the Deployment, its ReplicaSets, a node with its pods, events and metrics, and the volume claims. With 5 pods on one node it makes about half of the requests, which is faster on a slow network. The packages of these pods now show each of these objects as it was when it was first read; a node is read again if its kubelet does not answer.
 
 ### Fixed
 

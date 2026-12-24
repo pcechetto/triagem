@@ -32,7 +32,7 @@ func (c *Collector) OnlyLostNode(ctx context.Context, ns, name string) string {
 	}
 	run.p.Pod = summarizePod(pod)
 	for _, uid := range podUIDs(pod) {
-		evs, err := c.eventsByUID(ctx, ns, uid)
+		evs, err := c.eventsByUID(ctx, run.reads, ns, uid)
 		if err != nil {
 			return ""
 		}

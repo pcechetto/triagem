@@ -45,7 +45,7 @@ func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Pac
 // a namespace = the node as seen from a pod in that namespace (reduced to what
 // helps understand the pod). It returns an error only if the Node cannot be read.
 func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *collectRun) error {
-	node, err := c.CS.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
+	node, err := c.readNode(ctx, run.reads, name)
 	if err != nil {
 		return err
 	}
@@ -61,8 +61,10 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		}
 	}
 
-	list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, metav1.ListOptions{
-		FieldSelector: fields.OneTermEqualSelector("spec.nodeName", name).String(),
+	list, err := readOnce(run.reads, readNodePods, "", name, func() (*corev1.PodList, error) {
+		return c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, metav1.ListOptions{
+			FieldSelector: fields.OneTermEqualSelector("spec.nodeName", name).String(),
+		})
 	})
 	if err != nil {
 		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("pods of node %s not listed: %v", name, err))
@@ -84,7 +86,7 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		}
 	}
 
-	if evs, err := c.nodeEvents(ctx, name); err == nil {
+	if evs, err := c.nodeEvents(ctx, run.reads, name); err == nil {
 		if podNS != "" {
 			var rel []corev1.Event
 			for _, ev := range evs {
@@ -99,7 +101,10 @@ func (c *Collector) collectNode(ctx context.Context, name, podNS string, run *co
 		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of node %s not listed: %v", name, err))
 	}
 
-	if m, err := c.NodeMetrics(ctx, name); err == nil {
+	m, err := readOnce(run.reads, readNodeMetrics, "", name, func() (*evidence.NodeMetrics, error) {
+		return c.NodeMetrics(ctx, name)
+	})
+	if err == nil {
 		r.Metrics = m
 	} else {
 		c.metricsGap(ctx, run, "Node/"+name, err)

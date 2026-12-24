@@ -35,10 +35,12 @@ func (c *Collector) listEvents(ctx context.Context, ns string, selector fields.S
 	return out, nil
 }
 
-func (c *Collector) eventsByUID(ctx context.Context, ns string, uid types.UID) ([]corev1.Event, error) {
-	return c.listEvents(ctx, ns,
-		fields.OneTermEqualSelector("involvedObject.uid", string(uid)),
-		func(ev corev1.Event) bool { return ev.InvolvedObject.UID == uid })
+func (c *Collector) eventsByUID(ctx context.Context, rd reads, ns string, uid types.UID) ([]corev1.Event, error) {
+	return readOnce(rd, "events", ns, string(uid), func() ([]corev1.Event, error) {
+		return c.listEvents(ctx, ns,
+			fields.OneTermEqualSelector("involvedObject.uid", string(uid)),
+			func(ev corev1.Event) bool { return ev.InvolvedObject.UID == uid })
+	})
 }
 
 // eventsByName looks up events of an object that may no longer exist (e.g. a
@@ -53,12 +55,10 @@ func (c *Collector) eventsByName(ctx context.Context, ns, kind, name string) ([]
 
 // nodeEvents searches all namespaces: the kubelet usually writes Node events
 // in the default namespace, but that is not guaranteed.
-func (c *Collector) nodeEvents(ctx context.Context, name string) ([]corev1.Event, error) {
-	return c.listEvents(ctx, metav1.NamespaceAll,
-		fields.SelectorFromSet(fields.Set{"involvedObject.kind": "Node", "involvedObject.name": name}),
-		func(ev corev1.Event) bool {
-			return ev.InvolvedObject.Kind == "Node" && ev.InvolvedObject.Name == name
-		})
+func (c *Collector) nodeEvents(ctx context.Context, rd reads, name string) ([]corev1.Event, error) {
+	return readOnce(rd, readNodeEvents, "", name, func() ([]corev1.Event, error) {
+		return c.eventsByName(ctx, metav1.NamespaceAll, "Node", name)
+	})
 }
 
 // eventFrom handles both formats: old events (firstTimestamp, lastTimestamp,

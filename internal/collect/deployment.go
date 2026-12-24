@@ -23,12 +23,13 @@ const revisionAnnotation = "deployment.kubernetes.io/revision"
 // CollectDeployment builds the package of a Deployment: rollout status,
 // ReplicaSets, events and one subpackage per problematic pod (up to maxPods).
 func (c *Collector) CollectDeployment(ctx context.Context, ns, name string, maxPods int) (*evidence.Package, error) {
-	return c.collectDeployment(ctx, ns, name, maxPods, "")
+	return c.collectDeployment(ctx, ns, name, maxPods, "", reads{})
 }
 
 // oldPod: name of a pod that no longer exists; its events are still looked up by name.
-func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxPods int, oldPod string) (*evidence.Package, error) {
-	d, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
+// rd: what the collection has already read, the Deployment for example.
+func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxPods int, oldPod string, rd reads) (*evidence.Package, error) {
+	d, err := c.readDeployment(ctx, rd, ns, name)
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil, fmt.Errorf(c.Msg.T("deployment %s/%s not found (check namespace and context)"), ns, name)
@@ -37,6 +38,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	}
 
 	run := c.newRun("deploy", ns+"/"+name)
+	run.reads = rd
 	run.p.Parameters.MaxPods = maxPods
 	p := run.p
 	r := &evidence.Deployment{
@@ -69,7 +71,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	} else {
 		p.Gap(evidence.GapRawManifestFailed, c.Msg.Tf("deployment.yaml not generated: %v", err))
 	}
-	if evs, err := c.eventsByUID(ctx, ns, d.UID); err == nil {
+	if evs, err := c.eventsByUID(ctx, run.reads, ns, d.UID); err == nil {
 		run.addEvents(evs)
 	} else {
 		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("deployment events not listed: %v", err))
@@ -95,7 +97,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 			}
 			owners[rs.UID] = true
 			r.ReplicaSets = append(r.ReplicaSets, summarizeRS(rs, r.Revision))
-			if evs, err := c.eventsByUID(ctx, ns, rs.UID); err == nil {
+			if evs, err := c.eventsByUID(ctx, run.reads, ns, rs.UID); err == nil {
 				run.addEvents(evs)
 			} else {
 				run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
@@ -153,7 +155,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		r.PodSelection = criteria
 		r.SelectedPods = nodePods(chosen, 0)
 		for _, pod := range chosen {
-			sp, err := c.CollectPod(ctx, ns, pod.Name)
+			sp, err := c.collectPod(ctx, ns, pod.Name, run.reads)
 			if err != nil {
 				run.unread(evidence.GapPodNotCollected, err, c.Msg.Tf("pod %s not collected: %v", pod.Name, err))
 				continue
