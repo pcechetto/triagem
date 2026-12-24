@@ -26,7 +26,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 | `raw/pod.yaml` | whoever needs the full spec | Pod object with `env[].value`, `command`, `args`, probes and lifecycle hooks (`exec`, `httpGet` path and headers) and annotations redacted or masked, and credentials masked in the messages of the status |
 | `raw/deployment.yaml` | same | Deployment with the template redacted the same way |
 | `raw/node.yaml` | node package only | Node object without `status.images`, annotations redacted or masked |
-| `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | Up to `parameters.tailLines` lines, credentials masked. An empty log produces no file |
+| `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | The last `parameters.tailLines` lines or, when they take more than `parameters.logByteLimit` bytes, fewer of them, with the `LogStartOmitted` gap. Credentials masked. An empty log produces no file |
 | `alerts.json` | whoever looks for an app of a node that is down | Only from [`triagem serve`](webhook.md#a-node-that-goes-down), in the package of a node that lost contact: the alerts that this package answers, in `alerts[]` with `kind`, `target` (`<namespace>/<name>`), `source`, `alert`, `id`, `startsAt` and `receivedAt`. Alerts may be added after the collection, so it is a separate file |
 | `pods/<pod>/` | deployment package | One full subpackage per problematic pod or, if there is none, for one healthy pod as a reference |
 
@@ -153,7 +153,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `EventsNotListed` | events of an object not listed |
 | `EventsExpired` | no events left for a pod that was already removed |
 | `InvalidSelector` | invalid deployment selector |
-| `ReplicaSetsNotListed` | deployment ReplicaSets not listed |
+| `ReplicaSetsNotListed` | deployment ReplicaSets not listed. The pods are then recognized by the name of their ReplicaSet (`<deployment>-<pod-template-hash>`), and the text tells it, and how many pods could not be told apart. When none is recognized, `podsTotal` is 0 and `podSelection` says that the pods are not known |
 | `OwnerNotRead` | ReplicaSet or Deployment owning the pod not read |
 | `PodsNotListed` | pods of the deployment or the node not listed |
 | `PodNotCollected` | deployment pod not collected |
@@ -162,6 +162,8 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `VolumeHolderNotRead` | the pod that keeps a volume attached to another node, or that node, not read |
 | `MetricsUnavailable` | no real CPU and memory usage: metrics-server missing, no permission, or no sample of that pod or node (a pod that is not running has none) |
 | `LogUnavailable` | a container log unavailable. One gap covers all the logs of the pod without permission to read them, or when its node lost contact and the kubelet does not answer the first one within 5 seconds |
+| `LogStartOmitted` | the last `tailLines` lines of a container log take more than `logByteLimit` bytes: the package has the end of the log, with fewer lines |
+| `LogEndMissing` | the end of a container log over `logByteLimit` could not be read, or its last line alone is larger: the last lines in the package are not the last ones of the container |
 | `PodGone` | the requested pod no longer exists; the Deployment derived from the name was collected |
 | `LogsLostWithPod` | logs lost with the pod's removal |
 | `ClusterVersionUnavailable` | cluster version not obtained |
