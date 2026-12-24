@@ -31,7 +31,7 @@ set -euo pipefail
 
 AWS_PROFILE_NAME="${AWS_PROFILE_NAME:-triagem-lab}"
 DIR="${DIR:-$HOME/.kube/triagem-eks}"
-KARPENTER_VERSION=1.15.5 RANCHER_VERSION=2.16.0 CERT_MANAGER_VERSION=v1.20.5
+KARPENTER_VERSION=1.15.5 RANCHER_VERSION=2.16.0 CERT_MANAGER_VERSION=v1.22.0
 NAME=triagem-lab
 VCPU_QUOTA=L-1216C47A
 REGION="${REGION:-us-east-2}" # the only one of an account created in Brazil with the new sign-up of AWS
