@@ -19,6 +19,7 @@ set -eu
 DEST="${TRIAGEM_INSTALL_DIR:-$HOME/.local/bin}"
 URL="${TRIAGEM_URL:-@DIST_URL@}"
 case "$URL" in @*@) URL="" ;; esac
+SELF="$0"   # zsh changes $0 inside a function
 MARKER="# triagem: PATH"   # kept as is: existing installs look for this line
 
 detect_lang() {
@@ -65,9 +66,22 @@ Pela URL:
 shell_rc() {
   case "$(basename "${SHELL:-sh}")" in
     zsh)
-      # Only zsh knows a ZDOTDIR that ~/.zshenv sets without export.
-      zdotdir="$("$SHELL" -c 'printf "\n%s" "${ZDOTDIR:-}"' 2>/dev/null </dev/null | tail -n 1)"
-      echo "${zdotdir:-${ZDOTDIR:-$HOME}}/.zshrc" ;;
+      # Only zsh knows a ZDOTDIR that ~/.zshenv sets without export. That file may also print
+      # something, hence the mark, or start a process that keeps the output open, hence the file.
+      answer="$(mktemp)"
+      "$SHELL" -c 'printf "\nTRIAGEM_ZDOTDIR=%s\n" "${ZDOTDIR:-}"' >"$answer" 2>/dev/null </dev/null || true
+      if grep -q '^TRIAGEM_ZDOTDIR=' "$answer"; then
+        zdotdir="$(sed -n 's/^TRIAGEM_ZDOTDIR=//p' "$answer" | tail -n 1)"
+      else
+        zdotdir="${ZDOTDIR:-}"
+      fi
+      rm -f "$answer"
+      case "$zdotdir" in
+        "") zdotdir="$HOME" ;;
+        /*) ;;
+        *) zdotdir="$HOME/$zdotdir" ;;   # a new terminal starts in the home folder
+      esac
+      echo "${zdotdir%/}/.zshrc" ;;
     bash)
       if [ "$(uname -s)" != Darwin ]; then echo "$HOME/.bashrc"; return; fi
       # The terminal of macOS opens a login shell, and bash then reads only the first that exists.
@@ -89,6 +103,8 @@ hidden_profile() {
   if grep -v -e '^$' -e "^$MARKER" -e '^export PATH="[^"]*:[$]PATH"$' "$profile" >/dev/null; then return 0; fi
   for f in .bash_login .profile; do
     [ -e "$HOME/$f" ] || continue
+    # A link to the same file: bash reads it, and the command would copy the file into itself.
+    if [ "$HOME/$f" -ef "$profile" ]; then return 0; fi
     say ""
     say "bash does not read ~/$f, because ~/.bash_profile exists and has only the PATH line of triagem. To join the two:" \
         "O bash não lê o ~/$f, porque o ~/.bash_profile existe e só tem a linha do PATH da triagem. Para juntar os dois:"
@@ -143,10 +159,10 @@ main() {
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp" "$DEST/triagem.new"' EXIT
 
-  here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo .)"
-  # With "curl | sh", $0 is the name of the shell, and a file with that name may exist in the
+  here="$(cd "$(dirname "$SELF")" 2>/dev/null && pwd || echo .)"
+  # With "curl | sh", SELF is the name of the shell, and a file with that name may exist in the
   # current folder. Only the name of a script (*.sh) means that the package is next to it.
-  script=""; case "$0" in *.sh) [ ! -f "$0" ] || script=yes ;; esac
+  script=""; case "$SELF" in *.sh) [ ! -f "$SELF" ] || script=yes ;; esac
   if [ -n "$script" ] && [ -f "$here/triagem" ] && [ "$here" != "$DEST" ]; then
     src="$here/triagem"
     say "installing from the package in $here" "instalando a partir do pacote em $here"
@@ -251,7 +267,7 @@ main() {
     say "Then open a new terminal (or run that line in this one) and:" \
         "Depois abra um terminal novo (ou rode essa linha neste) e:"
   elif [ -n "$reload" ]; then
-    say "Open a new terminal (or run: . $reload) and then:" "Abra um terminal novo (ou rode: . $reload) e depois:"
+    say "Open a new terminal (or run: . \"$reload\") and then:" "Abra um terminal novo (ou rode: . \"$reload\") e depois:"
   else
     say "Next step:" "Próximo passo:"
   fi

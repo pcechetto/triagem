@@ -72,6 +72,11 @@ tar -xzf "$tmp/$package.tar.gz" -C "$tmp"
 out="$(UI=pt-BR FROM=http://127.0.0.1:1 clean "$home" sh "$tmp/$package/install.sh" 2>&1)" || fail "package" "$out"
 [[ "$out" == *"instalando a partir do pacote"* ]] || fail "package: did not install from the folder, or not in Portuguese" "$out"
 expect_version "$home" "package"
+# In zsh, $0 inside a function is the name of the function.
+if command -v zsh >/dev/null; then
+  out="$(FROM=http://127.0.0.1:1 clean "$home" "$(command -v zsh)" "$tmp/$package/install.sh" 2>&1)" || fail "package with zsh install.sh" "$out"
+  [[ "$out" == *"installing from the package"* ]] || fail "package with zsh install.sh: did not install from the folder" "$out"
+fi
 
 # 5. A package that does not match SHA256SUMS must be refused.
 home="$tmp/tampered"; mkdir "$home" "$tmp/bad"
@@ -192,6 +197,13 @@ if [[ "$os" == darwin ]]; then
   [[ "$got" == ".profile"* ]] || fail "bash with a hidden .profile: the command did not repair it" "$got"
   out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "bash after the repair" "$out"
   [[ "$out" != *"&& rm "* && "$(cat "$home/.profile")" == *READ*"# triagem: PATH"* && ! -e "$home/.bash_profile" ]] || fail "bash after the repair: it is not stable" "$out"
+
+  # A link to the hidden file hides nothing, and the command would copy the file into itself.
+  home="$tmp/bash-link"; mkdir "$home"
+  printf '# triagem: PATH\nexport PATH="%s:$PATH"\n' "$home/.local/bin" > "$home/.profile"
+  ln -s .profile "$home/.bash_profile"
+  out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "bash with a link to .profile" "$out"
+  [[ "$out" != *"&& rm "* ]] || fail "bash with a link to .profile: the command shown copies the file into itself" "$out"
   ok "bash startup files"
 fi
 
@@ -212,6 +224,34 @@ for how in exported zshenv; do
   [[ "$out" == *"$home/my zsh/.zshrc"* && "$out" == *"$home/.zshrc"* ]] || fail "ZDOTDIR $how: uninstall does not name the files with the PATH line" "$out"
   ok "ZDOTDIR $how"
 done
+
+# What else ~/.zshenv may do: print, start a process that keeps the output open, and unset
+# ZDOTDIR. The installer must find the file that zsh reads, and not wait for the process.
+if [[ -x "$zsh" ]]; then
+  # rc_of <what> <expected file> [ZDOTDIR in the environment]. An empty one is not the same as
+  # none: zsh would then not read ~/.zshenv.
+  rc_of() {
+    out="$(clean "$home" ${3:+"ZDOTDIR=$3"} SHELL="$zsh" sh "$tmp/install.sh" 2>&1)" || fail "$1" "$out"
+    [[ "$out" == *"PATH: added $home/.local/bin to $2"$'\n'* ]] || fail "$1: the PATH line did not go to $2" "$out"
+    [[ "$out" == *"run: . \"$2\""* ]] || fail "$1: the command shown does not have the file in quotes" "$out"
+  }
+  home="$tmp/zshenv-prints"; mkdir "$home"
+  printf '%s\n' "TRAPEXIT() { print -n bye }" "printf '\\033]0;title\\007'" > "$home/.zshenv"
+  rc_of ".zshenv that prints" "$home/.zshrc"
+  home="$tmp/zshenv-process"; mkdir "$home"
+  echo 'sleep 20 &' > "$home/.zshenv"
+  before=$SECONDS
+  rc_of ".zshenv that starts a process" "$home/.zshrc"
+  [[ $((SECONDS - before)) -lt 15 ]] || fail ".zshenv that starts a process: the installer waited for it"
+  home="$tmp/zshenv-unset"; mkdir -p "$home/other"
+  echo 'unset ZDOTDIR' > "$home/.zshenv"; cp "$home/.zshenv" "$home/other/"
+  rc_of ".zshenv that unsets ZDOTDIR" "$home/.zshrc" "$home/other"
+  home="$tmp/zdotdir-relative"; mkdir -p "$home/my zsh"
+  rc_of "ZDOTDIR relative to the home" "$home/my zsh/.zshrc" "my zsh"
+  home="$tmp/zdotdir-slash"; mkdir "$home"
+  rc_of "ZDOTDIR with a slash at the end" "$home/.zshrc" "$home/"
+  ok "~/.zshenv that does more"
+fi
 
 # 12. A startup file that cannot be written: triagem is installed, and the line to add is shown.
 # The link to a folder that does not exist fails for root too; the mode of a file does not.
