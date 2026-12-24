@@ -43,6 +43,7 @@ var (
 		"Bearer %s", "Basic %s", "eyJhbGciOi.eyJzdWIiOi.%s", "-----BEGIN PRIVATE KEY-----%s-----END PRIVATE KEY-----",
 		"DB_PASS=%s", `"pwd":"%s"`, "credential=%s", "--pass %s", `{"name":"DB_PASSWORD","value":"%s"}`,
 		"mysql --password %s", `"--password", "%s"`, "/health?token=%s",
+		"<password>%s</password>", "jdbc:oracle:thin:app/%s@h", "AccountKey=%s", "with password %s",
 	}
 	programFormats = append([]string{"password: %s", "token: '%s'"}, messageFormats...)
 )
