@@ -34,6 +34,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - A number in `clusterName` became `%!s(int64=123)` in the packages. The chart now refuses a number there and in the names above, and says to put it in quotes: the values file may already have changed it, as `0123` loses the zero.
 - A null value in `serve`, or one missing after `helm upgrade --reuse-values`, became an empty flag or a zero, and the server did not start. The default of the program now applies. Zero is still a value.
 - In the packages of the release, the READMEs and the changelog had links to files that are not there.
+- The page of the Rancher extension froze while it collected long logs, and with the longest ones the collection reached the limit of one minute and left pods out. The mask of credentials now runs each of its patterns only on the lines that have a word that the pattern needs, and its output is the same. Ten logs of 1 MiB take about 2 s, instead of 16 s; logs with a credential in every line are still slow. The CLI and `triagem serve` are faster too.
 
 ## v0.13.1 (2026-12-24)
 
