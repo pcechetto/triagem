@@ -15,6 +15,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Fixed
 
 - In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
+- More credentials are now masked. These reached the package: `Authorization` with the schemes `Token`, `ApiKey`, `Splunk`, `GenieKey`, `Negotiate` and `NTLM`; the pairs of `Cookie` and `Set-Cookie`; a token as the user of a URL (`https://<token>@host`); a list of values (`"password":["..."]`); and names that end in `pass` or `pwd` without a separator (`DBPASS=`, `SSHPASS=`). `BYPASS=`, `COMPASS=` and `git@host` stay. Packages collected before this version may have them: check before you forward one.
 
 ## v0.11.1 (2026-12-23)
 
