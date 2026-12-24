@@ -13,6 +13,8 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - `summary.md` and the page of the Rancher extension start with what was observed, in every collection: state, restarts, last termination, conditions, Warning events and error lines of each log, with the values. What could not be read is said so. It replaces "No abnormal termination, bad condition or Warning event recorded" and, in the page, "No known problem was recognized".
 - The hypotheses come below the facts, and their section only appears when a rule applies.
+- The ClusterRoles and ClusterRoleBindings of the chart have a `:` between the namespace and the release: `triagem-triagem-webhook-read` is now `triagem:triagem-webhook-read`. The release `prod` in the namespace `triagem` and the release `triagem` in `triagem-prod` had the same names, and the second one could not be installed. `helm upgrade` creates the new ones and deletes the old ones. If something of yours refers to the old names, change it.
+- The packages of the release bring `examples/`, which the README links to.
 
 ### Fixed
 
@@ -27,6 +29,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - Ctrl-C during a collection wrote a partial package and exited with code 0, as if it were complete. The package stays, and the CLI now says that it is partial and exits with an error.
 - The package of a target with a very long name was collected and not written, as the name of its directory did not fit in the file system. The middle of the target is now left out of that name.
 - The Rancher extension only said that something unexpected happened for a target without a name, such as `lab/`, and for a pod name cut by Kubernetes that may be of more than one Deployment. It now says what to write.
+- The chart did not install with a release, a namespace or a name in the values (`existingSecret`, `serviceAccount.name`, `persistence.existingClaim`, `persistence.storageClass`) made only of digits: Kubernetes received a number where it expects a text.
+- A number in `clusterName` became `%!s(int64=123)` in the packages. The chart now refuses a number there and in the names above, and says to put it in quotes: the values file may already have changed it, as `0123` loses the zero.
+- A null value in `serve`, or one missing after `helm upgrade --reuse-values`, became an empty flag or a zero, and the server did not start. The default of the program now applies. Zero is still a value.
+- In the packages of the release, the READMEs and the changelog had links to files that are not there.
 
 ## v0.13.1 (2026-12-24)
 
@@ -136,7 +142,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Added
 
-- Rancher extension, for those who do not use a terminal: "Collect evidence" in the menu of a pod, a Deployment or a node, and a page in each cluster for the name that came in the alert. It shows the hypotheses, what to do and what could not be read, in English or Portuguese, and downloads the same package as the CLI, as a `.zip`. It runs in the browser, with the Rancher session of the person and the same read-only guard: nothing is installed in the clusters. An admin imports the image `ghcr.io/pcechetto/triagem-rancher` once in Rancher (2.10 or later): [guide](docs/rancher-extension.md). In the package, `parameters.access` says that the collection used the Rancher session; `schemaVersion` stays 3.
+- Rancher extension, for those who do not use a terminal: "Collect evidence" in the menu of a pod, a Deployment or a node, and a page in each cluster for the name that came in the alert. It shows the hypotheses, what to do and what could not be read, in English or Portuguese, and downloads the same package as the CLI, as a `.zip`. It runs in the browser, with the Rancher session of the person and the same read-only guard: nothing is installed in the clusters. An admin imports the image `ghcr.io/pcechetto/triagem-rancher` once in Rancher (2.10 or later): [guide](https://github.com/pcechetto/triagem/blob/main/docs/rancher-extension.md). In the package, `parameters.access` says that the collection used the Rancher session; `schemaVersion` stays 3.
 
 ## v0.10.1 (2026-12-22)
 

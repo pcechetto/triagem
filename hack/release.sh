@@ -38,6 +38,20 @@ for f in install.sh install.ps1 install.cmd; do
 done
 chmod +x "$DIST/install.sh"
 
+# Fails if a guide of the package has a link to a file that is not in it.
+check_links() {
+  local doc link broken=0
+  for doc in "$1"/*.md "$1"/docs/*.md; do
+    while IFS= read -r link; do
+      if [[ ! -e "$(dirname "$doc")/$link" ]]; then
+        echo "${doc#"$1"/}: the package does not have $link" >&2
+        broken=1
+      fi
+    done < <(grep -oE '\]\([^)#: ]+[)#]' "$doc" | sed 's/^](//; s/.$//' | sort -u)
+  done
+  return "$broken"
+}
+
 for plat in $PLATFORMS; do
   os="${plat%/*}"; arch="${plat#*/}"
   name="triagem_${VERSION}_${os}_${arch}"
@@ -50,8 +64,10 @@ for plat in $PLATFORMS; do
   mkdir -p "$dir/docs" "$dir/deploy"
   cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/README.pt-BR.md" "$ROOT/CHANGELOG.md" "$ROOT/SECURITY.md" "$dir/"
   cp "$ROOT"/docs/{install.md,install.pt-BR.md,webhook.md,evidence.md} "$dir/docs/"
+  cp -R "$ROOT/examples" "$dir/"
   "$ROOT/hack/notices.sh" "$plat" > "$dir/THIRD_PARTY_NOTICES"
   cp "$ROOT"/deploy/rbac-{read,impersonate,metrics}.yaml "$dir/deploy/"
+  check_links "$dir"
   if [[ "$os" == windows ]]; then
     cp "$DIST/install.ps1" "$DIST/install.cmd" "$dir/"
     ( cd "$DIST" && zip -q -r "$name.zip" "$name" )

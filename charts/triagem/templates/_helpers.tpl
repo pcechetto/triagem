@@ -7,18 +7,29 @@
 {{- end -}}
 
 {{- define "triagem.serviceAccount" -}}
-{{- .Values.serviceAccount.name | default (include "triagem.fullname" .) -}}
+{{- include "triagem.text" (list "serviceAccount.name" .Values.serviceAccount.name) | default (include "triagem.fullname" .) -}}
 {{- end -}}
 
-{{/* ClusterRoles are global: the namespace tells two installations apart, and
-"webhook" avoids the names of deploy/rbac-*.yaml. */}}
+{{/* A name of the user: (list "<value>" .Values.<value>). A number is refused, because the
+file of values has already changed it: 0123 loses the zero and 12345678 becomes 1.2345678e+07. */}}
+{{- define "triagem.text" -}}
+{{- $value := index . 1 -}}
+{{- if kindIs "string" $value -}}
+{{- $value -}}
+{{- else if not (kindIs "invalid" $value) -}}
+{{- fail (printf "%s must be a text: write the number in quotes in the values file, or use --set-string" (index . 0)) -}}
+{{- end -}}
+{{- end -}}
+
+{{/* ClusterRoles are global: the namespace tells two installations apart, with a ":", which
+no namespace or release has. "webhook" avoids the names of deploy/rbac-*.yaml. */}}
 {{- define "triagem.clusterName" -}}
-{{- printf "%s-%s-webhook" .Release.Namespace (include "triagem.fullname" .) -}}
+{{- printf "%s:%s-webhook" .Release.Namespace (include "triagem.fullname" .) -}}
 {{- end -}}
 
 {{- define "triagem.selector" -}}
 app.kubernetes.io/name: {{ .Chart.Name }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end -}}
 
 {{- define "triagem.labels" -}}

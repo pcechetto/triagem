@@ -63,8 +63,8 @@ roleRef:
   name: {{ include "triagem.clusterName" . }}-impersonate
 subjects:
   - kind: ServiceAccount
-    name: {{ include "triagem.serviceAccount" . }}
-    namespace: {{ .Release.Namespace }}
+    name: {{ include "triagem.serviceAccount" . | quote }}
+    namespace: {{ .Release.Namespace | quote }}
 {{- if .Values.rbac.metrics }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1

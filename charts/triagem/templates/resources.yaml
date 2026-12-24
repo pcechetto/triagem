@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: {{ include "triagem.serviceAccount" . }}
+  name: {{ include "triagem.serviceAccount" . | quote }}
   labels: {{- include "triagem.labels" . | nindent 4 }}
   {{- with .Values.serviceAccount.annotations }}
   annotations: {{- toYaml . | nindent 4 }}
@@ -12,7 +12,7 @@ automountServiceAccountToken: false
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "triagem.fullname" . }}
+  name: {{ include "triagem.fullname" . | quote }}
   labels: {{- include "triagem.labels" . | nindent 4 }}
 spec:
   type: ClusterIP
@@ -26,12 +26,12 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "triagem.fullname" . }}
+  name: {{ include "triagem.fullname" . | quote }}
   labels: {{- include "triagem.labels" . | nindent 4 }}
 spec:
   accessModes: [ReadWriteOnce]
-  {{- with .Values.persistence.storageClass }}
-  storageClassName: {{ . }}
+  {{- with include "triagem.text" (list "persistence.storageClass" .Values.persistence.storageClass) }}
+  storageClassName: {{ . | quote }}
   {{- end }}
   resources:
     requests:
@@ -42,7 +42,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "triagem.fullname" . }}
+  name: {{ include "triagem.fullname" . | quote }}
   labels: {{- include "triagem.labels" . | nindent 4 }}
 spec:
   podSelector:
