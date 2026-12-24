@@ -86,9 +86,8 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	// ReplicaSets: filter by controller owner, not only by label (another
 	// controller could use the same labels).
 	owners := map[types.UID]bool{}
-	if list, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts); err != nil {
-		run.unread(evidence.GapReplicaSetsNotListed, err, c.Msg.Tf("ReplicaSets not listed: %v", err))
-	} else {
+	list, rsErr := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts)
+	if rsErr == nil {
 		for i := range list.Items {
 			rs := &list.Items[i]
 			if !metav1.IsControlledBy(rs, d) {
@@ -109,17 +108,43 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		})
 	}
 
-	if list, err := c.CS.CoreV1().Pods(ns).List(ctx, logOpts); err != nil {
-		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("deployment pods not listed: %v", err))
-	} else {
-		var pods []corev1.Pod
-		for _, pod := range list.Items {
-			if ref := metav1.GetControllerOf(&pod); ref != nil && owners[ref.UID] {
+	podList, err := c.CS.CoreV1().Pods(ns).List(ctx, logOpts)
+	var pods []corev1.Pod
+	unknown := 0 // pods that may be of the deployment, without its ReplicaSets to tell
+	if err == nil {
+		for _, pod := range podList.Items {
+			if rsErr == nil {
+				if ref := metav1.GetControllerOf(&pod); ref != nil && owners[ref.UID] {
+					pods = append(pods, pod)
+				}
+				continue
+			}
+			switch owner := controllerOf(&pod); {
+			case owner == "Deployment/"+name:
 				pods = append(pods, pod)
+			case strings.HasPrefix(owner, "ReplicaSet/"):
+				unknown++
 			}
 		}
+	}
+	if rsErr != nil {
+		text := c.Msg.Tf("ReplicaSets not listed: %v", rsErr)
+		if len(pods) > 0 {
+			text += c.Msg.T("; the pods were recognized by the name of their ReplicaSet, <deployment>-<pod-template-hash>")
+		}
+		if unknown > 0 {
+			text += c.Msg.Tf("; %d pod(s) that match the selector were left out, as the name of their ReplicaSet does not tell whether they are of the deployment", unknown)
+		}
+		run.unread(evidence.GapReplicaSetsNotListed, rsErr, text)
+	}
+	if err != nil {
+		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("deployment pods not listed: %v", err))
+	} else {
 		r.PodsTotal = len(pods)
 		chosen, criteria := pickPods(pods, maxPods, c.Msg)
+		if len(pods) == 0 && unknown > 0 {
+			criteria = c.Msg.T("the pods of the deployment are not known, as its ReplicaSets were not listed")
+		}
 		r.PodSelection = criteria
 		r.SelectedPods = nodePods(chosen, 0)
 		for _, pod := range chosen {
@@ -236,24 +261,36 @@ func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.Replica
 	return r
 }
 
-// severity ranks pods for collection: 3 Pending or container in waiting,
-// 2 not ready, 1 with restarts, 0 healthy.
+// severity ranks pods for collection: 4 Pending or container in waiting,
+// 3 not ready, 2 with restarts, 1 ended (Failed or Succeeded), 0 healthy. An ended pod,
+// such as an evicted one, was already replaced, and may stay in the API for weeks. The
+// native sidecars count as the regular containers; the other init containers do not, as
+// one that restarted and then finished is no longer a problem.
 func severity(pod corev1.Pod) (int, int32) {
 	var restarts int32
 	waiting := false
-	for _, st := range pod.Status.ContainerStatuses {
+	count := func(st corev1.ContainerStatus) {
 		restarts += st.RestartCount
-		if st.State.Waiting != nil {
-			waiting = true
+		waiting = waiting || st.State.Waiting != nil
+	}
+	for _, st := range pod.Status.ContainerStatuses {
+		count(st)
+	}
+	sidecars := sidecarNames(&pod)
+	for _, st := range pod.Status.InitContainerStatuses {
+		if sidecars[st.Name] {
+			count(st)
 		}
 	}
 	switch {
-	case pod.Status.Phase == corev1.PodPending || waiting:
-		return 3, restarts
-	case !podReady(pod):
-		return 2, restarts
-	case restarts > 0:
+	case terminated(pod):
 		return 1, restarts
+	case pod.Status.Phase == corev1.PodPending || waiting:
+		return 4, restarts
+	case !podReady(pod):
+		return 3, restarts
+	case restarts > 0:
+		return 2, restarts
 	}
 	return 0, restarts
 }

@@ -3,6 +3,7 @@ package collect
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -114,6 +115,50 @@ func testCollector(objs ...runtimeObject) (*Collector, *[]corev1.PodLogOptions) 
 	c.PodMetrics = func(context.Context, string, string) (*evidence.PodMetrics, error) { return nil, noMetrics }
 	c.NodeMetrics = func(context.Context, string) (*evidence.NodeMetrics, error) { return nil, noMetrics }
 	return c, &requests
+}
+
+// The API has only the mirror of a static pod, with a UID of its own: the kubelet writes the
+// events with the one that is in the annotation.
+func TestCollectStaticPodEvents(t *testing.T) {
+	pod := podOOM()
+	pod.Name, pod.Namespace, pod.UID, pod.OwnerReferences = "etcd-worker-1", "kube-system", "mirror-uid", nil
+	pod.Annotations = map[string]string{corev1.MirrorPodAnnotationKey: "5f4c0f2a"}
+	collect := func() (*Collector, func() (string, int)) {
+		c, _ := testCollector(pod, testNode("worker-1"),
+			testEvent("e1", "kube-system", "Pod", pod.Name, "5f4c0f2a", "Killing", "Container app failed liveness probe, will be restarted", t0.Add(4*time.Minute)),
+			testEvent("e2", "kube-system", "Pod", pod.Name, "mirror-uid", "NodeNotReady", "Node is not ready", t0.Add(5*time.Minute)),
+			testEvent("e3", "kube-system", "Pod", pod.Name, "older-uid", "BackOff", "must not appear", t0))
+		return c, func() (string, int) {
+			p, err := c.CollectPod(context.Background(), "kube-system", pod.Name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var reasons []string
+			for _, e := range p.Events {
+				reasons = append(reasons, e.Reason)
+			}
+			gaps := 0
+			for _, g := range p.Gaps {
+				if g.Code == evidence.GapEventsNotListed && strings.HasPrefix(g.Text, "pod events") {
+					gaps++
+				}
+			}
+			slices.Sort(reasons)
+			return strings.Join(reasons, " "), gaps
+		}
+	}
+	_, run := collect()
+	if got, gaps := run(); got != "Killing NodeNotReady" || gaps != 0 {
+		t.Errorf("events: %s; gaps: %d", got, gaps)
+	}
+
+	c, run := collect()
+	c.CS.(*fake.Clientset).PrependReactor("list", "events", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, nil, errors.New("refused")
+	})
+	if got, gaps := run(); got != "" || gaps != 1 {
+		t.Errorf("without the events: %s; gaps: %d, want only one", got, gaps)
+	}
 }
 
 func TestCollectPodOOM(t *testing.T) {
