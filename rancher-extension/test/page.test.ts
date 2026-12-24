@@ -27,7 +27,10 @@ function open(query: Record<string, string>) {
   };
 
   page.$router = { push: (to: any) => go(to.query) };
-  go(query);
+  page.$route.query = query;
+  if (component.watch['$route.query'].immediate) {
+    component.watch['$route.query'].handler.call(page, query);
+  }
 
   return { page, asked, go, answer: async() => {
     answers.shift()!();
@@ -35,10 +38,16 @@ function open(query: Record<string, string>) {
   } };
 }
 
+test('the form of the page calls submit, and does not reload the page', () => {
+  assert.match(file, /<form[^>]*@submit\.prevent="submit"/);
+});
+
 test('the button repeats the target of the address, with its kind and namespace', async() => {
   for (const query of [{ target: 'n1', namespace: '', kind: 'node' }, { target: 'web', namespace: 'lab', kind: 'deploy' }, { target: 'lab/app', namespace: '', kind: 'auto' }]) {
     const { page, asked, answer } = open(query);
 
+    page.submit(); // while the first one runs
+    assert.deepEqual(asked, [query]);
     await answer();
     page.submit();
     assert.deepEqual(asked, [query, query]);
