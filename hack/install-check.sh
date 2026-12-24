@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Tests install.sh the way a user runs it: one command from the URL, package
 # already downloaded, reinstall, uninstall and a package that was tampered with.
+# Then what must not break the machine of the user: a wrong argument, a download
+# that was cut, a binary that does not run and the startup files of the shell.
 #
 #   hack/install-check.sh <url> <version>
 #
@@ -26,7 +28,7 @@ package="triagem_${VERSION}_${os}_${arch}"
 ok()   { echo "ok    $1"; }
 fail() { echo "FAIL  $1" >&2; shift; [[ $# -eq 0 ]] || printf '%s\n' "$@" >&2; exit 1; }
 
-# clean <home> <command...>: runs with nothing inherited from this environment.
+# clean <home> [VAR=value...] <command...>: runs with nothing inherited from this environment.
 clean() {
   local home="$1"; shift
   env -i HOME="$home" SHELL="$sh" PATH=/usr/bin:/bin:/usr/sbin:/sbin TRIAGEM_LANG="${UI:-en}" ${FROM:+TRIAGEM_URL="$FROM"} "$@"
@@ -58,7 +60,8 @@ n="$(grep -c '^export PATH=' "$home/$rc")"
 expect_version "$home" "update"
 
 # 3. Uninstall.
-clean "$home" sh "$tmp/install.sh" --uninstall >/dev/null
+out="$(clean "$home" sh "$tmp/install.sh" --uninstall)" || fail "uninstall" "$out"
+[[ "$(grep -cF "$home/$rc was kept" <<<"$out")" == 1 ]] || fail "uninstall: it does not name, once, the file with the PATH line" "$out"
 [[ ! -e "$home/.local/bin/triagem" && ! -L "$home/.local/bin/kubectl-triagem" ]] || fail "uninstall left files behind"
 ok "uninstall"
 
@@ -78,3 +81,153 @@ if out="$(FROM="file://$tmp/bad" clean "$home" sh "$tmp/install.sh" 2>&1)"; then
 [[ "$out" == *"SHA256 does not match"* ]] || fail "tampered package: refused for another reason" "$out"
 [[ ! -e "$home/.local" && ! -e "$home/$rc" ]] || fail "tampered package: something was written"
 ok "tampered package refused"
+
+# 6. Help, and arguments that are not known: nothing may change.
+home="$tmp/arguments"; mkdir "$home"
+for arg in --help -h; do
+  out="$(clean "$home" sh "$tmp/install.sh" "$arg" 2>&1)" || fail "$arg" "$out"
+  [[ "$out" == *"install.sh --uninstall"* ]] || fail "$arg: no help" "$out"
+  out="$(UI=pt-BR clean "$home" sh -s -- "$arg" < "$tmp/install.sh" 2>&1)" || fail "$arg in Portuguese" "$out"
+  [[ "$out" == *"mostra esta ajuda"* ]] || fail "$arg: no help in Portuguese" "$out"
+done
+refused() {
+  if out="$(clean "$home" sh "$tmp/install.sh" "$@" 2>&1)"; then fail "arguments '$*' were accepted" "$out"; fi
+  [[ "$out" == "error: "*"--help"* ]] || fail "arguments '$*': refused without a clear error" "$out"
+}
+for arg in -Uninstall --unistall uninstall -x ""; do refused "$arg"; done
+refused --uninstall now
+refused --help now
+[[ -z "$(ls -A "$home")" ]] || fail "arguments: something was written" "$(ls -A "$home")"
+ok "help, and unknown arguments refused"
+
+home="$tmp/package"
+clean "$home" sh -s -- --uninstall < "$tmp/install.sh" >/dev/null
+[[ ! -e "$home/.local/bin/triagem" && ! -L "$home/.local/bin/kubectl-triagem" ]] || fail "uninstall from the URL left files behind"
+ok "uninstall from the URL"
+
+# 7. The download of install.sh is cut: at the end of each line, and every 101 bytes.
+# Nothing may run, and the error must show. A cut inside the first line leaves only a
+# comment, or nothing: no shell can tell that from an empty script.
+home="$tmp/cut"; mkdir "$home"
+size="$(wc -c < "$tmp/install.sh")"
+cuts="$(LC_ALL=C awk 'NR > 2 { print n } { n += length($0) + 1 }' "$tmp/install.sh") $(seq 101 101 $((size - 2)))"
+for shell in sh bash dash; do
+  command -v "$shell" >/dev/null || continue
+  for n in $cuts; do
+    if out="$(head -c "$n" "$tmp/install.sh" | clean "$home" "$shell" 2>&1)"; then fail "cut after $n of $size bytes: $shell ended with 0" "$out"; fi
+    [[ -z "$(ls -A "$home")" ]] || fail "cut after $n of $size bytes: $shell wrote something" "$out"
+  done
+done
+ok "installer cut during the download"
+
+# 8. With "curl | sh", a file called sh in the current folder must not make the installer
+# take the triagem of that folder.
+home="$tmp/folder"; mkdir "$home" "$tmp/project"
+printf '#!/bin/sh\necho planted\n' > "$tmp/project/triagem"
+chmod +x "$tmp/project/triagem"
+for shell in sh bash; do
+  touch "$tmp/project/$shell"
+  out="$(cd "$tmp/project" && clean "$home" "$shell" < "$tmp/install.sh" 2>&1)" || fail "current folder" "$out"
+  [[ "$out" == *"SHA256 checked"* && "$out" != *planted* ]] || fail "current folder: used the binary of that folder" "$out"
+done
+expect_version "$home" "current folder not used"
+
+# 9. A new binary that does not run must not replace the one that does.
+mkdir "$tmp/other"; cp "$tmp/install.sh" "$tmp/other/"
+printf '#!/bin/sh\necho made for another system\nexit 1\n' > "$tmp/other/triagem"
+bin="$home/.local/bin"; cp "$bin/triagem" "$tmp/before"
+if out="$(clean "$home" sh "$tmp/other/install.sh" 2>&1)"; then fail "binary that does not run: ended with 0" "$out"; fi
+[[ "$out" == *"made for another system"* ]] || fail "binary that does not run: the error does not show" "$out"
+cmp -s "$bin/triagem" "$tmp/before" || fail "binary that does not run: it replaced the installed one" "$out"
+[[ ! -e "$bin/triagem.new" ]] || fail "binary that does not run: triagem.new was left behind"
+expect_version "$home" "binary that does not run refused"
+
+# macOS: the quarantine leaves the new file before the test, and stays in the package.
+# 0041 is a quarantine that the user already approved: macOS shows no dialog.
+if [[ "$os" == darwin ]]; then
+  home="$tmp/quarantine"; mkdir "$home"
+  cat > "$tmp/other/triagem" <<'EOS'
+#!/bin/sh
+if xattr -p com.apple.quarantine "$0" 2>/dev/null; then echo "still in quarantine"; exit 1; fi
+echo free
+EOS
+  xattr -w com.apple.quarantine '0041;00000000;test;' "$tmp/other/triagem"
+  out="$(clean "$home" sh "$tmp/other/install.sh" 2>&1)" || fail "quarantine" "$out"
+  [[ "$out" == *"removed the quarantine from $home/.local/bin/triagem only"* ]] || fail "quarantine: the installer does not say it" "$out"
+  xattr -p com.apple.quarantine "$tmp/other/triagem" >/dev/null || fail "quarantine: it was removed from the package too"
+  ok "quarantine removed before the test"
+fi
+
+# 10. bash on macOS: a login shell reads only the first of three files. The installer must
+# use that one, and create ~/.bash_profile only when there is none.
+if [[ "$os" == darwin ]]; then
+  # login_bash <what> <startup file>: installs, then opens a login shell.
+  login_bash() {
+    out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "$1" "$out"
+    got="$(clean "$home" /bin/bash -lc 'echo "${READ:-nothing}"; triagem version' 2>&1)" || fail "$1: triagem does not run in a new terminal" "$got"
+    [[ "$out" == *"PATH: added $home/.local/bin to $home/$2"* ]] || fail "$1: the PATH line did not go to $2" "$out"
+  }
+  home="$tmp/bash-none"; mkdir "$home"
+  login_bash "bash without a startup file" .bash_profile
+  home="$tmp/bash-profile"; mkdir "$home"
+  echo 'READ=.profile' > "$home/.profile"
+  login_bash "bash with .profile" .profile
+  [[ "$got" == ".profile"* && ! -e "$home/.bash_profile" ]] || fail "bash with .profile: it is not read any more" "$got"
+  home="$tmp/bash-login"; mkdir "$home"
+  echo 'READ=.profile' > "$home/.profile"; echo 'READ=.bash_login' > "$home/.bash_login"
+  login_bash "bash with .bash_login" .bash_login
+  [[ "$got" == ".bash_login"* && ! -e "$home/.bash_profile" ]] || fail "bash with .bash_login: it is not read any more" "$got"
+
+  # Up to v0.12.0 the installer created ~/.bash_profile and hid the others: an update says
+  # so, and the command it shows repairs it.
+  home="$tmp/bash-hidden"; mkdir "$home"
+  echo 'READ=.profile' > "$home/.profile"
+  printf '\n# triagem: PATH\nexport PATH="%s:$PATH"\n' "$home/.local/bin" > "$home/.bash_profile"
+  cp "$home/.profile" "$tmp/profile"; cp "$home/.bash_profile" "$tmp/bash_profile"
+  out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "bash with a hidden .profile" "$out"
+  { cmp "$home/.profile" "$tmp/profile" && cmp "$home/.bash_profile" "$tmp/bash_profile"; } || fail "bash with a hidden .profile: a file changed"
+  repair="$(grep '&& rm ' <<<"$out")" || fail "bash with a hidden .profile: the installer does not say it" "$out"
+  clean "$home" sh -c "$repair"
+  got="$(clean "$home" /bin/bash -lc 'echo "${READ:-nothing}"; triagem version' 2>&1)" || fail "bash with a hidden .profile: triagem does not run after the repair" "$got"
+  [[ "$got" == ".profile"* ]] || fail "bash with a hidden .profile: the command did not repair it" "$got"
+  out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "bash after the repair" "$out"
+  [[ "$out" != *"&& rm "* && "$(cat "$home/.profile")" == *READ*"# triagem: PATH"* && ! -e "$home/.bash_profile" ]] || fail "bash after the repair: it is not stable" "$out"
+  ok "bash startup files"
+fi
+
+# 11. zsh with ZDOTDIR, exported or only set in ~/.zshenv, which only zsh itself reads.
+for how in exported zshenv; do
+  zsh="$(command -v zsh)" || zsh=/bin/zsh
+  if [[ "$how" == zshenv && ! -x "$zsh" ]]; then echo "skip  ZDOTDIR in ~/.zshenv: no zsh here"; continue; fi
+  home="$tmp/zdotdir-$how"; mkdir -p "$home/my zsh"
+  if [[ "$how" == exported ]]; then setting="ZDOTDIR=$home/my zsh"; else setting="UNUSED="; echo 'ZDOTDIR=~/"my zsh"' > "$home/.zshenv"; fi
+  out="$(clean "$home" "$setting" SHELL="$zsh" sh "$tmp/install.sh" 2>&1)" || fail "ZDOTDIR $how" "$out"
+  [[ "$out" == *"to $home/my zsh/.zshrc"* && ! -e "$home/.zshrc" ]] || fail "ZDOTDIR $how: the PATH line went to another file" "$out"
+  if [[ -x "$zsh" ]]; then
+    got="$(clean "$home" "$setting" "$zsh" -ic 'triagem version' 2>&1)" || fail "ZDOTDIR $how: triagem does not run in a new terminal" "$got"
+  fi
+  # A version that did not know ZDOTDIR left its line in ~/.zshrc: uninstall names both files.
+  echo '# triagem: PATH' > "$home/.zshrc"
+  out="$(clean "$home" "$setting" SHELL="$zsh" sh "$tmp/install.sh" --uninstall 2>&1)" || fail "ZDOTDIR $how: uninstall" "$out"
+  [[ "$out" == *"$home/my zsh/.zshrc"* && "$out" == *"$home/.zshrc"* ]] || fail "ZDOTDIR $how: uninstall does not name the files with the PATH line" "$out"
+  ok "ZDOTDIR $how"
+done
+
+# 12. A startup file that cannot be written: triagem is installed, and the line to add is shown.
+# The link to a folder that does not exist fails for root too; the mode of a file does not.
+for how in link mode; do
+  home="$tmp/readonly-$how"; mkdir "$home"
+  if [[ "$how" == link ]]; then
+    ln -s "$tmp/does-not-exist/rc" "$home/$rc"
+  else
+    echo '# mine' > "$home/$rc"; chmod 0444 "$home/$rc"
+    if [[ -w "$home/$rc" ]]; then echo "skip  startup file with mode 0444: this user can write to it"; continue; fi
+  fi
+  out="$(clean "$home" sh "$tmp/install.sh" 2>&1)" || fail "startup file read-only ($how): ended with an error" "$out"
+  [[ "$out" == *"could not write to $home/$rc"* && "$out" == *"triagem doctor"* ]] || fail "startup file read-only ($how): the installer does not say what to do" "$out"
+  [[ "$out" != *"ermission denied"* && "$out" != *"o such file"* && "$out" != *"line "[0-9]* ]] || fail "startup file read-only ($how): raw error of the shell" "$out"
+  line="$(grep '^ *export PATH=' <<<"$out")" || fail "startup file read-only ($how): the PATH line is not shown" "$out"
+  got="$(clean "$home" sh -c "$line; triagem version" 2>&1)" || fail "startup file read-only ($how): the line shown does not work" "$got"
+  [[ "$got" == "$VERSION" ]] || fail "startup file read-only ($how): version is '$got', expected '$VERSION'"
+  ok "startup file read-only ($how)"
+done

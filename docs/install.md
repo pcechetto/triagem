@@ -60,7 +60,7 @@ sh ~/Downloads/triagem_<version>_darwin_arm64/install.sh     # [M]
 curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh   # [M]
 ```
 
-The installer does the same as on WSL (`~/.local/bin`, `kubectl-triagem`, PATH in `~/.zshrc`). It also removes the Gatekeeper quarantine, because the binary is not signed and macOS would block the first run.
+The installer does the same as on WSL (`~/.local/bin`, `kubectl-triagem`, PATH in `~/.zshrc`). With bash, the PATH goes into the file that a login shell reads: the first that exists of `~/.bash_profile`, `~/.bash_login` and `~/.profile`. It also removes the Gatekeeper quarantine, because the binary is not signed and macOS would block the first run.
 
 ## 3. Windows (PowerShell, outside WSL)
 
@@ -96,7 +96,7 @@ Common problems:
 
 | Symptom | Likely cause |
 |---|---|
-| `triagem: command not found` right after installing | Terminal opened before the installation: open a new one |
+| `triagem: command not found` right after installing | Terminal opened before the installation: open a new one. If the installer said that it could not write to the startup file of the shell, add the line it showed |
 | `executable aws not found` | The EKS kubeconfig uses the AWS CLI, which is not in the PATH (on WSL, install it inside WSL) |
 | `executable rancher not found` | The [Rancher](#rancher) kubeconfig has no token and calls the Rancher CLI, which is not in the PATH |
 | Expired token or `Unauthorized` | EKS: `aws sso login`. Rancher: download the kubeconfig again |
@@ -142,8 +142,10 @@ For whoever needs to assess it before installing on a corporate machine.
 | | WSL, Linux and macOS (`install.sh`) | Windows (`install.ps1`) |
 |---|---|---|
 | Binary | `~/.local/bin/triagem` and the `kubectl-triagem` link | `%LOCALAPPDATA%\Programs\triagem\` |
-| PATH | one line marked `# triagem: PATH` in the shell rc, if missing | user PATH |
+| PATH | one line marked `# triagem: PATH` in the shell rc, if missing (for zsh, the one in `ZDOTDIR`). If the file cannot be written, the installer shows the line and changes nothing there | user PATH |
 | System warnings | macOS: removes the quarantine from the installed binary only | removes the "downloaded from the internet" mark from the folder's `.exe` files only |
+
+`install.sh` runs the new binary (`triagem version`) before it replaces the installed one: if it does not run, the installed one stays. `sh install.sh --help` shows the options and changes nothing; an unknown argument is refused.
 
 Both installers say so when they remove the quarantine or the mark. The binary is not signed; without that, Gatekeeper or SmartScreen blocks the first run. `install.cmd` runs `install.ps1` with `-ExecutionPolicy Bypass` for that process only, without changing the system policy.
 
