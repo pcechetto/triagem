@@ -1,0 +1,85 @@
+// What was observed comes first in every collection, with or without a problem. In the
+// Rancher lab, as extension.test.mjs.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { before, describe, test } from 'node:test';
+import { BASE, DIR, open, shot } from './lab.mjs';
+
+const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/clusters\/([^"\s]+)/)[1];
+
+before(() => {
+  execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'wait', '--for=condition=Ready', '--timeout=120s',
+    'pod/healthy', 'pod/error-at-the-end', 'pod/recovered']);
+});
+
+async function collect(t, query, user = 'reader', locale = 'pt-BR') {
+  const { page } = await open(t, user, locale);
+
+  await page.goto(`${ BASE }/dashboard/c/${ cluster }/explorer/triagem?${ query }`);
+  await page.getByTestId('triagem-result').waitFor();
+  await shot(page, `observed-${ query.replace(/\W+/g, '-') }-${ user }-${ locale }`);
+
+  return {
+    page,
+    lines:    await page.getByTestId('triagem-observed').locator('li').allInnerTexts(),
+    headings: await page.locator('[data-testid=triagem-result] h3').allInnerTexts(),
+    text:     await page.getByTestId('triagem-result').innerText(),
+  };
+}
+
+const has = (lines, want) => assert.ok(lines.some((l) => want instanceof RegExp ? want.test(l) : l === want), `${ want } not in:\n${ lines.join('\n') }`);
+
+describe('what was observed', { concurrency: 4 }, () => {
+test('a pod without any problem', async(t) => {
+  const { lines, headings, text } = await collect(t, 'target=healthy&namespace=triagem-lab&kind=pod');
+
+  assert.deepEqual(lines.slice(0, 5), ['Fase: Running, no nó k3s', 'Containers prontos: 1/1', 'Restarts: 0', 'Último término: nenhum registrado', 'Condições do pod em False: nenhuma']);
+  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 0 com error/);
+  assert.match(headings[0], /^O que foi observado/);
+  assert.ok(!headings.some((h) => h.includes('O que pode estar errado')));
+  assert.match(text, /Nenhuma regra se aplicou aos dados coletados\./);
+});
+
+test('an error in the last line of the log', async(t) => {
+  const { lines } = await collect(t, 'target=error-at-the-end&namespace=triagem-lab&kind=pod');
+
+  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 1 com error/);
+});
+
+test('a pod that recovered: the facts first, and the hypothesis below', async(t) => {
+  const { lines, headings } = await collect(t, 'target=recovered&namespace=triagem-lab&kind=pod');
+
+  has(lines, 'Containers prontos: 1/1');
+  has(lines, 'Restarts: 1');
+  has(lines, /^Último término: app OOMKilled, exit 137, fim /);
+  has(lines, /^Log da execução anterior de app: /);
+  assert.match(headings[0], /^O que foi observado/);
+  assert.match(headings[1], /^O que pode estar errado/);
+});
+
+test('a Deployment and a node', async(t) => {
+  const [deploy, node] = await Promise.all([collect(t, 'target=oomkill&namespace=triagem-lab&kind=deploy'), collect(t, 'target=k3s&kind=node')]);
+
+  has(deploy.lines, /^Réplicas: desejadas 1, prontas \d/);
+  has(deploy.lines, /^Pod oomkill-\S+: .*último término: app OOMKilled/);
+  has(node.lines, /^Condições do nó: .*Ready=True/);
+  has(node.lines, /^Pods no nó: \d+ \(/);
+});
+
+test('in English', async(t) => {
+  const { lines, headings, text } = await collect(t, 'target=healthy&namespace=triagem-lab&kind=pod', 'reader', 'en-US');
+
+  assert.match(headings[0], /^What was observed/);
+  has(lines, 'Last termination: none recorded');
+  assert.match(text, /No rule matched the collected data\./);
+});
+
+test('a member of one project: what could not be read is not shown as none', async(t) => {
+  const { lines, page } = await collect(t, 'target=healthy&namespace=triagem-lab&kind=pod', 'project');
+
+  has(lines, 'Containers prontos: 1/1');
+  has(lines, 'Eventos Warning: nenhum entre os lidos; não foi possível ler parte dos eventos');
+  assert.match(await page.getByTestId('triagem-gaps').innerText(), /Nó k3s não lido/);
+});
+});

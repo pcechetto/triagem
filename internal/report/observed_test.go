@@ -60,6 +60,20 @@ func TestObservedPod(t *testing.T) {
 				{Object: "Pod/web", Type: "Warning", Reason: "Unhealthy", Message: "b", Count: 2, LastSeen: &p.Pod.CreatedAt},
 			}
 		}, map[int]string{5: "Warning events: Unhealthy 5x on Pod/web, last at 2026-12-14 12:02:03; some events could not be read"}, nil},
+		{"the node was not read, so its events were not either", func(p *evidence.Package) {
+			p.Gap(evidence.GapNodeNotRead, "x")
+		}, map[int]string{5: "Warning events: none among those read; some events could not be read"}, nil},
+		{"the claim was not read", func(p *evidence.Package) {
+			p.Gap(evidence.GapClaimNotRead, "x")
+		}, map[int]string{5: "Warning events: none among those read; some events could not be read"}, nil},
+		{"the ReplicaSet was not read", func(p *evidence.Package) {
+			p.Pod.Owners = []evidence.Owner{{Kind: "ReplicaSet", Name: "web-1"}}
+			p.Gap(evidence.GapOwnerNotRead, "x")
+		}, map[int]string{5: "Warning events: none among those read; some events could not be read"}, nil},
+		{"the Deployment was not read, whose events are not collected with a pod", func(p *evidence.Package) {
+			p.Pod.Owners = []evidence.Owner{{Kind: "ReplicaSet", Name: "web-1"}, {Kind: "Deployment", Name: "web"}}
+			p.Gap(evidence.GapOwnerNotRead, "x")
+		}, nil, nil},
 		{"empty log", func(p *evidence.Package) {
 			p.Logs, p.Pod.Containers[0].LogNote = nil, "current log empty"
 		}, map[int]string{6: "Log of `app`: empty"}, nil},
@@ -150,5 +164,16 @@ func TestSummaryStartsWithTheFacts(t *testing.T) {
 	oom := string(Markdown(oomPackage(i18n.Printer{}), time.UTC))
 	if facts, hypotheses := strings.Index(oom, "## What was observed"), strings.Index(oom, "## Hypotheses"); facts < 0 || hypotheses < facts {
 		t.Errorf("facts at %d, hypotheses at %d", facts, hypotheses)
+	}
+}
+
+// The pods and the ReplicaSets that were not read have events that were not read.
+func TestObservedDeploymentWithEventsNotRead(t *testing.T) {
+	for _, gap := range []string{evidence.GapReplicaSetsNotListed, evidence.GapPodsNotListed, evidence.GapPodNotCollected} {
+		p := &evidence.Package{Deployment: &evidence.Deployment{}}
+		p.Gap(gap, "x")
+		if want := "Warning events: none among those read; some events could not be read"; !slices.Contains(Observed(p, time.UTC), want) {
+			t.Errorf("%s: got\n%s", gap, strings.Join(Observed(p, time.UTC), "\n"))
+		}
 	}
 }

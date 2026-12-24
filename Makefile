@@ -103,8 +103,8 @@ rancher-lab: ## [C] creates a Rancher and a K3s cluster registered in it, apart 
 # The browser is the one of Playwright: npx --prefix rancher-extension playwright install chromium-headless-shell
 rancher-e2e: rancher-extension ## [C] installs the extension in the Rancher lab and uses it in a real browser
 	./hack/rancher-lab.sh extension
-	kubectl --kubeconfig $(HOME)/.kube/triagem-rancher/direct.config apply -f scenarios/01-oomkill.yaml -f rancher-extension/e2e/hostile.yaml
-	cd rancher-extension && node --test --test-timeout=120000 e2e/extension.test.mjs
+	kubectl --kubeconfig $(HOME)/.kube/triagem-rancher/direct.config apply -f scenarios/01-oomkill.yaml -f rancher-extension/e2e/hostile.yaml -f rancher-extension/e2e/observed.yaml
+	cd rancher-extension && node --test --test-timeout=120000 e2e/extension.test.mjs e2e/observed.test.mjs
 
 clean-rancher-lab: ## [C] deletes the Rancher lab
 	./hack/rancher-lab.sh down
