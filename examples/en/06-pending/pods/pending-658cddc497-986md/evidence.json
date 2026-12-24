@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "triagem-lab/pending-658cddc497-986md",
+  "collectedAt": "2026-12-24T16:31:39Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonating triagem (group triagem:read, --impersonate): RBAC get, list and watch on pods, pods/log, events, nodes, persistentvolumeclaims, replicasets and deployments, plus the client-side guard"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "PodUnscheduled",
+      "category": "pod",
+      "object": "Pod/pending-658cddc497-986md",
+      "text": "pod without an assigned node (phase Pending)"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/pending-658cddc497-986md",
+      "condition": "PodScheduled",
+      "reason": "Unschedulable",
+      "text": "condition PodScheduled=False (Unschedulable)",
+      "at": "2026-12-24T16:28:54Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/pending-658cddc497-986md",
+      "reason": "FailedScheduling",
+      "text": "Pod/pending-658cddc497-986md: FailedScheduling 3x; last message: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "at": "2026-12-24T16:29:09Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "PodUnschedulable",
+      "object": "Pod/pending-658cddc497-986md",
+      "text": "the pod cannot be scheduled: no node meets its requirements (2 Insufficient memory, 2 node(s) had untolerated taint(s)); the pod requests more memory than the nodes have free (app=64Gi); some nodes have taints the pod does not tolerate (expected on control plane nodes)",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/reason",
+          "value": "Unschedulable"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/conditions/0/message",
+          "value": "0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling."
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/requests/memory",
+          "value": "64Gi"
+        }
+      ],
+      "nextSteps": [
+        "compare the requests with what each node already has allocated: `kubectl describe nodes`",
+        "then lower the requests, or add capacity to the cluster",
+        "list the taints of each node: `kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints[*].key`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "pending-658cddc497-986md",
+    "uid": "eb10cf19-a581-49cd-96ba-91e819357ee4",
+    "phase": "Pending",
+    "ready": "0/1",
+    "qos": "Burstable",
+    "createdAt": "2026-12-24T16:28:54Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "pending-658cddc497",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-24T16:28:54Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "pending",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodScheduled",
+        "status": "False",
+        "reason": "Unschedulable",
+        "message": "0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+        "lastTransition": "2026-12-24T16:28:54Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "ready": false,
+        "restartCount": 0,
+        "state": {
+          "type": "unknown"
+        },
+        "requests": {
+          "cpu": "10m",
+          "memory": "64Gi"
+        },
+        "limits": {
+          "memory": "64Gi"
+        },
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          }
+        ],
+        "logNote": "never started (no status); no logs"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "ReplicaSet/pending-658cddc497",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: pending-658cddc497-986md",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T16:28:54Z",
+      "lastSeen": "2026-12-24T16:28:54Z"
+    },
+    {
+      "object": "Pod/pending-658cddc497-986md",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "message": "0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "source": "default-scheduler",
+      "count": 3,
+      "firstSeen": "2026-12-24T16:28:54Z",
+      "lastSeen": "2026-12-24T16:29:09Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

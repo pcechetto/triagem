@@ -1,16 +1,16 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T15:24:16Z"
+  creationTimestamp: "2026-12-24T16:28:55Z"
   generateName: migration-
   generation: 1
   labels:
     app: migration
-    batch.kubernetes.io/controller-uid: 77725d7d-8884-4eaf-b69c-89033c9f8732
+    batch.kubernetes.io/controller-uid: 2ab53c10-b962-4331-97ea-9ad9448382ba
     batch.kubernetes.io/job-name: migration
-    controller-uid: 77725d7d-8884-4eaf-b69c-89033c9f8732
+    controller-uid: 2ab53c10-b962-4331-97ea-9ad9448382ba
     job-name: migration
-  name: migration-2hxzd
+  name: migration-w8fgz
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: batch/v1
@@ -18,9 +18,9 @@ metadata:
     controller: true
     kind: Job
     name: migration
-    uid: 77725d7d-8884-4eaf-b69c-89033c9f8732
-  resourceVersion: "4329"
-  uid: ab4a5cb1-17e4-47a4-bc79-514a3e31e296
+    uid: 2ab53c10-b962-4331-97ea-9ad9448382ba
+  resourceVersion: "1045"
+  uid: f4bc52fd-9706-4e7e-8eb8-59d54a77918d
 spec:
   containers:
   - command:
@@ -46,7 +46,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-h5244
+      name: kube-api-access-jtg9c
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -69,7 +69,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-h5244
+  - name: kube-api-access-jtg9c
     projected:
       defaultMode: 420
       sources:
@@ -93,31 +93,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T15:24:18Z"
+    lastTransitionTime: "2026-12-24T16:29:09Z"
     message: pod sandbox is not ready
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T15:24:16Z"
+    lastTransitionTime: "2026-12-24T16:28:55Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T15:24:17Z"
+    lastTransitionTime: "2026-12-24T16:29:08Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T15:24:17Z"
+    lastTransitionTime: "2026-12-24T16:29:08Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T15:24:16Z"
+    lastTransitionTime: "2026-12-24T16:28:55Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -125,7 +125,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://00ccf035fff04e872990f75f0f2bdce16d523cda37bbe741386af6d35438d228
+    containerID: containerd://b57b3608a4067583b4b76d39ef41bbe33b0f446c2e2707e8363e36f35ad55518
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -141,11 +141,11 @@ status:
     started: false
     state:
       terminated:
-        containerID: containerd://00ccf035fff04e872990f75f0f2bdce16d523cda37bbe741386af6d35438d228
+        containerID: containerd://b57b3608a4067583b4b76d39ef41bbe33b0f446c2e2707e8363e36f35ad55518
         exitCode: 3
-        finishedAt: "2026-12-24T15:24:17Z"
+        finishedAt: "2026-12-24T16:29:08Z"
         reason: Error
-        startedAt: "2026-12-24T15:24:17Z"
+        startedAt: "2026-12-24T16:29:08Z"
     user:
       linux:
         gid: 0
@@ -155,19 +155,19 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-h5244
+      name: kube-api-access-jtg9c
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.5
+  hostIP: 172.18.0.4
   hostIPs:
-  - ip: 172.18.0.5
+  - ip: 172.18.0.4
   observedGeneration: 1
   phase: Failed
-  podIP: 10.244.1.33
+  podIP: 10.244.2.5
   podIPs:
-  - ip: 10.244.1.33
+  - ip: 10.244.2.5
   qosClass: Burstable
   resources:
     requests:
       memory: 8Mi
-  startTime: "2026-12-24T15:24:16Z"
+  startTime: "2026-12-24T16:28:55Z"

@@ -1,20 +1,20 @@
-# Evidências: pod triagem-lab/imagepull-949f7965b-bbtmq
+# Evidências: pod triagem-lab/imagepull-949f7965b-c9wps
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-23 23:10:59
+- Coletado em: 2026-12-24 13:31:30
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.12.0
-- Alvo recebido: `triagem-lab/imagepull-949f7965b-bbtmq`, resolvido como Pod triagem-lab/imagepull-949f7965b-bbtmq
-  - Pod triagem-lab/imagepull-949f7965b-bbtmq existe
+- Versão do triagem: v0.13.0
+- Alvo recebido: `triagem-lab/imagepull-949f7965b-c9wps`, resolvido como Pod triagem-lab/imagepull-949f7965b-c9wps
+  - Pod triagem-lab/imagepull-949f7965b-c9wps existe
 
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### ImagePullFailing: Pod/imagepull-949f7965b-bbtmq, container web
+### ImagePullFailing: Pod/imagepull-949f7965b-c9wps, container web
 
 O registry não tem a imagem nginx:no-such-tag-0000 do container web: provavelmente a tag ou o nome está errado.
 
@@ -33,9 +33,9 @@ Próximos passos (os comandos só leem):
 ## Fatos principais
 
 - container web em waiting: ImagePullBackOff
-- 2026-12-23 23:08:08: condição Ready=False (ContainersNotReady)
-- 2026-12-23 23:08:08: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-23 23:10:55: Pod/imagepull-949f7965b-bbtmq: Failed 18x; última mensagem: Error: ImagePullBackOff
+- 2026-12-24 13:28:54: condição Ready=False (ContainersNotReady)
+- 2026-12-24 13:28:54: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-24 13:31:22: Pod/imagepull-949f7965b-c9wps: Failed 16x; última mensagem: Error: ImagePullBackOff
 
 ## Pod
 
@@ -43,8 +43,8 @@ Próximos passos (os comandos só leem):
 - Containers prontos: 0/1
 - Nó: triagem-worker
 - QoS: Burstable
-- Criado em: 2026-12-23 23:08:08
-- Owner: Deployment/imagepull (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/imagepull-949f7965b (revisão 1, criado em 2026-12-23 23:08:08, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-24 13:28:54
+- Owner: Deployment/imagepull (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/imagepull-949f7965b (revisão 1, criado em 2026-12-24 13:28:54, réplicas prontas 0/1) → Pod
 
 ### Containers
 
@@ -63,11 +63,11 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-23 23:08:09 |  |
-| Initialized | True |  | 2026-12-23 23:08:08 |  |
-| Ready | False | ContainersNotReady | 2026-12-23 23:08:08 | containers with unready status: [web] |
-| ContainersReady | False | ContainersNotReady | 2026-12-23 23:08:08 | containers with unready status: [web] |
-| PodScheduled | True |  | 2026-12-23 23:08:08 |  |
+| PodReadyToStartContainers | True |  | 2026-12-24 13:28:55 |  |
+| Initialized | True |  | 2026-12-24 13:28:54 |  |
+| Ready | False | ContainersNotReady | 2026-12-24 13:28:54 | containers with unready status: [web] |
+| ContainersReady | False | ContainersNotReady | 2026-12-24 13:28:54 | containers with unready status: [web] |
+| PodScheduled | True |  | 2026-12-24 13:28:54 |  |
 
 ## Nó do pod: triagem-worker
 
@@ -77,17 +77,17 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-23 23:07:51 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-23 23:07:51 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-23 23:07:51 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-23 23:08:04 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 13:28:38 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 13:28:38 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 13:28:38 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 13:28:51 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
 | cpu | 4 | 240m | 6.0% | 0 | 0.0% |
-| memory | 5.8 Gi | 170 Mi | 2.9% | 384 Mi | 6.5% |
+| memory | 5.8 Gi | 162 Mi | 2.7% | 352 Mi | 6.0% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
 | pods | 110 | 9 | 8.2% | - | - |
 
@@ -97,29 +97,30 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/startup-ccfb9f6d9-57cl4 | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/oomkill-7df4bd888d-zv8g4 | Running | 0/1 | 4 | OOMKilled | 32 Mi |
-| kube-system/kindnet-cvrbv | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-bbtmq | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-v5q5r | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/readiness-855686655b-ll7df | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-nv55z | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-2cvrj | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/noprogram-595fddb85c-2jz4v | Running | 0/1 | 4 | StartError | 8 Mi |
+| triagem-lab/oomkill-7df4bd888d-m6k9r | Running | 0/1 | 4 | OOMKilled | 32 Mi |
+| kube-system/kindnet-kcg94 | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-c9wps | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-pdczn | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/migration-w8fgz | Failed | 0/1 | 0 | - | 8 Mi |
+| triagem-lab/readiness-855686655b-pm8gv | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-64r9d | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-22vch | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-23 23:07:54 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-23 23:08:04 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-23 23:08:08 | Pod/imagepull-949f7965b-bbtmq | pod criado |
-| 2026-12-23 23:08:08 | Pod/imagepull-949f7965b-bbtmq | [Normal] Scheduled: Successfully assigned triagem-lab/imagepull-949f7965b-bbtmq to triagem-worker |
-| 2026-12-23 23:08:08 | ReplicaSet/imagepull-949f7965b | [Normal] SuccessfulCreate: Created pod: imagepull-949f7965b-bbtmq |
-| 2026-12-23 23:09:47 | Pod/imagepull-949f7965b-bbtmq | [Normal] Pulling: Pulling image "nginx:no-such-tag-0000" (4x, primeiro em 2026-12-23 23:08:09) |
-| 2026-12-23 23:09:48 | Pod/imagepull-949f7965b-bbtmq | [Warning] Failed: Failed to pull image "nginx:no-such-tag-0000": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag-0000": failed to resolve reference "docker.io/library/nginx:no-such-tag-0000": docker.io/library/nginx:no-such-tag-0000: not found (4x, primeiro em 2026-12-23 23:08:19) |
-| 2026-12-23 23:09:48 | Pod/imagepull-949f7965b-bbtmq | [Warning] Failed: Error: ErrImagePull (4x, primeiro em 2026-12-23 23:08:19) |
-| 2026-12-23 23:10:55 | Pod/imagepull-949f7965b-bbtmq | [Normal] BackOff: Back-off pulling image "nginx:no-such-tag-0000" (10x, primeiro em 2026-12-23 23:08:20) |
-| 2026-12-23 23:10:55 | Pod/imagepull-949f7965b-bbtmq | [Warning] Failed: Error: ImagePullBackOff (10x, primeiro em 2026-12-23 23:08:20) |
+| 2026-12-24 13:28:41 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-24 13:28:51 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-24 13:28:54 | Pod/imagepull-949f7965b-c9wps | pod criado |
+| 2026-12-24 13:28:54 | Pod/imagepull-949f7965b-c9wps | [Normal] Scheduled: Successfully assigned triagem-lab/imagepull-949f7965b-c9wps to triagem-worker |
+| 2026-12-24 13:28:54 | ReplicaSet/imagepull-949f7965b | [Normal] SuccessfulCreate: Created pod: imagepull-949f7965b-c9wps |
+| 2026-12-24 13:30:26 | Pod/imagepull-949f7965b-c9wps | [Normal] Pulling: Pulling image "nginx:no-such-tag-0000" (4x, primeiro em 2026-12-24 13:28:55) |
+| 2026-12-24 13:30:27 | Pod/imagepull-949f7965b-c9wps | [Warning] Failed: Failed to pull image "nginx:no-such-tag-0000": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag-0000": failed to resolve reference "docker.io/library/nginx:no-such-tag-0000": docker.io/library/nginx:no-such-tag-0000: not found (4x, primeiro em 2026-12-24 13:29:04) |
+| 2026-12-24 13:30:27 | Pod/imagepull-949f7965b-c9wps | [Warning] Failed: Error: ErrImagePull (4x, primeiro em 2026-12-24 13:29:04) |
+| 2026-12-24 13:31:22 | Pod/imagepull-949f7965b-c9wps | [Normal] BackOff: Back-off pulling image "nginx:no-such-tag-0000" (8x, primeiro em 2026-12-24 13:29:05) |
+| 2026-12-24 13:31:22 | Pod/imagepull-949f7965b-c9wps | [Warning] Failed: Error: ImagePullBackOff (8x, primeiro em 2026-12-24 13:29:05) |
 
 ## Lacunas da coleta
 
