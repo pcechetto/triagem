@@ -34,16 +34,17 @@ func (s secrets) seen(field string) string {
 	return v
 }
 
-// inMessage are the formats masked in any text; inOutput are only for what a program wrote.
+// messageFormats are the formats masked in any text; programFormats are only for what a program wrote.
 var (
-	inMessage = []string{
+	messageFormats = []string{
 		"redis://:%s@h", "postgres://app:%s@h", "postgres://app:p@%s@h", "password=%s", "password='%s'", `password="two %s"`,
 		`{"password": "%s"}`, `{'password': '%s'}`, `{"m":"{\"password\":\"%s\"}"}`, `{"password": "a\"%s"}`,
 		"DB_PASSWD=%s", "senha=%s", "client_secret=%s", "token=%s", "api_key=%s", "access_key=%s", "private_key=%s",
 		"Bearer %s", "Basic %s", "eyJhbGciOi.eyJzdWIiOi.%s", "-----BEGIN PRIVATE KEY-----%s-----END PRIVATE KEY-----",
+		"DB_PASS=%s", `"pwd":"%s"`, "credential=%s", "--pass %s", `{"name":"DB_PASSWORD","value":"%s"}`,
 		"mysql --password %s", `"--password", "%s"`, "/health?token=%s",
 	}
-	inOutput = append([]string{"password: %s", "token: '%s'"}, inMessage...)
+	programFormats = append([]string{"password: %s", "token: '%s'"}, messageFormats...)
 )
 
 // lines has the field once in each format, and an AWS key of each kind.
@@ -60,16 +61,20 @@ func (s secrets) lines(field string, formats []string) []string {
 	return out
 }
 
-func (s secrets) message(field string) string { return strings.Join(s.lines(field, inMessage), " ; ") }
-func (s secrets) output(field string) string  { return strings.Join(s.lines(field, inOutput), " ; ") }
+func (s secrets) message(field string) string {
+	return strings.Join(s.lines(field, messageFormats), " ; ")
+}
+func (s secrets) output(field string) string {
+	return strings.Join(s.lines(field, programFormats), " ; ")
+}
 
 func (s secrets) command(field string) []string {
-	return append(s.lines(field, inOutput), "--password", "two "+s.new(field, "--password, two %s"), "--db-token", s.new(field, "--db-token, %s"))
+	return append(s.lines(field, programFormats), "--password", "two "+s.new(field, "--password, two %s"), "--db-token", s.new(field, "--db-token, %s"))
 }
 
 func (s secrets) handler(field string) (*corev1.ExecAction, *corev1.HTTPGetAction) {
 	get := &corev1.HTTPGetAction{Path: "/" + s.seen(field+" path") + "?token=" + s.new(field+" path", "?token=%s") + "&password=" + s.new(field+" path", "&password=%s")}
-	for _, name := range []string{"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-Api-Key", "X-Token"} {
+	for _, name := range []string{"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-Api-Key", "X-Token", "X-Pass"} {
 		get.HTTPHeaders = append(get.HTTPHeaders, corev1.HTTPHeader{Name: name, Value: s.new(field+" header "+name, "%s")})
 	}
 	get.HTTPHeaders = append(get.HTTPHeaders, corev1.HTTPHeader{Name: "X-Other", Value: s.output(field + " header")})
@@ -81,7 +86,7 @@ func (s secrets) annotations(object string) map[string]string {
 		corev1.LastAppliedConfigAnnotation: s.new(object+" last-applied", "%s"),
 		"example.com/note":                 s.output(object + " annotation"),
 	}
-	for _, word := range []string{"password", "passwd", "senha", "secret", "token", "api-key", "credential"} {
+	for _, word := range []string{"password", "passwd", "senha", "secret", "token", "api-key", "credential", "db-pass", "pwd"} {
 		out["example.com/"+word] = s.new(object+" annotation "+word, "%s")
 	}
 	return out
@@ -153,7 +158,7 @@ func TestNoCredentialInThePackage(t *testing.T) {
 	c, _ := testCollector(objects...)
 	c.Logs = func(_ context.Context, _, _ string, o *corev1.PodLogOptions) ([]byte, error) {
 		var log strings.Builder
-		for _, l := range s.lines(fmt.Sprintf("log of %s, previous %t", o.Container, o.Previous), inOutput) {
+		for _, l := range s.lines(fmt.Sprintf("log of %s, previous %t", o.Container, o.Previous), programFormats) {
 			fmt.Fprintf(&log, "2026-12-14T15:02:01Z ERROR %s\n", l)
 		}
 		return []byte(log.String()), nil
