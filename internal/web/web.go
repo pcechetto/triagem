@@ -12,7 +12,6 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/pcechetto/triagem/internal/collect"
 	"github.com/pcechetto/triagem/internal/evidence"
@@ -92,7 +91,8 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 		if searchDenied(err) {
 			// The error of the search leaves out the answer of the API. Rancher itself, unlike
 			// the cluster, refuses every request, so any one brings its answer.
-			if _, again := cs.CoreV1().Pods("").List(ctx, metav1.ListOptions{Limit: 1}); sessionEnded(again) || notMember(again) {
+			again := cs.CoreV1().RESTClient().Get().Resource("pods").Param("limit", "1").MaxRetries(0).Do(ctx).Error()
+			if sessionEnded(again) || notMember(again) {
 				err = again
 			}
 		}
@@ -101,11 +101,11 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 			switch {
 			case nodeErr == nil:
 				p, err = n, nil
-			case apierrors.IsForbidden(nodeErr) && !sessionEnded(nodeErr):
-				return nil, &Error{Code: CodeAccess, Detail: nodeErr.Error(),
-					Text: msg.T("No pod or Deployment has this name, and your user cannot read the nodes of this cluster. Check the name; if it is a node, ask for read access to the nodes in Rancher.")}
-			case !apierrors.IsNotFound(nodeErr):
+			case sessionEnded(nodeErr) || notMember(nodeErr) || collect.Temporary(nodeErr):
 				err = nodeErr
+			case apierrors.IsForbidden(nodeErr):
+				return nil, &Error{Code: CodeAccess, Detail: nodeErr.Error(),
+					Text: msg.T("No pod or Deployment has this name, and your user cannot read the nodes of this cluster. Check the name. For a StatefulSet, DaemonSet, Job or CronJob, write the name of one of its pods; for a node, ask for read access to the nodes in Rancher.")}
 			}
 		}
 	}

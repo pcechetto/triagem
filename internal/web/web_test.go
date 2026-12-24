@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/pcechetto/triagem/internal/evidence"
@@ -181,9 +182,15 @@ func TestErrors(t *testing.T) {
 		{"no such target", nil, "missing", "lab", CodeNotFound, "pass the name of one of its pods"},
 		{"no such node", nil, "node/gone", "", CodeNotFound, "no node with this name"},
 		{"name of a node, which the user cannot read", deny("/api/v1/nodes", "Forbidden", noNodes, 403), "n1", "", CodeAccess, "cannot read the nodes"},
+		{"name of a StatefulSet, and the user cannot read nodes", deny("/api/v1/nodes", "Forbidden", noNodes, 403), "db", "", CodeAccess, "For a StatefulSet, DaemonSet, Job or CronJob, write the name of one of its pods"},
+		{"not a member any more when the node was read", deny("/api/v1/nodes", "Forbidden", notMember, 403), "n1", "", CodeAccess, "no access to this cluster"},
 		{"name of a node, and the cluster stops answering", deny("/api/v1/nodes", "ServiceUnavailable", "etcd timeout", 503), "n1", "", CodeUnreachable, "did not answer through Rancher"},
 		{"session ended before the node was read", deny("/api/v1/nodes", "Forbidden", noUser, 403), "n1", "", CodeSession, "Your Rancher session has ended"},
+		{"session ended before the node was read, 401", deny("/api/v1/nodes", "Unauthorized", "Unauthorized", 401), "n1", "", CodeSession, "Your Rancher session has ended"},
 		{"name of nothing", nil, "missing", "", CodeNotFound, "pass the name of one of its pods"},
+		// client-go refuses these names before it asks for the node.
+		{"name copied from an address", nil, "app%20x", "", CodeNotFound, "pass the name of one of its pods"},
+		{"name that is a path", nil, "..", "", CodeNotFound, "pass the name of one of its pods"},
 		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
 		{"empty target", nil, "", "lab", CodeOther, ""},
 		{"two namespaces in the request", nil, "prod/app", "lab", CodeOther, ""},
@@ -215,6 +222,28 @@ func TestErrors(t *testing.T) {
 		var e *Error
 		if !errors.As(err, &e) || e.Code != CodeNotFound || !strings.Contains(e.Text, "nenhum nó com este nome") || !strings.Contains(e.Detail, "nó gone não encontrado") {
 			t.Errorf("got %+v", e)
+		}
+	})
+	// The second request only finds out who refused the search: it does not wait to try again.
+	t.Run("the cluster asks to wait after a refusal", func(t *testing.T) {
+		var asked atomic.Int32
+		host, _ := rancher(t, func(w http.ResponseWriter, path string) bool {
+			if path != "/api/v1/pods" {
+				return false
+			}
+			switch asked.Add(1) {
+			case 1:
+				status(w, http.StatusForbidden, "Forbidden", noPods)
+			default:
+				w.Header().Set("Retry-After", "1")
+				status(w, http.StatusTooManyRequests, "TooManyRequests", "slow down")
+			}
+			return true
+		})
+		_, err := Collect(t.Context(), Request{Host: host, Target: "app"}, "x")
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeAccess || !strings.Contains(e.Text, "<namespace>/<name>") || asked.Load() != 2 {
+			t.Errorf("%d requests, got %+v", asked.Load(), e)
 		}
 	})
 	t.Run("no network", func(t *testing.T) {
