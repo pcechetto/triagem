@@ -193,7 +193,7 @@ func TestHeldAlertsAnsweredByThePackage(t *testing.T) {
 	offers(t, q, podAlert("Down", podA, t0), accepted)
 	offers(t, q, podAlert("Restarts", podB, t0), held)
 	offers(t, q, podAlert("Down", podB, t0), cooling) // its target is already held
-	if next := q.done(take(), cool); next != nil || len(q.jobs) != 0 || q.held != 0 {
+	if next, _ := q.done(take(), cool); next != nil || len(q.jobs) != 0 || q.held != 0 {
 		t.Fatalf("next %+v, %d in the queue, %d held", next, len(q.jobs), q.held)
 	}
 	clk.add(10 * time.Minute)
@@ -210,7 +210,7 @@ func TestHeldAlertsLimit(t *testing.T) {
 	offers(t, q, podAlert("Down", "web-0", t0), accepted)
 	offers(t, q, podAlert("Down", "db-0", t0), accepted)
 	// The queue is full when the workload is released: the next one waits for room.
-	if next := q.done(first, release); next == nil || next.target.Name != podB || len(tm.waits) != 1 {
+	if next, _ := q.done(first, release); next == nil || next.target.Name != podB || len(tm.waits) != 1 {
 		t.Fatalf("next %+v, waits %v", next, tm.waits)
 	}
 	if n := q.close(); n != 4 {
@@ -226,16 +226,37 @@ func TestHeldAlertsAfterGivingUp(t *testing.T) {
 	q, _, _, take := queueWith(t, 10, 30*time.Minute)
 	offers(t, q, podAlert("Down", podA, t0), accepted)
 	offers(t, q, podAlert("Down", podB, t0), held)
-	if next := q.done(take(), retry); next != nil || q.held != 0 {
-		t.Errorf("next %+v, %d held", next, q.held)
+	offers(t, q, podAlert("Restarts", podC, t0), held)
+	if next, dropped := q.done(take(), retry); next != nil || q.held != 0 || len(dropped) != 2 || dropped[0].target.Name != podB || dropped[1].target.Name != podC {
+		t.Errorf("next %+v, %d held, dropped %+v", next, q.held, dropped)
 	}
 	offers(t, q, podAlert("Down", podB, t0), accepted)
 	offers(t, q, podAlert("Down", podA, t0), held)
 	a := take()
-	q.close()
-	if next := q.done(a, release); next != nil || len(q.jobs) != 0 {
-		t.Errorf("a stopped server started another collection: %+v", next)
+	if n := q.close(); n != 1 {
+		t.Errorf("%d lost, want the one held", n)
 	}
+	if next, dropped := q.done(a, retry); next != nil || len(q.jobs) != 0 || len(dropped) != 0 {
+		t.Errorf("a stopped server: next %+v, dropped again %+v", next, dropped)
+	}
+}
+
+// Of the alerts held, the ones that an earlier package answers are not dropped: their next
+// notification is skipped, and does not start a collection.
+func TestGivingUpAfterAPackage(t *testing.T) {
+	q, clk, _, take := queueWith(t, 10, 30*time.Minute)
+	offers(t, q, podAlert("Down", podA, t0), accepted)
+	q.done(take(), cool)
+	clk.add(10 * time.Minute)
+	other := podAlert("Pending", podC, clk.now())
+	offers(t, q, podAlert("Restarts", podA, clk.now()), accepted)
+	offers(t, q, podAlert("Down", podB, t0), held)
+	offers(t, q, other, held)
+	if next, dropped := q.done(take(), retry); next != nil || q.held != 0 || len(dropped) != 1 || dropped[0].target.Name != podC {
+		t.Errorf("next %+v, %d held, dropped %+v", next, q.held, dropped)
+	}
+	offers(t, q, podAlert("Down", podB, t0), cooling)
+	offers(t, q, other, accepted)
 }
 
 // The collection of another alert gives no package: the workload goes back to the
@@ -248,7 +269,7 @@ func TestOtherAlertWithoutAPackage(t *testing.T) {
 	other := podAlert("Restarts", podB, clk.now())
 	offers(t, q, other, accepted)
 	offers(t, q, podAlert("Down", podC, t0), held)
-	if next := q.done(take(), release); next != nil {
+	if next, _ := q.done(take(), release); next != nil {
 		t.Errorf("an alert that the first package answers was collected: %+v", next)
 	}
 	offers(t, q, podAlert("Down", podC, clk.now()), cooling)

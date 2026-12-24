@@ -360,8 +360,8 @@ type Log struct {
 	Lines      int      `json:"lines"`
 	Excerpt    []string `json:"excerpt"`              // last lines, repeats condensed
 	ErrorLines []string `json:"errorLines,omitempty"` // error lines outside the excerpt, "L<n>: text"
-	// SameAsPrevious: the current excerpt repeats the previous run's (ignoring
-	// timestamps) and was omitted; common in a restart loop.
+	// SameAsPrevious: the current excerpt and error lines repeat the previous run's
+	// (ignoring timestamps) and were omitted; common in a restart loop.
 	SameAsPrevious bool `json:"sameAsPrevious,omitempty"`
 }
 

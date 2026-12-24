@@ -303,6 +303,9 @@ func TestExcerptOfThePreviousRun(t *testing.T) {
 		{"other lines", []evidence.Log{log(false, same, nil), log(true, []string{"2026-12-16T12:00:00Z stop"}, nil)}, false},
 		{"more lines", []evidence.Log{log(false, same, nil), log(true, append(slices.Clone(same), "x"), nil)}, false},
 		{"more error lines", []evidence.Log{log(false, same, []string{"L1: ERROR"}), log(true, same, nil)}, false},
+		{"another error line", []evidence.Log{log(false, same, []string{"L1: ERROR: license expired"}), log(true, same, []string{"L1: ERROR: database refused"})}, false},
+		{"one of two is another", []evidence.Log{log(false, same, []string{"L1: ERROR", "L2: ERROR: a"}), log(true, same, []string{"L1: ERROR", "L2: ERROR: b"})}, false},
+		{"the same error later, on another line", []evidence.Log{log(false, same, []string{"L1: 2026-12-16T11:59:00Z ERROR"}), log(true, same, []string{"L12: 2026-12-16T12:00:00Z ERROR"})}, true},
 		{"only the current", []evidence.Log{log(false, same, nil)}, false},
 		{"only the previous", []evidence.Log{log(true, same, nil)}, false},
 	} {
@@ -310,6 +313,9 @@ func TestExcerptOfThePreviousRun(t *testing.T) {
 		for _, l := range c.logs {
 			if omitted := l.SameAsPrevious && len(l.Excerpt) == 0; omitted != (c.want && !l.Previous) {
 				t.Errorf("%s: %+v", c.name, l)
+			}
+			if l.SameAsPrevious && len(l.ErrorLines) != 0 {
+				t.Errorf("%s: the error lines stay: %+v", c.name, l)
 			}
 		}
 	}
