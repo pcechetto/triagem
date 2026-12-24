@@ -4,8 +4,17 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Added
+
+- Gaps `LogStartOmitted` and `LogEndMissing`: which part of a log over `parameters.logByteLimit` is not in the package. `schemaVersion` stays 3.
+
 ### Fixed
 
+- A log whose last `--tail` lines take more than 5 MiB came without its end, which is where the error usually is, and nothing said so. Now triagem asks again for fewer lines until the end fits, and a gap says that the start was left out, or why the end could not be read.
+- A Deployment whose ReplicaSets could not be listed was reported with no pods. The pods are now recognized by the name of their ReplicaSet, and the gap says so. When that is not possible, the package says that the pods are not known.
+- The restarts of a native sidecar now count in the choice of the pods of a Deployment: a pod whose only problem was its sidecar was left out as healthy.
+- Pods that ended, such as old evicted ones, no longer take the place of a pod that fails now in the package of a Deployment. They come last among the problematic ones.
+- The package of a static pod (`etcd`, `kube-apiserver`) had none of the events of its kubelet, which writes them with another UID. The probe hypotheses depend on them.
 - Page of the Rancher extension, with only the name of the target: when the Rancher session has ended, or the user is not a member of the cluster, the page now says so. It used to ask for the namespace.
 - Page of the Rancher extension: the name of a node that the user cannot read, or that the cluster did not answer about, is no longer "not found". The page tells which of the two it was.
 - Page of the Rancher extension: a node that no longer exists is now "not found". It was "Something unexpected happened".

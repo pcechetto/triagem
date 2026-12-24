@@ -148,7 +148,8 @@ func TestShorten(t *testing.T) {
 }
 
 // Which pods of a Deployment go into the package: the ones that wait, then the ones that
-// are not ready, then the ones that restarted; inside each group, more restarts first.
+// are not ready, then the ones that restarted, then the ones that ended; inside each group,
+// more restarts first. A container of an ended pod may still be in waiting.
 func TestPickPods(t *testing.T) {
 	type state struct {
 		phase    corev1.PodPhase
@@ -189,15 +190,17 @@ func TestPickPods(t *testing.T) {
 		pod("unready-a", state{running, false, false, []int32{7}}),
 		pod("pending", state{corev1.PodPending, false, false, nil}),
 		pod("waiting", state{running, true, true, []int32{9}}),
+		pod("evicted", state{corev1.PodFailed, true, false, []int32{20}}),
+		pod("completed", state{corev1.PodSucceeded, false, false, nil}),
 	}
-	const order = "waiting pending unready-a unready-b restarted-5 restarted-4 restarted-1"
+	const order = "waiting pending unready-a unready-b restarted-5 restarted-4 restarted-1 evicted completed"
 	for _, c := range []struct {
 		max            int
 		want, criteria string
 	}{
-		{0, order, "7 of 8"},
-		{7, order, "7 of 8"},
-		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts or Pending): 7 of 8; collected the 3 most severe (--max-pods)"},
+		{0, order, "9 of 10"},
+		{9, order, "9 of 10"},
+		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts or Pending): 9 of 10; collected the 3 most severe (--max-pods)"},
 		{1, "waiting", "collected the 1 most severe"},
 	} {
 		for _, reversed := range []bool{false, true} {
@@ -212,6 +215,11 @@ func TestPickPods(t *testing.T) {
 		}
 	}
 
+	ended := pods[len(pods)-2:]
+	if got, criteria := pickPods(ended, 3, i18n.Printer{}); names(got) != "evicted completed" || !strings.Contains(criteria, "2 of 2") {
+		t.Errorf("only ended pods: %s (%s)", names(got), criteria)
+	}
+
 	healthy := state{running, false, true, []int32{0}}
 	got, criteria := pickPods([]corev1.Pod{pod("b", healthy), pod("a", healthy), pod("c", healthy)}, 3, i18n.Printer{})
 	if names(got) != "a" || !strings.Contains(criteria, "no problematic pods among 3") {
@@ -219,6 +227,42 @@ func TestPickPods(t *testing.T) {
 	}
 	if got, criteria := pickPods(nil, 3, i18n.Printer{}); got != nil || !strings.Contains(criteria, "no pods found") {
 		t.Errorf("no pod: %v (%s)", got, criteria)
+	}
+}
+
+// The init containers in the choice of the pods: a native sidecar counts as a regular
+// container, and one that runs once and finished does not.
+func TestSeverityOfInitContainers(t *testing.T) {
+	always := ptr(corev1.ContainerRestartPolicyAlways)
+	waiting := corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+	done := corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed"}}
+	for _, c := range []struct {
+		name     string
+		policy   *corev1.ContainerRestartPolicy
+		phase    corev1.PodPhase
+		ready    bool
+		status   corev1.ContainerStatus
+		severity int
+		restarts int32
+	}{
+		{"sidecar that restarted", always, corev1.PodRunning, true, corev1.ContainerStatus{RestartCount: 12}, 2, 13},
+		{"sidecar in waiting", always, corev1.PodRunning, false, corev1.ContainerStatus{RestartCount: 12, State: waiting}, 4, 13},
+		{"init that restarted and finished", nil, corev1.PodRunning, true, corev1.ContainerStatus{RestartCount: 12, State: done}, 2, 1},
+		{"init in waiting", nil, corev1.PodPending, false, corev1.ContainerStatus{RestartCount: 12, State: waiting}, 4, 1},
+	} {
+		ready := corev1.ConditionFalse
+		if c.ready {
+			ready = corev1.ConditionTrue
+		}
+		c.status.Name = "first"
+		pod := corev1.Pod{
+			Spec: corev1.PodSpec{InitContainers: []corev1.Container{{Name: "first", RestartPolicy: c.policy}}},
+			Status: corev1.PodStatus{Phase: c.phase, Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: ready}},
+				InitContainerStatuses: []corev1.ContainerStatus{c.status}, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", RestartCount: 1}}},
+		}
+		if s, r := severity(pod); s != c.severity || r != c.restarts {
+			t.Errorf("%s: severity %d with %d restarts, want %d with %d", c.name, s, r, c.severity, c.restarts)
+		}
 	}
 }
 
