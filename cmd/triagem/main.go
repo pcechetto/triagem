@@ -74,19 +74,18 @@ func main() {
 }
 
 // langFlag returns the value of --lang in the arguments (--lang x or --lang=x),
-// or "" if there is none. Stops at "--", like cobra.
+// or "" if there is none. Like cobra, it stops at "--" and the last one wins.
 func langFlag(args []string) string {
-	for i, a := range args {
-		switch {
-		case a == "--":
-			return ""
-		case a == "--lang" && i+1 < len(args):
-			return args[i+1]
-		case strings.HasPrefix(a, "--lang="):
-			return strings.TrimPrefix(a, "--lang=")
+	lang := ""
+	for i := 0; i < len(args) && args[i] != "--"; i++ {
+		if v, ok := strings.CutPrefix(args[i], "--lang="); ok {
+			lang = v
+		} else if args[i] == "--lang" && i+1 < len(args) {
+			i++
+			lang = args[i]
 		}
 	}
-	return ""
+	return lang
 }
 
 func newRoot(msg i18n.Printer) *cobra.Command {

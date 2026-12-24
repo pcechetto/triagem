@@ -31,6 +31,11 @@ func TestLangFlag(t *testing.T) {
 		"collect -- --lang pt-BR":      "",
 		"collect -- --lang=pt-BR":      "",
 		"--language pt-BR":             "",
+		"--lang pt-BR --lang en":       "en",
+		"--lang=en x --lang=pt-BR":     "pt-BR",
+		"--lang pt-BR -- --lang en":    "pt-BR",
+		"--lang pt-BR --lang":          "pt-BR",
+		"--lang --lang=en":             "--lang=en", // the value of the first one
 	} {
 		if got := langFlag(strings.Fields(in)); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)

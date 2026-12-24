@@ -17,6 +17,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - Credentials in more formats are now masked. These reached the package: a password in a URL without a user (`redis://:<password>@host`) or with an `@`; a value in single quotes, with a space or with a quote in it; JSON inside a log line (`{\"password\":\"...\"}`); `--password <value>`, also as two items of `command` or `args`; a token in the path of an `httpGet` probe or hook; and a credential in an annotation whose name does not suggest one. Packages collected before this version may have them: check before you forward one.
 - The error lines of the current run of a container were left out of `evidence.json` and `summary.md`, as the same content as the previous run, when the two runs ended with the same lines after different errors. Now `sameAsPrevious` also compares the error lines.
 - `summary.md` of a Deployment whose pods could not be listed no longer has an empty "Collected pods" section. The reason is in the collection gaps, as before.
+- `triagem doctor` said that metrics.k8s.io was missing in the cluster, or that there was no permission, when it could not check. Now it says that the check failed, and why.
+- `triagem serve`: when a collection was given up, the other alerts of the workload that waited for it were dropped without a line in the log. Now there is one for each.
+- With `--lang` given twice, the last one counts, as with the other options. It was the first.
 
 ## v0.11.0 (2026-12-22)
 
