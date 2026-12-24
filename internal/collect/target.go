@@ -304,6 +304,7 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		return p, true, nil
 	}
 
+	rd := reads{} // of the Deployment; the pod is read again, as it may be gone by then
 	if req.Kind != KindDeploy {
 		_, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
 		switch {
@@ -329,11 +330,11 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 	}
 
 	if req.Kind != KindPod {
-		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
+		_, err := c.readDeployment(ctx, rd, ns, name)
 		switch {
 		case err == nil:
 			step(c.Msg.Tf("Deployment %s/%s exists", ns, name))
-			p, err := c.CollectDeployment(ctx, ns, name, req.MaxPods)
+			p, err := c.collectDeployment(ctx, ns, name, req.MaxPods, "", rd)
 			return finish(p, err, "Deployment "+ns+"/"+name)
 		case !apierrors.IsNotFound(err):
 			return nil, false, fmt.Errorf(c.Msg.T("reading deployment %s/%s: %w"), ns, name, err)
@@ -345,7 +346,7 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		return nil, false, nil
 	}
 	derived := func(dep string) (*evidence.Package, bool, error) {
-		p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name)
+		p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name, rd)
 		if err == nil {
 			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
 			p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
@@ -363,7 +364,7 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		}
 	}
 	if dep, ok := DeploymentFromPod(name); ok {
-		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, dep, metav1.GetOptions{})
+		_, err := c.readDeployment(ctx, rd, ns, dep)
 		switch {
 		case err == nil:
 			step(c.Msg.Tf("name matches <deployment>-<hash>-<suffix>; derived Deployment %s/%s exists", ns, dep))

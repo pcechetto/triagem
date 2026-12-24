@@ -17,7 +17,12 @@ import (
 // CollectPod builds the package of a pod. It returns an error only when the pod
 // itself cannot be read; any other failure becomes a gap in the package.
 func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.Package, error) {
-	pod, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
+	return c.collectPod(ctx, ns, name, reads{})
+}
+
+// collectPod uses what the collection has already read, and adds to it.
+func (c *Collector) collectPod(ctx context.Context, ns, name string, rd reads) (*evidence.Package, error) {
+	pod, err := c.readPod(ctx, rd, ns, name)
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil, &TargetError{Input: name, NotFound: true, msg: c.Msg.Tf("pod %s/%s not found (check namespace and context)", ns, name)}
@@ -26,6 +31,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	}
 
 	run := c.newRun("pod", ns+"/"+name)
+	run.reads = rd
 	p := run.p
 	p.Pod = summarizePod(pod)
 
@@ -36,7 +42,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	}
 
 	for _, uid := range podUIDs(pod) {
-		if evs, err := c.eventsByUID(ctx, ns, uid); err == nil {
+		if evs, err := c.eventsByUID(ctx, run.reads, ns, uid); err == nil {
 			run.addEvents(evs)
 		} else {
 			run.p.Interrupted = run.p.Interrupted || Temporary(err)
@@ -90,7 +96,7 @@ func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *col
 			continue
 		}
 		cl := evidence.Claim{Name: name, Volume: v.Name}
-		pvc, err := c.CS.CoreV1().PersistentVolumeClaims(pod.Namespace).Get(ctx, name, metav1.GetOptions{})
+		pvc, err := c.readClaim(ctx, run.reads, pod.Namespace, name)
 		switch {
 		case apierrors.IsNotFound(err):
 			cl.Missing = true
@@ -111,7 +117,7 @@ func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *col
 				cl.Capacity = q.String()
 			}
 			cl.VolumeName = pvc.Spec.VolumeName
-			if evs, err := c.eventsByUID(ctx, pod.Namespace, pvc.UID); err == nil {
+			if evs, err := c.eventsByUID(ctx, run.reads, pod.Namespace, pvc.UID); err == nil {
 				run.addEvents(evs)
 			} else {
 				run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of PersistentVolumeClaim %s not listed: %v", name, err))
@@ -135,7 +141,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		return
 	}
 
-	rs, err := c.CS.AppsV1().ReplicaSets(pod.Namespace).Get(ctx, ref.Name, metav1.GetOptions{})
+	rs, err := c.readReplicaSet(ctx, run.reads, pod.Namespace, ref.Name)
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
 		run.unread(evidence.GapOwnerNotRead, err, c.Msg.Tf("ReplicaSet %s not read: %v", ref.Name, err))
@@ -155,7 +161,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		CreatedAt: utc(rs.CreationTimestamp.Time),
 	})
 	// ReplicaSet events show, for example, FailedCreate due to quota.
-	if evs, err := c.eventsByUID(ctx, pod.Namespace, rs.UID); err == nil {
+	if evs, err := c.eventsByUID(ctx, run.reads, pod.Namespace, rs.UID); err == nil {
 		run.addEvents(evs)
 	} else {
 		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of ReplicaSet %s not listed: %v", rs.Name, err))
@@ -169,7 +175,7 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
 		return
 	}
-	d, err := c.CS.AppsV1().Deployments(pod.Namespace).Get(ctx, dref.Name, metav1.GetOptions{})
+	d, err := c.readDeployment(ctx, run.reads, pod.Namespace, dref.Name)
 	if err != nil {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: dref.Kind, Name: dref.Name})
 		run.unread(evidence.GapOwnerNotRead, err, c.Msg.Tf("Deployment %s not read: %v", dref.Name, err))

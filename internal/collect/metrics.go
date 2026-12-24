@@ -7,6 +7,7 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/pcechetto/triagem/internal/evidence"
@@ -62,8 +63,10 @@ func nodeMetricsViaAPI(cs kubernetes.Interface) NodeMetricsSource {
 
 // metricsServed asks the API server whether metrics.k8s.io is registered; known
 // is false when the discovery itself fails.
-func (c *Collector) metricsServed(ctx context.Context) (served, known bool) {
-	groups, err := c.CS.Discovery().ServerGroupsWithContext(ctx)
+func (c *Collector) metricsServed(ctx context.Context, rd reads) (served, known bool) {
+	groups, err := readOnce(rd, "groups", "", "", func() (*metav1.APIGroupList, error) {
+		return c.CS.Discovery().ServerGroupsWithContext(ctx)
+	})
 	if err != nil {
 		return false, false
 	}
@@ -81,7 +84,7 @@ func (c *Collector) metricsServed(ctx context.Context) (served, known bool) {
 // with it, NotFound only means that there is no sample of that pod or node.
 // The same text is recorded once, even if both pod and node fail.
 func (c *Collector) metricsGap(ctx context.Context, run *collectRun, object string, err error) {
-	served, known := c.metricsServed(ctx)
+	served, known := c.metricsServed(ctx, run.reads)
 	cause := run.msg.T("failed to query metrics.k8s.io")
 	switch {
 	case apierrors.IsNotFound(err) && served:

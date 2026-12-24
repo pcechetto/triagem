@@ -183,6 +183,9 @@ func fromKubelet(err error) bool {
 
 func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) {
 	data, err := c.readLog(ctx, pod, container, previous, c.TailLines)
+	if err != nil && !fromKubelet(err) {
+		run.reads.forgetNode(pod.Spec.NodeName)
+	}
 	c.keepLog(ctx, pod, container, previous, data, err, run)
 }
 

@@ -75,8 +75,9 @@ var (
 
 // collectRun accumulates what is collected in one call to CollectPod, CollectDeployment or CollectNode.
 type collectRun struct {
-	p   *evidence.Package
-	msg i18n.Printer
+	p     *evidence.Package
+	msg   i18n.Printer
+	reads reads
 }
 
 func (c *Collector) newRun(kind, target string) *collectRun {
@@ -95,7 +96,7 @@ func (c *Collector) newRun(kind, target string) *collectRun {
 	for _, n := range packageNotes {
 		p.Notes = append(p.Notes, evidence.Item{Code: n.Code, Text: c.Msg.T(n.Text)})
 	}
-	return &collectRun{p: p, msg: c.Msg}
+	return &collectRun{p: p, msg: c.Msg, reads: reads{}}
 }
 
 func (e *collectRun) addEvents(evs []corev1.Event) {

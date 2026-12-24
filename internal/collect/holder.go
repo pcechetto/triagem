@@ -34,7 +34,7 @@ func (c *Collector) collectHolders(ctx context.Context, pod *corev1.Pod, run *co
 	for i := range p.Pod.Claims {
 		cl := &p.Pod.Claims[i]
 		for _, name := range holderNames(p.Events, cl.VolumeName) {
-			h, err := c.CS.CoreV1().Pods(pod.Namespace).Get(ctx, name, metav1.GetOptions{})
+			h, err := c.readPod(ctx, run.reads, pod.Namespace, name)
 			if apierrors.IsNotFound(err) {
 				continue
 			}
@@ -49,7 +49,7 @@ func (c *Collector) collectHolders(ctx context.Context, pod *corev1.Pod, run *co
 			if held.Node != "" {
 				ready, seen := nodes[held.Node]
 				if !seen {
-					if ready, err = c.nodeReady(ctx, held.Node); err != nil {
+					if ready, err = c.nodeReady(ctx, run.reads, held.Node); err != nil {
 						run.unread(evidence.GapVolumeHolderNotRead, err, c.Msg.Tf("node %s, to which volume %s is attached, not read: %v", held.Node, cl.VolumeName, err))
 					}
 					nodes[held.Node] = ready
@@ -77,8 +77,8 @@ func holderNames(events []evidence.Event, volume string) []string {
 	return names[:min(len(names), maxHolders)]
 }
 
-func (c *Collector) nodeReady(ctx context.Context, name string) (string, error) {
-	n, err := c.CS.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
+func (c *Collector) nodeReady(ctx context.Context, rd reads, name string) (string, error) {
+	n, err := c.readNode(ctx, rd, name)
 	if err != nil {
 		return "", err
 	}
