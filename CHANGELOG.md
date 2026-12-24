@@ -2,6 +2,18 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- `deployment.podsActive` in `evidence.json`: the pods of the Deployment that did not end and are not being deleted. `schemaVersion` stays 3.
+
+### Fixed
+
+- The mask took the first word of an error for a credential when the name before it looked like one: `mkdir /etc/passwd: not a directory` became `mkdir /etc/passwd: [MASKED] a directory`. The known errors of the system now stay.
+- A target without a namespace, with a Rancher token that expired or a user that is not a member of the cluster: the error now says so, with the next step. It used to ask for the namespace, which did not help.
+- `PodCreationFailing` was not raised when the Deployment had more old pods, such as evicted ones, than the package takes (`--max-pods`).
+
 ## v0.13.0 (2026-12-24)
 
 ### Added

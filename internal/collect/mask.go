@@ -108,6 +108,15 @@ func ordinary(name, value []byte) bool {
 		program.Match(name) && noProgram.Match(value)
 }
 
+// The error of a file, a program or a URL comes after its name, which may look like the one
+// of a credential: open /run/secrets/token: permission denied. Only a whole phrase counts, or
+// the call with what it was called on: anything else in that place may be the credential.
+var (
+	afterColon  = regexp.MustCompile(`:[ \t]+$`)
+	systemError = regexp.MustCompile(`(?i)^(?:(?:no such file or directory|not a directory|is a directory|directory not empty|file exists|file does not exist|permission denied|operation not permitted|read-only file system|no space left on device|input/output error|too many open files|text file busy|exec format error|executable file not found in \$PATH|context deadline exceeded|(?:unexpected )?EOF)(?:[\s"'\\,;:.)\]}]|$)` +
+		`|(?:open|stat|lstat|read|write|mkdir|chmod|chown|unlink|remove|exec|fork/exec|mount) ` + quoted + `(?:\.{0,2}/|[A-Za-z]:\\)|mount src=|(?:dial|read|write) (?:tcp|udp)[ :])`)
+)
+
 // What ends a value without quotes, in a pair and in an option of a command.
 const (
 	pairEnd   = " \t\r\f\"',;&}"
@@ -182,6 +191,8 @@ func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Rege
 			case len(marker.Find(value)) == size: // nothing, or only a marker
 				out, line = append(out, value...), line[size:]
 				name = nil
+			case len(quote) == 0 && !inList && afterColon.Match(key) && systemError.Match(line):
+				name = nil // the rest of the line may have a credential
 			case !after && (keep.Match(value) || ordinary(key, value)), len(quote) > 0 && name != nil && name[0] > 0 && keep.Match(value[:name[0]]):
 				name = nil // not a value, but the credential of another name may be there
 			default:

@@ -88,14 +88,6 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 		p, err = c.CollectNode(ctx, r.Target)
 	} else {
 		p, err = c.Collect(ctx, collect.Request{Input: r.Target, Namespace: r.Namespace, Kind: r.Kind, MaxPods: maxPods})
-		if searchDenied(err) {
-			// The error of the search leaves out the answer of the API. Rancher itself, unlike
-			// the cluster, refuses every request, so any one brings its answer.
-			again := cs.CoreV1().RESTClient().Get().Resource("pods").Param("limit", "1").MaxRetries(0).Do(ctx).Error()
-			if sessionEnded(again) || notMember(again) {
-				err = again
-			}
-		}
 		if mayBeNode(err, r) {
 			n, nodeErr := c.CollectNode(ctx, strings.TrimSpace(r.Target))
 			switch {
@@ -138,11 +130,6 @@ func mayBeNode(err error, r Request) bool {
 func isNode(r Request) bool {
 	kind, _, _ := collect.KubectlType(r.Target)
 	return r.Kind == collect.KindNode || kind == collect.KindNode
-}
-
-func searchDenied(err error) bool {
-	var target *collect.TargetError
-	return errors.As(err, &target) && target.SearchDenied
 }
 
 // sessionEnded: Rancher answers 403, not 401, to a session that ended.

@@ -229,6 +229,7 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 			{Name: "crashloop-5c7d9f8b6a", Revision: "1", Images: []string{"app=busybox:1.35"}, CreatedAt: t0},
 		},
 		PodsTotal:    1,
+		PodsActive:   1,
 		PodSelection: msg.Tf("problematic pods (not ready, with restarts or Pending): %d of %d", 1, 1),
 		SelectedPods: []evidence.PodSummary{{Namespace: "lab", Name: "crashloop-79d86df4bc-q8w2e", Phase: "Running", Ready: "0/1", Restarts: 6, LastReason: "Error"}},
 	}

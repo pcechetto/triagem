@@ -171,6 +171,27 @@ func TestConnectionHints(t *testing.T) {
 	}
 }
 
+// Rancher answers 403, not 401, to a token that expired, also when the target has no
+// namespace and is searched in all of them.
+func TestRancherHintWithoutNamespace(t *testing.T) {
+	const refusal = `clusters.management.cattle.io "c-m-abc12" is forbidden: User %q cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
+	for user, want := range map[string]string{
+		"system:unauthenticated": "download the kubeconfig again",
+		"u-abc12":                "your user has no access to this cluster in Rancher",
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Fprintf(w, `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"Forbidden","message":%q,"code":403}`, fmt.Sprintf(refusal, user))
+		}))
+		_, _, err := triagem(t, "collect", "app", "--kubeconfig", userConfig(t, srv.URL, "{token: x}"), "--output-dir", t.TempDir())
+		srv.Close()
+		if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "-n <namespace>") {
+			t.Errorf("%s: want the hint %q, got: %v", user, want, err)
+		}
+	}
+}
+
 func TestNodeAndDeployCommands(t *testing.T) {
 	kubeconfig := fakeCluster(t)
 	for _, c := range []struct {

@@ -141,6 +141,11 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		run.unread(evidence.GapPodsNotListed, err, c.Msg.Tf("deployment pods not listed: %v", err))
 	} else {
 		r.PodsTotal = len(pods)
+		for i := range pods {
+			if !terminated(pods[i]) && pods[i].DeletionTimestamp == nil {
+				r.PodsActive++
+			}
+		}
 		chosen, criteria := pickPods(pods, maxPods, c.Msg)
 		if len(pods) == 0 && unknown > 0 {
 			criteria = c.Msg.T("the pods of the deployment are not known, as its ReplicaSets were not listed")

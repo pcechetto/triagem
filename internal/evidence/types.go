@@ -162,6 +162,7 @@ type Deployment struct {
 	Conditions   []Condition         `json:"conditions"`
 	ReplicaSets  []ReplicaSetSummary `json:"replicaSets"` // newest revision first
 	PodsTotal    int                 `json:"podsTotal"`
+	PodsActive   int                 `json:"podsActive"` // that did not end and are not being deleted
 	PodSelection string              `json:"podSelection"`
 	SelectedPods []PodSummary        `json:"selectedPods"`
 }

@@ -21,7 +21,7 @@ const (
 // cannot create the others for the reason in the message.
 func notCreated(message string) *evidence.Package {
 	p := evidence.NewPackage("deploy", "lab/web", evidenceTime)
-	p.Deployment = &evidence.Deployment{Namespace: "lab", Name: "web", Desired: 3, Ready: 1, PodsTotal: 1,
+	p.Deployment = &evidence.Deployment{Namespace: "lab", Name: "web", Desired: 3, Ready: 1, PodsActive: 1,
 		Conditions:  []evidence.Condition{{Type: "Available", Status: "False"}, {Type: "ReplicaFailure", Status: "True", Reason: "FailedCreate", Message: message}},
 		ReplicaSets: []evidence.ReplicaSetSummary{{Name: "web-1", Current: true, Desired: 3, Ready: 1}}}
 	p.Events = []evidence.Event{refusal("web-1", time.Minute, message)}
@@ -125,7 +125,7 @@ func TestPodCreationCauseOfNow(t *testing.T) {
 // of the revision before are all ready.
 func TestPodCreationOfARollout(t *testing.T) {
 	p := notCreated(quotaMessage)
-	p.Deployment.Ready, p.Deployment.PodsTotal = 3, 3
+	p.Deployment.Ready, p.Deployment.PodsActive = 3, 3
 	p.Deployment.ReplicaSets = []evidence.ReplicaSetSummary{{Name: "web-0", Desired: 3, Ready: 3}, {Name: "web-1", Desired: 1, Ready: 0}}
 	f := only(t, p, evidence.FindingPodCreationFailing)
 	if !strings.Contains(f.Text, "(3 of 3 ready, last refusal 1 min ago)") || !strings.HasSuffix(paths(f), " /deployment/replicaSets/1/ready /deployment/replicaSets/1/desired") {
@@ -142,8 +142,8 @@ func TestPodCreationThatWorks(t *testing.T) {
 		"condition False":   func(d *evidence.Deployment) { d.Conditions[1].Status = "False" },
 		"another condition": func(d *evidence.Deployment) { d.Conditions[1].Type = "Progressing" },
 		// A paused Deployment does not refresh its conditions.
-		"every pod is there":                                       func(d *evidence.Deployment) { d.Ready, d.ReplicaSets[0].Ready, d.PodsTotal = 3, 3, 3 },
-		"every pod is there, and not all are ready":                func(d *evidence.Deployment) { d.PodsTotal = 3 },
+		"every pod is there":                                       func(d *evidence.Deployment) { d.Ready, d.ReplicaSets[0].Ready, d.PodsActive = 3, 3, 3 },
+		"every pod is there, and not all are ready":                func(d *evidence.Deployment) { d.PodsActive = 3 },
 		"every pod is ready, in a package without the ReplicaSets": func(d *evidence.Deployment) { d.Ready, d.ReplicaSets = 3, nil },
 		"pods that cannot be deleted":                              func(d *evidence.Deployment) { d.Conditions[1].Reason = "FailedDelete" },
 	} {
@@ -156,30 +156,18 @@ func TestPodCreationThatWorks(t *testing.T) {
 }
 
 // A pod that ended or is being deleted does not count for its ReplicaSet, which needs
-// another in its place.
+// another in its place, also when the package has none of these pods.
 func TestPodCreationInThePlaceOfAPod(t *testing.T) {
-	deleted := evidenceTime.Add(-time.Minute)
-	for _, c := range []struct {
-		name string
-		pod  *evidence.Pod
-		want []string
-	}{
-		{"not ready", &evidence.Pod{Phase: "Running"}, []string{}},
-		{"failed", &evidence.Pod{Phase: "Failed", Reason: "Evicted"}, []string{"PodCreationFailing/"}},
-		{"succeeded", &evidence.Pod{Phase: "Succeeded"}, []string{"PodCreationFailing/"}},
-		{"being deleted", &evidence.Pod{Phase: "Running", DeletionTimestamp: &deleted}, []string{"PodCreationFailing/"}},
-		{"package without the pod", nil, []string{}},
-	} {
+	for active, want := range map[int][]string{2: {"PodCreationFailing/"}, 3: {}} {
 		p := notCreated(quotaMessage)
-		p.Deployment.PodsTotal = 3
-		p.AddSubpackage("pods/web-1-a", &evidence.Package{Kind: "pod", Pod: c.pod})
-		if got := codes(Run(p, en)); !slices.Equal(got, c.want) {
-			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		p.Deployment.PodsTotal, p.Deployment.PodsActive = 13, active
+		if got := codes(Run(p, en)); !slices.Equal(got, want) {
+			t.Errorf("%d active pods: %v, want %v", active, got, want)
 		}
 	}
 
 	// Without the ReplicaSets, the number of pods tells nothing.
 	p := notCreated(quotaMessage)
-	p.Deployment.ReplicaSets, p.Deployment.PodsTotal = nil, 0
+	p.Deployment.ReplicaSets, p.Deployment.PodsActive = nil, 0
 	only(t, p, evidence.FindingPodCreationFailing)
 }

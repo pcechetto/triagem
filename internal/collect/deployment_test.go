@@ -2,6 +2,8 @@ package collect
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -235,6 +237,47 @@ func TestCollectDeploymentLimitAndReference(t *testing.T) {
 	}
 	if len(p.Subpackages) != 1 || !strings.Contains(p.Deployment.PodSelection, "reference") {
 		t.Errorf("expected 1 reference pod: %v / %s", p.SubpackageDirs, p.Deployment.PodSelection)
+	}
+}
+
+// Old evicted pods may be more than the package takes. They do not hide that Kubernetes
+// refuses to create the pods that are missing.
+func TestCollectDeploymentActivePods(t *testing.T) {
+	objs := fixtureDeploy("prod")
+	dep, old, current, healthy := objs[0].(*appsv1.Deployment), objs[1].(*appsv1.ReplicaSet), objs[2].(*appsv1.ReplicaSet), objs[4].(*corev1.Pod)
+	dep.Spec.Replicas, dep.Status.ReadyReplicas = ptr(int32(5)), 3
+	dep.Status.Conditions = append(dep.Status.Conditions, appsv1.DeploymentCondition{Type: appsv1.DeploymentReplicaFailure,
+		Status: corev1.ConditionTrue, Reason: "FailedCreate", Message: "no room"})
+	old.Spec.Replicas = ptr(int32(0))
+	current.Spec.Replicas, current.Status.ReadyReplicas = ptr(int32(5)), 3
+	objs = []runtime.Object{dep, old, current}
+	add := func(name string, change func(*corev1.Pod)) {
+		pod := healthy.DeepCopy()
+		pod.Name, pod.UID = "api-7c9f8d6b5-"+name, typesUID(name)
+		change(pod)
+		objs = append(objs, pod)
+	}
+	for _, n := range []string{"r1", "r2", "r3"} {
+		add(n, func(*corev1.Pod) {})
+	}
+	for i := range 10 {
+		add(fmt.Sprintf("e%d", i), func(p *corev1.Pod) { p.Status = corev1.PodStatus{Phase: corev1.PodFailed, Reason: "Evicted"} })
+	}
+	add("done", func(p *corev1.Pod) { p.Status.Phase = corev1.PodSucceeded })
+	add("deleted", func(p *corev1.Pod) {
+		p.DeletionTimestamp, p.Finalizers = &metav1.Time{Time: t0}, []string{"example.com/wait"}
+	})
+
+	c, _ := testCollector(objs...)
+	p, err := c.CollectDeployment(context.Background(), "prod", "api", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := p.Deployment; d.PodsTotal != 15 || d.PodsActive != 3 || len(p.Subpackages) != 5 {
+		t.Errorf("total %d, active %d, collected %v", d.PodsTotal, d.PodsActive, p.SubpackageDirs)
+	}
+	if !slices.ContainsFunc(p.Findings, func(f evidence.Finding) bool { return f.Code == evidence.FindingPodCreationFailing }) {
+		t.Errorf("findings: %+v", p.Findings)
 	}
 }
 

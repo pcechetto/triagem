@@ -15,6 +15,7 @@ import (
 
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
+	"github.com/pcechetto/triagem/internal/kube"
 )
 
 const (
@@ -373,7 +374,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	}
 	findDeploy := func(n, label string) error {
 		list, err := c.CS.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, byName(n))
-		if apierrors.IsForbidden(err) {
+		if apierrors.IsForbidden(err) && !refusedByRancher(err) {
 			return c.searchDenied(name, "deployments")
 		}
 		if err != nil {
@@ -389,7 +390,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 
 	if kind != KindDeploy {
 		list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, byName(name))
-		if apierrors.IsForbidden(err) {
+		if apierrors.IsForbidden(err) && !refusedByRancher(err) {
 			return "", c.searchDenied(name, "pods")
 		}
 		if err != nil {
@@ -446,4 +447,11 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 func (c *Collector) searchDenied(name, resource string) error {
 	return &TargetError{Input: name, SearchDenied: true,
 		msg: fmt.Sprintf(c.Msg.T("cannot search all namespaces for %q: no permission to list %s at the cluster scope; pass <namespace>/%s or -n <namespace>"), name, resource, name)}
+}
+
+// refusedByRancher: Rancher itself refuses every request of a session that ended, or of a
+// user that is not a member of the cluster. A namespace would not help, and the hint for the
+// credential needs its answer.
+func refusedByRancher(err error) bool {
+	return strings.Contains(err.Error(), kube.RancherClusterObject)
 }
