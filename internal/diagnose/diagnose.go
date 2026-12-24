@@ -714,7 +714,12 @@ func (r *rules) imagePullFailing() {
 		if c.State.Message != "" {
 			ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
 		}
-		if k := r.latestEvent("Failed", "Failed to pull image \""+c.Image+"\""); k >= 0 {
+		// In a message, the tag of an image such as sshpass:1.10 is masked, as if it were a password.
+		name := c.Image
+		if k := strings.LastIndexByte(name, ':'); k >= 0 {
+			name = name[:k]
+		}
+		if k := r.latestEvent("Failed", `Failed to pull image "`+c.Image+`"`, `Failed to pull image "`+name+`:[MASKED]"`); k >= 0 {
 			detail += " " + r.p.Events[k].Message
 			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
 		}
@@ -1521,7 +1526,7 @@ func eventMessage(e evidence.Event) string {
 }
 
 // mayBeAbout tells whether the event is about the container, as far as the package tells:
-// a package of triagem v0.11.0 or older does not have the container of the events, and an
+// a package of triagem v0.11.1 or older does not have the container of the events, and an
 // event that combines similar ones never has it.
 func mayBeAbout(e evidence.Event, c evidence.Container) bool {
 	return e.Container == "" || e.Container == c.Name
