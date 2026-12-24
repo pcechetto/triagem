@@ -211,9 +211,10 @@ func (m *md) warnings(p *evidence.Package) string {
 	}
 	var groups []*group
 	seen := map[string]bool{}
-	unread := false
+	unread, partial := false, false
 	for _, pkg := range packages {
 		unread = unread || pkg.HasGap(evidence.GapEventsNotListed)
+		partial = partial || eventsLeftOut(pkg)
 		for _, e := range pkg.Events {
 			id := strings.Join([]string{e.Object, e.Container, e.Reason, e.Message, m.fmtTime(e.FirstSeen)}, "\x00")
 			if e.Type != "Warning" || seen[id] {
@@ -244,12 +245,29 @@ func (m *md) warnings(p *evidence.Package) string {
 	switch {
 	case unread && text == "":
 		text = m.msg.T("could not be read")
-	case unread:
+	case unread || partial:
+		if text == "" {
+			text = m.msg.T("none among those read")
+		}
 		text += "; " + m.msg.T("some events could not be read")
 	case text == "":
 		text = m.msg.T("none in the API at the time of the collection")
 	}
 	return m.msg.Tf("Warning events: %s", text)
+}
+
+// eventsLeftOut tells whether an object was not read and its events, for this reason, were not
+// either: only the gap of the object is recorded. The events of the Deployment of a pod are never
+// collected with the pod, so not reading it, the second owner, leaves nothing out.
+func eventsLeftOut(p *evidence.Package) bool {
+	if p.HasGap(evidence.GapNodeNotRead) || p.HasGap(evidence.GapClaimNotRead) {
+		return true
+	}
+	if p.Pod != nil && len(p.Pod.Owners) == 1 && p.HasGap(evidence.GapOwnerNotRead) {
+		return true
+	}
+	return p.Deployment != nil && (p.HasGap(evidence.GapReplicaSetsNotListed) ||
+		p.HasGap(evidence.GapPodsNotListed) || p.HasGap(evidence.GapPodNotCollected))
 }
 
 // observedLogs has one line for each log the container should have: the current one and,

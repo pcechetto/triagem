@@ -1,0 +1,44 @@
+# Pods that run now, for observed.test.mjs: one without any problem, one with an error in
+# the last line of its log, and one that was killed for memory once and then recovered.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: healthy
+  namespace: triagem-lab
+  labels: {app: healthy}
+spec:
+  containers:
+    - name: app
+      image: python:3.12-alpine
+      command: ["sh", "-c", "echo listening on :8080; echo ready; exec sleep 86400"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: error-at-the-end
+  namespace: triagem-lab
+  labels: {app: error-at-the-end}
+spec:
+  containers:
+    - name: app
+      image: python:3.12-alpine
+      command: ["sh", "-c", "echo listening on :8080; echo ERROR database timeout; exec sleep 86400"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: recovered
+  namespace: triagem-lab
+  labels: {app: recovered}
+spec:
+  containers:
+    - name: app
+      image: python:3.12-alpine
+      command: ["sh", "-c", "if [ -f /state/ran ]; then echo listening on :8080; exec sleep 86400; fi; touch /state/ran; exec python -c 'b = bytearray(128 * 1024 * 1024)'"]
+      resources:
+        limits: {memory: 64Mi}
+      volumeMounts:
+        - {name: state, mountPath: /state}
+  volumes:
+    - name: state
+      emptyDir: {}

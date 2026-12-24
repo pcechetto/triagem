@@ -115,8 +115,15 @@ test('from the menu of the cluster, with the name of the alert', async(t) => {
 test('a log does not run in the page', async(t) => {
   const { page } = await open(t, 'reader');
 
-  await go(page, 'triagem?target=hostile&namespace=triagem-lab&kind=deploy');
-  await page.getByTestId('triagem-result').waitFor();
+  // Right after a restart the container is running, and no rule applies until it ends again.
+  for (let i = 0; i < 5; i++) {
+    await go(page, 'triagem?target=hostile&namespace=triagem-lab&kind=deploy');
+    await page.getByTestId('triagem-result').waitFor();
+    if ((await codes(page)).length) {
+      break;
+    }
+    await page.waitForTimeout(2000);
+  }
   assert.deepEqual(await codes(page), ['ContainerCrashing']);
   await page.getByTestId('triagem-summary').locator('summary').click();
   await shot(page, 'hostile');
