@@ -138,6 +138,36 @@ func TestMaskFormats(t *testing.T) {
 		{`secret="AKIA` + `ABCDEFGHIJKLMNOP leak" ok`, `secret="[MASKED]" ok`, ""},
 		{`secret=AKIA` + `ABCDEFGHIJKLMNOP:leak ok`, `secret=[MASKED] ok`, ""},
 		{`password="leak` + `==" ok`, `password="[MASKED]" ok`, ""},
+		// XML
+		{`<password>leak</password><user>u</user>`, `<password>[MASKED]</password><user>u</user>`, ""},
+		{`<db.password>two leak</db.password>`, `<db.password>[MASKED]</db.password>`, ""},
+		{`<wsse:Password Type="x#PasswordText">leak</wsse:Password>`, `<wsse:Password Type="x#PasswordText">[MASKED]</wsse:Password>`, ""},
+		{`<senha><![CDATA[a<leak]]></senha>`, `<senha>[MASKED]</senha>`, ""},
+		{`<tokens><token>leak</token><token>leak</token></tokens>`, `<tokens><token>[MASKED]</token><token>[MASKED]</token></tokens>`, ""},
+		{`&lt;password&gt;leak&lt;/password&gt;`, `&lt;password&gt;[MASKED]&lt;/password&gt;`, ""},
+		{`{"m":"\u003cpassword\u003eleak\u003c/password\u003e"}`, `{"m":"\u003cpassword\u003e[MASKED]\u003c/password\u003e"}`, ""},
+		{`<token>eyJhbGciOi.eyJzdWIiOi.abcdefghi</token>`, `<token>[MASKED: jwt]</token>`, ""},
+		{`<password>password=leak x</password>`, `<password>[MASKED]</password>`, ""},
+		{`<password>leak</pass`, `<password>[MASKED]</pass`, ""},
+		{`<property name="password" value="leak"/>`, `<property name="password" value="[MASKED]"/>`, ""},
+		// Oracle
+		{`jdbc:oracle:thin:app/` + `leak@//db:1521/X up`, `jdbc:oracle:thin:app/[MASKED]@//db:1521/X up`, ""},
+		{`url=jdbc:oracle:oci8:app/` + `p@leak@db:1521:X`, `url=jdbc:oracle:oci8:app/[MASKED]@db:1521:X`, ""},
+		{`"jdbc:oracle:thin:app/` + `a/leak@(DESCRIPTION=(HOST=h))"`, `"jdbc:oracle:thin:app/[MASKED]@(DESCRIPTION=(HOST=h))"`, ""},
+		{`jdbc:oracle:thin:app/\"` + `a leak\"@db:1521/X`, `jdbc:oracle:thin:app/[MASKED]@db:1521/X`, ""},
+		// Azure
+		{`AccountName=app;AccountKey=leak` + `==;EndpointSuffix=x`, `AccountName=app;AccountKey=[MASKED];EndpointSuffix=x`, ""},
+		// Sentences: only a value that looks like a password
+		{`login failed for app with password leak1234`, `login failed for app with password [MASKED]`, ""},
+		{`Senha do usuario app = leak1234, host h`, `Senha do usuario app = [MASKED], host h`, ""},
+		{`password for user app: leak1234`, `password for user app: [MASKED]`, ""},
+		{`the password is "leak1234".`, `the password is "[MASKED]".`, ""},
+		{`senha é leak1234. PASSWORD 1leak!234`, `senha é [MASKED]. PASSWORD [MASKED]`, ""},
+		{`password password leak1234 db_pass = leak5678`, `password password [MASKED] db_pass = [MASKED]`, ""},
+		{`with password leak1234` + `==`, `with password [MASKED]`, ""},
+		{`with pAssWord leak1234`, `with pAssWord [MASKED]`, ""},
+		{`com SeNha leak1234`, `com SeNha [MASKED]`, ""},
+		{`with password leak1234&x`, `with password [MASKED]&x`, ""},
 		// In a sentence of Kubernetes, a colon and a space are punctuation.
 		{`password: leak`, `password: [MASKED]`, `password: leak`},
 		{`password: 'two leak'`, `password: '[MASKED]'`, `password: 'two leak'`},
@@ -198,6 +228,15 @@ func TestMaskKeeps(t *testing.T) {
 		`NoCredentialProviders: no valid providers in chain`, `botocore.exceptions.NoCredentialsError: Unable to locate credentials`,
 		`{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"db","key":"pass"}}}`, `{"name":"LOG_LEVEL","value":"debug"}`,
 		`a pre--token x`,
+		// XML and Oracle without a credential
+		`<password></password><password/>`, `usage: app --user <user> <password> [flags]`, `<secret><name>tls</name></secret>`, `<pass>5</pass>`,
+		`app <password> [flags] </dev/null`, "<password>\nname</password>", "<token\nid=\"1\">name</token>", "password\nabcd12345", "jdbc:oracle:thin:app/\nx@h",
+		`<label for="password">Enter it</label>`, `jdbc:oracle:thin:@//db:1521/X`, `jdbc:oracle:thin:/@db`, `jdbc:oracle:thin:@db:1521/X user a@b.c`,
+		// Sentences about a password
+		`password authentication failed for user "app1234"`,
+		`password for user=app12345 is wrong`, `invalid password for user app12345`, `password SCRAM-SHA-256 authentication`, `password encryption sha256`, `password sha256crypt`, `password pbkdf2_sha256 hash`, `password 30minutes left`, `password user=app12345 is wrong`,
+		`bad password 2026-12-24T10:00:00Z retry`, `wrong password ORA-01017: invalid username/password; logon denied`, `wrong password SQLSTATE[28000]`,
+		`password expires in 30days`, `reset password https://h/reset1`, `password /etc/app1/file`, `password abc123`, `expired password 1735041600`, `senha incorreta para o usuario app12345`,
 		// The error of a file whose name looks like the one of a credential.
 		`mkdir /etc/passwd: not a directory`,
 		`open /var/run/secrets/kubernetes.io/serviceaccount/token: no such file or directory`,
@@ -281,6 +320,7 @@ func TestMaskMixedLines(t *testing.T) {
 	names := []string{"password", "db_password", "token", "api_key", "DB_SECRET", "db_pass", "dbPwd"}
 	pieces := []string{
 		`N=S`, `N: S`, `N="S"`, `N='S'`, `N="S S"`, `"N":"S"`, `"N": "S"`, `'N': 'S'`, `\"N\":\"S\"`, `N = S`, `--N=S`, `--N S`, `--N "S"`, `redis://u:S@h:1`, `redis://:S@h`, `Bearer S`, `/x?N=S`, `{"name":"N","value":"S"}`,
+		`<N>S</N>`, `<N a="b">S S</N>`, `&lt;N&gt;S&lt;/N&gt;`, `jdbc:oracle:thin:u/S@h:1`, `with password S`, `AccountKey=S`,
 		`msg="bad N:"`, `msg="no N="`, `msg="N is wrong"`, `"error":"no N="`, `"msg":"Enter N:"`, `level=error`, `err="conn refused"`, `"code":5`, `it's`, `{`, `}`, `[`, `]`,
 		`N:`, `N=`, `N=""`, `N=''`, `'`, `"`, `(x)`, `eyJhbGciOi.eyJzdWIiOi.abcdefghi`, `N="eyJhbGciOi.eyJzdWIiOi.abcdefghi"`,
 	}
