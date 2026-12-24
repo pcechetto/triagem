@@ -331,7 +331,7 @@ func (r *rules) latestEvent(reason string, prefixes ...string) int {
 		}
 		match := len(prefixes) == 0
 		for _, pfx := range prefixes {
-			if strings.HasPrefix(e.Message, pfx) {
+			if strings.HasPrefix(eventMessage(e), pfx) {
 				match = true
 			}
 		}
@@ -692,6 +692,15 @@ var networkNotReady = regexp.MustCompile(`(?i)NetworkReady=false|network plugin|
 
 var pullReasons = map[string]bool{"ImagePullBackOff": true, "ErrImagePull": true, "InvalidImageName": true, "ErrImageNeverPull": true}
 
+// The error of a pull has names in it: the image, addresses, digests. These words count
+// only on their own: auth-denied, app:1.403 or haproxy-tls:1.2 is a name, not a cause.
+var (
+	pullRefused = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])(?:unauthorized(?:_client)?|(?:(?:access|permission)_?)?denied)(?:exception)?(?:$|[^a-z0-9._/:@-]|[.:](?:$|[^a-z0-9]))`)
+	// 403 as the code of an HTTP response, and not as a size, a port or a tag.
+	pull403 = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])403 \(?forbidden|: 403(?:$|[\s"])|\b(?:http|status|(?:status)?code|registry|response|error)(?:[:=]? +|=|["\\]+ ?: ?["\\]*)\(?403\b`)
+	pullTLS = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])tls: `)
+)
+
 func (r *rules) imagePullFailing() {
 	for i, c := range r.pod.Containers {
 		if c.State.Type != "waiting" || !pullReasons[c.State.Reason] {
@@ -719,12 +728,12 @@ func (r *rules) imagePullFailing() {
 		case strings.Contains(d, "not found") || strings.Contains(d, "manifest unknown"):
 			text = r.msg.Tf("the registry does not have the image %s of container %s: the tag or the name is likely wrong", c.Image, c.Name)
 			next = append(next, r.msg.Tf("check that the tag exists in the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
-		case strings.Contains(d, "unauthorized") || strings.Contains(d, "denied") || strings.Contains(d, "authentication required") || strings.Contains(d, "403"):
+		case pullRefused.MatchString(d) || pull403.MatchString(d) || strings.Contains(d, "authentication required"):
 			text = r.msg.Tf("the registry refused to serve the image %s of container %s: the pull credentials (imagePullSecrets) are likely missing or invalid", c.Image, c.Name)
 			next = append(next,
 				r.msg.Tf("see which pull secrets the pod uses (names only): %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
 				r.msg.T("confirm that the secret holds valid credentials for that registry (triagem does not read secrets)"))
-		case strings.Contains(d, "no such host") || strings.Contains(d, "i/o timeout") || strings.Contains(d, "connection refused") || strings.Contains(d, "tls:") || strings.Contains(d, "dial tcp"):
+		case strings.Contains(d, "no such host") || strings.Contains(d, "i/o timeout") || strings.Contains(d, "connection refused") || pullTLS.MatchString(d) || strings.Contains(d, "dial tcp"):
 			text = r.msg.Tf("the node could not reach the registry of the image %s of container %s: likely DNS, proxy or firewall between the nodes and the registry", c.Image, c.Name)
 			next = append(next, r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		default:
@@ -1283,7 +1292,7 @@ func (r *rules) sandboxNetworkFailure(detail, node string) (cause string, ev []e
 	case noPlugin.MatchString(detail):
 		m := noPlugin.FindStringSubmatch(detail)
 		cause = r.msg.Tf("the program of the network plugin %s is not on the node, in %s", m[1], m[2])
-		next = append(next, r.msg.Tf("on the node, see which plugins are there: %s. The agent of the network plugin usually installs them when it starts", "`ls -l "+m[2]+"`"))
+		next = append(next, r.msg.Tf("the agent of the network plugin usually installs its programs when it starts; on the node, see which ones are there: %s", "`ls -l "+m[2]+"`"))
 	default:
 		cause = r.msg.Tf("the network plugin%s failed: %s", plugin, clip(detail))
 	}
