@@ -39,6 +39,11 @@ export function targetOf(resource?: Resource): Target | null {
   return { target, namespace: resource?.metadata?.namespace || '', kind };
 }
 
+// written is the target as the field of the page shows it.
+export function written({ target, namespace }: Target): string {
+  return namespace ? `${ namespace }/${ target }` : target;
+}
+
 type Query = Record<string, unknown>;
 
 // fromQuery reads the address of the page. Anyone can write an address, so only the known

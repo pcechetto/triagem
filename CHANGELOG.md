@@ -29,6 +29,11 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `install.sh` tests the new binary before it replaces the installed one. The package of another system used to replace a version that worked.
 - `curl ... | sh` with a download that was cut could install half of it, or nothing, and end with 0. Now nothing runs, and it ends with an error.
 - `curl ... | sh` in a folder with a file called `sh` and another called `triagem` installed that `triagem`, without checking the SHA256.
+- Page of the Rancher extension, with only the name of the target: when the Rancher session has ended, or the user is not a member of the cluster, the page now says so. It used to ask for the namespace.
+- Page of the Rancher extension: the name of a node that the user cannot read, or that the cluster did not answer about, is no longer "not found". The page tells which of the two it was.
+- Page of the Rancher extension: a node that no longer exists is now "not found". It was "Something unexpected happened".
+- Page of the Rancher extension: **Collect evidence** again, without a change in the field, repeats the same collection. After the menu of a node or of a Deployment, it forgot the type and could collect a pod with the same name.
+- Page of the Rancher extension: the Back button to the page without a target now empties it. The old result stayed on the screen.
 
 ## v0.12.0 (2026-12-24)
 

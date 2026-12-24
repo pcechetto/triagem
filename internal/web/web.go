@@ -88,9 +88,24 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 		p, err = c.CollectNode(ctx, r.Target)
 	} else {
 		p, err = c.Collect(ctx, collect.Request{Input: r.Target, Namespace: r.Namespace, Kind: r.Kind, MaxPods: maxPods})
+		if searchDenied(err) {
+			// The error of the search leaves out the answer of the API. Rancher itself, unlike
+			// the cluster, refuses every request, so any one brings its answer.
+			again := cs.CoreV1().RESTClient().Get().Resource("pods").Param("limit", "1").MaxRetries(0).Do(ctx).Error()
+			if sessionEnded(again) || notMember(again) {
+				err = again
+			}
+		}
 		if mayBeNode(err, r) {
-			if n, nodeErr := c.CollectNode(ctx, strings.TrimSpace(r.Target)); nodeErr == nil {
+			n, nodeErr := c.CollectNode(ctx, strings.TrimSpace(r.Target))
+			switch {
+			case nodeErr == nil:
 				p, err = n, nil
+			case sessionEnded(nodeErr) || notMember(nodeErr) || collect.Temporary(nodeErr):
+				err = nodeErr
+			case apierrors.IsForbidden(nodeErr):
+				return nil, &Error{Code: CodeAccess, Detail: nodeErr.Error(),
+					Text: msg.T("No pod or Deployment has this name, and your user cannot read the nodes of this cluster. Check the name. For a StatefulSet, DaemonSet, Job or CronJob, write the name of one of its pods; for a node, ask for read access to the nodes in Rancher.")}
 			}
 		}
 	}
@@ -119,6 +134,26 @@ func mayBeNode(err error, r Request) bool {
 		(r.Kind == "" || r.Kind == collect.KindAuto)
 }
 
+// isNode tells whether the person asked for a node, in the menu or as node/<name>.
+func isNode(r Request) bool {
+	kind, _, _ := collect.KubectlType(r.Target)
+	return r.Kind == collect.KindNode || kind == collect.KindNode
+}
+
+func searchDenied(err error) bool {
+	var target *collect.TargetError
+	return errors.As(err, &target) && target.SearchDenied
+}
+
+// sessionEnded: Rancher answers 403, not 401, to a session that ended.
+func sessionEnded(err error) bool {
+	return err != nil && (apierrors.IsUnauthorized(err) || strings.Contains(err.Error(), "system:unauthenticated"))
+}
+
+func notMember(err error) bool {
+	return err != nil && strings.Contains(err.Error(), kube.RancherClusterObject)
+}
+
 // explain says what the person can do. The hints of the CLI (doctor.AuthHint) name
 // commands and the kubeconfig, which do not exist here.
 func explain(err error, r Request, msg i18n.Printer) *Error {
@@ -137,13 +172,15 @@ func explain(err error, r Request, msg i18n.Printer) *Error {
 			e.Code = CodeAmbiguous
 			e.Text = msg.Tf("More than one namespace has this name. Write the target as <namespace>/<name>. Found: %s", strings.Join(target.Candidates, ", "))
 		}
-	// Rancher answers 403, not 401, to a session that ended.
-	case apierrors.IsUnauthorized(err) || strings.Contains(e.Detail, "system:unauthenticated"):
+	case sessionEnded(err):
 		e.Code = CodeSession
 		e.Text = msg.T("Your Rancher session has ended. Log in again and repeat the collection.")
-	case strings.Contains(e.Detail, kube.RancherClusterObject):
+	case notMember(err):
 		e.Code = CodeAccess
 		e.Text = msg.T("Your user has no access to this cluster in Rancher. Ask to be added to the cluster or to one of its projects.")
+	case isNode(r) && apierrors.IsNotFound(err):
+		e.Code = CodeNotFound
+		e.Text = msg.T("This cluster has no node with this name. It may have been replaced: check the name in the list of nodes.")
 	case apierrors.IsForbidden(err):
 		e.Code = CodeAccess
 		e.Text = msg.T("Your user cannot read this target. Ask for read access to it in Rancher.")
