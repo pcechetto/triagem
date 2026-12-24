@@ -467,3 +467,37 @@ func TestKeyFactKeepsTheCause(t *testing.T) {
 		t.Errorf("clipMiddle = %q", got)
 	}
 }
+
+// The log of a container added with kubectl debug is not collected, and the package says so.
+func TestEphemeralContainersAreAGap(t *testing.T) {
+	gaps := func(names ...string) (out []string) {
+		pod := podOOM()
+		for _, n := range names {
+			pod.Spec.EphemeralContainers = append(pod.Spec.EphemeralContainers, corev1.EphemeralContainer{EphemeralContainerCommon: corev1.EphemeralContainerCommon{Name: n}})
+			pod.Status.EphemeralContainerStatuses = append(pod.Status.EphemeralContainerStatuses, corev1.ContainerStatus{Name: n, State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "state-of-" + n}}})
+		}
+		c, _ := testCollector(pod, testNode("worker-1"))
+		p, err := c.CollectPod(context.Background(), "lab", pod.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(p.Files, func(f evidence.File) bool { return f.Name == "pod.yaml" })
+		for _, n := range names {
+			if i < 0 || !strings.Contains(string(p.Files[i].Content), "state-of-"+n) {
+				t.Errorf("the state of %s is not in pod.yaml", n)
+			}
+		}
+		for _, g := range p.Gaps {
+			if g.Code == evidence.GapEphemeralContainerOmitted {
+				out = append(out, g.Text)
+			}
+		}
+		return out
+	}
+	if got := gaps(); len(got) != 0 {
+		t.Errorf("gap in a pod without ephemeral containers: %q", got)
+	}
+	if got := gaps("debugger-x2k4q", "debugger-b7m9z"); len(got) != 1 || !strings.Contains(got[0], "debugger-x2k4q, debugger-b7m9z") {
+		t.Errorf("gaps: %q", got)
+	}
+}

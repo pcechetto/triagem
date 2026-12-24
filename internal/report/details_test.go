@@ -236,3 +236,24 @@ func TestWriteAt(t *testing.T) {
 		t.Errorf("left over: %v", left)
 	}
 }
+
+// The kubelet repeats the time that the runtime wrote, which may be the local one of the node.
+func TestTimezoneOfTheLogs(t *testing.T) {
+	const utc, local = "Lines carry the kubelet timestamp in UTC", "Lines carry the timestamp in the timezone of the node"
+	z, offset := "2026-12-14T15:02:01.5Z starting", "2026-12-14T12:02:01.5-03:00 starting"
+	for _, c := range []struct {
+		log  evidence.Log
+		want string
+	}{
+		{evidence.Log{Excerpt: []string{z}}, utc},
+		{evidence.Log{Excerpt: []string{z, "2026-12-14T15:02:02Z since 2026-12-14T12:02:01-03:00 "}}, utc},
+		{evidence.Log{Excerpt: []string{offset}}, local},
+		{evidence.Log{ErrorLines: []string{"L7: " + offset}, Excerpt: []string{}}, local},
+	} {
+		c.log.Container = "app"
+		got := rendered(&evidence.Package{Logs: []evidence.Log{{Container: "init", SameAsPrevious: true}, c.log}})
+		if strings.Contains(got, utc) != (c.want == utc) || strings.Contains(got, local) != (c.want == local) {
+			t.Errorf("%+v: want %q in\n%s", c.log, c.want, got)
+		}
+	}
+}

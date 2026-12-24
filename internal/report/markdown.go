@@ -2,6 +2,8 @@ package report
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -543,7 +545,11 @@ func (m *md) logs(logs []evidence.Log) {
 	if len(logs) == 0 {
 		return
 	}
-	m.f("## Logs\n\n%s\n\n", m.msg.T("Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest of this summary."))
+	about := m.msg.T("Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest of this summary.")
+	if slices.ContainsFunc(logs, localTime) {
+		about = m.msg.T("Lines carry the timestamp in the timezone of the node, with its UTC offset. It may not be the timezone used in the rest of this summary.")
+	}
+	m.f("## Logs\n\n%s\n\n", about)
 	for _, l := range logs {
 		kind := m.msg.T("current run")
 		if l.Previous {
@@ -569,6 +575,23 @@ func (m *md) logs(logs []evidence.Log) {
 		block(l.Excerpt)
 	}
 }
+
+// localTime tells whether the lines of the log have a timezone other than UTC: the kubelet
+// repeats the one in which the container runtime wrote them.
+func localTime(l evidence.Log) bool {
+	return slices.ContainsFunc(slices.Concat(l.ErrorLines, l.Excerpt), func(line string) bool {
+		stamp, _, _ := strings.Cut(lineNumber.ReplaceAllString(line, ""), " ")
+		t, err := time.Parse(time.RFC3339, stamp)
+		if err != nil {
+			return false
+		}
+		_, offset := t.Zone()
+		return offset != 0
+	})
+}
+
+// lineNumber is what the collection writes before each error line.
+var lineNumber = regexp.MustCompile(`^L\d+: `)
 
 func (m *md) gaps(ls []evidence.Item) {
 	m.f("## %s\n\n", m.msg.T("Collection gaps"))

@@ -62,6 +62,13 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 		}
 	}
 	c.collectLogs(ctx, pod, run)
+	if ephemeral := pod.Spec.EphemeralContainers; len(ephemeral) > 0 {
+		names := make([]string, len(ephemeral))
+		for i, e := range ephemeral {
+			names[i] = e.Name
+		}
+		p.Gap(evidence.GapEphemeralContainerOmitted, c.Msg.Tf("logs of the ephemeral containers (kubectl debug) not collected, and their state is only in raw/pod.yaml: %s", strings.Join(names, ", ")))
+	}
 
 	run.finish()
 	return p, nil
@@ -390,6 +397,10 @@ func envRefs(ct corev1.Container) []evidence.EnvRef {
 				source = "fieldRef " + v.FieldRef.FieldPath
 			case v.ResourceFieldRef != nil:
 				source = "resourceFieldRef " + v.ResourceFieldRef.Resource
+			case v.FileKeyRef != nil:
+				source = "fileKeyRef " + v.FileKeyRef.VolumeName + "/" + v.FileKeyRef.Path + "/" + v.FileKeyRef.Key
+			default: // a kind that this version of the API types does not have
+				source = "unknown"
 			}
 		}
 		out = append(out, evidence.EnvRef{Name: e.Name, Source: source})

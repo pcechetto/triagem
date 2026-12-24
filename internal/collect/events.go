@@ -87,6 +87,10 @@ func eventFrom(ev corev1.Event) evidence.Event {
 	default:
 		e.LastSeen = e.FirstSeen
 	}
+	if e.LastSeen == nil && !ev.CreationTimestamp.IsZero() { // written without any time
+		e.FirstSeen = utc(ev.CreationTimestamp.Time)
+		e.LastSeen = e.FirstSeen
+	}
 	if ev.Series != nil && ev.Series.Count > e.Count {
 		e.Count = ev.Series.Count
 	}

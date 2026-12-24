@@ -137,13 +137,13 @@ func summarizeNode(node *corev1.Node) *evidence.Node {
 }
 
 // selectNodePods keeps, in a pod's package: those in the same namespace, those in
-// any namespace with restarts or not ready, those of the network plugin, which the pod
-// needs to start, and the max largest by memory request (the neighbors that reserve the
-// most). The rest becomes a count.
+// any namespace with restarts or not ready (one that ended is not), those of the network
+// plugin, which the pod needs to start, and the max largest by memory request (the
+// neighbors that reserve the most). The rest becomes a count.
 func selectNodePods(all []evidence.PodSummary, ns string, max int) []evidence.PodSummary {
 	keep := map[int]bool{}
 	for i, pd := range all {
-		if pd.Namespace == ns || pd.Restarts > 0 || pd.NetworkPlugin() || (pd.Phase == "Running" && notAllReady(pd.Ready)) {
+		if pd.Namespace == ns || pd.Restarts > 0 || pd.NetworkPlugin() || ((pd.Phase == "Running" || pd.Phase == "Pending") && notAllReady(pd.Ready)) {
 			keep[i] = true
 		}
 	}
@@ -252,7 +252,8 @@ func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 				latest, reason = t.FinishedAt, t.Reason
 			}
 		}
-		for _, st := range pod.Status.ContainerStatuses {
+		for _, st := range all {
+			// The init containers come first: the others wait for them, with PodInitializing.
 			if reason == "" && st.State.Waiting != nil {
 				reason = st.State.Waiting.Reason
 			}

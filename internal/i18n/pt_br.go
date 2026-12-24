@@ -636,4 +636,6 @@ baixar pacotes. Endpoints e exemplos: docs/webhook.md.`,
 	"previous log of container %s without its start: its last %d lines take more than the limit of %d bytes, so the package has only the last %d": "log anterior do container %s sem o começo: as últimas %d linhas dele passam do limite de %d bytes, então o pacote tem só as últimas %d",
 	"; the pods were recognized by the name of their ReplicaSet, <deployment>-<pod-template-hash>":                                                "; os pods foram reconhecidos pelo nome do ReplicaSet deles, <deployment>-<pod-template-hash>",
 	"; %d pod(s) that match the selector were left out, as the name of their ReplicaSet does not tell whether they are of the deployment":         "; %d pod(s) que atendem ao selector ficaram de fora, porque o nome do ReplicaSet deles não diz se são do deployment",
+	"logs of the ephemeral containers (kubectl debug) not collected, and their state is only in raw/pod.yaml: %s":                                 "logs dos containers efêmeros (kubectl debug) não coletados, e o estado deles está só em raw/pod.yaml: %s",
+	"Lines carry the timestamp in the timezone of the node, with its UTC offset. It may not be the timezone used in the rest of this summary.":    "As linhas trazem o horário no fuso do nó, com o deslocamento de UTC. Pode não ser o fuso usado no resto deste resumo.",
 }

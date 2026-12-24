@@ -310,7 +310,7 @@ type Probe struct {
 
 type EnvRef struct {
 	Name   string `json:"name"`
-	Source string `json:"source"` // literal, redacted; literal, empty; secret <name>/<key>, configMap ..., fieldRef ...
+	Source string `json:"source"` // literal, redacted; literal, empty; secret <name>/<key>, configMap ..., fieldRef ..., resourceFieldRef ..., fileKeyRef <volume>/<path>/<key>; unknown
 }
 
 // State mirrors containerStatus.state. Type: running, waiting, terminated or unknown.
