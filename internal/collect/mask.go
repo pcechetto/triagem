@@ -93,15 +93,19 @@ var (
 // test, "Access-Control-Allow-Credentials":"true" is a header, and pwd=/app is a folder.
 var (
 	notPwd    = regexp.MustCompile(`(?i)(?:pass|credentials?)\W*$`)
-	result    = regexp.MustCompile(`(?i)^(?:\d{1,3}(?:[/%].*)?|true|false|yes|no|not|command|executable|ok|null|none|exec\(.*|[a-z][a-z0-9+.-]*://.*)$`)
+	result    = regexp.MustCompile(`(?i)^(?:\d{1,3}(?:[/%].*)?|true|false|yes|no|ok|null|none|[a-z][a-z0-9+.-]*://.*)$`)
 	otherPass = regexp.MustCompile(`(?i:^\W*(?:[\w.-]*[^a-z])?(?:by[_-]?pass|(?:(?:en)?com|over|under|sur|tres|low|high|band|all|multi|sub)(?-i:pass|PASS)))\W*$|^X?PASS:[ \t]+$`)
+	// sshpass: command not found; ssh_askpass: exec(/usr/bin/ssh-askpass): No such file
+	program   = regexp.MustCompile(`^\W*ssh_?(?:ask)?pass\W*$`)
+	noProgram = regexp.MustCompile(`^(?:not|command|executable|exec\(.*)$`)
 	pathName  = regexp.MustCompile(`(?i)^\W*(?:old)?pwd\W*$|credentials?\W*$`)
 	path      = regexp.MustCompile(`^(?:~?/|\.{1,2}(?:/|$)|\$(?:[({]|[A-Z_]+$)|[A-Za-z]:[\\/])`)
 )
 
 // ordinary tells whether the value of a short name is not a credential.
 func ordinary(name, value []byte) bool {
-	return otherPass.Match(name) || notPwd.Match(name) && result.Match(value) || pathName.Match(name) && path.Match(value)
+	return otherPass.Match(name) || notPwd.Match(name) && result.Match(value) || pathName.Match(name) && path.Match(value) ||
+		program.Match(name) && noProgram.Match(value)
 }
 
 // What ends a value without quotes, in a pair and in an option of a command.
@@ -128,7 +132,7 @@ var (
 // headers are Cookie and Set-Cookie, with all the pairs and all the items of a list, and
 // Authorization. They run after the names, which are more exact.
 var headers = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[[ \t]*\\*["'])[^][=\n]*=(?:` + anyMarker + `|[^]\n])*?(\\*["'][ \t]*\])`),
+	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[[ \t]*\\*["'])[\w.!#$%&*+^|~-][^][=\n]*=(?:` + anyMarker + `|[^][\n])*?(\\*["'][ \t]*\])`),
 	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[)[^]{}["'=\n]*` + inQuotes + `(?:` + inQuotes + `|` + anyMarker + `|[^][{}"'\n])*?(\])`),
 	// The other schemes of Authorization, only in the header: "token" is also a word of a
 	// sentence. In authorization: token expired, the value has no digit and is short. In
