@@ -3,6 +3,8 @@ package kube
 import (
 	"errors"
 	"net/http"
+	"path"
+	"regexp"
 	"strings"
 
 	"github.com/pcechetto/triagem/internal/i18n"
@@ -24,16 +26,35 @@ var (
 type readOnlyGuard struct {
 	next http.RoundTripper
 	msg  i18n.Printer
+	base string // the path of the cluster address, as /k8s/clusters/<id> in Rancher
 }
 
 func (t readOnlyGuard) RoundTrip(r *http.Request) (*http.Response, error) {
-	if err := CheckReadOnly(t.msg, r.Method, r.URL.Path); err != nil {
+	if err := CheckReadOnly(t.msg, r.Method, afterBase(t.base, r.URL.Path)); err != nil {
 		return nil, err
 	}
 	return t.next.RoundTrip(r)
 }
 
-// CheckReadOnly returns an error if the request is not an allowed read.
+// afterBase takes the path of the cluster address out of the path of a request, as
+// client-go put it there. That path can look like one of the API: behind a gateway in
+// https://<host>/api/v1/clusters/<id>, every request would be a read of "clusters". A
+// path that is not under the address, as after a redirect, is checked whole.
+func afterBase(base, p string) string {
+	base = strings.TrimSuffix(path.Join("/", base), "/")
+	after, ok := strings.CutPrefix(p, base)
+	if !ok || after != "" && !apiRoot.MatchString(after) {
+		return p
+	}
+	return after
+}
+
+// apiRoot is how a path of client-go starts, after the address. With the address
+// https://<host>/api, a redirect to /api/v1/secrets is not one, and is checked whole.
+var apiRoot = regexp.MustCompile(`^/(?:apis?(?:/|$)|version/?$)`)
+
+// CheckReadOnly returns an error if the request is not an allowed read. The path is the
+// one of the API, without the path of the cluster address (afterBase).
 func CheckReadOnly(msg i18n.Printer, method, path string) error {
 	group, resource, sub := resourceFromPath(path)
 	switch {
@@ -51,9 +72,8 @@ func CheckReadOnly(msg i18n.Printer, method, path string) error {
 
 // resourceFromPath extracts group, resource and subresource from .../api/v1/...
 // or .../apis/<group>/<version>/..., with or without namespaces/<ns>/. It accepts
-// a prefix before /api: the Rancher kubeconfig points to
-// https://<rancher>/k8s/clusters/<id>, and client-go appends the API path after
-// that prefix. Discovery paths (/api, /apis, /version) return empty.
+// a prefix before /api, for a path that afterBase leaves whole. Discovery paths
+// (/api, /apis, /version) return empty.
 func resourceFromPath(path string) (group, resource, sub string) {
 	s := strings.Split(strings.Trim(path, "/"), "/")
 	ok := false
