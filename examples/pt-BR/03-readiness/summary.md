@@ -1,58 +1,58 @@
-# Evidências: pod triagem-lab/readiness-855686655b-fqzzm
+# Evidências: pod triagem-lab/readiness-855686655b-d2v8b
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-22 23:07:33
+- Coletado em: 2026-12-23 22:04:10
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.11.0
-- Alvo recebido: `triagem-lab/readiness-855686655b-fqzzm`, resolvido como Pod triagem-lab/readiness-855686655b-fqzzm
-  - Pod triagem-lab/readiness-855686655b-fqzzm existe
+- Versão do triagem: v0.11.1
+- Alvo recebido: `triagem-lab/readiness-855686655b-d2v8b`, resolvido como Pod triagem-lab/readiness-855686655b-d2v8b
+  - Pod triagem-lab/readiness-855686655b-d2v8b existe
 
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### ReadinessProbeFailing: Pod/readiness-855686655b-fqzzm, container sidecar
+### ReadinessProbeFailing: Pod/readiness-855686655b-d2v8b, container sidecar
 
 O container sidecar não fica pronto porque a readiness probe falha (cat: can't open '/tmp/ready': No such file or directory), então o pod não recebe tráfego dos Services: provavelmente a probe (exec cat /tmp/ready) verifica um estado que a aplicação não alcançou, ou a porta ou o caminho errado.
 
 Evidências:
 
-- `evidence.json` `/events/12/message`: `Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory`
-- `evidence.json` `/events/12/count`: `25`
+- `evidence.json` `/events/13/message`: `Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory`
+- `evidence.json` `/events/13/count`: `25`
 - `evidence.json` `/pod/containers/1/probes/0/action`: `exec cat /tmp/ready`
 - `evidence.json` `/pod/conditions/2/status`: `False`
 - `evidence.json` `/pod/containers/1/ready`: `false`
 
 Próximos passos (os comandos só leem):
 
-- veja a configuração da probe e os eventos recentes: `kubectl -n triagem-lab describe pod readiness-855686655b-fqzzm`
-- veja o que o container está registrando no log: `kubectl -n triagem-lab logs readiness-855686655b-fqzzm -c sidecar`
+- veja a configuração da probe e os eventos recentes: `kubectl -n triagem-lab describe pod readiness-855686655b-d2v8b`
+- veja o que o container está registrando no log: `kubectl -n triagem-lab logs readiness-855686655b-d2v8b -c sidecar`
 - confira se o pod está fora dos endpoints dos Services: `kubectl -n triagem-lab get endpointslices -o wide`
 
 ## Fatos principais
 
-- 2026-12-22 23:04:36: condição Ready=False (ContainersNotReady)
-- 2026-12-22 23:04:36: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-22 23:06:42: Pod/readiness-855686655b-fqzzm: Unhealthy 25x; última mensagem: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory
+- 2026-12-23 22:01:24: condição Ready=False (ContainersNotReady)
+- 2026-12-23 22:01:24: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-23 22:03:32: Pod/readiness-855686655b-d2v8b: Unhealthy 25x; última mensagem: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory
 
 ## Pod
 
 - Fase: Running
 - Containers prontos: 1/2
-- Nó: triagem-worker2
+- Nó: triagem-worker
 - QoS: Burstable
-- Criado em: 2026-12-22 23:04:36
-- Owner: Deployment/readiness (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/readiness-855686655b (revisão 1, criado em 2026-12-22 23:04:36, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-23 22:01:24
+- Owner: Deployment/readiness (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/readiness-855686655b (revisão 1, criado em 2026-12-23 22:01:24, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
-| web | running desde 2026-12-22 23:04:45 | true | 0 | - | cpu=20m, memory=16Mi | memory=64Mi |
-| sidecar | running desde 2026-12-22 23:04:51 | false | 0 | - | cpu=10m, memory=8Mi | memory=32Mi |
+| web | running desde 2026-12-23 22:01:35 | true | 0 | - | cpu=20m, memory=16Mi | memory=64Mi |
+| sidecar | running desde 2026-12-23 22:01:41 | false | 0 | - | cpu=10m, memory=8Mi | memory=32Mi |
 
 ### Configuração dos containers
 
@@ -66,13 +66,13 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-22 23:04:36 |  |
-| Initialized | True |  | 2026-12-22 23:04:36 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 23:04:36 | containers with unready status: [sidecar] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 23:04:36 | containers with unready status: [sidecar] |
-| PodScheduled | True |  | 2026-12-22 23:04:36 |  |
+| PodReadyToStartContainers | True |  | 2026-12-23 22:01:25 |  |
+| Initialized | True |  | 2026-12-23 22:01:24 |  |
+| Ready | False | ContainersNotReady | 2026-12-23 22:01:24 | containers with unready status: [sidecar] |
+| ContainersReady | False | ContainersNotReady | 2026-12-23 22:01:24 | containers with unready status: [sidecar] |
+| PodScheduled | True |  | 2026-12-23 22:01:24 |  |
 
-## Nó do pod: triagem-worker2
+## Nó do pod: triagem-worker
 
 - Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
@@ -80,10 +80,10 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 23:04:20 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 23:04:20 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 23:04:20 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 23:04:32 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-23 22:01:08 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-23 22:01:08 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-23 22:01:08 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-23 22:01:20 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
@@ -100,35 +100,36 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/oomkill-7df4bd888d-gwbqz | Running | 0/1 | 5 | OOMKilled | 32 Mi |
-| triagem-lab/startup-ccfb9f6d9-jg7bh | Running | 0/1 | 5 | Completed | 16 Mi |
-| kube-system/kindnet-thssb | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-mxkp8 | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-nplrf | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/readiness-855686655b-fqzzm | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-896hk | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-8xjnz | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/startup-ccfb9f6d9-jl4c2 | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-kpbgn | Running | 0/1 | 4 | OOMKilled | 32 Mi |
+| kube-system/kindnet-8ngs8 | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-m7n5n | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-tqksz | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/readiness-855686655b-d2v8b | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-d8gld | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-j5gkv | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-22 23:04:22 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-22 23:04:32 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-22 23:04:36 | Pod/readiness-855686655b-fqzzm | pod criado |
-| 2026-12-22 23:04:36 | Pod/readiness-855686655b-fqzzm | [Normal] Scheduled: Successfully assigned triagem-lab/readiness-855686655b-fqzzm to triagem-worker2 |
-| 2026-12-22 23:04:36 | Pod/readiness-855686655b-fqzzm | [Normal] Pulling: Pulling image "nginx:1.27-alpine" |
-| 2026-12-22 23:04:36 | ReplicaSet/readiness-855686655b | [Normal] SuccessfulCreate: Created pod: readiness-855686655b-fqzzm |
-| 2026-12-22 23:04:45 | container/web | execução atual iniciou |
-| 2026-12-22 23:04:45 | Pod/readiness-855686655b-fqzzm | [Normal] Pulled: Successfully pulled image "nginx:1.27-alpine" in 4.355s (8.612s including waiting). Image size: 21832241 bytes. |
-| 2026-12-22 23:04:45 | Pod/readiness-855686655b-fqzzm | [Normal] Created: Container created |
-| 2026-12-22 23:04:45 | Pod/readiness-855686655b-fqzzm | [Normal] Started: Container started |
-| 2026-12-22 23:04:45 | Pod/readiness-855686655b-fqzzm | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-22 23:04:51 | container/sidecar | execução atual iniciou |
-| 2026-12-22 23:04:51 | Pod/readiness-855686655b-fqzzm | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 972ms (6.129s including waiting). Image size: 1906887 bytes. |
-| 2026-12-22 23:04:51 | Pod/readiness-855686655b-fqzzm | [Normal] Created: Container created |
-| 2026-12-22 23:04:51 | Pod/readiness-855686655b-fqzzm | [Normal] Started: Container started |
-| 2026-12-22 23:06:42 | Pod/readiness-855686655b-fqzzm | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory  (25x, primeiro em 2026-12-22 23:04:51) |
+| 2026-12-23 22:01:08 | Node/triagem-worker | [Normal] Starting: Starting kubelet. |
+| 2026-12-23 22:01:10 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-23 22:01:20 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-23 22:01:24 | Pod/readiness-855686655b-d2v8b | pod criado |
+| 2026-12-23 22:01:24 | Pod/readiness-855686655b-d2v8b | [Normal] Scheduled: Successfully assigned triagem-lab/readiness-855686655b-d2v8b to triagem-worker |
+| 2026-12-23 22:01:24 | ReplicaSet/readiness-855686655b | [Normal] SuccessfulCreate: Created pod: readiness-855686655b-d2v8b |
+| 2026-12-23 22:01:25 | Pod/readiness-855686655b-d2v8b | [Normal] Pulling: Pulling image "nginx:1.27-alpine" |
+| 2026-12-23 22:01:34 | Pod/readiness-855686655b-d2v8b | [Normal] Pulled: Successfully pulled image "nginx:1.27-alpine" in 4.431s (9.799s including waiting). Image size: 21832241 bytes. |
+| 2026-12-23 22:01:34 | Pod/readiness-855686655b-d2v8b | [Normal] Created: Container created |
+| 2026-12-23 22:01:35 | container/web | execução atual iniciou |
+| 2026-12-23 22:01:35 | Pod/readiness-855686655b-d2v8b | [Normal] Started: Container started |
+| 2026-12-23 22:01:35 | Pod/readiness-855686655b-d2v8b | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-23 22:01:41 | container/sidecar | execução atual iniciou |
+| 2026-12-23 22:01:41 | Pod/readiness-855686655b-d2v8b | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.028s (6.451s including waiting). Image size: 1906887 bytes. |
+| 2026-12-23 22:01:41 | Pod/readiness-855686655b-d2v8b | [Normal] Created: Container created |
+| 2026-12-23 22:01:41 | Pod/readiness-855686655b-d2v8b | [Normal] Started: Container started |
+| 2026-12-23 22:03:32 | Pod/readiness-855686655b-d2v8b | [Warning] Unhealthy: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory  (25x, primeiro em 2026-12-23 22:01:41) |
 
 ## Logs
 
@@ -139,25 +140,25 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 19 linhas no total; abaixo as últimas 19 distintas (repetidas condensadas). Completo em `raw/logs/web.log` (1960 bytes).
 
 ````
-2026-12-23T02:04:45.559125325Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
-2026-12-23T02:04:45.559134116Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
-2026-12-23T02:04:45.559340639Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
-2026-12-23T02:04:45.561372333Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
-2026-12-23T02:04:45.565069628Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
-2026-12-23T02:04:45.565127373Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
-2026-12-23T02:04:45.565192492Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
-2026-12-23T02:04:45.565942175Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
-2026-12-23T02:04:45.566296769Z /docker-entrypoint.sh: Configuration complete; ready for start up
-2026-12-23T02:04:45.569565352Z 2026/12/23 02:04:45 [notice] 1#1: using the "epoll" event method
-2026-12-23T02:04:45.569682717Z 2026/12/23 02:04:45 [notice] 1#1: nginx/1.27.5
-2026-12-23T02:04:45.569684675Z 2026/12/23 02:04:45 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
-2026-12-23T02:04:45.569685717Z 2026/12/23 02:04:45 [notice] 1#1: OS: Linux 6.8.0-117-generic
-2026-12-23T02:04:45.569686342Z 2026/12/23 02:04:45 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
-2026-12-23T02:04:45.569686925Z 2026/12/23 02:04:45 [notice] 1#1: start worker processes
-2026-12-23T02:04:45.569687383Z 2026/12/23 02:04:45 [notice] 1#1: start worker process 37
-2026-12-23T02:04:45.569687841Z 2026/12/23 02:04:45 [notice] 1#1: start worker process 38
-2026-12-23T02:04:45.569734254Z 2026/12/23 02:04:45 [notice] 1#1: start worker process 39
-2026-12-23T02:04:45.569842411Z 2026/12/23 02:04:45 [notice] 1#1: start worker process 40
+2026-12-24T01:01:35.010690017Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+2026-12-24T01:01:35.010701350Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2026-12-24T01:01:35.010995144Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2026-12-24T01:01:35.013371326Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+2026-12-24T01:01:35.017012017Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
+2026-12-24T01:01:35.017097059Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2026-12-24T01:01:35.017150726Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2026-12-24T01:01:35.018014565Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2026-12-24T01:01:35.018415818Z /docker-entrypoint.sh: Configuration complete; ready for start up
+2026-12-24T01:01:35.021996091Z 2026/12/24 01:01:35 [notice] 1#1: using the "epoll" event method
+2026-12-24T01:01:35.022059925Z 2026/12/24 01:01:35 [notice] 1#1: nginx/1.27.5
+2026-12-24T01:01:35.022062633Z 2026/12/24 01:01:35 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
+2026-12-24T01:01:35.022063758Z 2026/12/24 01:01:35 [notice] 1#1: OS: Linux 6.8.0-117-generic
+2026-12-24T01:01:35.022064341Z 2026/12/24 01:01:35 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2026-12-24T01:01:35.022065008Z 2026/12/24 01:01:35 [notice] 1#1: start worker processes
+2026-12-24T01:01:35.022116592Z 2026/12/24 01:01:35 [notice] 1#1: start worker process 37
+2026-12-24T01:01:35.022119383Z 2026/12/24 01:01:35 [notice] 1#1: start worker process 38
+2026-12-24T01:01:35.022458011Z 2026/12/24 01:01:35 [notice] 1#1: start worker process 39
+2026-12-24T01:01:35.022519511Z 2026/12/24 01:01:35 [notice] 1#1: start worker process 40
 ````
 
 ### sidecar, execução atual
@@ -165,7 +166,7 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 1 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `raw/logs/sidecar.log` (47 bytes).
 
 ````
-2026-12-23T02:04:51.717653496Z sidecar started
+2026-12-24T01:01:41.500398561Z sidecar started
 ````
 
 ## Lacunas da coleta
