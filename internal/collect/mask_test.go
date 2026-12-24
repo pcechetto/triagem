@@ -59,6 +59,21 @@ func TestMaskFormats(t *testing.T) {
 		// Names
 		{`passwd=leak senha=leak access_key=leak accessKey=leak`, `passwd=[MASKED] senha=[MASKED] access_key=[MASKED] accessKey=[MASKED]`, ""},
 		{`private_key=leak API-KEY=leak client_secret=leak`, `private_key=[MASKED] API-KEY=[MASKED] client_secret=[MASKED]`, ""},
+		{`pass=leak DB_PASS=leak dbPass=leak smtp.pass=leak`, `pass=[MASKED] DB_PASS=[MASKED] dbPass=[MASKED] smtp.pass=[MASKED]`, ""},
+		{`Server=db;Uid=sa;Pwd=leak;`, `Server=db;Uid=sa;Pwd=[MASKED];`, ""},
+		{`credential=leak aws_credentials='leak' dbCredential="leak"`, `credential=[MASKED] aws_credentials='[MASKED]' dbCredential="[MASKED]"`, ""},
+		{`{"pass":"leak","pwd":"leak","credential":"leak"}`, `{"pass":"[MASKED]","pwd":"[MASKED]","credential":"[MASKED]"}`, ""},
+		{`user: u pass: leak pwd: leak`, `user: u pass: [MASKED] pwd: [MASKED]`, `user: u pass: leak pwd: leak`},
+		{`app --pass leak --db-pwd leak --credential leak --pass=leak`, `app --pass [MASKED] --db-pwd [MASKED] --credential [MASKED] --pass=[MASKED]`, ""},
+		{`openssl -passin pass:leak -pass pass:leak`, `openssl -passin pass:[MASKED] -pass [MASKED]`, ""},
+		{`pass=1234 pwd=123 DB_PWD=/leak`, `pass=[MASKED] pwd=[MASKED] DB_PWD=[MASKED]`, ""},
+		// Environment variables
+		{`{"name":"DB_PASSWORD","value":"leak"}`, `{"name":"DB_PASSWORD","value":"[MASKED]"}`, ""},
+		{`{"name": "DB_PASS", "value": "two leak"}, {"name":"LOG","value":"debug"}`, `{"name": "DB_PASS", "value": "[MASKED]"}, {"name":"LOG","value":"debug"}`, ""},
+		{`{"m":"{\"name\":\"DB_PASSWORD\",\"value\":\"leak\"}"}`, `{"m":"{\"name\":\"DB_PASSWORD\",\"value\":\"[MASKED]\"}"}`, ""},
+		{`{'key': 'token', 'value': 'leak'}`, `{'key': 'token', 'value': '[MASKED]'}`, ""},
+		{`{Name:DB_PASSWORD Value:leak ValueFrom:nil}`, `{Name:DB_PASSWORD Value:[MASKED] ValueFrom:nil}`, ""},
+		{`EnvVar{Name:DB_PASSWORD,Value:leak,ValueFrom:nil,}`, `EnvVar{Name:DB_PASSWORD,Value:[MASKED],ValueFrom:nil,}`, ""},
 		{`Authorization: Basic leak1234`, `Authorization: Basic [MASKED]`, ""},
 		{"id ASIA" + "ABCDEFGHIJKLMNOP", `id [MASKED: aws key]`, ""},
 		// A quote that closed a text, and a marker with more after it
@@ -116,6 +131,15 @@ func TestMaskKeeps(t *testing.T) {
 		`use --password or --token.`,
 		`--token has been deprecated`,
 		`db-token failed`,
+		`pass=5 fail=0`, `pass: 12, fail: 1`, `{"pass":12,"fail":0}`, `pass=5/10 pass=98%`, `checks_pass=true`, `# pass 5`,
+		`--- PASS: TestServe (0.00s)`, `PASS: test_login`,
+		`bypass=all by_pass=all ByPass=all proxy-by-pass=all compass=north`, `passed=yes passing=yes passenger=ana pass_rate=high`,
+		`proxy_pass=http://10.0.0.1:8080`, `{"Access-Control-Allow-Credentials":"true"}`,
+		`pwd=/app PWD=/srv/app OLDPWD=/x`, `pwd: "/app"`, `pwd=.`, `pwd=C:\app`, `cd $(pwd) && ls`, `pwd=$(pwd)`, `docker run --pwd /app`,
+		`GOOGLE_APPLICATION_CREDENTIALS=/var/run/key.json`, `credentials=~/.aws/credentials`,
+		`failed to load credentials: open /root/.aws/credentials: no such file or directory`,
+		`NoCredentialProviders: no valid providers in chain`, `botocore.exceptions.NoCredentialsError: Unable to locate credentials`,
+		`{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"db","key":"pass"}}}`, `{"name":"LOG_LEVEL","value":"debug"}`,
 		`a pre--token x`,
 	} {
 		if got := maskOutput(s); got != s {
@@ -148,6 +172,8 @@ func TestMaskCommand(t *testing.T) {
 		{"app|--password-file|/etc/leak", "", "app|--password-file|[MASKED]", ""},
 		{"sh|-c|app --token leak", "token|on", "sh|-c|app --token [MASKED]", "token|on"},
 		{"", "--token", "", "--token"},
+		{"app|--pass|leak|--pwd|leak|--credential|leak", "", "app|--pass|[MASKED]|--pwd|[MASKED]|--credential|[MASKED]", ""},
+		{"app|--pwd|/app|--credentials|/etc/key.json|--min-pass|5", "", "app|--pwd|/app|--credentials|/etc/key.json|--min-pass|5", ""},
 	} {
 		command, args := strings.Split(c.command, "|"), strings.Split(c.args, "|")
 		maskCommand(command, args)
@@ -161,9 +187,9 @@ func TestMaskCommand(t *testing.T) {
 // one that opens a value, and a name may come after another name. The order is always the
 // same, as the seed is fixed.
 func TestMaskMixedLines(t *testing.T) {
-	names := []string{"password", "db_password", "token", "api_key", "DB_SECRET"}
+	names := []string{"password", "db_password", "token", "api_key", "DB_SECRET", "db_pass", "dbPwd"}
 	pieces := []string{
-		`N=S`, `N: S`, `N="S"`, `N='S'`, `N="S S"`, `"N":"S"`, `"N": "S"`, `'N': 'S'`, `\"N\":\"S\"`, `N = S`, `--N=S`, `--N S`, `--N "S"`, `redis://u:S@h:1`, `redis://:S@h`, `Bearer S`, `/x?N=S`,
+		`N=S`, `N: S`, `N="S"`, `N='S'`, `N="S S"`, `"N":"S"`, `"N": "S"`, `'N': 'S'`, `\"N\":\"S\"`, `N = S`, `--N=S`, `--N S`, `--N "S"`, `redis://u:S@h:1`, `redis://:S@h`, `Bearer S`, `/x?N=S`, `{"name":"N","value":"S"}`,
 		`msg="bad N:"`, `msg="no N="`, `msg="N is wrong"`, `"error":"no N="`, `"msg":"Enter N:"`, `level=error`, `err="conn refused"`, `"code":5`, `it's`, `{`, `}`, `[`, `]`,
 		`N:`, `N=`, `N=""`, `N=''`, `'`, `"`, `(x)`, `eyJhbGciOi.eyJzdWIiOi.abcdefghi`, `N="eyJhbGciOi.eyJzdWIiOi.abcdefghi"`,
 	}

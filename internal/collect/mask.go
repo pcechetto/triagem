@@ -30,30 +30,65 @@ var credentialPatterns = []struct {
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
 }
 
+// secretName is a name that indicates a secret. Some words do it anywhere in the name;
+// pass, pwd and credential only at its end, as in DB_PASS and dbPass, or bypass and
+// NoCredentialProviders would be names too.
 const (
-	// secretName is a name that indicates a secret.
-	secretName = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*`
+	secretWord     = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*`
+	passName       = `(?:(?:[\w.-]*[_.-])?(?:pass|pwd)|[\w.-]*(?-i:[a-z0-9](?:Pass|Pwd)))`
+	credentialName = `(?:(?:[\w.-]*[_.-])?credentials?|[\w.-]*(?-i:[a-z0-9]Credentials?))`
+	secretName     = `(?:` + secretWord + `|` + passName + `|` + credentialName + `)`
+)
+
+const (
 	// quote opens or closes a value. Inside another text in quotes, as JSON in a log
 	// line, it has backslashes.
 	quote  = `\\*["']`
+	quoted = `(?:` + quote + `)?`
 	equals = `[ \t]*(?:=>|:=|=+)[ \t]*`
+	colon  = `[ \t]*:[ \t]*`
+	// inOutput is what comes between a name and its value.
+	inOutput = quoted + `(?:` + equals + `|` + colon + `)` + quoted
+	// inSentence is inOutput without "key: value", which in a sentence is punctuation, not a
+	// credential: `for volume "app-secret" : secret "tls" not found`, "failed to fetch oauth
+	// token: unauthorized".
+	inSentence = `(?:` + quoted + equals + quoted + `|:` + quoted + `|` + quote + colon + quote + `)`
+	// variable is an environment variable: {"name":"DB_PASSWORD","value":"x"}, or as Go
+	// prints it, {Name:DB_PASSWORD Value:x}.
+	variable = `(?:name|key)` + inOutput + secretName + quoted + `[ \t]*,?[ \t]*` + quoted + `value` + inOutput
 )
 
 // Each of these ends where the value starts, after its quote. They run after
 // credentialPatterns, so the value may already be a marker, which stays as it is:
 // token=<jwt> is "token=[MASKED: jwt]".
 var (
-	// keyValue is key=value, key: value and "key": "value".
-	keyValue = regexp.MustCompile(`(?i)\b` + secretName + `(?:` + quote + `)?(?:` + equals + `|[ \t]*:[ \t]*)(?:` + quote + `)?`)
-	// keyValueInMessage is keyValue without "key: value", which in a sentence of
-	// Kubernetes is punctuation, not a credential: `for volume "app-secret" : secret
-	// "tls" not found`, "failed to fetch oauth token: unauthorized".
-	keyValueInMessage = regexp.MustCompile(`(?i)\b` + secretName + `(?:(?:` + quote + `)?` + equals + `(?:` + quote + `)?|:(?:` + quote + `)?|` + quote + `[ \t]*:[ \t]*` + quote + `)`)
+	// anyName is in every secretName. Most lines of a log have none, and this is a quick check.
+	anyName = regexp.MustCompile(`(?i)pass|pwd|senha|secret|token|key|credential`)
+	// keyValue is key=value, key: value and "key": "value". Programs also write "credentials:"
+	// in sentences: failed to load credentials: open /x: no such file.
+	keyValue = regexp.MustCompile(`(?i)\b(?:(?:` + secretWord + `|` + passName + `)` + inOutput + `|` + credentialName + inSentence + `|` + variable + `)`)
+	// keyValueInMessage is keyValue for the sentences of Kubernetes.
+	keyValueInMessage = regexp.MustCompile(`(?i)\b(?:` + secretName + inSentence + `|` + variable + `)`)
 	// option is --key value, also as items of a list: ["--key", "value"].
-	option = regexp.MustCompile(`(?i)(?:^|[^\w.-])--?` + secretName + `(?:[ \t]+(?:` + quote + `)?|` + quote + `[ \t]*,?[ \t]*` + quote + `)`)
+	option = regexp.MustCompile(`(?i)(?:^|[^\w.-])--?` + secretName + `(?:[ \t]+` + quoted + `|` + quote + `[ \t]*,?[ \t]*` + quote + `)`)
 	// optionName is an option alone, whose value is the next item of the command.
 	optionName = regexp.MustCompile(`(?i)^--?` + secretName + `$`)
 )
+
+// The short names have other uses, which the value tells: pass=5 fail=0 is the result of a
+// test, "Access-Control-Allow-Credentials":"true" is a header, and pwd=/app is a folder.
+var (
+	notPwd    = regexp.MustCompile(`(?i)(?:pass|credentials?)\W*$`)
+	result    = regexp.MustCompile(`(?i)^(?:\d{1,3}(?:[/%].*)?|true|false|yes|no|ok|null|none|[a-z][a-z0-9+.-]*://.*)$`)
+	otherPass = regexp.MustCompile(`(?i:^\W*(?:[\w.-]*[^a-z])?by[_-]?pass\W*$)|^PASS:[ \t]+$`)
+	pathName  = regexp.MustCompile(`(?i)^\W*pwd\W*$|credentials?\W*$`)
+	path      = regexp.MustCompile(`^(?:~?/|\.{1,2}(?:/|$)|\$(?:[({]|[A-Z_]+$)|[A-Za-z]:[\\/])`)
+)
+
+// ordinary tells whether the value of a short name is not a credential.
+func ordinary(name, value []byte) bool {
+	return otherPass.Match(name) || notPwd.Match(name) && result.Match(value) || pathName.Match(name) && path.Match(value)
+}
 
 // What ends a value without quotes, in a pair and in an option of a command.
 const (
@@ -86,10 +121,15 @@ func mask(b []byte, pairs *regexp.Regexp) []byte {
 func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Regexp) []byte {
 	out := make([]byte, 0, len(b))
 	for line := range bytes.Lines(b) {
+		if !anyName.Match(line) {
+			out = append(out, line...)
+			continue
+		}
 		name, after := names[0].FindIndex(line), false
 		for name != nil {
 			out = append(out, line[:name[1]]...)
-			quote := openingQuote.Find(line[name[0]:name[1]])
+			key := line[name[0]:name[1]]
+			quote := openingQuote.Find(key)
 			line = line[name[1]:]
 			size := valueSize(line, quote, end)
 			value := line[:size]
@@ -98,7 +138,7 @@ func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Rege
 			case len(marker.Find(value)) == size: // nothing, or only a marker
 				out, line = append(out, value...), line[size:]
 				name = nil
-			case !after && keep.Match(value), len(quote) > 0 && name != nil && name[0] > 0 && keep.Match(value[:name[0]]):
+			case !after && (keep.Match(value) || ordinary(key, value)), len(quote) > 0 && name != nil && name[0] > 0 && keep.Match(value[:name[0]]):
 				name = nil // not a value, but the credential of another name may be there
 			default:
 				out, line = append(out, Masked...), line[size:]
@@ -203,4 +243,4 @@ func maskPodStatus(s *corev1.PodStatus) {
 	}
 }
 
-var sensitiveAnnotationKey = regexp.MustCompile(`(?i)(password|passwd|senha|secret|token|api[_-]?key|credential)`)
+var sensitiveAnnotationKey = regexp.MustCompile(`(?i)(password|passwd|senha|secret|token|api[_-]?key|credential)|(?:^|/)` + passName + `$`)
