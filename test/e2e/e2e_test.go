@@ -54,7 +54,9 @@ var scenarios = []scenario{
 				probeOK = probeOK || (pr.Type == "liveness" && strings.HasSuffix(pr.Action, "/does-not-exist"))
 			}
 		}
-		return probeOK && hasEvent(p, "Unhealthy", "Liveness probe failed")
+		return probeOK && slices.ContainsFunc(p.Events, func(e evidence.Event) bool {
+			return e.Reason == "Unhealthy" && e.Container == "web" && strings.HasPrefix(e.Message, "Liveness probe failed")
+		})
 	}, nil},
 	{"readiness", func(p *evidence.Package) bool {
 		for _, c := range p.Pod.Conditions {

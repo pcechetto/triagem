@@ -331,8 +331,11 @@ type Termination struct {
 }
 
 type Event struct {
-	Object    string     `json:"object"` // e.g. Pod/name, ReplicaSet/name, Node/name
-	Type      string     `json:"type"`   // Normal or Warning
+	Object string `json:"object"` // e.g. Pod/name, ReplicaSet/name, Node/name
+	// Container is the container of the pod that the event is about. It is empty when the
+	// event is about the whole pod, or does not tell which one.
+	Container string     `json:"container,omitempty"`
+	Type      string     `json:"type"` // Normal or Warning
 	Reason    string     `json:"reason"`
 	Message   string     `json:"message"`
 	Source    string     `json:"source,omitempty"`
@@ -340,6 +343,10 @@ type Event struct {
 	FirstSeen *time.Time `json:"firstSeen,omitempty"`
 	LastSeen  *time.Time `json:"lastSeen,omitempty"`
 }
+
+// CombinedEvents starts the message of an event into which client-go writes many similar
+// ones. The rest of the message is the one of the latest.
+const CombinedEvents = "(combined from similar events): "
 
 // At returns the latest known time of the event.
 func (e Event) At() time.Time {

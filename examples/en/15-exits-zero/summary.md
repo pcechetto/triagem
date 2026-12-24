@@ -1,20 +1,20 @@
-# Evidence: pod triagem-lab/exitszero-6765dbb7cb-rk69n
+# Evidence: pod triagem-lab/exitszero-6765dbb7cb-xq5f2
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-22 23:09:05
+- Collected at: 2026-12-23 22:05:57
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.11.0
-- Target received: `triagem-lab/exitszero-6765dbb7cb-rk69n`, resolved as Pod triagem-lab/exitszero-6765dbb7cb-rk69n
-  - Pod triagem-lab/exitszero-6765dbb7cb-rk69n exists
+- triagem version: v0.11.1
+- Target received: `triagem-lab/exitszero-6765dbb7cb-xq5f2`, resolved as Pod triagem-lab/exitszero-6765dbb7cb-xq5f2
+  - Pod triagem-lab/exitszero-6765dbb7cb-xq5f2 exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ContainerCompletesInLoop: Pod/exitszero-6765dbb7cb-rk69n, container app
+### ContainerCompletesInLoop: Pod/exitszero-6765dbb7cb-xq5f2, container app
 
 Container app ends with code 0 (Completed) and is restarted in a loop (5 restarts): its process finishes as if its work were done, but restartPolicy Always starts it again; the last line of the previous run is: batch finished: 120 records.
 
@@ -24,38 +24,38 @@ Evidence:
 - `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `0`
 - `evidence.json` `/pod/containers/0/lastTermination/reason`: `Completed`
 - `evidence.json` `/pod/containers/0/restartCount`: `5`
-- `evidence.json` `/events/10/message`: `Back-off restarting failed container app in pod exitszero-6765dbb7cb-rk69n_triagem-lab(82141042-ab9e-4f49-a174-b0291ce9342b)`
-- `evidence.json` `/events/10/count`: `7`
-- `raw/logs/app.previous.log` `L1`: `2026-12-23T02:07:33.012218237Z batch finished: 120 records`
+- `evidence.json` `/events/9/message`: `Back-off restarting failed container app in pod exitszero-6765dbb7cb-xq5f2_triagem-lab(9741a796-efde-46c2-aa85-bba4da6b9d62)`
+- `evidence.json` `/events/9/count`: `8`
+- `raw/logs/app.previous.log` `L1`: `2026-12-24T01:04:19.473622483Z batch finished: 120 records`
 
 Next steps (the commands only read):
 
-- read the whole log of the previous run: `kubectl -n triagem-lab logs exitszero-6765dbb7cb-rk69n -c app --previous`
-- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod exitszero-6765dbb7cb-rk69n`
+- read the whole log of the previous run: `kubectl -n triagem-lab logs exitszero-6765dbb7cb-xq5f2 -c app --previous`
+- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod exitszero-6765dbb7cb-xq5f2`
 - if it is a task that ends (batch, migration, script), run it as a Job or CronJob: the pods of a Deployment restart their containers even when they end with code 0
 - if it is a server, check that its command keeps it in the foreground: a process that goes to the background (daemon mode) or an entrypoint script that returns ends the container with code 0
 
 ## Key facts
 
 - container app in waiting: CrashLoopBackOff
-- 2026-12-22 23:07:33: condition Ready=False (ContainersNotReady)
-- 2026-12-22 23:07:33: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-22 23:08:33: Pod/exitszero-6765dbb7cb-rk69n: BackOff 7x; last message: Back-off restarting failed container app in pod exitszero-6765dbb7cb-rk69n_triagem-lab(82141042-ab9e-4f49-a174-b0291ce9342b)
+- 2026-12-23 22:04:19: condition Ready=False (ContainersNotReady)
+- 2026-12-23 22:04:19: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-23 22:05:36: Pod/exitszero-6765dbb7cb-xq5f2: BackOff 8x; last message: Back-off restarting failed container app in pod exitszero-6765dbb7cb-xq5f2_triagem-lab(9741a796-efde-46c2-aa85-bba4da6b9d62)
 
 ## Pod
 
 - Phase: Running
 - Ready containers: 0/1
-- Node: triagem-worker
+- Node: triagem-worker2
 - QoS: Burstable
-- Created at: 2026-12-22 23:04:36
-- Owner: Deployment/exitszero (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/exitszero-6765dbb7cb (revision 1, created at 2026-12-22 23:04:36, replicas ready 0/1) → Pod
+- Created at: 2026-12-23 22:01:25
+- Owner: Deployment/exitszero (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/exitszero-6765dbb7cb (revision 1, created at 2026-12-23 22:01:25, replicas ready 0/1) → Pod
 
 ### Containers
 
 | Container | State | Ready | Restarts | Last termination | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | waiting (CrashLoopBackOff) | false | 5 | Completed, exit 0, end 2026-12-22 23:07:33 | cpu=10m, memory=16Mi | memory=32Mi |
+| app | waiting (CrashLoopBackOff) | false | 5 | Completed, exit 0, end 2026-12-23 22:04:19 | cpu=10m, memory=16Mi | memory=32Mi |
 
 ### Container configuration
 
@@ -67,13 +67,13 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-22 23:04:37 |  |
-| Initialized | True |  | 2026-12-22 23:04:36 |  |
-| Ready | False | ContainersNotReady | 2026-12-22 23:07:33 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-22 23:07:33 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-22 23:04:36 |  |
+| PodReadyToStartContainers | True |  | 2026-12-23 22:01:25 |  |
+| Initialized | True |  | 2026-12-23 22:01:25 |  |
+| Ready | False | ContainersNotReady | 2026-12-23 22:04:19 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-23 22:04:19 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-23 22:01:25 |  |
 
-## Pod's node: triagem-worker
+## Pod's node: triagem-worker2
 
 - Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
@@ -81,10 +81,10 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-22 23:04:20 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-22 23:04:20 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-22 23:04:20 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-22 23:04:31 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-23 22:01:08 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-23 22:01:08 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-23 22:01:08 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-23 22:01:20 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
@@ -101,31 +101,30 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-kl7c4 | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-nzg2q | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/exitszero-6765dbb7cb-rk69n | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/oomkill-7df4bd888d-grlkk | Running | 0/1 | 1 | OOMKilled | 32 Mi |
-| kube-system/kindnet-gv9vj | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-p6d9s | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
+| triagem-lab/liveness-7b94f5649c-7kmk6 | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-g28xp | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/exitszero-6765dbb7cb-xq5f2 | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-jtjn7 | Running | 0/1 | 1 | OOMKilled | 32 Mi |
+| kube-system/kindnet-bxnmv | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-x6f2m | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-22 23:04:19 | Node/triagem-worker | [Normal] Starting: Starting kubelet. |
-| 2026-12-22 23:04:21 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-22 23:04:31 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-22 23:04:36 | Pod/exitszero-6765dbb7cb-rk69n | pod created |
-| 2026-12-22 23:04:36 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Scheduled: Successfully assigned triagem-lab/exitszero-6765dbb7cb-rk69n to triagem-worker |
-| 2026-12-22 23:04:36 | ReplicaSet/exitszero-6765dbb7cb | [Normal] SuccessfulCreate: Created pod: exitszero-6765dbb7cb-rk69n |
-| 2026-12-22 23:04:37 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-22 23:04:46 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 991ms (9.224s including waiting). Image size: 1906887 bytes. |
-| 2026-12-22 23:07:32 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Created: Container created (6x, first at 2026-12-22 23:04:46) |
-| 2026-12-22 23:07:32 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (5x, first at 2026-12-22 23:04:47) |
-| 2026-12-22 23:07:33 | container/app | previous run started |
-| 2026-12-22 23:07:33 | container/app | previous run ended: Completed, exit 0, end 2026-12-22 23:07:33 |
-| 2026-12-22 23:07:33 | Pod/exitszero-6765dbb7cb-rk69n | [Normal] Started: Container started (6x, first at 2026-12-22 23:04:46) |
-| 2026-12-22 23:08:33 | Pod/exitszero-6765dbb7cb-rk69n | [Warning] BackOff: Back-off restarting failed container app in pod exitszero-6765dbb7cb-rk69n_triagem-lab(82141042-ab9e-4f49-a174-b0291ce9342b) (7x, first at 2026-12-22 23:04:48) |
+| 2026-12-23 22:01:10 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-23 22:01:20 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-23 22:01:25 | Pod/exitszero-6765dbb7cb-xq5f2 | pod created |
+| 2026-12-23 22:01:25 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Scheduled: Successfully assigned triagem-lab/exitszero-6765dbb7cb-xq5f2 to triagem-worker2 |
+| 2026-12-23 22:01:25 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-23 22:01:25 | ReplicaSet/exitszero-6765dbb7cb | [Normal] SuccessfulCreate: Created pod: exitszero-6765dbb7cb-xq5f2 |
+| 2026-12-23 22:01:36 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.011s (11.044s including waiting). Image size: 1906887 bytes. |
+| 2026-12-23 22:04:19 | container/app | previous run started |
+| 2026-12-23 22:04:19 | container/app | previous run ended: Completed, exit 0, end 2026-12-23 22:04:19 |
+| 2026-12-23 22:04:19 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Created: Container created (6x, first at 2026-12-23 22:01:36) |
+| 2026-12-23 22:04:19 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Started: Container started (6x, first at 2026-12-23 22:01:36) |
+| 2026-12-23 22:04:19 | Pod/exitszero-6765dbb7cb-xq5f2 | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (5x, first at 2026-12-23 22:01:37) |
+| 2026-12-23 22:05:36 | Pod/exitszero-6765dbb7cb-xq5f2 | [Warning] BackOff: Back-off restarting failed container app in pod exitszero-6765dbb7cb-xq5f2_triagem-lab(9741a796-efde-46c2-aa85-bba4da6b9d62) (8x, first at 2026-12-23 22:01:38) |
 
 ## Logs
 
@@ -140,7 +139,7 @@ Same content as the previous run, ignoring timestamps. Full log in `raw/logs/app
 1 lines in total; below, the last 1 distinct ones (repeats condensed). Full log in `raw/logs/app.previous.log` (59 bytes).
 
 ````
-2026-12-23T02:07:33.012218237Z batch finished: 120 records
+2026-12-24T01:04:19.473622483Z batch finished: 120 records
 ````
 
 ## Collection gaps
