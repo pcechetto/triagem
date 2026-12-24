@@ -14,26 +14,107 @@ const Masked = "[MASKED]"
 // messages of events and statuses.
 // The package may go to an AI or to another team: a credential is never needed
 // for the analysis. Personal data is out of scope (logs without PII, decided in 2026-12).
-var credentialPatterns = []struct {
-	re   *regexp.Regexp
-	repl string
-}{
-	// Whole private key block.
-	{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`), "[MASKED: private key]"},
+// None crosses a line, except the space after bearer, which textSize knows.
+var credentialPatterns = []pattern{
 	// JWT (header.payload.signature in base64url).
-	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]"},
+	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]", hasJWT},
 	// Authorization: Bearer/Basic <value>.
-	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked},
+	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked, hasScheme},
 	// Token as the user of a URL: https://<token>@host, and with an empty password. A
 	// short one is the name of a user, or the organization in Azure DevOps.
-	{regexp.MustCompile(`(?i)(https?://)[^/\s:@?#"'<>]{16,}(:(?:x-oauth-basic)?)?@`), "$1" + Masked + "$2@"},
+	{regexp.MustCompile(`(?i)(https?://)[^/\s:@?#"'<>]{16,}(:(?:x-oauth-basic)?)?@`), "$1" + Masked + "$2@", hasURL | hasAt},
 	// Password embedded in a URL: scheme://user:password@host. Redis has no user, and an
 	// @ of the password should be %40, but the clients that accept it also write it.
-	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]*):[^@\s/]+(?:@[^@\s/?#"'<>,]+)*@`), "$1:" + Masked + "@"},
+	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]*):[^@\s/]+(?:@[^@\s/?#"'<>,]+)*@`), "$1:" + Masked + "@", hasURL | hasAt},
 	// Password in the address of Oracle: jdbc:oracle:thin:user/password@host.
-	{regexp.MustCompile(`(jdbc:oracle:[a-z0-9]+:[^/\s:@"']+/)(?:\\*"[^"\n]*"|[^@\s"']+(?:@[^@\s/?#"'<>(),:]+)*)@`), "$1" + Masked + "@"},
+	{regexp.MustCompile(`(jdbc:oracle:[a-z0-9]+:[^/\s:@"']+/)(?:\\*"[^"\n]*"|[^@\s"']+(?:@[^@\s/?#"'<>(),:]+)*)@`), "$1" + Masked + "@", hasOracle | hasAt},
 	// AWS access key.
-	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
+	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]", hasAWS},
+}
+
+// privateKey is a whole block, the only pattern of many lines.
+var privateKey = regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`)
+
+// pattern runs only on a text that has the words it needs. The regular expressions are slow,
+// more so in the page of the Rancher extension, and most lines of a log have none of them.
+type pattern struct {
+	re    *regexp.Regexp
+	repl  string
+	needs words
+}
+
+// words tells which words a text has, one bit for each group of them.
+type words uint16
+
+const (
+	hasName words = 1 << iota // in every secretName
+	hasJWT
+	hasScheme
+	hasURL
+	hasAt
+	hasOracle
+	hasAWS
+	hasCookie
+	hasAuthorization // or a marker, which may be in its place
+)
+
+type word struct {
+	text string // in lower case
+	is   words
+}
+
+// wordsFrom has the words by their first byte, in both cases.
+var wordsFrom = func() (from [256][]word) {
+	for is, texts := range map[words][]string{
+		hasName:          {"pass", "pwd", "senha", "secret", "token", "key", "credential"},
+		hasJWT:           {"eyj"},
+		hasScheme:        {"bearer", "basic"},
+		hasURL:           {"://"},
+		hasAt:            {"@"},
+		hasOracle:        {"jdbc:oracle:"},
+		hasAWS:           {"akia", "asia"},
+		hasCookie:        {"cookie"},
+		hasAuthorization: {"authorization", "[masked"},
+		// For (?i), these are also an s and a k: any word may be there.
+		^words(0): {"\u017f", "\u212a"},
+	} {
+		for _, text := range texts {
+			first := text[0]
+			from[first] = append(from[first], word{text, is})
+			if 'a' <= first && first <= 'z' {
+				from[first-'a'+'A'] = append(from[first-'a'+'A'], word{text, is})
+			}
+		}
+	}
+	return from
+}()
+
+func wordsIn(b []byte) (found words) {
+	for i, c := range b {
+		for _, w := range wordsFrom[c] {
+			if found&w.is != w.is && startsWith(b[i:], w.text) {
+				found |= w.is
+			}
+		}
+	}
+	return found
+}
+
+// startsWith ignores the case of b.
+func startsWith(b []byte, lower string) bool {
+	if len(b) < len(lower) {
+		return false
+	}
+	for i := range len(lower) {
+		c := b[i]
+		if 'A' <= c && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c != lower[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // secretName is a name that indicates a secret. Some words do it anywhere in the name;
@@ -79,8 +160,6 @@ const (
 // credentialPatterns, so the value may already be a marker, which stays as it is:
 // token=<jwt> is "token=[MASKED: jwt]".
 var (
-	// anyName is in every secretName. Most lines of a log have none, and this is a quick check.
-	anyName = regexp.MustCompile(`(?i)pass|pwd|senha|secret|token|key|credential`)
 	// keyValue is key=value, key: value and "key": "value". Programs also write "credentials:"
 	// in sentences: failed to load credentials: open /x: no such file.
 	keyValue = regexp.MustCompile(`(?i)\b(?:(?:` + secretWord + `|` + joinedPass + `)` + inOutput + `|` + credentialName + inSentence + `|` + variable + `)`)
@@ -143,30 +222,124 @@ var (
 
 // headers are Cookie and Set-Cookie, with all the pairs and all the items of a list, and
 // Authorization. They run after the names, which are more exact.
-var headers = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[[ \t]*\\*["'])[\w.!#$%&*+^|~-][^][=\n]*=(?:` + anyMarker + `|[^][\n])*?(\\*["'][ \t]*\])`),
-	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[)[^]{}["'=\n]*` + inQuotes + `(?:` + inQuotes + `|` + anyMarker + `|[^][{}"'\n])*?(\])`),
+var headers = []pattern{
+	{regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[[ \t]*\\*["'])[\w.!#$%&*+^|~-][^][=\n]*=(?:` + anyMarker + `|[^][\n])*?(\\*["'][ \t]*\])`), "$1" + Masked + "$2", hasCookie},
+	{regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[)[^]{}["'=\n]*` + inQuotes + `(?:` + inQuotes + `|` + anyMarker + `|[^][{}"'\n])*?(\])`), "$1" + Masked + "$2", hasCookie},
 	// The other schemes of Authorization, only in the header: "token" is also a word of a
 	// sentence. In authorization: token expired, the value has no digit and is short. In
 	// Authorization: Token api_key1=x, api_key1 is a name, and the value is already a marker.
-	regexp.MustCompile(`(?i)((?:authorization` + header + `|` + anyMarker + `[ \t]+)(?:token|api-?key|splunk|geniekey|negotiate|ntlm)[ \t]+)(?:[\w.~+/:-]*[0-9][\w.~+/:-]*|[\w.~+/:-]{16,})=*()`),
-	regexp.MustCompile(`(?i)(cookies?` + header + `)[\w.!#$%&*+^|~-]+=` + cookieValue + `(?:;[ \t]*(?:[\w.!#$%&*+^|~-]+=` + cookieValue + `|` + cookieText + `))*()`),
+	{regexp.MustCompile(`(?i)((?:authorization` + header + `|` + anyMarker + `[ \t]+)(?:token|api-?key|splunk|geniekey|negotiate|ntlm)[ \t]+)(?:[\w.~+/:-]*[0-9][\w.~+/:-]*|[\w.~+/:-]{16,})=*()`), "$1" + Masked + "$2", hasAuthorization},
+	{regexp.MustCompile(`(?i)(cookies?` + header + `)[\w.!#$%&*+^|~-]+=` + cookieValue + `(?:;[ \t]*(?:[\w.!#$%&*+^|~-]+=` + cookieValue + `|` + cookieText + `))*()`), "$1" + Masked + "$2", hasCookie},
 }
 
 // MaskCredentials replaces known credentials with markers.
 func MaskCredentials(b []byte) []byte { return mask(b, keyValue) }
 
 func mask(b []byte, pairs *regexp.Regexp) []byte {
-	for _, p := range credentialPatterns {
-		b = p.re.ReplaceAll(b, []byte(p.repl))
+	b = privateKey.ReplaceAll(b, []byte("[MASKED: private key]"))
+	out := make([]byte, 0, len(b))
+	for len(b) > 0 {
+		size := textSize(b)
+		out = append(out, maskText(b[:size], pairs)...)
+		b = b[size:]
 	}
-	b = maskElements(b)
-	b = maskValues(b, optionEnd, notOptionValue, option, pairs)
-	b = maskValues(b, pairEnd, notValue, pairs)
-	for _, re := range headers {
-		b = re.ReplaceAll(b, []byte("$1"+Masked+"$2"))
+	return out
+}
+
+const space = " \t\r\n\f"
+
+// textSize returns the size of the first line of b, with the next ones when it ends in
+// bearer or basic: the credential may be there.
+func textSize(b []byte) int {
+	size := 0
+	for {
+		end := bytes.IndexByte(b[size:], '\n')
+		if end < 0 {
+			return len(b)
+		}
+		size += end + 1
+		if !endsInScheme(bytes.TrimRight(b[:size], space)) {
+			return size
+		}
+		size = len(b) - len(bytes.TrimLeft(b[size:], space))
 	}
-	return maskSentences(b)
+}
+
+func endsInScheme(b []byte) bool {
+	for _, scheme := range []string{"bearer", "basic", "ba\u017fic"} {
+		if len(b) >= len(scheme) && bytes.EqualFold(b[len(b)-len(scheme):], []byte(scheme)) {
+			return true
+		}
+	}
+	return false
+}
+
+func maskText(b []byte, pairs *regexp.Regexp) []byte {
+	found := wordsIn(b)
+	replace := func(patterns []pattern) {
+		for _, p := range patterns {
+			if found&p.needs == p.needs {
+				b = p.re.ReplaceAll(b, []byte(p.repl))
+				found = wordsIn(b) // a marker is one of the words
+			}
+		}
+	}
+	replace(credentialPatterns)
+	if found&hasName != 0 {
+		b = maskElements(b)
+		b = maskValues(b, optionEnd, notOptionValue, option, pairs)
+		b = maskValues(b, pairEnd, notValue, pairs)
+		found = wordsIn(b)
+	}
+	replace(headers)
+	if found&hasName != 0 {
+		b = maskSentences(b)
+	}
+	return b
+}
+
+// hasPassWord is a quick check, as most of the texts have none of the words of sentences.
+func hasPassWord(b []byte) bool {
+	for i := 0; i+5 <= len(b); i++ {
+		if c := b[i] | 0x20; c == 'p' && bytes.EqualFold(b[i:i+5], []byte("passw")) || c == 's' && bytes.EqualFold(b[i:i+5], []byte("senha")) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsAny(b []byte, texts [][]byte) bool {
+	return slices.ContainsFunc(texts, func(t []byte) bool { return bytes.Contains(b, t) })
+}
+
+// replaceGroup masks one group of each match that is a credential and not yet a marker. The
+// value of a match that is not a credential may start another one: password password x.
+func replaceGroup(re *regexp.Regexp, b []byte, group int, credential func([][]byte) bool) []byte {
+	var out []byte
+	last, from := 0, 0
+	for {
+		at := re.FindSubmatchIndex(b[from:])
+		if at == nil {
+			break
+		}
+		m := make([][]byte, len(at)/2)
+		for i := range m {
+			if at[2*i] >= 0 {
+				m[i] = b[from+at[2*i] : from+at[2*i+1]]
+			}
+		}
+		start, end := from+at[2*group], from+at[2*group+1]
+		from = start
+		if len(marker.Find(m[group])) == len(m[group]) || !credential(m) {
+			continue
+		}
+		out = append(append(out, b[last:start]...), Masked...)
+		last, from = end, end
+	}
+	if out == nil {
+		return b
+	}
+	return append(out, b[last:]...)
 }
 
 // XML also comes escaped, in the XML of another message or in the JSON of a log line.
@@ -224,58 +397,10 @@ func maskSentences(b []byte) []byte {
 	return b
 }
 
-// hasPassWord is a quick check, as most of the texts have none of the words of sentences.
-func hasPassWord(b []byte) bool {
-	for i := 0; i+5 <= len(b); i++ {
-		if c := b[i] | 0x20; c == 'p' && bytes.EqualFold(b[i:i+5], []byte("passw")) || c == 's' && bytes.EqualFold(b[i:i+5], []byte("senha")) {
-			return true
-		}
-	}
-	return false
-}
-
-func containsAny(b []byte, texts [][]byte) bool {
-	return slices.ContainsFunc(texts, func(t []byte) bool { return bytes.Contains(b, t) })
-}
-
-// replaceGroup masks one group of each match that is a credential and not yet a marker. The
-// value of a match that is not a credential may start another one: password password x.
-func replaceGroup(re *regexp.Regexp, b []byte, group int, credential func([][]byte) bool) []byte {
-	var out []byte
-	last, from := 0, 0
-	for {
-		at := re.FindSubmatchIndex(b[from:])
-		if at == nil {
-			break
-		}
-		m := make([][]byte, len(at)/2)
-		for i := range m {
-			if at[2*i] >= 0 {
-				m[i] = b[from+at[2*i] : from+at[2*i+1]]
-			}
-		}
-		start, end := from+at[2*group], from+at[2*group+1]
-		from = start
-		if len(marker.Find(m[group])) == len(m[group]) || !credential(m) {
-			continue
-		}
-		out = append(append(out, b[last:start]...), Masked...)
-		last, from = end, end
-	}
-	if out == nil {
-		return b
-	}
-	return append(out, b[last:]...)
-}
-
 // maskValues masks the value that follows each match of names[0]. Neither crosses a line.
 func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Regexp) []byte {
 	out := make([]byte, 0, len(b))
 	for line := range bytes.Lines(b) {
-		if !anyName.Match(line) {
-			out = append(out, line...)
-			continue
-		}
 		name, after, inList := names[0].FindIndex(line), false, false
 		for name != nil {
 			out = append(out, line[:name[1]]...)
