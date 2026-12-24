@@ -133,5 +133,9 @@ func ContextNamespace(o Options) string {
 // applyReadOnlyGuard puts the read-only guard (readonly.go) on every client
 // request, with or without impersonation.
 func applyReadOnlyGuard(cfg *rest.Config, msg i18n.Printer) {
-	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return readOnlyGuard{next: rt, msg: msg} })
+	base := ""
+	if u, _, err := rest.DefaultServerUrlFor(cfg); err == nil { // with an error, there is no client
+		base = u.Path
+	}
+	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper { return readOnlyGuard{next: rt, msg: msg, base: base} })
 }
