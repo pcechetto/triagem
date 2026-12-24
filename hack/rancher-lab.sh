@@ -28,8 +28,14 @@ SUBNET=172.30.50.0/24 SERVER_IP=172.30.50.2 K3S_IP=172.30.50.3 FILES_IP=172.30.5
 URL=https://127.0.0.1:8443
 
 down() {
-  docker rm -fv "$SERVER" "$K3S" "$FILES" "$REGISTRY" >/dev/null 2>&1 || true
-  docker network rm "$NET" >/dev/null 2>&1 || true
+  # Only what exists is deleted, so that any error of Docker ends the script here, with the
+  # kubeconfigs of the lab that is still there.
+  local containers network
+  containers="$(docker ps -aq --filter "name=^/?($SERVER|$K3S|$FILES|$REGISTRY)\$")"
+  network="$(docker network ls -q --filter "name=^$NET\$")"
+  # shellcheck disable=SC2086 # one argument per container
+  [[ -z "$containers" ]] || docker rm -fv $containers >/dev/null
+  [[ -z "$network" ]] || docker network rm "$network" >/dev/null
   if [[ -d "$DIR" ]]; then rm -f "$DIR"/*.config "$DIR"/*.password "$DIR"/ca.pem; rmdir "$DIR"; fi
 }
 

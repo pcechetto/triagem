@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 export const BASE = 'https://127.0.0.1:8443';
 export const DIR = path.join(os.homedir(), '.kube/triagem-rancher');
 const SHOTS = process.env.SHOTS; // folder for screenshots, if any
+const FAILURES = path.join(import.meta.dirname, '../../bin/rancher-e2e');
 
 export const shot = (page, name, options = { fullPage: true }) => SHOTS && page.screenshot({ path: `${ SHOTS }/${ name }.png`, ...options });
 
@@ -18,12 +19,43 @@ before(async() => {
 });
 after(() => browser?.close());
 
+let failures = 0;
+
+// recordFailure keeps what the page showed and did when the test fails: some failures do not
+// happen again.
+function recordFailure(t, page, user) {
+  const start = Date.now();
+  const log = [];
+  const add = (...what) => log.push(`${ Date.now() - start } ms ${ what.join(' ').replaceAll(BASE, '').slice(0, 500) }`);
+
+  page.on('framenavigated', (f) => f === page.mainFrame() && add('page', f.url()));
+  page.on('pageerror', (e) => add('error', e.stack));
+  page.on('console', (m) => m.type() === 'error' && add('console', m.text()));
+  page.on('response', (r) => add(r.status(), r.request().method(), r.url()));
+  page.on('requestfailed', (r) => add('failed', r.method(), r.url(), r.failure()?.errorText));
+
+  t.after(async() => {
+    if (t.passed) {
+      return;
+    }
+    const file = path.join(FAILURES, `${ t.name.replace(/\W+/g, '-') }-${ user }-${ process.pid }-${ ++failures }`);
+    const text = await page.locator('body').innerText({ timeout: 5000 }).catch(String);
+
+    fs.mkdirSync(FAILURES, { recursive: true });
+    fs.writeFileSync(`${ file }.txt`, `${ new Date(start).toISOString() } ${ t.name }\n${ t.error?.stack }\n\n${ log.join('\n') }\n\n${ page.url() }\n${ text }\n`);
+    await page.screenshot({ path: `${ file }.png`, timeout: 5000 }).catch(() => {});
+    console.log(`what the page showed: ${ file }.txt`);
+  });
+}
+
 // open logs in and returns the page and what it asked for since the last reset.
 export async function open(t, user, locale = 'pt-BR') {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, locale, timezoneId: 'America/Sao_Paulo', viewport: { width: 1400, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
 
-  t.after(() => context.close());
   const page = await context.newPage();
+
+  recordFailure(t, page, user); // before the page closes
+  t.after(() => context.close());
   const requests = [];
 
   page.setDefaultTimeout(20000);

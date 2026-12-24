@@ -65,7 +65,7 @@ make rancher-e2e              # [C] installs it in the Rancher lab (make rancher
 make rancher-catalog          # [M] the image that an admin imports, for this architecture
 ```
 
-The browser tests need the browser once: `cd rancher-extension && npx playwright install chromium-headless-shell` [M]. With `SHOTS=<folder>` they save screenshots.
+The browser tests need the browser once: `cd rancher-extension && npx playwright install chromium-headless-shell` [M]. With `SHOTS=<folder>` they save screenshots. When one fails, what its page showed and requested is in `bin/rancher-e2e`.
 
 - The npm packages only compile the page: of about 1,800, a few helper files of the compiler end up in it. `.npmrc` stops them from running scripts when installed.
 - `overrides` in `package.json` forces the fixed version of packages with a security advisory, because `@rancher/shell` pins older ones. After updating `@rancher/shell`, remove the ones it no longer needs. To check a change there, build the same version before and after: if `plugin/*.js` is the same, so is what the user gets. `elliptic` has no fixed version; it is only a polyfill the page does not use.
