@@ -120,7 +120,7 @@
         }
       ],
       "nextSteps": [
-        "on the node, see which plugins are there: `ls -l /opt/cni/bin`. The agent of the network plugin usually installs them when it starts",
+        "the agent of the network plugin usually installs its programs when it starts; on the node, see which ones are there: `ls -l /opt/cni/bin`",
         "see the log of the network plugin on this node: `kubectl -n kube-system logs kindnet-j5tw7 --all-containers --tail=50`",
         "see the events of the pod: `kubectl -n sbx describe pod no-plugin`"
       ]
