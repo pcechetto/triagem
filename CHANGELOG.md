@@ -2,7 +2,7 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
-## v0.11.1 (2026-12-23)
+## Unreleased
 
 ### Added
 
@@ -11,6 +11,15 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Changed
 
 - `LivenessProbeFailing` and `ReadinessProbeFailing` are now one for each container, as `StartupProbeFailing` already was. With two containers, they came together, with an empty `container`.
+
+### Fixed
+
+- In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
+
+## v0.11.1 (2026-12-23)
+
+### Changed
+
 - `triagem collect <node>`: when the name is not found as a pod or a Deployment, the error now shows the command that collects a node, `triagem node <node>`. It used to say only that triagem collects nodes.
 - The sum of the limits of a node (`node.allocation[]`) no longer counts the CPU or memory limits of a pod when one of its containers has none for that resource: such a pod has no real limit. The sum of a node can be lower than in v0.11.0. It is the rule of `kubectl describe node` in Kubernetes 1.38, and came with its libraries. Requests and hypotheses do not change.
 
@@ -26,7 +35,6 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `triagem doctor` said that metrics.k8s.io was missing in the cluster, or that there was no permission, when it could not check. Now it says that the check failed, and why.
 - `triagem serve`: when a collection was given up, the other alerts of the workload that waited for it were dropped without a line in the log. Now there is one for each.
 - With `--lang` given twice, the last one counts, as with the other options. It was the first.
-- In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
 
 ## v0.11.0 (2026-12-22)
 
