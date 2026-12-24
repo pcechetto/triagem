@@ -15,6 +15,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Fixed
 
 - In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
+- The guard that blocks requests for secrets and configmaps read the wrong part of the path when the address of the cluster has `/api/v1/` in it, as behind a gateway (`https://<host>/api/v1/clusters/<id>`), and would have let one through. triagem never asks for them: the guard is the second barrier. Rancher addresses (`/k8s/clusters/<id>`) were not affected.
 
 ## v0.11.1 (2026-12-23)
 
