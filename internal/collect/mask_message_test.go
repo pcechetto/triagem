@@ -104,6 +104,32 @@ func TestMessagesMasked(t *testing.T) {
 	}
 }
 
+// The mask takes the tag of these images for a password, only in the messages: the cause of the pull error must be found.
+func TestImagePullCauseWithAMaskedTag(t *testing.T) {
+	for _, image := range []string{"sshpass:1.10", "registry.example.com:5000/tools/dbpass:1.2", "db-pass:1.2", "app:1.2"} {
+		pod := podOnNode("web", "worker-1", corev1.PodPending, "10m", "16Mi", 0)
+		pod.UID = "u-web"
+		pod.Spec.Containers[0].Image = image
+		pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: pod.Spec.Containers[0].Name, Image: image,
+			State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff", Message: `Back-off pulling image "` + image + `"`}}}}
+		event := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "a", Namespace: "lab"}, Type: "Warning", Reason: "Failed",
+			Message:        `Failed to pull image "` + image + `": rpc error: code = NotFound desc = failed to resolve reference: not found`,
+			InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: "web", Namespace: "lab", UID: "u-web"}}
+		c, _ := testCollector(pod, event)
+		p, err := c.CollectPod(context.Background(), "lab", "web")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var texts []string
+		for _, f := range p.Findings {
+			texts = append(texts, f.Text)
+		}
+		if len(texts) != 1 || !strings.Contains(texts[0], "the registry does not have the image "+image) {
+			t.Errorf("%s: %q, event %q", image, texts, p.Events[0].Message)
+		}
+	}
+}
+
 func TestDeploymentConditionMasked(t *testing.T) {
 	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "lab", UID: "u-deploy"},
 		Spec: appsv1.DeploymentSpec{Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "web"}}}}
