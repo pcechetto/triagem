@@ -196,11 +196,11 @@ func TestHeldCount(t *testing.T) {
 	offers(t, q, podAlert("Down", podC, t0), held)
 	offers(t, q, podAlert("Down", "api", t0), held)
 	for i, left := range []int{2, 1, 0} {
-		if next := q.done(take(), release); next == nil || q.held != left {
+		if next, _ := q.done(take(), release); next == nil || q.held != left {
 			t.Fatalf("%d: next %+v, %d held, want %d", i, next, q.held, left)
 		}
 	}
-	if next := q.done(take(), cool); next != nil || q.held != 0 {
+	if next, _ := q.done(take(), cool); next != nil || q.held != 0 {
 		t.Errorf("next %+v, %d held", next, q.held)
 	}
 }
@@ -222,7 +222,7 @@ func TestHeldAlertAlreadyAnswered(t *testing.T) {
 	offers(t, q, podAlert("Pending", podC, clk.now()), held)
 	offers(t, q, podAlert("Pending", "api", clk.now()), held)
 	q.held += 5 // as if other workloads had 5
-	if next := q.done(a, release); next == nil || next.target.Name != podC || q.held != 6 {
+	if next, _ := q.done(a, release); next == nil || next.target.Name != podC || q.held != 6 {
 		t.Fatalf("next %+v, %d held, want 6", next, q.held)
 	}
 }
