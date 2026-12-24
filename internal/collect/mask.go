@@ -23,6 +23,9 @@ var credentialPatterns = []struct {
 	{regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`), "[MASKED: jwt]"},
 	// Authorization: Bearer/Basic <value>.
 	{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}`), "$1 " + Masked},
+	// Token as the user of a URL: https://<token>@host, and with an empty password. A
+	// short one is the name of a user, or the organization in Azure DevOps.
+	{regexp.MustCompile(`(?i)(https?://)[^/\s:@?#"'<>]{16,}(:(?:x-oauth-basic)?)?@`), "$1" + Masked + "$2@"},
 	// Password embedded in a URL: scheme://user:password@host. Redis has no user, and an
 	// @ of the password should be %40, but the clients that accept it also write it.
 	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]*):[^@\s/]+(?:@[^@\s/?#"'<>,]+)*@`), "$1:" + Masked + "@"},
@@ -31,13 +34,15 @@ var credentialPatterns = []struct {
 }
 
 // secretName is a name that indicates a secret. Some words do it anywhere in the name;
-// pass, pwd and credential only at its end, as in DB_PASS and dbPass, or bypass and
-// NoCredentialProviders would be names too.
+// pass, pwd and credential only at its end, as in DB_PASS, dbPass and DBPASS, or
+// pass_rate and NoCredentialProviders would be names too. bypass and compass are in
+// otherPass. An annotation has only passName, where pass is a word: its whole value goes.
 const (
 	secretWord     = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*`
 	passName       = `(?:(?:[\w.-]*[_.-])?(?:pass|pwd)|[\w.-]*(?-i:[a-z0-9](?:Pass|Pwd)))`
 	credentialName = `(?:(?:[\w.-]*[_.-])?credentials?|[\w.-]*(?-i:[a-z0-9]Credentials?))`
-	secretName     = `(?:` + secretWord + `|` + passName + `|` + credentialName + `)`
+	joinedPass     = `[\w.-]*(?:pass|pwd)`
+	secretName     = `(?:` + secretWord + `|` + joinedPass + `|` + credentialName + `)`
 )
 
 const (
@@ -47,12 +52,21 @@ const (
 	quoted = `(?:` + quote + `)?`
 	equals = `[ \t]*(?:=>|:=|=+)[ \t]*`
 	colon  = `[ \t]*:[ \t]*`
+	// list opens a list of values in quotes: "password":["x","y"].
+	list = `\[[ \t]*` + quote
 	// inOutput is what comes between a name and its value.
-	inOutput = quoted + `(?:` + equals + `|` + colon + `)` + quoted
+	inOutput = quoted + `(?:` + equals + `|` + colon + `)(?:` + list + `|` + quoted + `)`
+	// header is what comes between the name of an HTTP header and its value, also as Go
+	// prints it: Authorization:[Token x].
+	header = quoted + `(?:` + equals + `|` + colon + `)\[?` + quoted
 	// inSentence is inOutput without "key: value", which in a sentence is punctuation, not a
 	// credential: `for volume "app-secret" : secret "tls" not found`, "failed to fetch oauth
 	// token: unauthorized".
-	inSentence = `(?:` + quoted + equals + quoted + `|:` + quoted + `|` + quote + colon + quote + `)`
+	inSentence  = `(?:` + quoted + equals + `(?:` + list + `|` + quoted + `)|:(?:` + list + `|` + quoted + `)|` + quote + colon + `(?:` + list + `|` + quote + `))`
+	anyMarker   = `\[MASKED(?:: [a-z ]+)?\]`
+	inQuotes    = `=(?:\\*"[^]"\n]*")?`
+	cookieText  = `(?:` + anyMarker + `|\\+u00[0-9a-f]{2}|[^\s;"'\\])*`
+	cookieValue = `(?:\\*"(?:` + anyMarker + `|[^\s;"\\,]+)\\*"|` + cookieText + `)`
 	// variable is an environment variable: {"name":"DB_PASSWORD","value":"x"}, or as Go
 	// prints it, {Name:DB_PASSWORD Value:x}.
 	variable = `(?:name|key)` + inOutput + secretName + quoted + `[ \t]*,?[ \t]*` + quoted + `value` + inOutput
@@ -66,7 +80,7 @@ var (
 	anyName = regexp.MustCompile(`(?i)pass|pwd|senha|secret|token|key|credential`)
 	// keyValue is key=value, key: value and "key": "value". Programs also write "credentials:"
 	// in sentences: failed to load credentials: open /x: no such file.
-	keyValue = regexp.MustCompile(`(?i)\b(?:(?:` + secretWord + `|` + passName + `)` + inOutput + `|` + credentialName + inSentence + `|` + variable + `)`)
+	keyValue = regexp.MustCompile(`(?i)\b(?:(?:` + secretWord + `|` + joinedPass + `)` + inOutput + `|` + credentialName + inSentence + `|` + variable + `)`)
 	// keyValueInMessage is keyValue for the sentences of Kubernetes.
 	keyValueInMessage = regexp.MustCompile(`(?i)\b(?:` + secretName + inSentence + `|` + variable + `)`)
 	// option is --key value, also as items of a list: ["--key", "value"].
@@ -79,9 +93,9 @@ var (
 // test, "Access-Control-Allow-Credentials":"true" is a header, and pwd=/app is a folder.
 var (
 	notPwd    = regexp.MustCompile(`(?i)(?:pass|credentials?)\W*$`)
-	result    = regexp.MustCompile(`(?i)^(?:\d{1,3}(?:[/%].*)?|true|false|yes|no|ok|null|none|[a-z][a-z0-9+.-]*://.*)$`)
-	otherPass = regexp.MustCompile(`(?i:^\W*(?:[\w.-]*[^a-z])?by[_-]?pass\W*$)|^PASS:[ \t]+$`)
-	pathName  = regexp.MustCompile(`(?i)^\W*pwd\W*$|credentials?\W*$`)
+	result    = regexp.MustCompile(`(?i)^(?:\d{1,3}(?:[/%].*)?|true|false|yes|no|not|command|executable|ok|null|none|exec\(.*|[a-z][a-z0-9+.-]*://.*)$`)
+	otherPass = regexp.MustCompile(`(?i:^\W*(?:[\w.-]*[^a-z])?(?:by[_-]?pass|(?:(?:en)?com|over|under|sur|tres|low|high|band|all|multi|sub)(?-i:pass|PASS)))\W*$|^X?PASS:[ \t]+$`)
+	pathName  = regexp.MustCompile(`(?i)^\W*(?:old)?pwd\W*$|credentials?\W*$`)
 	path      = regexp.MustCompile(`^(?:~?/|\.{1,2}(?:/|$)|\$(?:[({]|[A-Z_]+$)|[A-Za-z]:[\\/])`)
 )
 
@@ -98,13 +112,30 @@ const (
 
 var (
 	openingQuote = regexp.MustCompile(quote + `$`)
-	marker       = regexp.MustCompile(`^\[MASKED(?:: [a-z ]+)?\]`)
+	openingList  = regexp.MustCompile(list + `$`)
+	itemEnd      = regexp.MustCompile(`^` + quote + `[ \t]*(?:,?[ \t]*` + quote + `|\])`)
+	// nextItem goes from the end of an item of a list to the start of the next one. The list
+	// that Go prints with %q has no comma.
+	nextItem = regexp.MustCompile(`^` + quote + `[ \t]*,?[ \t]*` + quote)
+	marker   = regexp.MustCompile(`^` + anyMarker)
 	// notValue: the quote before it closed a text, as in {"error":"no password=","code":5}
 	// and msg="no token:" code=5, or an object starts there.
 	notValue = regexp.MustCompile(`^(?:[][{}(),;:\s]*|[\s,;&]+[\w.-]+=.*)$`)
 	// notOptionValue: another option, an operator, or a sentence about the option.
 	notOptionValue = regexp.MustCompile(`(?i)^(?:[-=:<>|&;\\].*|(?:an?|and|are|as|at|but|can|cannot|does|flag|for|from|given|has|have|if|in|instead|is|may|must|needs|not|of|on|option|or|requires|set|should|to|was|when|will|with|without)[.,:]?)$`)
 )
+
+// headers are Cookie and Set-Cookie, with all the pairs and all the items of a list, and
+// Authorization. They run after the names, which are more exact.
+var headers = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[[ \t]*\\*["'])[^][=\n]*=(?:` + anyMarker + `|[^]\n])*?(\\*["'][ \t]*\])`),
+	regexp.MustCompile(`(?i)(cookies?` + quoted + `(?:` + equals + `|` + colon + `)\[)[^]{}["'=\n]*` + inQuotes + `(?:` + inQuotes + `|` + anyMarker + `|[^][{}"'\n])*?(\])`),
+	// The other schemes of Authorization, only in the header: "token" is also a word of a
+	// sentence. In authorization: token expired, the value has no digit and is short. In
+	// Authorization: Token api_key1=x, api_key1 is a name, and the value is already a marker.
+	regexp.MustCompile(`(?i)((?:authorization` + header + `|` + anyMarker + `[ \t]+)(?:token|api-?key|splunk|geniekey|negotiate|ntlm)[ \t]+)(?:[\w.~+/:-]*[0-9][\w.~+/:-]*|[\w.~+/:-]{16,})=*()`),
+	regexp.MustCompile(`(?i)(cookies?` + header + `)[\w.!#$%&*+^|~-]+=` + cookieValue + `(?:;[ \t]*(?:[\w.!#$%&*+^|~-]+=` + cookieValue + `|` + cookieText + `))*()`),
+}
 
 // MaskCredentials replaces known credentials with markers.
 func MaskCredentials(b []byte) []byte { return mask(b, keyValue) }
@@ -114,7 +145,11 @@ func mask(b []byte, pairs *regexp.Regexp) []byte {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
 	b = maskValues(b, optionEnd, notOptionValue, option, pairs)
-	return maskValues(b, pairEnd, notValue, pairs)
+	b = maskValues(b, pairEnd, notValue, pairs)
+	for _, re := range headers {
+		b = re.ReplaceAll(b, []byte("$1"+Masked+"$2"))
+	}
+	return b
 }
 
 // maskValues masks the value that follows each match of names[0]. Neither crosses a line.
@@ -125,15 +160,20 @@ func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Rege
 			out = append(out, line...)
 			continue
 		}
-		name, after := names[0].FindIndex(line), false
+		name, after, inList := names[0].FindIndex(line), false, false
 		for name != nil {
 			out = append(out, line[:name[1]]...)
 			key := line[name[0]:name[1]]
 			quote := openingQuote.Find(key)
+			inList = inList || openingList.Match(key)
 			line = line[name[1]:]
 			size := valueSize(line, quote, end)
 			value := line[:size]
-			name = nameAcross(line, size, names)
+			opens := false
+			if name = nil; !inList || !itemEnd.Match(line[size:]) {
+				name = nameAcross(line, size, names)
+				opens = name != nil && openingList.Match(line[name[0]:name[1]])
+			}
 			switch {
 			case len(marker.Find(value)) == size: // nothing, or only a marker
 				out, line = append(out, value...), line[size:]
@@ -143,8 +183,12 @@ func maskValues(b []byte, end string, keep *regexp.Regexp, names ...*regexp.Rege
 			default:
 				out, line = append(out, Masked...), line[size:]
 				if name != nil {
-					name = []int{0, name[1] - size}
+					name, inList = []int{0, name[1] - size}, opens
 				}
+			}
+			if name == nil && inList {
+				name = nextItem.FindIndex(line)
+				inList = name != nil
 			}
 			if after = name != nil; !after {
 				name = names[0].FindIndex(line)
