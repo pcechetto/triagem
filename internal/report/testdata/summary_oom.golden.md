@@ -8,6 +8,22 @@
 - Cluster version: v1.35.0
 - triagem version: teste
 
+## What was observed
+
+- Phase: Running, on node worker-1
+- Ready containers: 0/1 (`app` waiting (CrashLoopBackOff))
+- Restarts: 3
+- Last termination: `app` OOMKilled, exit 137, end 2026-12-14 12:02:03
+- Pod conditions in False: ContainersReady (ContainersNotReady)
+- Warning events: BackOff 5x on Pod/oomkill-abc, last at 2026-12-14 12:09:00
+- Log of `app`: empty
+- Log of the previous run of `app`: 52 line(s) collected, 1 with error, erro, fatal, panic, exception, caused by or traceback
+
+### Key facts
+
+- 2026-12-14 12:02:03: container app: last termination OOMKilled, exit 137; 3 restart(s)
+- container app in waiting: CrashLoopBackOff
+
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
@@ -29,11 +45,6 @@ Next steps (the commands only read):
 - compare the current usage with the limit: `kubectl -n lab top pod oomkill-abc --containers`
 - see what the container did before it was killed: `kubectl -n lab logs oomkill-abc -c app --previous`
 - then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)
-
-## Key facts
-
-- 2026-12-14 12:02:03: container app: last termination OOMKilled, exit 137; 3 restart(s)
-- container app in waiting: CrashLoopBackOff
 
 ## Pod
 

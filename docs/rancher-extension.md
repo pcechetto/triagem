@@ -25,9 +25,10 @@ Open the cluster, choose **triagem** in the menu on the left, paste the name as 
 
 ![Result of a collection: what may be wrong, what to do and the evidence](images/rancher-result.png)
 
-1. **What may be wrong** comes from fixed rules. It is not a confirmed cause: check the evidence before you act. When no rule matches, the page says so, and the package still has what was collected.
-2. **What could not be read** is as important: something missing there was not checked.
-3. **Download package (.zip)** has everything, to attach to the ticket. **Copy summary** copies the text, to paste in it.
+1. **What was observed** comes first in every collection, with or without a problem: the state, the restarts, the last termination, the conditions, the Warning events and the number of error lines in each log. What could not be read is said so, never shown as zero or none.
+2. **What may be wrong** appears below, only when a fixed rule applies. It is not a confirmed cause: check the evidence before you act.
+3. **What could not be read** is as important: what is listed there was not checked.
+4. **Download package (.zip)** has everything, to attach to the ticket. **Copy summary** copies the text, to paste in it.
 
 The package has parts of the logs of the application. Send it only to people who may see them.
 

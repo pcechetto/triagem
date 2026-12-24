@@ -2,7 +2,7 @@
 // is only downloaded on the first collection. It stays in memory while the tab is open.
 import type { Target } from './target';
 
-export interface Result { name: string; evidence: string; summary: string; zip: Uint8Array }
+export interface Result { name: string; evidence: string; summary: string; observed: string[]; zip: Uint8Array }
 
 export interface Failure { code: string; text: string; detail: string }
 

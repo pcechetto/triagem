@@ -88,6 +88,14 @@ func TestCollect(t *testing.T) {
 			t.Errorf("summary without %q", want)
 		}
 	}
+	if len(res.Observed) == 0 || res.Observed[0] != "Fase: Running, no nó n1" {
+		t.Errorf("observed: %q", res.Observed)
+	}
+	for _, line := range res.Observed {
+		if !bytes.Contains(res.Summary, []byte("- "+line+"\n")) {
+			t.Errorf("the page shows %q, which the summary does not have", line)
+		}
+	}
 	zr, err := zip.NewReader(bytes.NewReader(res.Zip), int64(len(res.Zip)))
 	if err != nil {
 		t.Fatal(err)

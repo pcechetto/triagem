@@ -368,6 +368,9 @@ type Log struct {
 	Lines      int      `json:"lines"`
 	Excerpt    []string `json:"excerpt"`              // last lines, repeats condensed
 	ErrorLines []string `json:"errorLines,omitempty"` // error lines outside the excerpt, "L<n>: text"
+	// ErrorLineCount counts the error lines of the whole collected log, those in the excerpt
+	// and every repeat included.
+	ErrorLineCount int `json:"errorLineCount"`
 	// SameAsPrevious: the current excerpt and error lines repeat the previous run's
 	// (ignoring timestamps) and were omitted; common in a restart loop.
 	SameAsPrevious bool `json:"sameAsPrevious,omitempty"`

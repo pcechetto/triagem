@@ -4,7 +4,7 @@ import { collect, Failure, Result } from './collector';
 import { Parts } from './parts';
 import { fromQuery, Target, written } from './target';
 import { language, texts } from './text';
-import { Evidence, findingView, sentence, title } from './view';
+import { Evidence, findingView, parts, sentence, title } from './view';
 
 export default defineComponent({
   name: 'Triagem',
@@ -31,6 +31,10 @@ export default defineComponent({
 
     title(): string {
       return this.evidence ? title(this.evidence) : '';
+    },
+
+    observed(): ReturnType<typeof parts>[] {
+      return (this.result?.observed || []).map(parts);
     },
 
     findings(): ReturnType<typeof findingView>[] {
@@ -222,9 +226,6 @@ export default defineComponent({
     >
       <div class="top">
         <h2>{{ title }}</h2>
-        <p class="text-muted">
-          {{ t.collected }} {{ collectedAt }}
-        </p>
         <div class="buttons">
           <button
             type="button"
@@ -260,14 +261,27 @@ export default defineComponent({
       </p>
 
       <section>
-        <h3>{{ t.hypotheses }}</h3>
-        <p v-if="!findings.length">
+        <h3>{{ t.observed }} <small class="text-muted">({{ collectedAt }})</small></h3>
+        <ul data-testid="triagem-observed">
+          <li
+            v-for="(line, i) in observed"
+            :key="i"
+          >
+            <Parts :parts="line" />
+          </li>
+        </ul>
+        <p
+          v-if="!findings.length"
+          class="no-rule"
+          data-testid="triagem-no-rule"
+        >
           {{ t.none }}
         </p>
-        <p
-          v-else
-          class="text-muted"
-        >
+      </section>
+
+      <section v-if="findings.length">
+        <h3>{{ t.hypotheses }}</h3>
+        <p class="text-muted">
           {{ t.hypothesesIs }}
         </p>
         <article
@@ -382,6 +396,8 @@ export default defineComponent({
   .error { border-left-color: var(--error); }
 
   .hypothesis { font-size: 16px; }
+
+  .no-rule { margin-top: 10px; }
 
   h5 { margin: 12px 0 4px; }
 
