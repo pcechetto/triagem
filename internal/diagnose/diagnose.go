@@ -725,7 +725,12 @@ func (r *rules) imagePullFailing() {
 		if c.State.Message != "" {
 			ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
 		}
-		if k := r.latestEvent("Failed", "Failed to pull image \""+c.Image+"\""); k >= 0 {
+		// In a message, the tag of an image such as sshpass:1.10 is masked, as if it were a password.
+		name := c.Image
+		if k := strings.LastIndexByte(name, ':'); k >= 0 {
+			name = name[:k]
+		}
+		if k := r.latestEvent("Failed", `Failed to pull image "`+c.Image+`"`, `Failed to pull image "`+name+`:[MASKED]"`); k >= 0 {
 			detail += " " + r.p.Events[k].Message
 			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
 		}
@@ -744,8 +749,10 @@ func (r *rules) imagePullFailing() {
 			next = append(next,
 				r.msg.Tf("see which pull secrets the pod uses (names only): %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
 				r.msg.T("confirm that the secret holds valid credentials for that registry (triagem does not read secrets)"))
-			// Docker Hub, for one, does not tell an image that does not exist from one that needs a login.
-			if strings.Contains(d, "repository does not exist or may require") {
+			// Docker Hub, for one, does not tell an image that does not exist from one that needs a
+			// login. containerd starts every refusal with the same words, and then says when it was
+			// the node that had no credential to send, as with ECR.
+			if strings.Contains(d, "repository does not exist or may require") && !strings.Contains(d, "no basic auth credentials") {
 				text = r.msg.Tf("the registry refused to serve the image %s of container %s: its answer is the same when the name of the image is wrong and when the pull credentials (imagePullSecrets) are missing or invalid", c.Image, c.Name)
 				next = append(next, r.msg.Tf("check the name of the image, from a machine with access to the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
 			}
@@ -1642,7 +1649,7 @@ func eventMessage(e evidence.Event) string {
 }
 
 // mayBeAbout tells whether the event is about the container, as far as the package tells:
-// a package of triagem v0.11.0 or older does not have the container of the events, and an
+// a package of triagem v0.11.1 or older does not have the container of the events, and an
 // event that combines similar ones never has it.
 func mayBeAbout(e evidence.Event, c evidence.Container) bool {
 	return e.Container == "" || e.Container == c.Name
@@ -2095,11 +2102,11 @@ func (r *rules) containerCrashing() {
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
 		case t.ExitCode == 137:
 			var cited []evidence.Citation
-			text, cited = r.killed(i, c, run)
+			text, cited = r.killed(i, c, run, hook >= 0)
 			ev = append(ev, cited...)
 		case t.ExitCode == 143:
 			var cited []evidence.Citation
-			text, cited = r.stopped(i, c, run)
+			text, cited = r.stopped(i, c, run, hook >= 0)
 			ev = append(ev, cited...)
 		case n > 0 && file == current:
 			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s",
@@ -2135,11 +2142,11 @@ func (r *rules) containerCrashing() {
 			continue
 		}
 		if t.ExitCode == 137 {
-			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(r.killedSteps(c, next[0]), hookSteps...))
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps, r.killedSteps(c, next[0])...))
 			continue
 		}
 		if t.ExitCode == 143 {
-			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(r.stoppedSteps(c, run, next[0]), hookSteps...))
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps, r.stoppedSteps(c, run, next[0])...))
 			continue
 		}
 		if len(c.Env) > 0 {
@@ -2202,8 +2209,9 @@ func (r *rules) seeHook(c evidence.Container) string {
 // of memory, the kubelet after the grace period of a probe kill whose events
 // expired, or a process of the container. The runtime sometimes reports an OOM
 // kill as "Error", but MemoryLimitExceeded is only for a reported OOMKilled, so
-// memory is given here as a likely cause.
-func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination) (string, []evidence.Citation) {
+// memory is given here as a likely cause. With a hook that may have ended the run, no
+// cause is the most likely one: the package has an event of the hook, and none of memory.
+func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination, hook bool) (string, []evidence.Citation) {
 	lim, probe := c.Limits["memory"], r.killingProbe(c, run) >= 0
 	var ev []evidence.Citation
 	if lim != "" {
@@ -2216,6 +2224,8 @@ func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination) (
 		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
 	case probe:
 		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory", c.Name, run.ExitCode), ev
+	case lim != "" && hook:
+		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
 	case lim != "":
 		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
 	default:
@@ -2241,11 +2251,19 @@ func (r *rules) killedSteps(c evidence.Container, readLog string) []string {
 // process got a SIGTERM, a request to stop. The kernel does not send it for lack
 // of memory. The kubelet sends it before a probe kill, whose events may have
 // expired; without such a probe, it comes from the container itself.
-func (r *rules) stopped(i int, c evidence.Container, run *evidence.Termination) (string, []evidence.Citation) {
+func (r *rules) stopped(i int, c evidence.Container, run *evidence.Termination, hook bool) (string, []evidence.Citation) {
 	if j := r.killingProbe(c, run); j >= 0 {
+		ev := []evidence.Citation{at(c.Probes[j].Action, "pod", "containers", i, "probes", j, "action")}
+		if hook {
+			return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have stopped it for a failing %s probe (%s), although the package has no event of that",
+				c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action), ev
+		}
 		return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is the kubelet stopping it for a failing %s probe (%s), although the package has no event of that",
-				c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action),
-			[]evidence.Citation{at(c.Probes[j].Action, "pod", "containers", i, "probes", j, "action")}
+			c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action), ev
+	}
+	if hook {
+		return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the signal may come from the container itself (a script, a supervisor or a timeout command)",
+			c.Name, run.ExitCode), nil
 	}
 	return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: no liveness or startup probe explains it, so the signal likely comes from the container itself (a script, a supervisor or a timeout command)",
 		c.Name, run.ExitCode), nil

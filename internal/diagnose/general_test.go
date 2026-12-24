@@ -333,7 +333,8 @@ func TestImagePullAmbiguousRefusal(t *testing.T) {
 		"pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed": true,
 		"pull access denied for r.example/app, repository does not exist or may require 'docker login'":                                        true,
 		"pull access denied": false,
-		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized": false,
+		"pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials": false,
+		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":                                       false,
 	} {
 		p := pod(evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: message}})
 		f := only(t, p, evidence.FindingImagePullFailing)

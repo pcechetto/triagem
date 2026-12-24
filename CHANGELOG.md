@@ -4,6 +4,15 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Fixed
+
+- `ContainerCrashing` now says when the kubelet stopped the container because its `postStart` hook failed, and cites the event. It used to blame the memory of the node, or a process of the container. This includes a container that ends with code 0, which was `ContainerCompletesInLoop`. When the event does not tell whether the hook ended the last run, both hypotheses give it as one more possible cause.
+- The next steps of `MemoryLimitExceeded` now fit a container that was not restarted, as the one of a Job: `kubectl logs` without `--previous`, which failed, and no `kubectl top`, which has nothing to show.
+- `ImagePullFailing` now says that the name of the image may be wrong, besides the credentials, when the pull fails with `repository does not exist or may require authorization`: the message is the same for both. With `no basic auth credentials` in it, as with ECR, the cause is still the credentials.
+- In Portuguese, the text of `VolumeNotMounting` said "espera pelo o volume". Now it is "aguarda o volume".
+
+## v0.12.0 (2026-12-24)
+
 ### Added
 
 - `events[].container`: the container of the pod that the event is about, when Kubernetes tells it. `schemaVersion` stays 3.
@@ -29,6 +38,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The guard that blocks requests for secrets and configmaps read the wrong part of the path when the address of the cluster has `/api/v1/` in it, as behind a gateway (`https://<host>/api/v1/clusters/<id>`), and would have let one through. triagem never asks for them: the guard is the second barrier. Rancher addresses (`/k8s/clusters/<id>`) were not affected.
 - `ImagePullFailing` no longer takes a word in the name of the image, in an address or in a digest for the cause. An image such as `auth-denied`, a tag such as `1.403` or a digest with `403` in it was enough to blame the credentials, and `haproxy-tls:1.2` to blame the network. It also reads the event into which Kubernetes combines many similar pull errors.
 - `PodSandboxFailing`: when the program of the network plugin is not on the node, the page of the Rancher extension did not show the command of the step (`ls -l /opt/cni/bin`) in the part for the terminal.
+- `ImagePullFailing` finds the cause when the name of the image ends as a credential does (`db-pass:1.2`, `sshpass:1.10`): the mask hides the tag in the message of the event, and the event was left out.
 
 ## v0.11.1 (2026-12-23)
 

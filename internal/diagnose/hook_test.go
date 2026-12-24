@@ -49,8 +49,8 @@ func TestPostStartHookThatFails(t *testing.T) {
 		{"end in the same second", 0, hookEvent(), 3 * s, done, maybeHook, hookFailed},
 		{"killed in the same second", 137, hookEvent(), 3 * s, crash, maybeHook, hookFailed},
 		{"crash after an old failure", 1, hookEvent(), -time.Minute, crash, maybeHook, hookFailed},
-		{"killed after an old failure", 137, hookEvent(), -time.Minute, crash, maybeHook, hookFailed},
-		{"stopped after an old failure", 143, hookEvent(), -time.Minute, crash, maybeHook, hookFailed},
+		{"killed after an old failure", 137, hookEvent(), -time.Minute, crash, maybeHook, "likely"},
+		{"stopped after an old failure", 143, hookEvent(), -time.Minute, crash, maybeHook, "likely"},
 		{"end after an old failure", 0, hookEvent(), -time.Minute, done, maybeHook, hookFailed},
 
 		{"crash before the hook fails", 1, hookEvent(), 4 * s, crash, "exits on its own with code 1", "postStart"},
@@ -73,6 +73,43 @@ func TestPostStartHookThatFails(t *testing.T) {
 				t.Errorf("want the hook: %v\n%+v\n%q", hook, f.Evidence, f.NextSteps)
 			}
 			if c.text == hookFailed && (len(f.NextSteps) != 3 || !hasStep(f, "logs x -c app --previous")) {
+				t.Errorf("next steps %q", f.NextSteps)
+			}
+		})
+	}
+}
+
+// In a long loop the event of the hook is of a run before. After a signal the text gives
+// the hook and the other cause, and neither as the most likely one.
+func TestPostStartHookOfARunBefore(t *testing.T) {
+	const s = time.Second
+	probe := []evidence.Probe{livenessProbe}
+	for _, c := range []struct {
+		name   string
+		run    time.Duration
+		code   int32
+		limit  string
+		probes []evidence.Probe
+		want   string
+	}{
+		{"killed, with a limit", 3 * s, 137, "1Gi", nil, "it may have used more memory than its limit (1Gi)"},
+		{"killed, no limit", 3 * s, 137, "", nil, "the node may have run out of memory"},
+		{"stopped", 3 * s, 143, "1Gi", nil, "the signal may come from the container itself"},
+		{"stopped, and a probe could have done it", 5 * time.Minute, 143, "1Gi", probe, "the kubelet may have stopped it for a failing liveness probe"},
+		{"a probe could have done it", 5 * time.Minute, 137, "1Gi", probe, "for a failing liveness or startup probe"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			run := ran(c.run, c.code)
+			p := inBackOff(run, false, c.probes, seen(run, -time.Minute, -time.Minute, hookEvent()))
+			p.Pod.Containers[0].Limits = nil
+			if c.limit != "" {
+				p.Pod.Containers[0].Limits = map[string]string{"memory": c.limit}
+			}
+			f := only(t, p, evidence.FindingContainerCrashing)
+			if !strings.Contains(f.Text, c.want) || !strings.Contains(f.Text, maybeHook) || strings.Contains(f.Text, "likely") {
+				t.Error(f.Text)
+			}
+			if !strings.Contains(f.NextSteps[0], "postStart") || !hasStep(f, "logs x -c app --previous") {
 				t.Errorf("next steps %q", f.NextSteps)
 			}
 		})
