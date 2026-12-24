@@ -1560,7 +1560,7 @@ func (r *rules) podCreationFailing() {
 		return
 	}
 	// A pod that ended or is being deleted does not count for its ReplicaSet. Without the
-	// ReplicaSets, the package does not have the number of pods either.
+	// ReplicaSets, there is no telling how many pods they want: the condition is all there is.
 	wanted, exist := 0, d.PodsTotal
 	for _, rs := range d.ReplicaSets {
 		wanted += int(rs.Desired)
