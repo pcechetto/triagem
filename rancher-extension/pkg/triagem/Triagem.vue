@@ -2,7 +2,7 @@
 import { defineComponent } from 'vue';
 import { collect, Failure, Result } from './collector';
 import { Parts } from './parts';
-import { fromQuery, Target } from './target';
+import { fromQuery, Target, written } from './target';
 import { language, texts } from './text';
 import { Evidence, findingView, sentence, title } from './view';
 
@@ -54,8 +54,13 @@ export default defineComponent({
         const target = fromQuery(query);
 
         if (target) {
-          this.input = target.namespace ? `${ target.namespace }/${ target.target }` : target.target;
+          this.input = written(target);
           this.collect(target);
+        } else {
+          this.run++;
+          this.input = '';
+          this.stage = '';
+          this.clear();
         }
       },
     },
@@ -72,12 +77,18 @@ export default defineComponent({
       }
       const current = fromQuery(this.$route.query);
 
-      // The same target again does not change the address.
-      if (current && current.kind === 'auto' && current.target === target) {
+      // The same target again does not change the address, which also has its kind.
+      if (current && written(current) === target) {
         this.collect(current);
       } else {
         this.$router.push({ query: { target } });
       }
+    },
+
+    clear() {
+      this.result = null;
+      this.failure = null;
+      this.copied = '';
     },
 
     async collect(target: Target) {
@@ -85,9 +96,7 @@ export default defineComponent({
       const id = this.$route.params.cluster as string;
       const name = this.$store.getters['currentCluster']?.nameDisplay || id;
 
-      this.result = null;
-      this.failure = null;
-      this.copied = '';
+      this.clear();
       this.percent = 0;
       this.stage = 'reading';
       try {

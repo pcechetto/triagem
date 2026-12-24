@@ -47,6 +47,7 @@ var ptBR = map[string]string{
 	"ask the cluster admin to apply deploy/rbac-impersonate.yaml with your team's group (see docs/install.md)":             "peça ao admin do cluster para aplicar deploy/rbac-impersonate.yaml com o grupo da sua equipe (ver docs/install.pt-BR.md)",
 	"ask the cluster admin to apply deploy/rbac-read.yaml":                                                                 "peça ao admin do cluster para aplicar deploy/rbac-read.yaml",
 	"auto, pod or deploy": "auto, pod ou deploy",
+	"This cluster has no node with this name. It may have been replaced: check the name in the list of nodes.":                                                     "Este cluster não tem nenhum nó com este nome. Ele pode ter sido trocado: confira o nome na lista de nós.",
 	"the AWS CLI gave no credential, and its message above says why: if the session expired, run aws sso login (or renew your credentials) and try again":          "a AWS CLI não entregou a credencial, e a mensagem dela acima diz por quê: se a sessão expirou, rode aws sso login (ou renove suas credenciais) e tente de novo",
 	"the login command of the kubeconfig does not run from %s: install it there, or correct the path in the kubeconfig (EKS: run aws eks update-kubeconfig again)": "o comando de login do kubeconfig não roda a partir de %s: instale-o ali, ou corrija o caminho no kubeconfig (EKS: rode aws eks update-kubeconfig de novo)",
 	"the command that the kubeconfig uses to log in failed, and its message above says why: log in again with it and try again":                                    "o comando que o kubeconfig usa para o login falhou, e a mensagem dele acima diz por quê: refaça o login com ele e tente de novo",
@@ -180,6 +181,7 @@ DaemonSet, Job ou CronJob é coletado por um dos pods dele.`,
 	"name matches <deployment>-<hash>-<suffix>; derived Deployment %s/%s exists":                    "nome casa com <deployment>-<hash>-<sufixo>; Deployment %s/%s derivado existe",
 	"namespace %s found by searching for %q in all namespaces":                                      "namespace %s encontrado buscando %q em todos os namespaces",
 	"More than one namespace has this name. Write the target as <namespace>/<name>. Found: %s":      "Mais de um namespace tem esse nome. Escreva o alvo como <namespace>/<nome>. Encontrados: %s",
+	"No pod or Deployment has this name, and your user cannot read the nodes of this cluster. Check the name. For a StatefulSet, DaemonSet, Job or CronJob, write the name of one of its pods; for a node, ask for read access to the nodes in Rancher.": "Nenhum pod ou Deployment tem este nome, e seu usuário não pode ler os nós deste cluster. Confira o nome. Para um StatefulSet, DaemonSet, Job ou CronJob, escreva o nome de um dos pods dele; para um nó, peça acesso de leitura aos nós no Rancher.",
 	"namespace %s from the context": "namespace %s do contexto",
 	`Namespace, in order: the target's (<ns>/<name>), the one from -n, the context's (set
 by kubens or by kubectl config set-context --current --namespace) and, if the target
