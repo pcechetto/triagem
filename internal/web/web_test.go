@@ -156,6 +156,8 @@ func TestErrors(t *testing.T) {
 	}
 	const noUser = `clusters.management.cattle.io "c-m-abc12" is forbidden: User "system:unauthenticated" cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
 	const notMember = `clusters.management.cattle.io "c-m-abc12" is forbidden: User "u-abc12" cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
+	const noPods = `pods is forbidden: User "u-abc12" cannot list resource "pods" in API group "" at the cluster scope`
+	const noNodes = `nodes "n1" is forbidden: User "u-abc12" cannot get resource "nodes" in API group "" at the cluster scope`
 	cases := []struct {
 		name       string
 		refuse     func(http.ResponseWriter, string) bool
@@ -165,7 +167,9 @@ func TestErrors(t *testing.T) {
 		{"session ended", deny("/", "Forbidden", noUser, 403), "app", "lab", CodeSession, "Your Rancher session has ended"},
 		{"session ended, 401", deny("/", "Unauthorized", "Unauthorized", 401), "app", "lab", CodeSession, "Your Rancher session has ended"},
 		{"not a member of the cluster", deny("/", "Forbidden", notMember, 403), "app", "lab", CodeAccess, "no access to this cluster"},
-		{"project member, target without namespace", deny("/api/v1/pods", "Forbidden", `pods is forbidden: User "u-abc12" cannot list resource "pods" in API group "" at the cluster scope`, 403), "app", "", CodeAccess, "<namespace>/<name>"},
+		{"project member, target without namespace", deny("/api/v1/pods", "Forbidden", noPods, 403), "app", "", CodeAccess, "<namespace>/<name>"},
+		{"session ended, target without namespace", deny("/", "Forbidden", noUser, 403), "app", "", CodeSession, "Your Rancher session has ended"},
+		{"not a member of the cluster, target without namespace", deny("/", "Forbidden", notMember, 403), "app", "", CodeAccess, "no access to this cluster"},
 		{"another project", deny("/api/v1/namespaces/lab/", "Forbidden", `pods "app" is forbidden: User "u-abc12" cannot get resource "pods" in API group "" in the namespace "lab"`, 403), "lab/app", "", CodeAccess, "cannot read this target"},
 		{"same name in two namespaces", func(w http.ResponseWriter, path string) bool {
 			if path != "/api/v1/pods" {
@@ -175,6 +179,11 @@ func TestErrors(t *testing.T) {
 			return true
 		}, "app", "", CodeAmbiguous, "Found: Pod a/app, Pod b/app"},
 		{"no such target", nil, "missing", "lab", CodeNotFound, "pass the name of one of its pods"},
+		{"no such node", nil, "node/gone", "", CodeNotFound, "no node with this name"},
+		{"name of a node, which the user cannot read", deny("/api/v1/nodes", "Forbidden", noNodes, 403), "n1", "", CodeAccess, "cannot read the nodes"},
+		{"name of a node, and the cluster stops answering", deny("/api/v1/nodes", "ServiceUnavailable", "etcd timeout", 503), "n1", "", CodeUnreachable, "did not answer through Rancher"},
+		{"session ended before the node was read", deny("/api/v1/nodes", "Forbidden", noUser, 403), "n1", "", CodeSession, "Your Rancher session has ended"},
+		{"name of nothing", nil, "missing", "", CodeNotFound, "pass the name of one of its pods"},
 		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
 		{"empty target", nil, "", "lab", CodeOther, ""},
 		{"two namespaces in the request", nil, "prod/app", "lab", CodeOther, ""},
@@ -199,6 +208,15 @@ func TestErrors(t *testing.T) {
 			}
 		})
 	}
+	// The menu of a node, from an old list, or an address that was kept.
+	t.Run("no such node, from the menu", func(t *testing.T) {
+		host, _ := rancher(t, nil)
+		_, err := Collect(t.Context(), Request{Host: host, Target: "gone", Kind: "node", Language: string(i18n.Portuguese)}, "x")
+		var e *Error
+		if !errors.As(err, &e) || e.Code != CodeNotFound || !strings.Contains(e.Text, "nenhum nó com este nome") || !strings.Contains(e.Detail, "nó gone não encontrado") {
+			t.Errorf("got %+v", e)
+		}
+	})
 	t.Run("no network", func(t *testing.T) {
 		srv := httptest.NewServer(nil)
 		srv.Close()

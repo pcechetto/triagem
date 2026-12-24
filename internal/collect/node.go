@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/http"
 	"sort"
 
 	corev1 "k8s.io/api/core/v1"
@@ -31,7 +32,8 @@ func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Pac
 	run := c.newRun("node", name)
 	if err := c.collectNode(ctx, name, "", run); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf(c.Msg.T("node %s not found (check the name and the context)"), name)
+			return nil, &apierrors.StatusError{ErrStatus: metav1.Status{Reason: metav1.StatusReasonNotFound, Code: http.StatusNotFound,
+				Message: c.Msg.Tf("node %s not found (check the name and the context)", name)}}
 		}
 		return nil, fmt.Errorf(c.Msg.T("reading node %s: %w"), name, err)
 	}

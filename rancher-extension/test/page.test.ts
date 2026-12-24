@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import path from 'node:path';
+import { test } from 'node:test';
+import * as target from '../pkg/triagem/target.ts';
+import * as view from '../pkg/triagem/view.ts';
+
+// The logic of Triagem.vue, without Vue and without Rancher: the script of the page with its
+// imports replaced, and a router that only knows the query. What is on the screen is
+// tested in e2e/.
+const file = fs.readFileSync(path.join(import.meta.dirname, '../pkg/triagem/Triagem.vue'), 'utf8');
+const script = stripTypeScriptTypes(file.split('<script lang="ts">')[1].split('</script>')[0].replace(/^import .*$/gm, '')).replace('export default', 'return');
+
+function open(query: Record<string, string>) {
+  const asked: target.Target[] = [];
+  const answers: (() => void)[] = [];
+  const names = { ...target, ...view, defineComponent: (c: any) => c, Parts: {}, texts: () => ({}), language: () => 'en', collect: (_: any, asks: target.Target) => {
+    asked.push(asks);
+    return new Promise((resolve) => answers.push(() => resolve({ name: asks.target })));
+  } };
+  const component = new Function(...Object.keys(names), script)(...Object.values(names));
+  const page: any = { ...component.data(), ...component.methods, $route: { params: { cluster: 'local' }, query: {} }, $store: { getters: {} } };
+  const go = (to: Record<string, string>) => {
+    page.$route.query = to;
+    component.watch['$route.query'].handler.call(page, to);
+  };
+
+  page.$router = { push: (to: any) => go(to.query) };
+  go(query);
+
+  return { page, asked, go, answer: async() => {
+    answers.shift()!();
+    await new Promise(setImmediate);
+  } };
+}
+
+test('the button repeats the target of the address, with its kind and namespace', async() => {
+  for (const query of [{ target: 'n1', namespace: '', kind: 'node' }, { target: 'web', namespace: 'lab', kind: 'deploy' }, { target: 'lab/app', namespace: '', kind: 'auto' }]) {
+    const { page, asked, answer } = open(query);
+
+    await answer();
+    page.submit();
+    assert.deepEqual(asked, [query, query]);
+  }
+});
+
+test('another name in the field is another target', async() => {
+  const { page, asked, answer } = open({ target: 'web', namespace: 'lab', kind: 'deploy' });
+
+  await answer();
+  page.input = ' web ';
+  page.submit();
+  assert.deepEqual(asked[1], { target: 'web', namespace: '', kind: 'auto' });
+  assert.deepEqual(page.$route.query, { target: 'web' });
+});
+
+test('Back to the address without a target empties the page', async() => {
+  const { page, asked, go, answer } = open({});
+  const empty = { input: '', stage: '', result: null, failure: null, copied: '' };
+  const shown = () => Object.fromEntries(Object.keys(empty).map((key) => [key, page[key]]));
+
+  page.input = 'lab/app';
+  page.submit();
+  await answer();
+  assert.equal(page.result.name, 'lab/app');
+  page.copied = 'copied';
+  go({});
+  assert.deepEqual(shown(), empty);
+
+  // Back before the answer: it is not shown when it comes.
+  page.input = 'lab/app';
+  page.submit();
+  go({});
+  assert.deepEqual(shown(), empty);
+  await answer();
+  assert.deepEqual(shown(), empty);
+  assert.equal(asked.length, 2);
+});
