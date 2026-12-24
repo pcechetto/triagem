@@ -240,8 +240,13 @@ func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 		var restarts int32
 		var reason string
 		var latest metav1.Time
+		sidecars := sidecarNames(&pod)
 		all := append(append([]corev1.ContainerStatus{}, pod.Status.InitContainerStatuses...), pod.Status.ContainerStatuses...)
-		for _, st := range all {
+		for i, st := range all {
+			// The restarts of an init container that did its work are a problem that ended.
+			if t := st.State.Terminated; i < len(pod.Status.InitContainerStatuses) && !sidecars[st.Name] && t != nil && t.ExitCode == 0 {
+				continue
+			}
 			restarts += st.RestartCount
 			if t := st.LastTerminationState.Terminated; t != nil && !t.FinishedAt.Before(&latest) {
 				latest, reason = t.FinishedAt, t.Reason

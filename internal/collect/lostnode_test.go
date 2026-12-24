@@ -370,3 +370,45 @@ func TestOnlyLostNodeReadsTheClaims(t *testing.T) {
 		}
 	}
 }
+
+// The kubelet writes the events of a static pod with another UID, and one of them may tell
+// more than the node that lost contact.
+func TestOnlyLostNodeReadsTheEventsOfAStaticPod(t *testing.T) {
+	pod := podOnNode("web", "worker-1", corev1.PodPending, "10m", "16Mi", 0)
+	pod.Annotations = map[string]string{corev1.MirrorPodAnnotationKey: "uid-on-the-node"}
+	pod.Status.ContainerStatuses[0].State = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ContainerCreating"}}
+	mount := testEvent("ev-1", "lab", "Pod", "web", "uid-on-the-node", "FailedMount", `MountVolume.SetUp failed for volume "conf" : configmap "conf" not found`, t0)
+	c, _ := testCollector(pod, lostNode("worker-1"))
+	if got := c.OnlyLostNode(t.Context(), "lab", "web"); got != "worker-1" {
+		t.Fatalf("without the event: %q", got)
+	}
+	c, _ = testCollector(pod, lostNode("worker-1"), mount)
+	if got := c.OnlyLostNode(t.Context(), "lab", "web"); got != "" {
+		t.Errorf("with the event of the kubelet: %q", got)
+	}
+}
+
+// The restarts of an init container that did its work are over: they do not make a healthy
+// pod a pod with a problem.
+func TestRestartsOfInitContainers(t *testing.T) {
+	always := corev1.ContainerRestartPolicyAlways
+	for _, c := range []struct {
+		name, container string
+		state           corev1.ContainerState
+		want            int32
+		reason          string
+	}{
+		{"finished", "init", corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 0}}, 1, ""},
+		{"failed", "init", corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1}}, 5, "Error"},
+		{"in back-off", "init", corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}, 5, "Error"},
+		{"sidecar", "proxy", corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 0}}, 5, "Error"},
+	} {
+		pod := corev1.Pod{Spec: corev1.PodSpec{InitContainers: []corev1.Container{{Name: "init"}, {Name: "proxy", RestartPolicy: &always}}}}
+		pod.Status.InitContainerStatuses = []corev1.ContainerStatus{{Name: c.container, RestartCount: 4, State: c.state,
+			LastTerminationState: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Error", ExitCode: 1}}}}
+		pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "app", RestartCount: 1}}
+		if got := nodePods([]corev1.Pod{pod}, 0)[0]; got.Restarts != c.want || got.LastReason != c.reason {
+			t.Errorf("%s: %d restarts, reason %q", c.name, got.Restarts, got.LastReason)
+		}
+	}
+}

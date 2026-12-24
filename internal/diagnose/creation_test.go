@@ -166,8 +166,13 @@ func TestPodCreationInThePlaceOfAPod(t *testing.T) {
 		}
 	}
 
-	// Without the ReplicaSets, the number of pods tells nothing.
-	p := notCreated(quotaMessage)
-	p.Deployment.ReplicaSets, p.Deployment.PodsActive = nil, 0
-	only(t, p, evidence.FindingPodCreationFailing)
+	// Without the ReplicaSets, the replicas of the Deployment tell how many it needs: a
+	// paused one keeps an old condition while all of its pods exist, and some are not ready.
+	for active, want := range map[int][]string{0: {"PodCreationFailing/"}, 2: {"PodCreationFailing/"}, 3: {}, 4: {}} {
+		p := notCreated(quotaMessage)
+		p.Deployment.ReplicaSets, p.Deployment.PodsActive = nil, active
+		if got := codes(Run(p, en)); !slices.Equal(got, want) {
+			t.Errorf("%d active pods, no ReplicaSets: %v, want %v", active, got, want)
+		}
+	}
 }

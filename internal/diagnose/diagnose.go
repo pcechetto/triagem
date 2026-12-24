@@ -1560,12 +1560,16 @@ func (r *rules) podCreationFailing() {
 		return
 	}
 	// A pod that ended or is being deleted does not count for its ReplicaSet. Without the
-	// ReplicaSets, there is no telling how many pods they want: the condition is all there is.
-	wanted := 0
-	for _, rs := range d.ReplicaSets {
-		wanted += int(rs.Desired)
+	// ReplicaSets, there is no telling how many pods they want, only how many the Deployment
+	// does: a rollout wants more, but then the pods that are there tell why they are not ready.
+	wanted := int(d.Desired)
+	if len(d.ReplicaSets) > 0 {
+		wanted = 0
+		for _, rs := range d.ReplicaSets {
+			wanted += int(rs.Desired)
+		}
 	}
-	if len(d.ReplicaSets) > 0 && d.PodsActive >= wanted {
+	if d.PodsActive >= wanted {
 		return
 	}
 	ev := []evidence.Citation{at(d.Conditions[failure].Reason, "deployment", "conditions", failure, "reason")}
@@ -2026,18 +2030,70 @@ func (r *rules) readinessProbeFailing() {
 
 // --- ContainerNotStarting --------------------------------------------------
 
-// What runc says when it cannot start the process of a container.
+// What runc and crun say when they cannot start the process of a container.
 var (
 	programMissing  = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): stat .*: no such file or directory`)
 	programNotFound = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): executable file not found in \$PATH`)
 	programRefused  = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): (?:permission denied|is a directory)`)
 	mountRefused    = regexp.MustCompile(`^error mounting "([^"]+)" to rootfs at "([^"]+)": .*not a directory`)
 	subPathVolume   = regexp.MustCompile(`/volume-subpaths/([^/]+)/`)
+
+	crunNotFound     = regexp.MustCompile("(?:^|: )executable file `([^`]+)` not found")
+	crunRefused      = regexp.MustCompile("(?:^|: )the path `([^`]+)` (?:exists but it is not executable|is not a regular file)")
+	crunMountRefused = regexp.MustCompile("(?:^|: )mount `([^`]+)` to `/?([^`]+)`: Not a directory")
+
+	// CRI-O gives the line of the log of runc, and what crun says as it is.
+	crioRuncLine = regexp.MustCompile(`^time="[^"]*" level=error msg=("(?:[^"\\]|\\.)*")`)
 )
+
+// crioFailed starts the message of CRI-O when runc or crun fails.
+const crioFailed = "container create failed: "
+
+// startFailure is what the message of the runtime tells of the cause: one of the four
+// names, or none for any other cause, with detail, the message without what wraps it.
+type startFailure struct {
+	missing, notFound, refused string // the program, in quotes
+	mountSource, mountTarget   string
+	detail                     string
+}
+
+func readStartFailure(message string) startFailure {
+	message = strings.TrimSpace(strings.TrimPrefix(message, crioFailed))
+	if m := crioRuncLine.FindStringSubmatch(message); m != nil {
+		if line, err := strconv.Unquote(m[1]); err == nil {
+			message = line
+		}
+	}
+	if _, detail, ok := strings.Cut(message, "unable to start container process: "); ok {
+		message = strings.TrimPrefix(detail, "error during container init: ")
+	}
+	f := startFailure{detail: message}
+	if m := programMissing.FindStringSubmatch(message); m != nil {
+		f.missing = m[1]
+	} else if m := programNotFound.FindStringSubmatch(message); m != nil {
+		f.notFound = m[1]
+	} else if m := programRefused.FindStringSubmatch(message); m != nil {
+		f.refused = m[1]
+	} else if m := mountRefused.FindStringSubmatch(message); m != nil && !strings.Contains(message, ": create mountpoint for ") {
+		f.mountSource, f.mountTarget = m[1], m[2]
+	} else if m := crunNotFound.FindStringSubmatch(message); m != nil {
+		// crun may name the PATH for a program with a path too.
+		if f.notFound = strconv.Quote(m[1]); strings.Contains(m[1], "/") {
+			f.missing, f.notFound = f.notFound, ""
+		}
+	} else if m := crunRefused.FindStringSubmatch(message); m != nil {
+		f.refused = strconv.Quote(m[1])
+	} else if m := crunMountRefused.FindStringSubmatch(message); m != nil {
+		f.mountSource, f.mountTarget = m[1], "/"+m[2]
+	}
+	return f
+}
 
 // containerNotStarting: the runtime could not start the process, so the container has no
 // log, and the message of the runtime is all there is. The kubelet shows it as
 // RunContainerError and then, in the end of a run that did not happen, as StartError 128.
+// CRI-O finds the same problems before, when it creates the container, and the kubelet
+// shows CreateContainerError, which has other causes too: only the message tells.
 // An OOMKilled run before it is another problem, and has its own hypothesis.
 func (r *rules) containerNotStarting() {
 	for i, c := range r.pod.Containers {
@@ -2045,6 +2101,7 @@ func (r *rules) containerNotStarting() {
 		failed := run != nil && run.Reason == "StartError"
 		waiting := c.State.Type == "waiting"
 		if !(waiting && c.State.Reason == "RunContainerError") &&
+			!(waiting && c.State.Reason == "CreateContainerError" && strings.HasPrefix(c.State.Message, crioFailed)) &&
 			!(failed && (c.State.Type == "terminated" || waiting && c.State.Reason == "CrashLoopBackOff")) {
 			continue
 		}
@@ -2056,6 +2113,7 @@ func (r *rules) containerNotStarting() {
 			where = []any{"pod", "containers", i, "state", "termination"}
 		}
 		message := c.State.Message
+		failed = failed && c.State.Reason != "CreateContainerError"
 		if failed {
 			message = run.Message
 			ev = append(ev, at(run.Reason, append(where, "reason")...), at(itoa(run.ExitCode), append(where, "exitCode")...))
@@ -2067,29 +2125,28 @@ func (r *rules) containerNotStarting() {
 		}
 		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
 
-		if _, detail, ok := strings.Cut(message, "unable to start container process: "); ok {
-			message = strings.TrimPrefix(detail, "error during container init: ")
-		}
+		why := readStartFailure(message)
 		var cause string
 		next := []string{r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name))}
 		checkPath := r.msg.T("check the path in the image, for example in its Dockerfile; a line of a shell, with cd or &&, needs sh -c before it")
 		setPermission := r.msg.T("if the file has no execute permission, set it in the image (chmod +x in the Dockerfile) or, when it comes from a ConfigMap, in the defaultMode of the volume")
-		if m := programMissing.FindStringSubmatch(message); m != nil {
-			cause = r.msg.Tf("the program %s is not in the container: the image does not have it, or a volume mounted over its directory hides it", m[1])
+		switch {
+		case why.missing != "":
+			cause = r.msg.Tf("the program %s is not in the container: the image does not have it, or a volume mounted over its directory hides it", why.missing)
 			next = append(next, checkPath)
-		} else if m := programNotFound.FindStringSubmatch(message); m != nil {
+		case why.notFound != "":
 			// The runtime skips a file of the PATH that it cannot execute, and says the same.
-			cause = r.msg.Tf("there is no executable file named %s in the PATH of the container: it may be missing, be in another directory or have no execute permission", m[1])
+			cause = r.msg.Tf("there is no executable file named %s in the PATH of the container: it may be missing, be in another directory or have no execute permission", why.notFound)
 			next = append(next, checkPath, setPermission)
-		} else if m := programRefused.FindStringSubmatch(message); m != nil {
-			cause = r.msg.Tf("%s cannot be executed: the file has no execute permission for the user of the container, or it is a directory", m[1])
+		case why.refused != "":
+			cause = r.msg.Tf("%s cannot be executed: the file has no execute permission for the user of the container, or it is a directory", why.refused)
 			next = append(next, setPermission)
-		} else if m := mountRefused.FindStringSubmatch(message); m != nil && !strings.Contains(message, ": create mountpoint for ") {
+		case why.mountTarget != "":
 			volume := r.msg.T("a volume")
-			if v := subPathVolume.FindStringSubmatch(m[1]); v != nil {
+			if v := subPathVolume.FindStringSubmatch(why.mountSource); v != nil {
 				volume = r.msg.Tf("volume %s", v[1])
 			}
-			cause = r.msg.Tf("%s cannot be mounted at %s: one of the two is a file and the other a directory", volume, m[2])
+			cause = r.msg.Tf("%s cannot be mounted at %s: one of the two is a file and the other a directory", volume, why.mountTarget)
 			list := "containers"
 			if c.Init {
 				list = "initContainers"
@@ -2098,8 +2155,8 @@ func (r *rules) containerNotStarting() {
 				r.msg.Tf("see where the container mounts its volumes: %s", r.kubectl("get pod %s -o jsonpath='{.spec.%s[?(@.name==\"%s\")].volumeMounts}'", r.pod.Name, list, c.Name)),
 				r.msg.T("to mount a single file, use a subPath with the name of a file of the volume: for a name that is not there, the kubelet creates a directory"),
 			}
-		} else {
-			cause = orDash(clipStart(message))
+		default:
+			cause = orDash(clipStart(why.detail))
 		}
 		if dep := r.owner("Deployment"); dep != "" {
 			next = append(next, r.msg.Tf("compare with the image of the previous revisions: %s", r.kubectl("rollout history deployment/%s", dep)))
@@ -2114,17 +2171,19 @@ func (r *rules) containerNotStarting() {
 var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 
 func (r *rules) containerCrashing() {
+	r.hookOfFirstRun()
 	for i, c := range r.pod.Containers {
 		t := c.LastTermination
 		hook, hookEnded := r.hookFailure(c, lastRun(c))
 		if r.explained[c.Name] || t == nil || t.ExitCode == 0 && !hookEnded || t.Reason == "OOMKilled" {
 			continue
 		}
+		mayBeHook := r.maybeHookOf(c, hook)
 		var ev []evidence.Citation
 		run := t // the run that ended last
 		ended := r.endedAgain(c)
 		switch {
-		case c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff":
+		case inLoop(c):
 			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
 		case ended:
 			run = c.State.Termination
@@ -2150,6 +2209,12 @@ func (r *rules) containerCrashing() {
 		if l, m := r.lastErrorLine(second); n == 0 && m > 0 {
 			file, line, n = second, l, m
 		}
+		program := ""
+		for _, name := range []string{second, first} {
+			if p, l, m := r.programNotRun(name, run); p != "" {
+				program, file, line, n = p, name, l, m
+			}
+		}
 		if n > 0 {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
@@ -2157,6 +2222,8 @@ func (r *rules) containerCrashing() {
 		switch {
 		case hookEnded:
 			text = r.msg.Tf("container %s is stopped by the kubelet (code %d) and is restarted in a loop, it does not exit on its own: its postStart hook failed, and the kubelet stops a container whose hook fails", c.Name, run.ExitCode)
+		case program != "":
+			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop", c.Name, t.ExitCode) + r.noInterpreter(program)
 		case t.ExitCode == 126:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
 		case t.ExitCode == 127:
@@ -2186,6 +2253,11 @@ func (r *rules) containerCrashing() {
 		var hookSteps []string
 		if hook >= 0 {
 			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+		}
+		if mayBeHook || hookEnded {
+			if inHookError(c) && c.State.Message != "" {
+				ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
+			}
 			hookSteps = append(hookSteps, r.seeHook(c))
 			if !hookEnded {
 				text += r.maybeHook()
@@ -2210,7 +2282,9 @@ func (r *rules) containerCrashing() {
 			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps, r.stoppedSteps(c, run, next[0])...))
 			continue
 		}
-		if len(c.Env) > 0 {
+		if program != "" {
+			next = append(next, r.interpreterSteps()...)
+		} else if len(c.Env) > 0 {
 			next = append(next, r.msg.Tf("check the configuration the app expects: the pod's evidence.json lists %d environment variable(s) of the container (names and sources, values redacted) under %s",
 				len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
 		}
@@ -2219,29 +2293,155 @@ func (r *rules) containerCrashing() {
 	}
 }
 
+// What runc (code 255) and crun (code 1) write in the log of the container when the kernel
+// refuses to run a program that is there: the file that is missing is the one that runs it.
+// crun writes a JSON of a few lines under containerd, and a line of text under CRI-O.
+var (
+	runcNotRun = regexp.MustCompile(`^exec (\S.*): no such file or directory$`)
+	crunNotRun = regexp.MustCompile("^(?:\"msg\": \")?exec container process (?:\\(missing dynamic library\\?\\) )?`([^`]+)`: No such file or directory(?:\",?)?$")
+)
+
+// programNotRun is the program of a run that ended before the program started, because its
+// interpreter is missing, with the line of the log that tells it; "" when it is not so. A
+// program that is missing itself does not get this far: that is ContainerNotStarting.
+func (r *rules) programNotRun(file string, run *evidence.Termination) (program, line string, n int) {
+	if run == nil || run.ExitCode != 255 && run.ExitCode != 1 {
+		return "", "", 0
+	}
+	text := func(line string) string { return strings.TrimSpace(kubeletTimestamp.ReplaceAllString(line, "")) }
+	says := crunNotRun
+	if run.ExitCode == 255 {
+		says = runcNotRun
+		line, n = r.lastLine(file)
+	} else {
+		line, n = r.lastLineWhere(file, func(s string) bool { return says.MatchString(text(s)) })
+	}
+	m := says.FindStringSubmatch(text(line))
+	if m == nil {
+		return "", "", 0
+	}
+	return m[1], line, n
+}
+
+func (r *rules) noInterpreter(program string) string {
+	return r.msg.Tf(": %s is in the container, but what runs it is not: the interpreter in the first line of the script (#!), or the library loader of a binary made for another image", clip(program))
+}
+
+func (r *rules) interpreterSteps() []string {
+	return []string{
+		r.msg.T("for a script, check that the image has the interpreter of its first line, such as /bin/bash, which alpine and busybox do not have, and that the line does not end with a Windows line break (CRLF)"),
+		r.msg.T("for a binary, build it in the same base image that runs it, or without shared libraries: one made with glibc does not run on alpine"),
+	}
+}
+
+// hookOfFirstRun: a postStart hook that fails in the first run of a container, which is not a
+// loop yet. The kubelet sends the event, stops the container, which may take the whole grace
+// period, and only then reports the end of the run, with the reason PostStartHookError. A
+// container that ends on its own while the hook runs has the same reason.
+func (r *rules) hookOfFirstRun() {
+	if r.podEnded() {
+		return
+	}
+	for i, c := range r.pod.Containers {
+		run := lastRun(c)
+		if r.explained[c.Name] || c.RestartCount > 0 || run != nil && run.Reason == "OOMKilled" {
+			continue
+		}
+		hook, ended := r.hookFailure(c, run)
+		refused := inHookError(c)
+		if hook < 0 && !refused {
+			continue
+		}
+		var ev []evidence.Citation
+		if refused {
+			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
+			if c.State.Message != "" {
+				ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
+			}
+		}
+		if hook >= 0 {
+			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+		}
+		text := r.msg.Tf("the postStart hook of container %s failed in its first run, and the kubelet stops a container whose hook fails", c.Name)
+		if run != nil {
+			where := []any{"pod", "containers", i, "lastTermination", "exitCode"}
+			if c.State.Type == "terminated" {
+				where = []any{"pod", "containers", i, "state", "termination", "exitCode"}
+			}
+			ev = append(ev, at(itoa(run.ExitCode), where...))
+			if !ended {
+				text += r.msg.Tf("; or the container ended first, on its own, with code %d, which makes the hook fail too", run.ExitCode)
+			}
+		}
+		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
+		r.explained[c.Name] = true
+		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, []string{
+			r.seeHook(c),
+			r.msg.T("check that what the hook runs or calls works when the container has just started: the output of the hook is not in the log of the container"),
+			r.msg.Tf("read the whole log of the last run: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
+		})
+	}
+}
+
+// inHookError tells whether the kubelet reports that the postStart hook of the last run
+// failed. It does so until the back-off of the restart begins.
+func inHookError(c evidence.Container) bool {
+	return c.State.Type == "waiting" && c.State.Reason == "PostStartHookError"
+}
+
+// inLoop tells whether the container waits for a restart after one before.
+func inLoop(c evidence.Container) bool {
+	return c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff" || inHookError(c) && c.RestartCount > 0
+}
+
 // hookFailure is the index of the latest event of a postStart hook of the container that
 // failed, or -1, and whether it ended the run. The kubelet sends the event and then stops
 // the container, which may answer with any exit code. A container that ends on its own
 // while the hook runs makes the hook fail too: the event comes after the end, or in the
 // same second, as the times have no fraction. The code 143 then tells that it was a stop.
 // An event of a run before may only mean that the later ones are missing: the kubelet does
-// not send all the events of a long loop.
+// not send all the events of a long loop. While the state of the container says that the
+// hook failed, it was in the last run, and a signal tells that it was the stop, even
+// without the event of that run.
+//
+// An event after the end is of the run that goes on now: while the kubelet stops it, which
+// may take the whole grace period, the state is still the one of the run before. The event
+// also has the count and the time of the first one, which tell about the runs before: with
+// one for each run, the hook failed in the last one too.
 func (r *rules) hookFailure(c evidence.Container, run *evidence.Termination) (event int, ended bool) {
-	event = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
-		return (e.Reason == "FailedPostStartHook" || e.Reason == "Killing" && eventMessage(e) == "FailedPostStartHook") &&
-			(e.Container == c.Name || e.Container == "" && r.onlyWithHooks(c))
-	})
+	signal := run != nil && (run.ExitCode == 137 || run.ExitCode == 143)
+	stopped := signal && inHookError(c)
+	event = r.hookEvent(c)
 	if event < 0 {
-		return -1, false
+		return -1, stopped
 	}
-	sent := r.p.Events[event].At()
+	e := r.p.Events[event]
+	sent := e.At()
 	switch {
 	case !timed(run) || sent.IsZero():
-		return event, false
+		return event, stopped
+	case sent.After(*run.FinishedAt) && e.FirstSeen != nil && !e.FirstSeen.After(*run.FinishedAt):
+		// The runs are the first, one for each restart, and the one that goes on now.
+		return event, stopped || signal && e.Count >= c.RestartCount+2
 	case sent.After(*run.FinishedAt) || sent.Before(*run.StartedAt) && r.notKilled(c, run):
 		return -1, false
 	}
-	return event, during(run, sent) && (sent.Before(*run.FinishedAt) || run.ExitCode == 143)
+	return event, stopped || during(run, sent) && (sent.Before(*run.FinishedAt) || run.ExitCode == 143)
+}
+
+// hookEvent is the index of the latest event of a postStart hook of the container that
+// failed, in any run, or -1.
+func (r *rules) hookEvent(c evidence.Container) int {
+	return r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		return (e.Reason == "FailedPostStartHook" || e.Reason == "Killing" && eventMessage(e) == "FailedPostStartHook") &&
+			(e.Container == c.Name || e.Container == "" && r.onlyWithHooks(c))
+	})
+}
+
+// maybeHookOf tells whether the hook of the container may have ended its last run: hook is
+// the event of hookFailure. Without any event, the state of the container may tell it.
+func (r *rules) maybeHookOf(c evidence.Container, hook int) bool {
+	return hook >= 0 || inHookError(c) && r.hookEvent(c) < 0
 }
 
 // onlyWithHooks tells whether no other container of the pod can have a postStart hook: a
@@ -2253,7 +2453,7 @@ func (r *rules) onlyWithHooks(c evidence.Container) bool {
 }
 
 func (r *rules) maybeHook() string {
-	return r.msg.T("; or the kubelet stopped it because its postStart hook failed: the package has an event of that, but it does not tell whether that is how the last run ended")
+	return r.msg.T("; or the kubelet stopped it because its postStart hook failed: the package shows that the hook failed, but not whether that is how the last run ended")
 }
 
 func (r *rules) seeHook(c evidence.Container) string {
@@ -2363,7 +2563,7 @@ func (r *rules) containerCompletesInLoop() {
 		run := t // the run that ended last
 		ended := r.endedAgain(c)
 		switch {
-		case c.State.Type == "waiting" && c.State.Reason == "CrashLoopBackOff":
+		case inLoop(c):
 			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
 		case ended:
 			run = c.State.Termination
@@ -2413,9 +2613,12 @@ func (r *rules) containerCompletesInLoop() {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
 		hook, _ := r.hookFailure(c, run)
+		mayBeHook := r.maybeHookOf(c, hook)
 		if hook >= 0 {
-			text += r.maybeHook()
 			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+		}
+		if mayBeHook {
+			text += r.maybeHook()
 		}
 
 		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
@@ -2433,7 +2636,7 @@ func (r *rules) containerCompletesInLoop() {
 			next = append(next, r.msg.Tf("if it is a task that ends (batch, migration, script), run it as a Job or CronJob: the pods of a %s restart their containers even when they end with code 0", kind))
 		}
 		next = append(next, r.msg.T("if it is a server, check that its command keeps it in the foreground: a process that goes to the background (daemon mode) or an entrypoint script that returns ends the container with code 0"))
-		if hook >= 0 {
+		if mayBeHook {
 			next = append(next, r.seeHook(c))
 		}
 		r.add(evidence.FindingContainerCompletesInLoop, c.Name, text, ev, next)
@@ -2472,6 +2675,10 @@ func (r *rules) containerExitedWithError() {
 		}
 		file := "logs/" + c.Name + ".log"
 		line, n := r.lastErrorLine(file)
+		program, last, m := r.programNotRun(file, run)
+		if program != "" {
+			line, n = last, m
+		}
 		if n > 0 {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
@@ -2479,7 +2686,13 @@ func (r *rules) containerExitedWithError() {
 		if n > 0 {
 			fromLog = r.msg.Tf("; the last error line of its log is: %s", clip(kubeletTimestamp.ReplaceAllString(line, "")))
 		}
+		if program != "" {
+			fromLog = r.noInterpreter(program)
+		}
 		cause, cited, next := r.exitCause(i, c, run, fromLog)
+		if program != "" {
+			next = append(next, r.interpreterSteps()...)
+		}
 		if job >= 0 {
 			next = append(next, r.msg.Tf("the Job creates another pod after a failure, up to its backoffLimit; see whether it still tries: %s", r.kubectl("describe job %s", r.pod.Owners[job].Name)))
 		}

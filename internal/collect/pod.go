@@ -35,13 +35,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 		p.Gap(evidence.GapRawManifestFailed, c.Msg.Tf("pod.yaml not generated: %v", err))
 	}
 
-	uids := []types.UID{pod.UID}
-	// A static pod: the API has only its mirror, and the kubelet writes the events with the
-	// UID that the pod has on the node.
-	if uid := types.UID(pod.Annotations[corev1.MirrorPodAnnotationKey]); uid != "" && uid != pod.UID {
-		uids = append(uids, uid)
-	}
-	for _, uid := range uids {
+	for _, uid := range podUIDs(pod) {
 		if evs, err := c.eventsByUID(ctx, ns, uid); err == nil {
 			run.addEvents(evs)
 		} else {
@@ -231,6 +225,16 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 // beside the others (restartPolicy Always).
 func isSidecar(ct corev1.Container) bool {
 	return ct.RestartPolicy != nil && *ct.RestartPolicy == corev1.ContainerRestartPolicyAlways
+}
+
+// podUIDs are the UIDs that the events of a pod may have. Of a static pod the API has only
+// the mirror, and the kubelet writes the events with the UID that the pod has on the node.
+func podUIDs(pod *corev1.Pod) []types.UID {
+	uids := []types.UID{pod.UID}
+	if uid := types.UID(pod.Annotations[corev1.MirrorPodAnnotationKey]); uid != "" && uid != pod.UID {
+		uids = append(uids, uid)
+	}
+	return uids
 }
 
 func sidecarNames(pod *corev1.Pod) map[string]bool {
