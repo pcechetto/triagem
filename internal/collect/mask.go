@@ -3,6 +3,7 @@ package collect
 import (
 	"bytes"
 	"regexp"
+	"slices"
 
 	corev1 "k8s.io/api/core/v1"
 )
@@ -29,6 +30,8 @@ var credentialPatterns = []struct {
 	// Password embedded in a URL: scheme://user:password@host. Redis has no user, and an
 	// @ of the password should be %40, but the clients that accept it also write it.
 	{regexp.MustCompile(`(?i)\b([a-z][a-z0-9+.-]*://[^/\s:@]*):[^@\s/]+(?:@[^@\s/?#"'<>,]+)*@`), "$1:" + Masked + "@"},
+	// Password in the address of Oracle: jdbc:oracle:thin:user/password@host.
+	{regexp.MustCompile(`(jdbc:oracle:[a-z0-9]+:[^/\s:@"']+/)(?:\\*"[^"\n]*"|[^@\s"']+(?:@[^@\s/?#"'<>(),:]+)*)@`), "$1" + Masked + "@"},
 	// AWS access key.
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]"},
 }
@@ -38,7 +41,7 @@ var credentialPatterns = []struct {
 // pass_rate and NoCredentialProviders would be names too. bypass and compass are in
 // otherPass. An annotation has only passName, where pass is a word: its whole value goes.
 const (
-	secretWord     = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w.-]*`
+	secretWord     = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key)[\w.-]*`
 	passName       = `(?:(?:[\w.-]*[_.-])?(?:pass|pwd)|[\w.-]*(?-i:[a-z0-9](?:Pass|Pwd)))`
 	credentialName = `(?:(?:[\w.-]*[_.-])?credentials?|[\w.-]*(?-i:[a-z0-9]Credentials?))`
 	joinedPass     = `[\w.-]*(?:pass|pwd)`
@@ -157,12 +160,112 @@ func mask(b []byte, pairs *regexp.Regexp) []byte {
 	for _, p := range credentialPatterns {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
+	b = maskElements(b)
 	b = maskValues(b, optionEnd, notOptionValue, option, pairs)
 	b = maskValues(b, pairEnd, notValue, pairs)
 	for _, re := range headers {
 		b = re.ReplaceAll(b, []byte("$1"+Masked+"$2"))
 	}
+	return maskSentences(b)
+}
+
+// XML also comes escaped, in the XML of another message or in the JSON of a log line.
+const (
+	tagStart = `(?:<|&lt;|\\+u003[cC])`
+	tagEnd   = `(?:>|&gt;|\\+u003[eE])`
+)
+
+var (
+	// element is <password>value</password>, with a prefix or attributes, in one line. The
+	// closing tag, which a log may cut, tells it from the text of a help: app <password> </dev/null.
+	element = regexp.MustCompile(`(?i)(` + tagStart + `(?:[\w.-]+:)?(` + secretName + `)(?:[ \t][^<>\n]*?)?` + tagEnd + `)(<!\[CDATA\[[^\n]*?\]\]>|[^<\n]+?)` + tagStart + `/(?:[\w.-]+:)?([\w.-]*)`)
+	closing = [][]byte{[]byte("</"), []byte("&lt;/"), []byte("u003c/"), []byte("u003C/")}
+)
+
+// maskElements masks the values of XML elements.
+func maskElements(b []byte) []byte {
+	if !containsAny(b, closing) {
+		return b
+	}
+	return replaceGroup(element, b, 3, func(m [][]byte) bool { return bytes.HasPrefix(m[2], m[4]) && !ordinary(m[2], m[3]) })
+}
+
+// spoken is a value in a sentence, without the punctuation after it.
+const spoken = quoted + `([^\s"'\\<>,;&]*[^\s"'\\<>,;&.:)\]}])`
+
+// sentences are a password in a text for people: "with password x", "the password is x",
+// "senha do usuario app = x". Between the name and = or : there are at least two words,
+// as password for user=bob is about the user. The first form goes first, or the second one
+// would jump over its value in "password x db_pass = y".
+var (
+	sentences = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)(?:password|passwd|senha)(?:[ \t]+(?:is|was|é))?[ \t]+` + spoken),
+		regexp.MustCompile(`(?i)(?:password|passwd|senha)(?:[ \t]+[\w.-]+){2,4}(?:[ \t]+=|[ \t]*:)[ \t]+` + spoken),
+	}
+	letter = regexp.MustCompile(`[A-Za-z]`)
+	digit  = regexp.MustCompile(`[0-9]`)
+	// notPassword has letters and digits too: a time, a path or an address, the user of
+	// user=app1, the code of an error (ORA-01017, SQLSTATE[28000]) and an algorithm.
+	notPassword = regexp.MustCompile(`^(?:\d{4}-\d\d-\d\d.*|\.{0,2}/.*|.*://.*|[\w.-]+=[^=].*|[A-Z]+(?:-[A-Z]+)*-\d+|[A-Z]+\[.*|(?i:(?:scram-)?sha-?\d.*|pbkdf2.*|\d+(?:ms|s|m|h|days?|hours?|minutes?|seconds?)))$`)
+)
+
+// maskSentences masks only what looks like a password, with letters and digits and at least
+// 8 characters: after the word there is almost always another one, which is the evidence.
+func maskSentences(b []byte) []byte {
+	if !hasPassWord(b) {
+		return b
+	}
+	for _, re := range sentences {
+		b = replaceGroup(re, b, 1, func(m [][]byte) bool {
+			v := m[1]
+			return len(v) >= 8 && letter.Match(v) && digit.Match(v) && !notPassword.Match(v)
+		})
+	}
 	return b
+}
+
+// hasPassWord is a quick check, as most of the texts have none of the words of sentences.
+func hasPassWord(b []byte) bool {
+	for i := 0; i+5 <= len(b); i++ {
+		if c := b[i] | 0x20; c == 'p' && bytes.EqualFold(b[i:i+5], []byte("passw")) || c == 's' && bytes.EqualFold(b[i:i+5], []byte("senha")) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsAny(b []byte, texts [][]byte) bool {
+	return slices.ContainsFunc(texts, func(t []byte) bool { return bytes.Contains(b, t) })
+}
+
+// replaceGroup masks one group of each match that is a credential and not yet a marker. The
+// value of a match that is not a credential may start another one: password password x.
+func replaceGroup(re *regexp.Regexp, b []byte, group int, credential func([][]byte) bool) []byte {
+	var out []byte
+	last, from := 0, 0
+	for {
+		at := re.FindSubmatchIndex(b[from:])
+		if at == nil {
+			break
+		}
+		m := make([][]byte, len(at)/2)
+		for i := range m {
+			if at[2*i] >= 0 {
+				m[i] = b[from+at[2*i] : from+at[2*i+1]]
+			}
+		}
+		start, end := from+at[2*group], from+at[2*group+1]
+		from = start
+		if len(marker.Find(m[group])) == len(m[group]) || !credential(m) {
+			continue
+		}
+		out = append(append(out, b[last:start]...), Masked...)
+		last, from = end, end
+	}
+	if out == nil {
+		return b
+	}
+	return append(out, b[last:]...)
 }
 
 // maskValues masks the value that follows each match of names[0]. Neither crosses a line.
