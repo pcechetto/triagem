@@ -48,7 +48,7 @@ func TestKeyFactsOfTheLab(t *testing.T) {
 		if err := json.Unmarshal(data, &p); err != nil {
 			t.Fatal(err)
 		}
-		if p.Kind == "deployment" {
+		if p.Kind == "deploy" {
 			continue // has the facts of its pods too
 		}
 		got := keyFacts(&p, i18n.New(i18n.English))
@@ -385,15 +385,27 @@ func TestMetricsAnswers(t *testing.T) {
 }
 
 func TestStamp(t *testing.T) {
-	c, _ := testCollector()
+	// A server, because the fake client answers even when the context has ended.
+	version := http.StatusOK
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(version)
+		fmt.Fprint(w, `{"major":"1","minor":"37","gitVersion":"v1.37.0"}`)
+	}))
+	defer api.Close()
+	cs, err := kubernetes.NewForConfig(&rest.Config{Host: api.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := New(cs)
 	ended, cancel := context.WithCancel(t.Context())
 	cancel() // the collection may have ended by its deadline
 	p := &evidence.Package{}
 	c.Stamp(ended, p, "lab", "v1")
-	if p.Context != "lab" || p.CLIVersion != "v1" || p.ClusterVersion == "" || len(p.Gaps) != 0 {
+	if p.Context != "lab" || p.CLIVersion != "v1" || p.ClusterVersion != "v1.37.0" || len(p.Gaps) != 0 {
 		t.Errorf("%+v", p)
 	}
-	c.CS.(*fake.Clientset).PrependReactor("get", "version", func(k8stesting.Action) (bool, runtimeObject, error) { return true, nil, errors.New("refused") })
+	version = http.StatusForbidden
 	p = &evidence.Package{}
 	c.Stamp(t.Context(), p, "lab", "v1")
 	if p.ClusterVersion != "" || len(p.Gaps) != 1 || p.Gaps[0].Code != evidence.GapClusterVersionUnavailable {

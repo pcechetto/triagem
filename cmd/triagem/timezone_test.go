@@ -14,6 +14,7 @@ func TestLocalZone(t *testing.T) {
 	env := func(vars map[string]string) func(string) (string, bool) {
 		return func(k string) (string, bool) { v, ok := vars[k]; return v, ok }
 	}
+	local := time.Local.String() // "Local", or the name in TZ when the test runs with one
 	cases := []struct {
 		name     string
 		env      map[string]string
@@ -26,9 +27,9 @@ func TestLocalZone(t *testing.T) {
 		{"TZ wins over the link", map[string]string{"TZ": "America/New_York"}, link("/usr/share/zoneinfo/Europe/Lisbon"), "America/New_York"},
 		{"TZ with colon", map[string]string{"TZ": ":Europe/Berlin"}, noLink, "Europe/Berlin"},
 		{"empty TZ is UTC", map[string]string{"TZ": ""}, link("/usr/share/zoneinfo/Europe/Lisbon"), "UTC"},
-		{"TZ that is not an IANA name", map[string]string{"TZ": "BRT3"}, link("/usr/share/zoneinfo/Europe/Lisbon"), "Local"},
-		{"link outside zoneinfo", nil, link("/etc/zones/custom"), "Local"},
-		{"no TZ and no link (Windows)", nil, noLink, "Local"},
+		{"TZ that is not an IANA name", map[string]string{"TZ": "BRT3"}, link("/usr/share/zoneinfo/Europe/Lisbon"), local},
+		{"link outside zoneinfo", nil, link("/etc/zones/custom"), local},
+		{"no TZ and no link (Windows)", nil, noLink, local},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
