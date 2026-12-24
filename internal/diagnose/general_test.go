@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/pcechetto/triagem/internal/evidence"
+	"github.com/pcechetto/triagem/internal/i18n"
 )
 
 func fixtures(t *testing.T) []string {
@@ -48,6 +50,32 @@ func cited(t *testing.T, p *evidence.Package, doc any, c evidence.Citation) stri
 		return strconv.FormatFloat(f, 'f', -1, 64)
 	}
 	return clip(fmt.Sprint(v))
+}
+
+// The page of the Rancher extension moves the command of a step to the part for the
+// terminal, and finds it only at the end of the step (COMMANDS in view.ts).
+func TestCommandsEndTheStep(t *testing.T) {
+	command := regexp.MustCompile("`[^/`][^`]*`") // a path is not a command
+	atEnd := regexp.MustCompile("(?:, e\\.g\\.|, por exemplo:|:)\\s*`[^`]*`(?:(?:,| and| e)\\s*`[^`]*`)*$")
+	steps := 0
+	for _, name := range fixtures(t) {
+		for _, lang := range []i18n.Lang{i18n.English, i18n.Portuguese} {
+			p, _ := load(t, name)
+			for _, f := range Run(p, i18n.New(lang)) {
+				for _, s := range f.NextSteps {
+					if !command.MatchString(s) {
+						continue
+					}
+					if steps++; !atEnd.MatchString(s) {
+						t.Errorf("%s, %s: %s", name, f.Code, s)
+					}
+				}
+			}
+		}
+	}
+	if steps < 50 {
+		t.Errorf("only %d steps with a command", steps)
+	}
 }
 
 // The API leaves out what is empty, and what a Kubernetes version does not have. Without
@@ -294,6 +322,79 @@ func TestImagePullCauses(t *testing.T) {
 				t.Errorf("%q in the %s: %s\n%+v", message, where, f.Text, f.Evidence)
 			}
 		}
+	}
+}
+
+// A name in the error is not a cause, and the same word on its own is.
+func TestImagePullNamesAreNotCauses(t *testing.T) {
+	const (
+		noImage = "the registry does not have the image"
+		refused = "the registry refused to serve the image"
+		noWay   = "the node could not reach the registry"
+		unknown = "cannot be pulled (ImagePullBackOff)"
+	)
+	const slow = ": toomanyrequests: slow down"
+	digest := "sha256:" + strings.Repeat("0403", 16)
+	for _, c := range []struct{ image, message, want string }{
+		{"r.example/auth-denied:1", `failed to resolve reference "r.example/auth-denied:1"` + slow, unknown},
+		{"r.example/denied:1", `r.example/denied:1` + slow, unknown},
+		{"r.example/denied", `failed to resolve reference "docker.io/r.example/denied:latest"` + slow, unknown},
+		{"denied-page:1", `Back-off pulling image "denied-page:1"` + slow, unknown},
+		{"denied:1", `Back-off pulling image "denied:1"` + slow, unknown},
+		{"r.example/app:denied", `r.example/app:denied` + slow, unknown},
+		{"r.example/unauthorized/app:1", `Get "https://r.example/v2/unauthorized/app/manifests/1"` + slow, unknown},
+		{"r.example/unauthorized.page:1", `reading manifest 1 in r.example/unauthorized.page` + slow, unknown},
+		{"r.example/app:1.403", `r.example/app:1.403` + slow, unknown},
+		{"r.example/error:403", `r.example/error:403` + slow, unknown},
+		{"r.example:403/app:1", `dial tcp 10.0.0.9:403: connect: connection refused`, noWay},
+		{"r.example/app@" + digest, `r.example/app@` + digest + slow, unknown},
+		{"r.example/app:1", `unexpected commit size 403, expected 500`, unknown},
+		{"r.example/app:403", `unexpected status code [manifests 403]: 500 Internal Server Error`, unknown},
+		{"r.example/haproxy-tls:1.2", `r.example/haproxy-tls:1.2` + slow, unknown},
+		{"r.example/haproxy-tls", `reading manifest latest in r.example/haproxy-tls` + slow, unknown},
+		{"r.example/auth-denied:1", `r.example/auth-denied:1: not found`, noImage},
+		{"r.example/auth-denied:1", `Get "https://r.example/v2/": dial tcp 10.0.0.9:443: i/o timeout`, noWay},
+
+		{"r.example/app:1", `denied: requested access to the resource is denied`, refused},
+		{"r.example/app:1", `{"errors":[{"code":"DENIED","message":"no"}]}`, refused},
+		{"r.example/app:1", `{\"errors\":[{\"code\":\"UNAUTHORIZED\"}]}`, refused},
+		{"r.example/app:1", `the request was denied.`, refused},
+		{"r.example/app:1", `unauthorized: the credentials are not valid`, refused},
+		{"r.example/app:1", `{"error":"unauthorized_client"}`, refused},
+		{"r.example/app:1", `{"error":"access_denied"}`, refused},
+		{"r.example/app:1", `<Error><Code>AccessDenied</Code></Error>`, refused},
+		{"r.example/app:1", `api error AccessDeniedException: no permission`, refused},
+		{"r.example/app:1", `rpc error: code = PermissionDenied desc = failed to pull`, refused},
+		{"r.example/app:1", `"status": "PERMISSION_DENIED"`, refused},
+		{"r.example/app:1", `unexpected status code [manifests 1]: 403 Forbidden`, refused},
+		{"r.example/app:1", `unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403`, refused},
+		{"r.example/app:1", `unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 `, refused},
+		{"r.example/app:1", `ErrImagePull: "unexpected status from GET request to https://r.example/v2/app/manifests/1: 403"`, refused},
+		{"r.example/app:1", `invalid status code from registry 403 (Forbidden)`, refused},
+		{"r.example/app:1", `Invalid status code returned when fetching blob 403 (Forbidden)`, refused},
+		{"r.example/app:1", `StatusCode: 403, ""`, refused},
+		{"r.example/app:1", `received unexpected HTTP status: 403`, refused},
+		{"r.example/app:1", `error parsing HTTP 403 response body`, refused},
+		{"r.example/app:1", `{"code":403}`, refused},
+		{"r.example/app:1", `{\"code\": 403}`, refused},
+		{"r.example/app:1", `failed with status=403`, refused},
+		{"r.example/app:1", `tls: failed to verify certificate`, noWay},
+	} {
+		p := pod(evidence.Container{Name: "app", Image: c.image, State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: c.message}})
+		if f := only(t, p, evidence.FindingImagePullFailing); !strings.Contains(f.Text, c.want) {
+			t.Errorf("%s, %q: %s", c.image, c.message, f.Text)
+		}
+	}
+}
+
+// client-go writes many similar errors in one event, and starts it with other words.
+func TestImagePullCauseInACombinedEvent(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: `Back-off pulling image "r.example/app:1"`}})
+	message := evidence.CombinedEvents + `Failed to pull image "r.example/app:1": read udp 10.0.0.1:4242->10.0.0.2:53: i/o timeout`
+	p.Events = []evidence.Event{warning("Failed", message)}
+	f := only(t, p, evidence.FindingImagePullFailing)
+	if !strings.Contains(f.Text, "could not reach the registry") || !hasCitation(f, evidence.EvidenceFile, message) {
+		t.Errorf("%s\n%+v", f.Text, f.Evidence)
 	}
 }
 
