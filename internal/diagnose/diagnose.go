@@ -738,8 +738,10 @@ func (r *rules) imagePullFailing() {
 			next = append(next,
 				r.msg.Tf("see which pull secrets the pod uses (names only): %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
 				r.msg.T("confirm that the secret holds valid credentials for that registry (triagem does not read secrets)"))
-			// Docker Hub, for one, does not tell an image that does not exist from one that needs a login.
-			if strings.Contains(d, "repository does not exist or may require") {
+			// Docker Hub, for one, does not tell an image that does not exist from one that needs a
+			// login. containerd starts every refusal with the same words, and then says when it was
+			// the node that had no credential to send, as with ECR.
+			if strings.Contains(d, "repository does not exist or may require") && !strings.Contains(d, "no basic auth credentials") {
 				text = r.msg.Tf("the registry refused to serve the image %s of container %s: its answer is the same when the name of the image is wrong and when the pull credentials (imagePullSecrets) are missing or invalid", c.Image, c.Name)
 				next = append(next, r.msg.Tf("check the name of the image, from a machine with access to the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
 			}
@@ -1903,6 +1905,7 @@ func (r *rules) containerCrashing() {
 		if n > 0 {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
+		oldHook := !hookEnded && r.hookBefore(c, run, hook)
 		var text string
 		switch {
 		case hookEnded:
@@ -1911,6 +1914,10 @@ func (r *rules) containerCrashing() {
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
 		case t.ExitCode == 127:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
+		case oldHook:
+			var cited []evidence.Citation
+			text, cited = r.likelyHook(i, c, run)
+			ev = append(ev, cited...)
 		case t.ExitCode == 137:
 			var cited []evidence.Citation
 			text, cited = r.killed(i, c, run)
@@ -1937,7 +1944,7 @@ func (r *rules) containerCrashing() {
 		if hook >= 0 {
 			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
 			hookSteps = append(hookSteps, r.seeHook(c))
-			if !hookEnded {
+			if !hookEnded && !oldHook {
 				text += r.maybeHook()
 			}
 		}
@@ -1950,6 +1957,16 @@ func (r *rules) containerCrashing() {
 			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps,
 				r.msg.T("check that what the hook runs or calls works when the container has just started: the output of the hook is not in the log of the container"),
 				next[0]))
+			continue
+		}
+		if oldHook {
+			steps := r.stoppedSteps
+			if run.ExitCode == 137 {
+				steps = func(c evidence.Container, _ *evidence.Termination, readLog string) []string {
+					return r.killedSteps(c, readLog)
+				}
+			}
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps, steps(c, run, next[0])...))
 			continue
 		}
 		if t.ExitCode == 137 {
@@ -1992,6 +2009,34 @@ func (r *rules) hookFailure(c evidence.Container, run *evidence.Termination) (ev
 		return -1, false
 	}
 	return event, during(run, sent) && (sent.Before(*run.FinishedAt) || run.ExitCode == 143)
+}
+
+// hookBefore tells whether the hook that failed in a run before is the likely end of this
+// one too: a signal ended it, no probe could have done it, and it was not so long that the
+// container got past its start. In a long loop the kubelet sends no more events of the hook.
+func (r *rules) hookBefore(c evidence.Container, run *evidence.Termination, hook int) bool {
+	return hook >= 0 && (run.ExitCode == 137 || run.ExitCode == 143) && timed(run) &&
+		!r.p.Events[hook].At().IsZero() && r.p.Events[hook].At().Before(*run.StartedAt) &&
+		run.FinishedAt.Sub(*run.StartedAt) <= longStop && r.killingProbe(c, run) < 0
+}
+
+// likelyHook words the end of a run by a signal when the package only has the event of the
+// hook that failed in a run before.
+func (r *rules) likelyHook(i int, c evidence.Container, run *evidence.Termination) (string, []evidence.Citation) {
+	text := r.msg.Tf("container %s ends by a signal (code %d) and is restarted in a loop: the most likely cause is its postStart hook, which failed in a run before the last one, as the kubelet stops a container whose hook fails", c.Name, run.ExitCode)
+	lim := c.Limits["memory"]
+	switch {
+	case run.ExitCode == 143:
+		return text + r.msg.T("; or a process of the container asked it to stop"), nil
+	case lim != "":
+		return text + r.msg.Tf("; or it used more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim),
+			[]evidence.Citation{at(lim, "pod", "containers", i, "limits", "memory")}
+	}
+	var ev []evidence.Citation
+	if r.pod.NodeName != "" {
+		ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
+	}
+	return text + r.msg.T("; or the node ran out of memory"), ev
 }
 
 // onlyWithHooks tells whether no other container of the pod can have a postStart hook: a

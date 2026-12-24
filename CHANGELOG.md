@@ -6,9 +6,9 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
-- `ContainerCrashing` now says when the kubelet stopped the container because its `postStart` hook failed, and cites the event. It used to blame the memory of the node, or a process of the container. This includes a container that ends with code 0, which was `ContainerCompletesInLoop`. When the event does not tell whether the hook ended the last run, both hypotheses give it as one more possible cause.
+- `ContainerCrashing` now says when the kubelet stopped the container because its `postStart` hook failed, and cites the event. It used to blame the memory of the node, or a process of the container. This includes a container that ends with code 0, which was `ContainerCompletesInLoop`. When the event does not tell whether the hook ended the last run, both hypotheses give it as one more possible cause, or as the most likely one after a signal (codes 137 and 143) in a long loop, where the kubelet does not send all the events.
 - The next steps of `MemoryLimitExceeded` now fit a container that was not restarted, as the one of a Job: `kubectl logs` without `--previous`, which failed, and no `kubectl top`, which has nothing to show.
-- `ImagePullFailing` now says that the name of the image may be wrong, besides the credentials, when the registry answers `repository does not exist or may require authorization`: the answer is the same for both.
+- `ImagePullFailing` now says that the name of the image may be wrong, besides the credentials, when the pull fails with `repository does not exist or may require authorization`: the message is the same for both. With `no basic auth credentials` in it, as with ECR, the cause is still the credentials.
 - In Portuguese, the text of `VolumeNotMounting` said "espera pelo o volume". Now it is "aguarda o volume".
 
 ## v0.12.0 (2026-12-24)
