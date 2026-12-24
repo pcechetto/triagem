@@ -91,7 +91,7 @@ wait_for initwait '^PodInitializing$' state.waiting.reason
 collect 13-init-waits            "$NS/$(pod_of initwait)"
 wait_for startup  '^[1-9]' restartCount
 collect 14-startup-probe         "$NS/$(pod_of startup)"
-wait_for exitszero '^([2-9]|[1-9][0-9]+)' restartCount
+wait_for exitszero '^([2-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
 collect 15-exits-zero            "$NS/$(pod_of exitszero)"
 collect 17-volume-not-mounting   "$NS/$(pod_of volume)"
 collect 19-sandbox-network       "$NS/$(pod_of sandbox)"

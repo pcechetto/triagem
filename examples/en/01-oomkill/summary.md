@@ -1,20 +1,20 @@
-# Evidence: pod triagem-lab/oomkill-7df4bd888d-zv8g4
+# Evidence: pod triagem-lab/oomkill-7df4bd888d-m6k9r
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-23 23:10:59
+- Collected at: 2026-12-24 13:31:30
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.12.0
-- Target received: `triagem-lab/oomkill-7df4bd888d-zv8g4`, resolved as Pod triagem-lab/oomkill-7df4bd888d-zv8g4
-  - Pod triagem-lab/oomkill-7df4bd888d-zv8g4 exists
+- triagem version: v0.13.0
+- Target received: `triagem-lab/oomkill-7df4bd888d-m6k9r`, resolved as Pod triagem-lab/oomkill-7df4bd888d-m6k9r
+  - Pod triagem-lab/oomkill-7df4bd888d-m6k9r exists
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### MemoryLimitExceeded: Pod/oomkill-7df4bd888d-zv8g4, container app
+### MemoryLimitExceeded: Pod/oomkill-7df4bd888d-m6k9r, container app
 
 Container app was killed for using more memory than its limit (64Mi), 1 min ago: the process likely needs more memory than that, or it leaks.
 
@@ -22,23 +22,23 @@ Evidence:
 
 - `evidence.json` `/pod/containers/0/lastTermination/reason`: `OOMKilled`
 - `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `137`
-- `evidence.json` `/pod/containers/0/lastTermination/finishedAt`: `2026-12-24T02:09:41Z`
+- `evidence.json` `/pod/containers/0/lastTermination/finishedAt`: `2026-12-24T16:30:23Z`
 - `evidence.json` `/pod/containers/0/limits/memory`: `64Mi`
 - `evidence.json` `/pod/containers/0/restartCount`: `4`
 
 Next steps (the commands only read):
 
-- compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-zv8g4 --containers`
-- see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-zv8g4 -c app --previous`
+- compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-m6k9r --containers`
+- see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-m6k9r -c app --previous`
 - then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)
 
 ## Key facts
 
-- 2026-12-23 23:09:41: container app: last termination OOMKilled, exit 137; 4 restart(s)
+- 2026-12-24 13:30:23: container app: last termination OOMKilled, exit 137; 4 restart(s)
 - container app in waiting: CrashLoopBackOff
-- 2026-12-23 23:09:41: condition Ready=False (ContainersNotReady)
-- 2026-12-23 23:09:41: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-23 23:10:57: Pod/oomkill-7df4bd888d-zv8g4: BackOff 6x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-zv8g4_triagem-lab(dfb65e53-29bd-407c-8d6f-15113e2d44c8)
+- 2026-12-24 13:30:23: condition Ready=False (ContainersNotReady)
+- 2026-12-24 13:30:23: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-24 13:31:28: Pod/oomkill-7df4bd888d-m6k9r: BackOff 6x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-m6k9r_triagem-lab(8d586591-9fea-4a47-b63e-5da8b54597a1)
 
 ## Pod
 
@@ -46,14 +46,14 @@ Next steps (the commands only read):
 - Ready containers: 0/1
 - Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-23 23:08:08
-- Owner: Deployment/oomkill (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/oomkill-7df4bd888d (revision 1, created at 2026-12-23 23:08:08, replicas ready 0/1) → Pod
+- Created at: 2026-12-24 13:28:54
+- Owner: Deployment/oomkill (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/oomkill-7df4bd888d (revision 1, created at 2026-12-24 13:28:54, replicas ready 0/1) → Pod
 
 ### Containers
 
 | Container | State | Ready | Restarts | Last termination | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | waiting (CrashLoopBackOff) | false | 4 | OOMKilled, exit 137, end 2026-12-23 23:09:41 | cpu=50m, memory=32Mi | memory=64Mi |
+| app | waiting (CrashLoopBackOff) | false | 4 | OOMKilled, exit 137, end 2026-12-24 13:30:23 | cpu=50m, memory=32Mi | memory=64Mi |
 
 ### Container configuration
 
@@ -66,11 +66,11 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-23 23:08:09 |  |
-| Initialized | True |  | 2026-12-23 23:08:08 |  |
-| Ready | False | ContainersNotReady | 2026-12-23 23:09:41 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-23 23:09:41 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-23 23:08:08 |  |
+| PodReadyToStartContainers | True |  | 2026-12-24 13:28:55 |  |
+| Initialized | True |  | 2026-12-24 13:28:54 |  |
+| Ready | False | ContainersNotReady | 2026-12-24 13:30:23 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-24 13:30:23 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-24 13:28:54 |  |
 
 ## Pod's node: triagem-worker
 
@@ -80,17 +80,17 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-23 23:07:51 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-23 23:07:51 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-23 23:07:51 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-23 23:08:04 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 13:28:38 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 13:28:38 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 13:28:38 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 13:28:51 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
 | cpu | 4 | 240m | 6.0% | 0 | 0.0% |
-| memory | 5.8 Gi | 170 Mi | 2.9% | 384 Mi | 6.5% |
+| memory | 5.8 Gi | 162 Mi | 2.7% | 352 Mi | 6.0% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
 | pods | 110 | 9 | 8.2% | - | - |
 
@@ -100,32 +100,33 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/startup-ccfb9f6d9-57cl4 | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/oomkill-7df4bd888d-zv8g4 | Running | 0/1 | 4 | OOMKilled | 32 Mi |
-| kube-system/kindnet-cvrbv | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-bbtmq | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-v5q5r | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/readiness-855686655b-ll7df | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-nv55z | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-2cvrj | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/noprogram-595fddb85c-2jz4v | Running | 0/1 | 4 | StartError | 8 Mi |
+| triagem-lab/oomkill-7df4bd888d-m6k9r | Running | 0/1 | 4 | OOMKilled | 32 Mi |
+| kube-system/kindnet-kcg94 | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-c9wps | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-pdczn | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/migration-w8fgz | Failed | 0/1 | 0 | - | 8 Mi |
+| triagem-lab/readiness-855686655b-pm8gv | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-64r9d | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-22vch | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-23 23:07:54 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-23 23:08:04 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-23 23:08:08 | Pod/oomkill-7df4bd888d-zv8g4 | pod created |
-| 2026-12-23 23:08:08 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-7df4bd888d-zv8g4 to triagem-worker |
-| 2026-12-23 23:08:08 | ReplicaSet/oomkill-7df4bd888d | [Normal] SuccessfulCreate: Created pod: oomkill-7df4bd888d-zv8g4 |
-| 2026-12-23 23:08:09 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Pulling: Pulling image "python:3.12-alpine" |
-| 2026-12-23 23:08:13 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Pulled: Successfully pulled image "python:3.12-alpine" in 4.702s (4.702s including waiting). Image size: 18585591 bytes. |
-| 2026-12-23 23:09:41 | container/app | previous run started |
-| 2026-12-23 23:09:41 | container/app | previous run ended: OOMKilled, exit 137, end 2026-12-23 23:09:41 |
-| 2026-12-23 23:09:41 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Created: Container created (5x, first at 2026-12-23 23:08:13) |
-| 2026-12-23 23:09:41 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Started: Container started (5x, first at 2026-12-23 23:08:13) |
-| 2026-12-23 23:09:41 | Pod/oomkill-7df4bd888d-zv8g4 | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (4x, first at 2026-12-23 23:08:14) |
-| 2026-12-23 23:10:57 | Pod/oomkill-7df4bd888d-zv8g4 | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-7df4bd888d-zv8g4_triagem-lab(dfb65e53-29bd-407c-8d6f-15113e2d44c8) (6x, first at 2026-12-23 23:08:15) |
+| 2026-12-24 13:28:41 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-24 13:28:51 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-24 13:28:54 | Pod/oomkill-7df4bd888d-m6k9r | pod created |
+| 2026-12-24 13:28:54 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Scheduled: Successfully assigned triagem-lab/oomkill-7df4bd888d-m6k9r to triagem-worker |
+| 2026-12-24 13:28:54 | ReplicaSet/oomkill-7df4bd888d | [Normal] SuccessfulCreate: Created pod: oomkill-7df4bd888d-m6k9r |
+| 2026-12-24 13:28:55 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Pulling: Pulling image "python:3.12-alpine" |
+| 2026-12-24 13:28:59 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Pulled: Successfully pulled image "python:3.12-alpine" in 4.365s (4.365s including waiting). Image size: 18585591 bytes. |
+| 2026-12-24 13:30:23 | container/app | previous run started |
+| 2026-12-24 13:30:23 | container/app | previous run ended: OOMKilled, exit 137, end 2026-12-24 13:30:23 |
+| 2026-12-24 13:30:23 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Created: Container created (5x, first at 2026-12-24 13:28:59) |
+| 2026-12-24 13:30:23 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Started: Container started (5x, first at 2026-12-24 13:28:59) |
+| 2026-12-24 13:30:23 | Pod/oomkill-7df4bd888d-m6k9r | [Normal] Pulled: Container image "python:3.12-alpine" already present on machine and can be accessed by the pod (4x, first at 2026-12-24 13:29:00) |
+| 2026-12-24 13:31:28 | Pod/oomkill-7df4bd888d-m6k9r | [Warning] BackOff: Back-off restarting failed container app in pod oomkill-7df4bd888d-m6k9r_triagem-lab(8d586591-9fea-4a47-b63e-5da8b54597a1) (6x, first at 2026-12-24 13:29:01) |
 
 ## Collection gaps
 

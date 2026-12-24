@@ -3,10 +3,10 @@
   "language": "pt-BR",
   "kind": "deploy",
   "target": "triagem-lab/noaccount",
-  "collectedAt": "2026-12-24T15:28:23Z",
+  "collectedAt": "2026-12-24T16:31:47Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.12.0-12-g94a8f86",
+  "cliVersion": "v0.13.0",
   "resolution": {
     "input": "triagem-lab/noaccount",
     "resolved": "Deployment triagem-lab/noaccount",
@@ -58,14 +58,14 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condição Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-24T15:24:18Z"
+      "at": "2026-12-24T16:28:57Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/noaccount-74fdd87986",
       "text": "revisão atual 1 criada (app=busybox:1.36)",
-      "at": "2026-12-24T15:24:17Z"
+      "at": "2026-12-24T16:28:56Z"
     },
     {
       "code": "WarningEvent",
@@ -73,14 +73,14 @@
       "object": "ReplicaSet/noaccount-74fdd87986",
       "reason": "FailedCreate",
       "text": "ReplicaSet/noaccount-74fdd87986: FailedCreate 16x; última mensagem: Error creating: pods \"noaccount-74fdd87986-\" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount \"does-not-exist\" not found",
-      "at": "2026-12-24T15:27:01Z"
+      "at": "2026-12-24T16:31:40Z"
     }
   ],
   "findings": [
     {
       "code": "PodCreationFailing",
       "object": "Deployment/noaccount",
-      "text": "o Kubernetes recusa criar pods do Deployment noaccount (0 de 1 prontos, última recusa há 1 min): a ServiceAccount does-not-exist não existe no namespace triagem-lab",
+      "text": "o Kubernetes recusa criar pods do Deployment noaccount (0 de 1 prontos, última recusa há \u003c1 min): a ServiceAccount does-not-exist não existe no namespace triagem-lab",
       "evidence": [
         {
           "file": "evidence.json",
@@ -100,7 +100,7 @@
         {
           "file": "evidence.json",
           "path": "/events/1/lastSeen",
-          "value": "2026-12-24T15:27:01Z"
+          "value": "2026-12-24T16:31:40Z"
         },
         {
           "file": "evidence.json",
@@ -122,10 +122,10 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "noaccount",
-    "uid": "325a7d14-34e0-4160-a107-64895bfb32b1",
+    "uid": "644c3b07-b0ac-4231-8327-99bb9c1adacd",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-24T15:24:16Z",
+    "createdAt": "2026-12-24T16:28:54Z",
     "desired": 1,
     "ready": 0,
     "updated": 0,
@@ -137,21 +137,21 @@
         "status": "True",
         "reason": "NewReplicaSetCreated",
         "message": "Created new replica set \"noaccount-74fdd87986\"",
-        "lastTransition": "2026-12-24T15:24:17Z"
+        "lastTransition": "2026-12-24T16:28:56Z"
       },
       {
         "type": "Available",
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-24T15:24:18Z"
+        "lastTransition": "2026-12-24T16:28:57Z"
       },
       {
         "type": "ReplicaFailure",
         "status": "True",
         "reason": "FailedCreate",
         "message": "pods \"noaccount-74fdd87986-\" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount \"does-not-exist\" not found",
-        "lastTransition": "2026-12-24T15:24:17Z"
+        "lastTransition": "2026-12-24T16:28:56Z"
       }
     ],
     "replicaSets": [
@@ -164,7 +164,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-24T15:24:17Z"
+        "createdAt": "2026-12-24T16:28:56Z"
       }
     ],
     "podsTotal": 0,
@@ -179,8 +179,8 @@
       "message": "Scaled up replica set noaccount-74fdd87986 from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-24T15:24:17Z",
-      "lastSeen": "2026-12-24T15:24:17Z"
+      "firstSeen": "2026-12-24T16:28:56Z",
+      "lastSeen": "2026-12-24T16:28:56Z"
     },
     {
       "object": "ReplicaSet/noaccount-74fdd87986",
@@ -189,8 +189,8 @@
       "message": "Error creating: pods \"noaccount-74fdd87986-\" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount \"does-not-exist\" not found",
       "source": "replicaset-controller",
       "count": 16,
-      "firstSeen": "2026-12-24T15:24:17Z",
-      "lastSeen": "2026-12-24T15:27:01Z"
+      "firstSeen": "2026-12-24T16:28:56Z",
+      "lastSeen": "2026-12-24T16:31:40Z"
     }
   ],
   "gaps": [],
