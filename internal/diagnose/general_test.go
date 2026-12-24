@@ -325,6 +325,28 @@ func TestImagePullCauses(t *testing.T) {
 	}
 }
 
+// Some registries give the same answer for an image that does not exist and for a pull
+// without credentials.
+func TestImagePullAmbiguousRefusal(t *testing.T) {
+	const name, check = "is the same when the name of the image is wrong", "`docker manifest inspect r.example/app:1`"
+	for message, ambiguous := range map[string]bool{
+		"pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed": true,
+		"pull access denied for r.example/app, repository does not exist or may require 'docker login'":                                        true,
+		"pull access denied": false,
+		"pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials": false,
+		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":                                       false,
+	} {
+		p := pod(evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: message}})
+		f := only(t, p, evidence.FindingImagePullFailing)
+		if strings.Contains(f.Text, name) != ambiguous || hasStep(f, check) != ambiguous {
+			t.Errorf("%q: %s\n%q", message, f.Text, f.NextSteps)
+		}
+		if !strings.Contains(f.Text, "the pull credentials (imagePullSecrets) are") || !hasStep(f, "imagePullSecrets") || !hasStep(f, "holds valid credentials") {
+			t.Errorf("%q: nothing about the credentials: %s\n%q", message, f.Text, f.NextSteps)
+		}
+	}
+}
+
 // A name in the error is not a cause, and the same word on its own is.
 func TestImagePullNamesAreNotCauses(t *testing.T) {
 	const (
@@ -735,4 +757,37 @@ func TestSandboxSince(t *testing.T) {
 			t.Errorf("want %q: %s", c.want, f.Text)
 		}
 	}
+}
+
+// A phrase built from parts can put a preposition that already has the article before
+// another article, as in "pelo o volume", or leave it out.
+func TestPortugueseContractions(t *testing.T) {
+	twice := regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:(?:pel|d|n)[oa]s?|aos?|à|às) (?:[oa]s?|uma?) |(?:^|[^\p{L}])(?:por|em) [oa]s? `)
+	for _, wrong := range []string{"espera pelo o volume", "pelo um volume", "do o pod", "em o nó"} {
+		if !twice.MatchString(wrong + " x") {
+			t.Fatalf("%q passes", wrong)
+		}
+	}
+	check := func(name string, p *evidence.Package) {
+		for _, f := range Run(p, i18n.New(i18n.Portuguese)) {
+			if f.Code == evidence.FindingVolumeNotMounting && !strings.Contains(f.Text, "aguarda o volume ") && !strings.Contains(f.Text, "aguarda um volume ") {
+				t.Errorf("%s: %s", name, f.Text)
+			}
+			for _, s := range append(f.NextSteps, f.Text) {
+				if twice.MatchString(s) {
+					t.Errorf("%s: %s", name, s)
+				}
+			}
+		}
+	}
+	for _, name := range fixtures(t) {
+		p, _ := load(t, name)
+		check(name, p)
+	}
+	unnamed := pod(evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "ContainerCreating"}})
+	unnamed.Events = []evidence.Event{warning("FailedMount", "Unable to attach or mount volumes: timed out waiting for the condition")}
+	if fs := Run(unnamed, en); len(fs) != 1 {
+		t.Fatalf("hypotheses %v", codes(fs))
+	}
+	check("a volume without a name", unnamed)
 }

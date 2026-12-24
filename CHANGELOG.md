@@ -15,6 +15,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The restarts of a native sidecar now count in the choice of the pods of a Deployment: a pod whose only problem was its sidecar was left out as healthy.
 - Pods that ended, such as old evicted ones, no longer take the place of a pod that fails now in the package of a Deployment. They come last among the problematic ones.
 - The package of a static pod (`etcd`, `kube-apiserver`) had none of the events of its kubelet, which writes them with another UID. The probe hypotheses depend on them.
+- `ContainerCrashing` now says when the kubelet stopped the container because its `postStart` hook failed, and cites the event. It used to blame the memory of the node, or a process of the container. This includes a container that ends with code 0, which was `ContainerCompletesInLoop`. When the event does not tell whether the hook ended the last run, both hypotheses give it as one more possible cause.
+- The next steps of `MemoryLimitExceeded` now fit a container that was not restarted, as the one of a Job: `kubectl logs` without `--previous`, which failed, and no `kubectl top`, which has nothing to show.
+- `ImagePullFailing` now says that the name of the image may be wrong, besides the credentials, when the pull fails with `repository does not exist or may require authorization`: the message is the same for both. With `no basic auth credentials` in it, as with ECR, the cause is still the credentials.
+- In Portuguese, the text of `VolumeNotMounting` said "espera pelo o volume". Now it is "aguarda o volume".
 
 ## v0.12.0 (2026-12-24)
 
