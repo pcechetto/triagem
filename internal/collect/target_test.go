@@ -464,3 +464,23 @@ func TestCollectSearchDenied(t *testing.T) {
 		}
 	}
 }
+
+// Rancher itself refuses every request of a token that expired, or of a user that is not a
+// member of the cluster. A namespace would not help, so its answer stays in the error, and
+// the hint for the credential comes from it.
+func TestCollectSearchRefusedByRancher(t *testing.T) {
+	const answer = `clusters.management.cattle.io "c-m-abc12" is forbidden: User "system:unauthenticated" cannot get resource "clusters" in API group "management.cattle.io" at the cluster scope`
+	for _, kind := range []string{KindAuto, KindDeploy} {
+		for _, contextNS := range []string{"", "prod"} {
+			c, _ := testCollector()
+			c.CS.(*fake.Clientset).PrependReactor("list", "*", func(k8stesting.Action) (bool, runtime.Object, error) {
+				return true, nil, &apierrors.StatusError{ErrStatus: metav1.Status{Reason: metav1.StatusReasonForbidden, Code: 403, Message: answer}}
+			})
+			_, err := c.Collect(context.Background(), Request{Input: "api", Kind: kind, ContextNamespace: contextNS})
+			var target *TargetError
+			if err == nil || !strings.Contains(err.Error(), answer) || !apierrors.IsForbidden(err) || errors.As(err, &target) {
+				t.Errorf("%s, context namespace %q: %v", kind, contextNS, err)
+			}
+		}
+	}
+}

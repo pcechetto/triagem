@@ -19,6 +19,7 @@ func TestMaskMessageKeepsSentences(t *testing.T) {
 		`Error: couldn't find key password in Secret lab/db`,
 		`Failed to pull image "r/x": failed to authorize: failed to fetch oauth token: unexpected status from GET request to https://auth.example/token: 401 Unauthorized`,
 		`Failed to pull image "r/x": failed to fetch anonymous token: unauthorized: authentication required`,
+		`error mounting "/x" to rootfs at "/etc/passwd": mount src=/x, dst=/etc/passwd, flags=0x5001: not a directory`,
 		`container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady`,
 	} {
 		if got := maskMessage(s); got != s {

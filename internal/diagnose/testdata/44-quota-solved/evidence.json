@@ -150,6 +150,7 @@
       }
     ],
     "podsTotal": 3,
+    "podsActive": 3,
     "podSelection": "problematic pods (not ready, with restarts or Pending): 3 of 3",
     "selectedPods": [
       {

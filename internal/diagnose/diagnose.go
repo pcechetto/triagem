@@ -1561,16 +1561,11 @@ func (r *rules) podCreationFailing() {
 	}
 	// A pod that ended or is being deleted does not count for its ReplicaSet. Without the
 	// ReplicaSets, there is no telling how many pods they want: the condition is all there is.
-	wanted, exist := 0, d.PodsTotal
+	wanted := 0
 	for _, rs := range d.ReplicaSets {
 		wanted += int(rs.Desired)
 	}
-	for _, sp := range r.p.Subpackages {
-		if pod := sp.Package.Pod; pod != nil && (pod.Phase == "Failed" || pod.Phase == "Succeeded" || pod.DeletionTimestamp != nil) {
-			exist--
-		}
-	}
-	if len(d.ReplicaSets) > 0 && exist >= wanted {
+	if len(d.ReplicaSets) > 0 && d.PodsActive >= wanted {
 		return
 	}
 	ev := []evidence.Citation{at(d.Conditions[failure].Reason, "deployment", "conditions", failure, "reason")}

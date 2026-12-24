@@ -198,9 +198,43 @@ func TestMaskKeeps(t *testing.T) {
 		`NoCredentialProviders: no valid providers in chain`, `botocore.exceptions.NoCredentialsError: Unable to locate credentials`,
 		`{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"db","key":"pass"}}}`, `{"name":"LOG_LEVEL","value":"debug"}`,
 		`a pre--token x`,
+		// The error of a file whose name looks like the one of a credential.
+		`mkdir /etc/passwd: not a directory`,
+		`open /var/run/secrets/kubernetes.io/serviceaccount/token: no such file or directory`,
+		`cat: /run/secrets/db-password: Permission denied`, `sh: can't open '/run/secrets/token': No such file or directory`,
+		`{"error":"open /run/secrets/api_key: is a directory"}`, `rm: secret.txt: Read-only file system`,
+		`failed to read token: open /run/secrets/token: permission denied`, `loading secret: stat C:\app\secret: file does not exist`,
+		`exec: "/app/get-token": executable file not found in $PATH`, `exec /app/get-token: exec format error`,
+		`Post "https://auth.example/oauth/token": dial tcp 192.0.2.1:443: connect: connection refused`,
+		`error mounting "/var/lib/kubelet/x" to rootfs at "/etc/passwd": mount src=/var/lib/kubelet/x, dst=/etc/passwd: not a directory`,
 	} {
 		if got := maskOutput(s); got != s {
 			t.Errorf("changed:\n%s\n%s", s, got)
+		}
+	}
+}
+
+// Only the words of the system stay: what comes in their place, or after them, may be a
+// credential.
+func TestMaskAroundFileErrors(t *testing.T) {
+	for in, want := range map[string]string{
+		`/etc/passwd: leak`:                      `/etc/passwd: [MASKED]`,
+		`/run/secrets/token: leak not found`:     `/run/secrets/token: [MASKED] not found`,
+		`password=permission denied`:             `password=[MASKED] denied`,
+		`"password": "permission denied"`:        `"password": "[MASKED]"`,
+		`--token permission denied`:              `--token [MASKED] denied`,
+		`token: permission`:                      `token: [MASKED]`,
+		`token: open`:                            `token: [MASKED]`,
+		`token: open sesame`:                     `token: [MASKED] sesame`,
+		`password: permission denied1`:           `password: [MASKED] denied1`,
+		`token: no such file or directory2`:      `token: [MASKED] such file or directory2`,
+		`/x/token: permission denied token=leak`: `/x/token: permission denied token=[MASKED]`,
+		`token: open /x/token: leak`:             `token: open /x/token: [MASKED]`,
+		`{"token":["permission denied","leak"]}`: `{"token":["[MASKED]","[MASKED]"]}`,
+		`{"token":["leak","permission denied"]}`: `{"token":["[MASKED]","[MASKED]"]}`,
+	} {
+		if got := maskOutput(in); got != want {
+			t.Errorf("%s\n got %s\nwant %s", in, got, want)
 		}
 	}
 }

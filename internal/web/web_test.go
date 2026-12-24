@@ -224,26 +224,18 @@ func TestErrors(t *testing.T) {
 			t.Errorf("got %+v", e)
 		}
 	})
-	// The second request only finds out who refused the search: it does not wait to try again.
-	t.Run("the cluster asks to wait after a refusal", func(t *testing.T) {
-		var asked atomic.Int32
-		host, _ := rancher(t, func(w http.ResponseWriter, path string) bool {
-			if path != "/api/v1/pods" {
-				return false
+	// The refusal tells who gave it, so nothing else is asked.
+	t.Run("one request when the search is refused", func(t *testing.T) {
+		for _, message := range []string{noPods, noUser, notMember} {
+			var asked atomic.Int32
+			host, _ := rancher(t, func(w http.ResponseWriter, _ string) bool {
+				asked.Add(1)
+				status(w, http.StatusForbidden, "Forbidden", message)
+				return true
+			})
+			if _, err := Collect(t.Context(), Request{Host: host, Target: "app"}, "x"); err == nil || asked.Load() != 1 {
+				t.Errorf("%d requests, got %v", asked.Load(), err)
 			}
-			switch asked.Add(1) {
-			case 1:
-				status(w, http.StatusForbidden, "Forbidden", noPods)
-			default:
-				w.Header().Set("Retry-After", "1")
-				status(w, http.StatusTooManyRequests, "TooManyRequests", "slow down")
-			}
-			return true
-		})
-		_, err := Collect(t.Context(), Request{Host: host, Target: "app"}, "x")
-		var e *Error
-		if !errors.As(err, &e) || e.Code != CodeAccess || !strings.Contains(e.Text, "<namespace>/<name>") || asked.Load() != 2 {
-			t.Errorf("%d requests, got %+v", asked.Load(), e)
 		}
 	})
 	t.Run("no network", func(t *testing.T) {

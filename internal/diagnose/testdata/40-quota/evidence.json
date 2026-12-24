@@ -126,6 +126,7 @@
       }
     ],
     "podsTotal": 0,
+    "podsActive": 0,
     "podSelection": "no pods found for the deployment",
     "selectedPods": []
   },
