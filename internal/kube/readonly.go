@@ -39,11 +39,17 @@ func (t readOnlyGuard) RoundTrip(r *http.Request) (*http.Response, error) {
 // afterBase takes the path of the cluster address out of the path of a request, as
 // client-go put it there. That path can look like one of the API: behind a gateway in
 // https://<host>/api/v1/clusters/<id>, every request would be a read of "clusters". A
-// path that is not under the address, as after a redirect, is checked whole.
+// path that is not under the address, as after a redirect, is checked whole. So is one
+// that is only blocked when read whole: with an address that ends in /api/v1/namespaces,
+// the rest of a path to a secret of the namespace "api" looks like a path of client-go.
+// The address may be the proxy of a service, .../services/<name>/proxy.
 func afterBase(base, p string) string {
 	base = strings.TrimSuffix(path.Join("/", base), "/")
 	after, ok := strings.CutPrefix(p, base)
-	if !ok || after != "" && !apiRoot.MatchString(after) {
+	_, resource, sub := resourceFromPath(p)
+	_, _, baseSub := resourceFromPath(base)
+	blocked := blockedResources[resource] || blockedSubresources[sub] && sub != baseSub
+	if !ok || blocked || after != "" && !apiRoot.MatchString(after) {
 		return p
 	}
 	return after

@@ -158,6 +158,12 @@ func TestAfterBase(t *testing.T) {
 		{"/apis", "/apis/x.io/v1/secrets", "/apis/x.io/v1/secrets"},
 		{"/api/v1/namespaces/loja", "/api/v1/namespaces/loja/secrets/db", "/api/v1/namespaces/loja/secrets/db"},
 		{"/api", "/api/api/v1/pods", "/api/v1/pods"},
+		// The same, with a name that looks like the start of a path of client-go.
+		{"/api/v1/namespaces", "/api/v1/namespaces/api/secrets/db", "/api/v1/namespaces/api/secrets/db"},
+		{"/api/v1/namespaces/loja/configmaps", "/api/v1/namespaces/loja/configmaps/version", "/api/v1/namespaces/loja/configmaps/version"},
+		{"/api/v1/namespaces", "/api/v1/namespaces/api/pods/x/proxy", "/api/v1/namespaces/api/pods/x/proxy"},
+		// An address that is the proxy of a service.
+		{"/api/v1/namespaces/gw/services/k8s/proxy", "/api/v1/namespaces/gw/services/k8s/proxy/api/v1/pods", "/api/v1/pods"},
 	} {
 		if got := afterBase(c[0], c[1]); got != c[2] {
 			t.Errorf("afterBase(%q, %q) = %q, want %q", c[0], c[1], got, c[2])
