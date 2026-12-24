@@ -25,6 +25,8 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - A container that the kubelet killed for a probe in a run before, and that now ends with an error of its own, gets both hypotheses. The error line of the log was hidden.
 - The probe hypotheses were missing when Kubernetes combined the events of the failed checks into one (`(combined from similar events)`), as when each message has another port.
 - A probe with a very high `failureThreshold` made the times negative, in the rules and in the text.
+- `ImagePullFailing` no longer takes a word in the name of the image, in an address or in a digest for the cause. An image such as `auth-denied`, a tag such as `1.403` or a digest with `403` in it was enough to blame the credentials, and `haproxy-tls:1.2` to blame the network. It also reads the event into which Kubernetes combines many similar pull errors.
+- `PodSandboxFailing`: when the program of the network plugin is not on the node, the page of the Rancher extension did not show the command of the step (`ls -l /opt/cni/bin`) in the part for the terminal.
 
 ## v0.11.1 (2026-12-23)
 
