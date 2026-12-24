@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- `events[].container`: the container of the pod that the event is about, when Kubernetes tells it. `schemaVersion` stays 3.
+
+### Changed
+
+- `LivenessProbeFailing` and `ReadinessProbeFailing` are now one for each container, as `StartupProbeFailing` already was. With two containers, they came together, with an empty `container`.
+
+### Fixed
+
+- In a pod with more than one container, a failed check of one no longer counts for the others: a container that ends on its own was blamed on the probe of its neighbor.
+
 ## v0.11.1 (2026-12-23)
 
 ### Changed
