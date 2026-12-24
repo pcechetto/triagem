@@ -13,9 +13,11 @@ image:
 imagePullSecrets: []
 
 # Name of this cluster in the packages (context). Without it they only say
-# "in-cluster", which does not tell two clusters apart.
+# "in-cluster", which does not tell two clusters apart. In this and in the other names,
+# a number goes in quotes, or in --set-string.
 clusterName: ""
 
+# null leaves the default of the program, which is the same.
 serve:
   cooldown: 30m     # time without collecting the same workload again
   keep: 200         # packages kept

@@ -138,7 +138,7 @@ Achou uma vulnerabilidade? Veja [`SECURITY.md`](SECURITY.md) (em inglês).
 
 ## Desenvolvimento
 
-Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files e como publicar uma versão: [`docs/development.md`](docs/development.md) (em inglês). Os testes unitários só precisam de Go: `make test`.
+Laboratório local com kind sobre Colima, cenários de falha, e2e, golden files e como publicar uma versão: [`docs/development.md`](https://github.com/pcechetto/triagem/blob/main/docs/development.md) (em inglês). Os testes unitários só precisam de Go: `make test`.
 
 ## Roteiro
 

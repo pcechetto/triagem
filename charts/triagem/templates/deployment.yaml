@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "triagem.fullname" . }}
+  name: {{ include "triagem.fullname" . | quote }}
   labels: {{- include "triagem.labels" . | nindent 4 }}
 spec:
   # One replica: the queue and the cooldown are in memory, and the volume is
@@ -18,7 +18,7 @@ spec:
       annotations: {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
-      serviceAccountName: {{ include "triagem.serviceAccount" . }}
+      serviceAccountName: {{ include "triagem.serviceAccount" . | quote }}
       automountServiceAccountToken: true
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
@@ -46,21 +46,16 @@ spec:
             - --alert-token-file=/etc/triagem/alert-token
             - --read-token-file=/etc/triagem/read-token
             - --output-dir=/data/packages
-            {{- with .Values.clusterName }}
+            {{- with include "triagem.text" (list "clusterName" .Values.clusterName) }}
             - {{ printf "--cluster-name=%s" . | quote }}
             {{- end }}
             {{- with .Values.serve }}
-            - --cooldown={{ .cooldown }}
-            - --keep={{ int .keep }}
-            - --max-age={{ .maxAge }}
-            {{- with .maxSize }}{{/* newer than the others: missing after an upgrade with --reuse-values */}}
-            - --max-size={{ . }}
+            {{- range list (list "cooldown" .cooldown) (list "keep" .keep) (list "max-age" .maxAge) (list "max-size" .maxSize) (list "max-pods" .maxPods) (list "tail" .tail) (list "timeout" .timeout) (list "timezone" .timezone) (list "lang" .lang) }}
+            {{- $value := index . 1 }}
+            {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}{{/* null, or missing after an upgrade with --reuse-values: the default of the program */}}
+            - --{{ index . 0 }}={{ if kindIs "float64" $value }}{{ int64 $value }}{{ else }}{{ $value }}{{ end }}
             {{- end }}
-            - --max-pods={{ int .maxPods }}
-            - --tail={{ int .tail }}
-            - --timeout={{ .timeout }}
-            - --timezone={{ .timezone }}
-            - --lang={{ .lang }}
+            {{- end }}
             {{- end }}
           ports:
             - name: http
@@ -89,7 +84,7 @@ spec:
       volumes:
         - name: tokens
           secret:
-            secretName: {{ required "existingSecret is required: the name of a Secret with the keys alert-token and read-token" .Values.existingSecret }}
+            secretName: {{ required "existingSecret is required: the name of a Secret with the keys alert-token and read-token" (include "triagem.text" (list "existingSecret" .Values.existingSecret)) | quote }}
             defaultMode: 0440
             items:
               - {key: alert-token, path: alert-token}
@@ -97,7 +92,7 @@ spec:
         - name: data
           {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
-            claimName: {{ .Values.persistence.existingClaim | default (include "triagem.fullname" .) }}
+            claimName: {{ include "triagem.text" (list "persistence.existingClaim" .Values.persistence.existingClaim) | default (include "triagem.fullname" .) | quote }}
           {{- else }}
           emptyDir:
             sizeLimit: {{ .Values.persistence.size }}
