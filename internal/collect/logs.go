@@ -138,7 +138,7 @@ func (c *Collector) kubeletAnswers(ctx context.Context, pod *corev1.Pod, contain
 	if !silent {
 		short, cancel := context.WithTimeout(ctx, lostNodeLogWait)
 		defer cancel()
-		data, err = c.readLog(short, pod, container, previous)
+		data, err = c.readLog(short, pod, container, previous, c.TailLines)
 		silent = err != nil && ctx.Err() == nil && !fromKubelet(err)
 		if silent {
 			c.rememberSilent(pod.Spec.NodeName)
@@ -148,7 +148,7 @@ func (c *Collector) kubeletAnswers(ctx context.Context, pod *corev1.Pod, contain
 		run.gapOnce(evidence.GapLogUnavailable, run.msg.Tf("logs of this pod unavailable: node %s lost contact with the control plane, and its kubelet did not answer", pod.Spec.NodeName))
 		return false
 	}
-	addLog(container, previous, data, err, run)
+	c.keepLog(ctx, pod, container, previous, data, err, run)
 	return true
 }
 
@@ -182,22 +182,100 @@ func fromKubelet(err error) bool {
 }
 
 func (c *Collector) fetchLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, run *collectRun) {
-	data, err := c.readLog(ctx, pod, container, previous)
-	addLog(container, previous, data, err, run)
+	data, err := c.readLog(ctx, pod, container, previous, c.TailLines)
+	c.keepLog(ctx, pod, container, previous, data, err, run)
 }
 
-func (c *Collector) readLog(ctx context.Context, pod *corev1.Pod, container string, previous bool) ([]byte, error) {
+// readLog asks for the last lines of a log. An answer over LogByteLimit was cut: the kubelet
+// goes back that many lines, writes forward and stops at the limit, so what is missing is the
+// end. The extra byte tells it from a log that has exactly the limit.
+func (c *Collector) readLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, lines int64) ([]byte, error) {
 	data, err := c.Logs(ctx, pod.Namespace, pod.Name, &corev1.PodLogOptions{
 		Container:  container,
 		Previous:   previous,
 		Timestamps: true,
-		TailLines:  ptr(c.TailLines),
-		LimitBytes: ptr(c.LogByteLimit),
+		TailLines:  ptr(lines),
+		LimitBytes: ptr(c.LogByteLimit + 1),
 	})
 	if answer := bytes.TrimSpace(data); err == nil && kubeletNoLog.Match(answer) {
 		return nil, errNoLog(answer)
 	}
 	return data, err
+}
+
+// keepLog puts in the package the answer to the first request for a log. If it was cut, it
+// first asks for the end, and records what is missing.
+func (c *Collector) keepLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, data []byte, err error, run *collectRun) {
+	if err != nil || int64(len(data)) <= c.LogByteLimit {
+		addLog(container, previous, data, err, run)
+		return
+	}
+	data, missing := c.endOfLog(ctx, pod, container, previous, data)
+	addLog(container, previous, data, nil, run)
+	if missing != "" {
+		text := run.msg.Tf("current log of container %s without its end, so the last lines in the package are not the last ones of the container: %s", container, missing)
+		if previous {
+			text = run.msg.Tf("previous log of container %s without its end, so the last lines in the package are not the last ones of the container: %s", container, missing)
+		}
+		run.p.Gap(evidence.GapLogEndMissing, text)
+		return
+	}
+	text := run.msg.Tf("current log of container %s without its start: its last %d lines take more than the limit of %d bytes, so the package has only the last %d", container, c.TailLines, c.LogByteLimit, len(splitLines(data)))
+	if previous {
+		text = run.msg.Tf("previous log of container %s without its start: its last %d lines take more than the limit of %d bytes, so the package has only the last %d", container, c.TailLines, c.LogByteLimit, len(splitLines(data)))
+	}
+	run.p.Gap(evidence.GapLogStartOmitted, text)
+}
+
+// runtimeLine is the most that one line of the log file of the node takes in an answer.
+// The runtimes write a longer line of the app in parts of up to 16 KiB, and tailLines counts
+// the parts. The rest is the timestamp.
+const runtimeLine = 16<<10 + 64
+
+// endOfLog asks for fewer lines until the end of a log that was cut fits in LogByteLimit, in
+// up to 4 requests. When it cannot, it returns the last part that it read, and why the end is
+// missing. The log of a running container grows meanwhile: each answer has the end of its time.
+func (c *Collector) endOfLog(ctx context.Context, pod *corev1.Pod, container string, previous bool, data []byte) ([]byte, string) {
+	lines := c.TailLines
+	for _, fewer := range []int64{
+		runtimeLines(data) * 9 / 10,  // fits when the lines that are missing are like the ones that came
+		c.LogByteLimit / runtimeLine, // fits whatever the lines are, if the runtime splits the long ones
+		int64(c.ExcerptLines),
+		1,
+	} {
+		if fewer < 1 || fewer >= lines {
+			continue
+		}
+		lines = fewer
+		end, err := c.readLog(ctx, pod, container, previous, lines)
+		if err == nil && len(bytes.TrimSpace(end)) == 0 { // the node has just rotated the file
+			err = errNoLog(c.Msg.T("empty answer"))
+		}
+		if err != nil {
+			return wholeLines(data[:c.LogByteLimit]), c.Msg.Tf("it is larger than the limit of %d bytes, and reading only its end failed: %v", c.LogByteLimit, err)
+		}
+		if data = end; int64(len(data)) <= c.LogByteLimit {
+			return data, ""
+		}
+	}
+	return wholeLines(data[:c.LogByteLimit]), c.Msg.Tf("its last line alone is larger than the limit of %d bytes", c.LogByteLimit)
+}
+
+// runtimeLines estimates how many lines of the log file of the node are in an answer.
+func runtimeLines(data []byte) int64 {
+	var n int64
+	for line := range bytes.Lines(data) {
+		n += int64(len(line)/runtimeLine) + 1
+	}
+	return n
+}
+
+// wholeLines leaves out the line that the limit cut, unless it is the only one.
+func wholeLines(data []byte) []byte {
+	if i := bytes.LastIndexByte(data, '\n'); i >= 0 {
+		return data[:i+1]
+	}
+	return data
 }
 
 // addLog puts a log in the package, or the gap of one that could not be read.
