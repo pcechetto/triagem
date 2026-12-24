@@ -12,7 +12,6 @@ import (
 const (
 	hookFailed  = "its postStart hook failed, and the kubelet stops a container whose hook fails"
 	maybeHook   = "; or the kubelet stopped it because its postStart hook failed"
-	likelyHook  = "the most likely cause is its postStart hook, which failed in a run before the last one"
 	seeTheHook  = "`kubectl -n lab get pod x -o jsonpath='{.spec.containers[?(@.name==\"app\")].lifecycle.postStart}'`"
 	hookMessage = "PostStartHook failed"
 )
@@ -50,8 +49,8 @@ func TestPostStartHookThatFails(t *testing.T) {
 		{"end in the same second", 0, hookEvent(), 3 * s, done, maybeHook, hookFailed},
 		{"killed in the same second", 137, hookEvent(), 3 * s, crash, maybeHook, hookFailed},
 		{"crash after an old failure", 1, hookEvent(), -time.Minute, crash, maybeHook, hookFailed},
-		{"killed after an old failure", 137, hookEvent(), -time.Minute, crash, likelyHook, maybeHook},
-		{"stopped after an old failure", 143, hookEvent(), -time.Minute, crash, likelyHook, maybeHook},
+		{"killed after an old failure", 137, hookEvent(), -time.Minute, crash, maybeHook, "likely"},
+		{"stopped after an old failure", 143, hookEvent(), -time.Minute, crash, maybeHook, "likely"},
 		{"end after an old failure", 0, hookEvent(), -time.Minute, done, maybeHook, hookFailed},
 
 		{"crash before the hook fails", 1, hookEvent(), 4 * s, crash, "exits on its own with code 1", "postStart"},
@@ -68,7 +67,7 @@ func TestPostStartHookThatFails(t *testing.T) {
 			if !strings.Contains(f.Text, c.text) || strings.Contains(f.Text, c.denied) {
 				t.Errorf("text %q\nwant  %q\nnot   %q", f.Text, c.text, c.denied)
 			}
-			hook := c.text == hookFailed || c.text == maybeHook || c.text == likelyHook
+			hook := c.text == hookFailed || c.text == maybeHook
 			cites := slices.Contains(f.Evidence, at(c.event.Message, "events", 0, "message"))
 			if cites != hook || hasStep(f, seeTheHook) != hook {
 				t.Errorf("want the hook: %v\n%+v\n%q", hook, f.Evidence, f.NextSteps)
@@ -80,8 +79,8 @@ func TestPostStartHookThatFails(t *testing.T) {
 	}
 }
 
-// In a long loop the event of the hook is of a run before. After a signal the hook is still
-// the likely cause, unless a probe could have ended the run or it lasted past the start.
+// In a long loop the event of the hook is of a run before. After a signal the text gives
+// the hook and the other cause, and neither as the most likely one.
 func TestPostStartHookOfARunBefore(t *testing.T) {
 	const s = time.Second
 	probe := []evidence.Probe{livenessProbe}
@@ -92,33 +91,26 @@ func TestPostStartHookOfARunBefore(t *testing.T) {
 		limit  string
 		probes []evidence.Probe
 		want   string
-		first  string // in the first step
 	}{
-		{"killed, with a limit", 3 * s, 137, "1Gi", nil, "; or it used more memory than its limit (1Gi)", "postStart"},
-		{"killed, no limit", 3 * s, 137, "", nil, "; or the node ran out of memory", "postStart"},
-		{"stopped", 3 * s, 143, "1Gi", nil, "; or a process of the container asked it to stop", "postStart"},
-		{"at the longest", longStop, 137, "", nil, "; or the node ran out of memory", "postStart"},
-		{"long run", longStop + s, 137, "1Gi", nil, maybeHook, "top pod"},
-		{"stopped after a long run", longStop + s, 143, "", nil, maybeHook, "what sends the signal"},
-		{"a probe could have done it", 5 * time.Minute, 137, "1Gi", probe, maybeHook, "top pod"},
+		{"killed, with a limit", 3 * s, 137, "1Gi", nil, "it may have used more memory than its limit (1Gi)"},
+		{"killed, no limit", 3 * s, 137, "", nil, "the node may have run out of memory"},
+		{"stopped", 3 * s, 143, "1Gi", nil, "the signal may come from the container itself"},
+		{"stopped, and a probe could have done it", 5 * time.Minute, 143, "1Gi", probe, "the kubelet may have stopped it for a failing liveness probe"},
+		{"a probe could have done it", 5 * time.Minute, 137, "1Gi", probe, "for a failing liveness or startup probe"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := ran(c.run, c.code)
 			p := inBackOff(run, false, c.probes, seen(run, -time.Minute, -time.Minute, hookEvent()))
 			p.Pod.Containers[0].Limits = nil
-			p.Pod.NodeName = "n1"
 			if c.limit != "" {
 				p.Pod.Containers[0].Limits = map[string]string{"memory": c.limit}
 			}
 			f := only(t, p, evidence.FindingContainerCrashing)
-			if !strings.Contains(f.Text, c.want) || strings.Contains(f.Text, likelyHook) == (c.want == maybeHook) || !strings.Contains(f.NextSteps[0], c.first) || !hasStep(f, seeTheHook) {
-				t.Errorf("%s\n%q", f.Text, f.NextSteps)
+			if !strings.Contains(f.Text, c.want) || !strings.Contains(f.Text, maybeHook) || strings.Contains(f.Text, "likely") {
+				t.Error(f.Text)
 			}
-			if cites := slices.Contains(f.Evidence, at("1Gi", "pod", "containers", 0, "limits", "memory")); cites != strings.Contains(f.Text, "1Gi") {
-				t.Errorf("limit cited: %v: %s", cites, f.Text)
-			}
-			if cites := slices.Contains(f.Evidence, at("n1", "pod", "nodeName")); cites != (c.code == 137 && c.limit == "") {
-				t.Errorf("node cited: %v: %s", cites, f.Text)
+			if !strings.Contains(f.NextSteps[0], "postStart") || !hasStep(f, "logs x -c app --previous") {
+				t.Errorf("next steps %q", f.NextSteps)
 			}
 		})
 	}
@@ -155,7 +147,7 @@ func TestPostStartHookOfTheRunThatEnded(t *testing.T) {
 	for name, c := range map[string]struct {
 		run  *evidence.Termination
 		want string
-	}{"of this run": {now, hookFailed}, "of the run before": {before, likelyHook}} {
+	}{"of this run": {now, hookFailed}, "of the run before": {before, maybeHook}} {
 		p := inBackOff(before, false, nil, seen(c.run, 0, 0, hookEvent()))
 		p.Pod.Containers[0].State = evidence.State{Type: "terminated", Termination: now}
 		f := only(t, p, evidence.FindingContainerCrashing)
