@@ -41,6 +41,7 @@ Nothing is changed in the cluster: the page only reads, with your own access in 
 | Your user has no access to this cluster, or cannot read this target | Ask the Rancher admin for access |
 | Your user cannot search all the namespaces | Write the namespace too: `namespace/name` |
 | More than one namespace has this name | Choose one of those in the message and write `namespace/name` |
+| Kubernetes cut the name of this pod, and it may be of more than one Deployment | Write the name of one of the Deployments in the message |
 | Not found | Check the name and the cluster. A pod that was replaced has another name: use the Deployment. A node may have been replaced too: see the list of nodes |
 | No pod or Deployment has this name, and your user cannot read the nodes | Check the name. For a StatefulSet, DaemonSet, Job or CronJob, write the name of one of its pods. For a node, ask the Rancher admin for access to the nodes |
 | The cluster did not answer through Rancher | Check the VPN, and whether the cluster is Active in Rancher |

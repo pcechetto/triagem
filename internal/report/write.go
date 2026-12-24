@@ -16,11 +16,23 @@ import (
 
 var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 
+// maxDirName leaves room, in the 255 bytes of a file name, for the suffix of Write (-100)
+// and for the .tar.gz of a download.
+const maxDirName = 255 - len("-100") - len(".tar.gz")
+
 // DirName: <UTC>_<kind>_<target>, e.g. 20261214T153000Z_pod_ns_name.
+// The middle of a target too long for a file name is left out.
 // UTC in the name so it sorts without timezone ambiguity.
 func DirName(p *evidence.Package) string {
 	target := unsafeChars.ReplaceAllString(strings.ReplaceAll(p.Target, "/", "_"), "-")
-	return p.CollectedAt.UTC().Format("20060102T150405Z") + "_" + p.Kind + "_" + target
+	prefix := p.CollectedAt.UTC().Format("20060102T150405Z") + "_" + p.Kind + "_"
+	// The namespace and the end, which tells one pod from another, stay.
+	const cut = "..."
+	if room := maxDirName - len(prefix); len(target) > room {
+		head := (room - len(cut)) / 2
+		target = target[:head] + cut + target[len(target)-(room-len(cut)-head):]
+	}
+	return prefix + target
 }
 
 // maxCollisions caps the search for a free name when several collections of the

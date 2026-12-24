@@ -20,7 +20,7 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 	pod, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, fmt.Errorf(c.Msg.T("pod %s/%s not found (check namespace and context)"), ns, name)
+			return nil, &TargetError{Input: name, NotFound: true, msg: c.Msg.Tf("pod %s/%s not found (check namespace and context)", ns, name)}
 		}
 		return nil, fmt.Errorf(c.Msg.T("reading pod %s/%s: %w"), ns, name, err)
 	}

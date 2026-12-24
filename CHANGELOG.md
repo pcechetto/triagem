@@ -15,6 +15,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - `node.pods[]` in a pod package left out the `Pending` pods of other namespaces, while `podSelection` says that it has the pods that are not ready.
 - `lastReason` in `node.pods[]` and `deployment.selectedPods[]` was `PodInitializing` for a pod whose init container cannot start. It is now the reason of the init container, such as `ImagePullBackOff`.
 - On a node whose timezone is not UTC, `summary.md` said that the log lines were in UTC, and the hypotheses did not separate the timestamp from the line: they quoted it, and missed the causes that they recognize by the text of a line.
+- A pod removed while the collection was starting ended in an error. The package is now of its Deployment, as for a pod that was already gone.
+- A pod of a CronJob that no longer exists could be taken for one of a Deployment with the same name: the minute in its name may look like the hash of a ReplicaSet. The CLI now looks for that ReplicaSet and, without it, says that the target was not found. In `triagem serve`, the alert of one no longer puts the other in the cooldown.
+- `/readyz` of `triagem serve` answered 200 when the package folder did not accept writes, and the packages were lost. It is now 503, and Alertmanager sends the alerts again. A full volume does not count.
+- Ctrl-C during a collection wrote a partial package and exited with code 0, as if it were complete. The package stays, and the CLI now says that it is partial and exits with an error.
+- The package of a target with a very long name was collected and not written, as the name of its directory did not fit in the file system. The middle of the target is now left out of that name.
+- The Rancher extension only said that something unexpected happened for a target without a name, such as `lab/`, and for a pod name cut by Kubernetes that may be of more than one Deployment. It now says what to write.
 
 ## v0.13.1 (2026-12-24)
 

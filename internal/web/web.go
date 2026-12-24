@@ -50,7 +50,7 @@ const (
 	CodeSession     = "session"     // the person has to log in again
 	CodeAccess      = "access"      // Rancher or the cluster denied it
 	CodeNotFound    = "notFound"    // no such target
-	CodeAmbiguous   = "ambiguous"   // more than one namespace has a target with this name
+	CodeAmbiguous   = "ambiguous"   // more than one target may have this name
 	CodeUnreachable = "unreachable" // no answer from Rancher or from the cluster
 	CodeOther       = "other"
 )
@@ -152,12 +152,17 @@ func explain(err error, r Request, msg i18n.Printer) *Error {
 		switch {
 		case target.NotFound:
 			e.Code = CodeNotFound
+		case target.Empty && e.Text == "":
+			e.Text = msg.T("The name is missing. Write the target as <namespace>/<name>, or only <name>.")
 		case target.SearchDenied:
 			e.Code = CodeAccess
 			e.Text = msg.T("Your user cannot search all the namespaces of this cluster. Write the target with its namespace: <namespace>/<name>.")
 		case len(target.Candidates) > 0:
 			e.Code = CodeAmbiguous
 			e.Text = msg.Tf("More than one namespace has this name. Write the target as <namespace>/<name>. Found: %s", strings.Join(target.Candidates, ", "))
+		case len(target.Deployments) > 0:
+			e.Code = CodeAmbiguous
+			e.Text = msg.Tf("Kubernetes cut the name of this pod, and it may be of more than one Deployment. Write the name of the Deployment. Found: %s", strings.Join(target.Deployments, ", "))
 		}
 	case sessionEnded(err):
 		e.Code = CodeSession

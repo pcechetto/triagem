@@ -76,7 +76,9 @@ func KubectlType(target string) (kind, name string, ok bool) {
 type TargetError struct {
 	msg, Input, Prefix string
 	NotFound           bool
+	Empty              bool     // no name, such as shop/
 	SearchDenied       bool     // no namespace given, and the credential cannot search all of them
+	Deployments        []string // the Deployments whose pods may have this name, which Kubernetes cut
 	Candidates         []string // the objects with this name, when more than one namespace has it
 }
 
@@ -128,6 +130,9 @@ type Request struct {
 // Job backup-postgres, for a pod of a Deployment called backup.
 var deploymentPodPattern = regexp.MustCompile(`^(.+)-[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}$`)
 
+// The hash of deploymentPodPattern, with only digits.
+var digitsPodPattern = regexp.MustCompile(`^.+-[2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}$`)
+
 // DeploymentFromPod derives the Deployment name from a pod name, if it matches the pattern.
 func DeploymentFromPod(name string) (string, bool) {
 	m := deploymentPodPattern.FindStringSubmatch(name)
@@ -135,6 +140,17 @@ func DeploymentFromPod(name string) (string, bool) {
 		return "", false
 	}
 	return m[1], true
+}
+
+// DigitsOwner returns the name without the random suffix of a pod whose hash has only
+// digits. It is the ReplicaSet of a Deployment or, much more often, the Job of a CronJob:
+// the name of that Job ends in the minutes since the epoch, whose digits may all be ones
+// that a hash has.
+func DigitsOwner(name string) (string, bool) {
+	if !digitsPodPattern.MatchString(name) {
+		return "", false
+	}
+	return name[:strings.LastIndex(name, "-")], true
 }
 
 // The API server keeps at most 58 characters of a generateName and adds 5
@@ -231,7 +247,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 		ns, name, prefix = a, b, a
 	}
 	if name == "" {
-		return nil, errors.New(c.Msg.T("empty target"))
+		return nil, &TargetError{Input: req.Input, Empty: true, msg: c.Msg.T("empty target")}
 	}
 	notFound := func(ns string) error {
 		return &TargetError{Input: req.Input, Prefix: prefix, NotFound: true,
@@ -300,11 +316,16 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 				}
 			}
 			p, err := c.CollectPod(ctx, ns, name)
-			return finish(p, err, "Pod "+ns+"/"+name)
+			if te := (*TargetError)(nil); !errors.As(err, &te) || !te.NotFound {
+				return finish(p, err, "Pod "+ns+"/"+name)
+			}
+			step(c.Msg.Tf("Pod %s/%s was removed before it was collected", ns, name))
+			res.NotCollected = nil // the Deployment with the same name is next
 		case !apierrors.IsNotFound(err):
 			return nil, false, fmt.Errorf(c.Msg.T("reading pod %s/%s: %w"), ns, name, err)
+		default:
+			step(c.Msg.Tf("Pod %s/%s does not exist", ns, name))
 		}
-		step(c.Msg.Tf("Pod %s/%s does not exist", ns, name))
 	}
 
 	if req.Kind != KindPod {
@@ -330,6 +351,16 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 			p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
 		}
 		return finish(p, err, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
+	}
+	if rs, ok := DigitsOwner(name); ok {
+		_, err := c.CS.AppsV1().ReplicaSets(ns).Get(ctx, rs, metav1.GetOptions{})
+		switch {
+		case apierrors.IsNotFound(err):
+			step(c.Msg.Tf("ReplicaSet %s/%s does not exist, so the name may be the one of a pod of a CronJob", ns, rs))
+			return nil, false, nil
+		case err != nil:
+			return nil, false, fmt.Errorf(c.Msg.T("reading ReplicaSet %s/%s: %w"), ns, rs, err)
+		}
 	}
 	if dep, ok := DeploymentFromPod(name); ok {
 		_, err := c.CS.AppsV1().Deployments(ns).Get(ctx, dep, metav1.GetOptions{})
@@ -358,8 +389,9 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 			for _, d := range deps {
 				names = append(names, d.Name)
 			}
-			return nil, false, fmt.Errorf(c.Msg.T("pod %q has a name cut by Kubernetes that matches more than one Deployment in %s (%s); pass the Deployment"),
-				name, ns, strings.Join(names, ", "))
+			return nil, false, &TargetError{Input: req.Input, Deployments: names,
+				msg: c.Msg.Tf("pod %q has a name cut by Kubernetes that matches more than one Deployment in %s (%s); pass the Deployment",
+					name, ns, strings.Join(names, ", "))}
 		}
 	}
 	return nil, false, nil

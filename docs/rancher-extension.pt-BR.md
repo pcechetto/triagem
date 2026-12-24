@@ -41,6 +41,7 @@ Nada é alterado no cluster: a tela só lê, com o seu próprio acesso no Ranche
 | Seu usuário não tem acesso a este cluster, ou não pode ler este alvo | Peça o acesso ao admin do Rancher |
 | Seu usuário não pode procurar em todos os namespaces | Escreva também o namespace: `namespace/nome` |
 | Mais de um namespace tem esse nome | Escolha um dos que aparecem na mensagem e escreva `namespace/nome` |
+| O Kubernetes cortou o nome deste pod, e ele pode ser de mais de um Deployment | Escreva o nome de um dos Deployments da mensagem |
 | Não encontrado | Confira o nome e o cluster. Um pod que foi substituído tem outro nome: use o Deployment. Um nó também pode ter sido trocado: veja a lista de nós |
 | Nenhum pod ou Deployment tem este nome, e seu usuário não pode ler os nós | Confira o nome. Para um StatefulSet, DaemonSet, Job ou CronJob, escreva o nome de um dos pods dele. Para um nó, peça o acesso aos nós ao admin do Rancher |
 | O cluster não respondeu pelo Rancher | Confira a VPN e se o cluster está Active no Rancher |
