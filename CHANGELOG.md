@@ -2,6 +2,16 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- Page of the Rancher extension, with only the name of the target: when the Rancher session has ended, or the user is not a member of the cluster, the page now says so. It used to ask for the namespace.
+- Page of the Rancher extension: the name of a node that the user cannot read, or that the cluster did not answer about, is no longer "not found". The page tells which of the two it was.
+- Page of the Rancher extension: a node that no longer exists is now "not found". It was "Something unexpected happened".
+- Page of the Rancher extension: **Collect evidence** again, without a change in the field, repeats the same collection. After the menu of a node or of a Deployment, it forgot the type and could collect a pod with the same name.
+- Page of the Rancher extension: the Back button to the page without a target now empties it. The old result stayed on the screen.
+
 ## v0.12.0 (2026-12-24)
 
 ### Added
