@@ -13,6 +13,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The mask took the first word of an error for a credential when the name before it looked like one: `mkdir /etc/passwd: not a directory` became `mkdir /etc/passwd: [MASKED] a directory`. The known errors of the system now stay.
 - A target without a namespace, with a Rancher token that expired or a user that is not a member of the cluster: the error now says so, with the next step. It used to ask for the namespace, which did not help.
 - `PodCreationFailing` was not raised when the Deployment had more old pods, such as evicted ones, than the package takes (`--max-pods`).
+- `PodCreationFailing` was raised for a paused Deployment with all of its pods, some not ready, when the ReplicaSets could not be listed: a paused Deployment keeps an old condition. The pods are now compared with its replicas.
+- A container whose `postStart` hook fails had no hypothesis before its first restart, nor between two runs, while Kubernetes reports `PostStartHookError`. Both are now `ContainerCrashing`. In a loop, the hook was also left out while the kubelet stopped the next run, which takes up to the grace period in each turn, and the text blamed the memory of the node.
+- `ContainerCrashing` and `ContainerExitedWithError` now give the cause when the interpreter of a script (`#!`) or the library loader of a binary is not in the image. They only gave the exit code.
+- `ContainerNotStarting` was not raised on nodes with CRI-O, which reports `CreateContainerError`, and with crun it only quoted the message. It now gives the cause with runc and crun, under containerd and CRI-O.
+- `triagem serve` did not read the events of the kubelet about a static pod on a node that lost contact, and could leave out a pod that had another problem.
+- `restarts` in `node.pods[]` and `deployment.selectedPods[]` no longer counts the restarts of an init container that finished with code 0. A healthy pod was listed as one with restarts.
 
 ## v0.13.0 (2026-12-24)
 

@@ -31,11 +31,13 @@ func (c *Collector) OnlyLostNode(ctx context.Context, ns, name string) string {
 		return ""
 	}
 	run.p.Pod = summarizePod(pod)
-	evs, err := c.eventsByUID(ctx, ns, pod.UID)
-	if err != nil {
-		return ""
+	for _, uid := range podUIDs(pod) {
+		evs, err := c.eventsByUID(ctx, ns, uid)
+		if err != nil {
+			return ""
+		}
+		run.addEvents(evs)
 	}
-	run.addEvents(evs)
 	if pod.Status.Phase == corev1.PodPending {
 		c.collectClaims(ctx, pod, run) // of a volume that is not bound
 	}

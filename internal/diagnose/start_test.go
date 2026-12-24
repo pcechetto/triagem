@@ -13,6 +13,7 @@ import (
 const (
 	runc      = "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: "
 	noProgram = runc + `error during container init: exec: "/app/server": stat /app/server: no such file or directory`
+	crun      = "failed to create containerd task: failed to create shim task: OCI runtime create failed: "
 	kubelet   = "/var/lib/kubelet/pods/5d0f8a52-0000-4000-8000-000000000000"
 )
 
@@ -47,6 +48,13 @@ func TestContainerNotStartingCauses(t *testing.T) {
 		// Not a file against a directory: a file is in the middle of the path.
 		{"mount below a file", runc + `error during container init: error mounting "` + kubelet + `/volumes/kubernetes.io~configmap/conf" to rootfs at "/etc/passwd/x": create mountpoint for /etc/passwd/x mount: make mountpoint "/etc/passwd/x": mkdirat /etc/passwd/x: not a directory`,
 			`mkdirat /etc/passwd/x: not a directory`, []string{describe}},
+		{"crun, path that is not there", crun + "executable file `/app/server` not found: No such file or directory", `the program "/app/server" is not in the container`, []string{describe, "sh -c"}},
+		{"old crun, path that is not there", crun + "executable file `/app/server` not found in $PATH: No such file or directory", `the program "/app/server" is not in the container`, []string{describe, "sh -c"}},
+		{"crun, not in the PATH", crun + "executable file `server` not found in $PATH: No such file or directory", `there is no executable file named "server" in the PATH`, []string{describe, "sh -c", "chmod +x"}},
+		{"crun, not executable", crun + "the path `/scripts/run.sh` exists but it is not executable: Operation not permitted", `"/scripts/run.sh" cannot be executed`, []string{describe, "chmod +x"}},
+		{"crun, directory", crun + "the path `/etc` is not a regular file: Operation not permitted", `"/etc" cannot be executed`, []string{describe, "chmod +x"}},
+		{"crun, file of a volume over a directory", crun + "mount `" + kubelet + "/volume-subpaths/ca/app/0` to `etc/passwd`: Not a directory",
+			"volume ca cannot be mounted at /etc/passwd: one of the two is a file and the other a directory", []string{"volumeMounts", "subPath"}},
 		// The cause is at the end.
 		{"long message", "OCI runtime create failed: " + strings.Repeat("a", 300) + ` caused: exec: "servr": executable file not found in $PATH: unknown`,
 			`app does not start: …` + strings.Repeat("a", 133) + ` caused: exec: "servr": executable file not found in $PATH: unknown`, []string{describe}},
@@ -132,5 +140,32 @@ func TestContainerNotStartingAmongOthers(t *testing.T) {
 		if got := codes(Run(pod(c.c), en)); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
+	}
+}
+
+// CRI-O fails before the container exists: it never ran, and the message, collected with
+// CRI-O 1.36, has the one of crun as it is, and the one of runc in a line of its log.
+func TestContainerNotStartingOnCRIO(t *testing.T) {
+	const byRunc = `container create failed: time="2026-12-24T18:38:03Z" level=error msg="runc create failed: unable to start container process: error during container init: `
+	for _, c := range []struct{ message, text string }{
+		{"container create failed: executable file `/app/server` not found: No such file or directory\n", `the program "/app/server" is not in the container`},
+		{"container create failed: executable file `server` not found in $PATH: No such file or directory\n", `no executable file named "server" in the PATH`},
+		{"container create failed: the path `/scripts/run.sh` exists but it is not executable: Operation not permitted\n", `"/scripts/run.sh" cannot be executed`},
+		{"container create failed: mount `" + kubelet + "/volume-subpaths/ca/app/0` to `etc/passwd`: Not a directory\n", "volume ca cannot be mounted at /etc/passwd"},
+		{byRunc + `exec: \"/app/server\": stat /app/server: no such file or directory"` + "\n", `the program "/app/server" is not in the container`},
+		{byRunc + `exec: \"server\": executable file not found in $PATH"` + "\n", `no executable file named "server" in the PATH`},
+		{byRunc + `error mounting \"` + kubelet + `/volume-subpaths/ca/app/0\" to rootfs at \"/etc/passwd\": mount src=\"x\", dst=\"/etc/passwd\": not a directory"` + "\n", "volume ca cannot be mounted at /etc/passwd"},
+		{"container create failed: something new\n", "app does not start: something new"},
+	} {
+		waits := evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "CreateContainerError", Message: c.message}}
+		f := only(t, pod(waits), evidence.FindingContainerNotStarting)
+		if !strings.Contains(f.Text, c.text) || paths(f) != "/pod/containers/0/state/reason /pod/containers/0/state/message /pod/containers/0/restartCount" {
+			t.Errorf("%s\nwant %s\n%s", f.Text, c.text, paths(f))
+		}
+	}
+	// Another cause, before the runtime: not about the program or a mount.
+	waits := evidence.Container{Name: "app", State: evidence.State{Type: "waiting", Reason: "CreateContainerError", Message: "context deadline exceeded"}}
+	if fs := Run(pod(waits), en); len(fs) != 0 {
+		t.Errorf("another cause: %+v", fs)
 	}
 }

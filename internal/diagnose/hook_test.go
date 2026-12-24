@@ -191,3 +191,137 @@ func TestPostStartHookWithoutAKill(t *testing.T) {
 		t.Error(f.Text)
 	}
 }
+
+// hookError is the state between the end of a run whose hook failed and the back-off.
+func hookError() evidence.State {
+	return evidence.State{Type: "waiting", Reason: "PostStartHookError", Message: `Exec lifecycle hook ([sh -c exit 1]) for Container "app" in Pod "x_lab(1)" failed - error: command 'sh -c exit 1' exited with 1: , message: ""`}
+}
+
+// The first failure is not a loop yet: the text does not say that it is.
+func TestPostStartHookOfTheFirstRun(t *testing.T) {
+	const s = time.Second
+	const failed, ownEnd = "the postStart hook of container app failed in its first run", "on its own, with code"
+	killed, quick := ran(3*s, 137), ran(0, 0)
+	creating := evidence.State{Type: "waiting", Reason: "ContainerCreating"}
+	for _, c := range []struct {
+		name   string
+		state  evidence.State
+		last   *evidence.Termination
+		events []evidence.Event
+		cites  string
+		ownEnd bool
+	}{
+		{"the kubelet still stops it", creating, nil, []evidence.Event{hookEvent()}, "/events/0/message /pod/containers/0/restartCount", false},
+		{"stopped", hookError(), killed, []evidence.Event{seen(killed, 0, 0, hookEvent())},
+			"/pod/containers/0/state/reason /pod/containers/0/state/message /events/0/message /pod/containers/0/lastTermination/exitCode /pod/containers/0/restartCount", false},
+		{"without the events", hookError(), killed, nil,
+			"/pod/containers/0/state/reason /pod/containers/0/state/message /pod/containers/0/lastTermination/exitCode /pod/containers/0/restartCount", false},
+		{"terminated", evidence.State{Type: "terminated", Termination: killed}, nil, []evidence.Event{seen(killed, 0, 0, hookEvent())},
+			"/events/0/message /pod/containers/0/state/termination/exitCode /pod/containers/0/restartCount", false},
+		{"ended in the same second", hookError(), quick, []evidence.Event{seen(quick, 0, 0, hookEvent())},
+			"/pod/containers/0/state/reason /pod/containers/0/state/message /events/0/message /pod/containers/0/lastTermination/exitCode /pod/containers/0/restartCount", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := inBackOff(killed, false, nil, c.events...)
+			p.Pod.Containers[0].State, p.Pod.Containers[0].LastTermination, p.Pod.Containers[0].RestartCount = c.state, c.last, 0
+			f := only(t, p, evidence.FindingContainerCrashing)
+			if !strings.HasPrefix(f.Text, failed) || strings.Contains(f.Text, ownEnd) != c.ownEnd || strings.Contains(f.Text, "loop") {
+				t.Error(f.Text)
+			}
+			if paths(f) != c.cites {
+				t.Errorf("evidence %s\nwant     %s", paths(f), c.cites)
+			}
+			if !hasStep(f, seeTheHook) || !hasStep(f, "logs x -c app`") {
+				t.Errorf("next steps %q", f.NextSteps)
+			}
+		})
+	}
+
+	for name, change := range map[string]func(p *evidence.Package){
+		"hook of another container": func(p *evidence.Package) { p.Events[0].Container = "web" },
+		"container that waits":      func(p *evidence.Package) { p.Events = nil },
+	} {
+		p := inBackOff(killed, false, nil, hookEvent())
+		p.Pod.Containers[0].State, p.Pod.Containers[0].LastTermination, p.Pod.Containers[0].RestartCount = creating, nil, 0
+		change(p)
+		if fs := Run(p, en); len(fs) != 0 {
+			t.Errorf("%s: %+v", name, fs)
+		}
+	}
+}
+
+// Between two runs the kubelet reports the error of the hook, and not the back-off.
+func TestPostStartHookErrorInALoop(t *testing.T) {
+	const s = time.Second
+	const crash, done = "ContainerCrashing", "ContainerCompletesInLoop"
+	for _, c := range []struct {
+		name         string
+		code         int32
+		events       func(run *evidence.Termination) []evidence.Event
+		want         string
+		text, denied string
+	}{
+		{"stopped", 137, func(run *evidence.Termination) []evidence.Event {
+			return []evidence.Event{seen(run, 0, 0, hookEvent())}
+		}, crash, hookFailed, "memory"},
+		{"only the event of a run before", 137, func(run *evidence.Termination) []evidence.Event {
+			return []evidence.Event{seen(run, -time.Minute, -time.Minute, hookEvent())}
+		}, crash, hookFailed, "memory"},
+		{"killed, without the events", 137, nil, crash, hookFailed, "memory"},
+		{"stopped, without the events", 143, nil, crash, hookFailed, "from the container itself"},
+		{"error, without the events", 1, nil, crash, maybeHook, hookFailed},
+		{"end, without the events", 0, nil, done, maybeHook, hookFailed},
+		{"crash before the hook fails", 1, func(run *evidence.Termination) []evidence.Event {
+			return []evidence.Event{seen(run, 4*s, 4*s, hookEvent())}
+		}, crash, "exits on its own with code 1", "postStart"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			run := ran(3*s, c.code)
+			var events []evidence.Event
+			if c.events != nil {
+				events = c.events(run)
+			}
+			p := inBackOff(run, false, nil, events...)
+			p.Pod.Containers[0].State = hookError()
+			f := only(t, p, c.want)
+			if !strings.Contains(f.Text, c.text) || strings.Contains(f.Text, c.denied) {
+				t.Errorf("text %q\nwant  %q\nnot   %q", f.Text, c.text, c.denied)
+			}
+			if f.Evidence[0].Value != "PostStartHookError" || hasStep(f, seeTheHook) == (c.denied == "postStart") {
+				t.Errorf("%+v\n%q", f.Evidence, f.NextSteps)
+			}
+		})
+	}
+}
+
+// While the hook of a later run has failed and the kubelet still stops that run, the state
+// is the one of the run before. Seen in a cluster with a grace period of 30 s.
+func TestPostStartHookOfTheRunThatGoesOn(t *testing.T) {
+	const crash, done = "ContainerCrashing", "ContainerCompletesInLoop"
+	for _, c := range []struct {
+		name         string
+		code, count  int32
+		first        time.Duration // the first event, from the start of the last run, of 30 s
+		want         string
+		text, denied string
+	}{
+		{"killed, one for each run", 137, 4, -time.Minute, crash, hookFailed, "memory"},
+		{"stopped, one for each run", 143, 4, -time.Minute, crash, hookFailed, "from the container itself"},
+		{"killed, a run without the event", 137, 3, -time.Minute, crash, maybeHook, hookFailed},
+		{"error, one for each run", 1, 4, -time.Minute, crash, maybeHook, hookFailed},
+		{"end, one for each run", 0, 4, -time.Minute, done, maybeHook, hookFailed},
+		{"only in the run that goes on", 137, 1, 41 * time.Second, crash, "memory", "postStart"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			run := ran(30*time.Second, c.code)
+			e := seen(run, c.first, 41*time.Second, hookEvent())
+			e.Count = c.count
+			p := inBackOff(run, false, nil, e)
+			p.Pod.Containers[0].RestartCount = 2
+			f := only(t, p, c.want)
+			if !strings.Contains(f.Text, c.text) || strings.Contains(f.Text, c.denied) {
+				t.Errorf("text %q\nwant  %q\nnot   %q", f.Text, c.text, c.denied)
+			}
+		})
+	}
+}
