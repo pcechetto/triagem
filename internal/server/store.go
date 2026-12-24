@@ -34,6 +34,8 @@ type store struct {
 	now  func() time.Time
 	save func(base string, p *evidence.Package, loc *time.Location) (string, error) // report.Write, except in tests
 
+	mkdirTemp func(dir, pattern string) (string, error) // os.MkdirTemp, except in tests
+
 	removing sync.Mutex // one removal at a time: two would count the same packages
 }
 
@@ -52,7 +54,7 @@ func openStore(dir string, loc *time.Location, l limits, now func() time.Time) (
 	if err != nil {
 		return nil, err
 	}
-	s := &store{dir: dir, root: root, loc: loc, limits: l, now: now, save: report.Write}
+	s := &store{dir: dir, root: root, loc: loc, limits: l, now: now, save: report.Write, mkdirTemp: os.MkdirTemp}
 	// Half-written packages of a process that was killed.
 	entries, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
@@ -79,7 +81,7 @@ func (s *store) write(p *evidence.Package) (name string, removed []string, err e
 		if err == nil {
 			return path.Base(strings.ReplaceAll(dir, string(os.PathSeparator), "/")), removed, nil
 		}
-		if !errors.Is(err, syscall.ENOSPC) && !errors.Is(err, syscall.EDQUOT) || freed > need {
+		if !noSpace(err) || freed > need {
 			return "", removed, err
 		}
 		oldest, size, rmErr := s.removeOldest()
@@ -88,6 +90,24 @@ func (s *store) write(p *evidence.Package) (name string, removed []string, err e
 		}
 		removed, freed = append(removed, oldest), freed+size
 	}
+}
+
+// writable tells why no package can be written, by doing what report.Write does first.
+// A full volume does not count, as write removes the oldest packages.
+func (s *store) writable() error {
+	tmp, err := s.mkdirTemp(s.dir, report.TempPrefix)
+	if err == nil {
+		_ = os.Remove(tmp) // openStore removes what stays
+		return nil
+	}
+	if noSpace(err) {
+		return nil
+	}
+	return err
+}
+
+func noSpace(err error) bool {
+	return errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EDQUOT)
 }
 
 func rawSize(p *evidence.Package) (n int64) {
