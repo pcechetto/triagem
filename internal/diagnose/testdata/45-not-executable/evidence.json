@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "pod",
+  "target": "c5/noexec-inpath-78cdbd7889-gnsr6",
+  "collectedAt": "2026-12-24T15:12:55Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "reason": "StartError",
+      "text": "container app: last termination StartError, exit 128; 3 restart(s)",
+      "at": "2026-12-24T15:12:41Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "reason": "RunContainerError",
+      "text": "container app in waiting: RunContainerError"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condition Ready=False (ContainersNotReady)",
+      "at": "2026-12-24T15:11:51Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condition ContainersReady=False (ContainersNotReady)",
+      "at": "2026-12-24T15:11:51Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "reason": "Failed",
+      "text": "Pod/noexec-inpath-78cdbd7889-gnsr6: Failed 4x; last message: Error: failed to create containerd task: failed to create shim task: OCI runtime … iled: unable to start container process: error during container init: exec: \"run.sh\": executable file not found in $PATH",
+      "at": "2026-12-24T15:12:41Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "reason": "BackOff",
+      "text": "Pod/noexec-inpath-78cdbd7889-gnsr6: BackOff 4x; last message: Back-off restarting failed container app in pod noexec-inpath-78cdbd7889-gnsr6_c5(9e3efbfd-3a31-41fe-aa44-8155e965677f)",
+      "at": "2026-12-24T15:12:42Z"
+    }
+  ],
+  "findings": [],
+  "pod": {
+    "namespace": "c5",
+    "name": "noexec-inpath-78cdbd7889-gnsr6",
+    "uid": "9e3efbfd-3a31-41fe-aa44-8155e965677f",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "BestEffort",
+    "createdAt": "2026-12-24T15:11:51Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "noexec-inpath-78cdbd7889",
+        "detail": "replicas ready 0/1",
+        "revision": "1",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2026-12-24T15:11:50Z"
+      },
+      {
+        "kind": "Deployment",
+        "name": "noexec-inpath",
+        "detail": "replicas ready 0/1, updated 1",
+        "revision": "1"
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2026-12-24T15:11:51Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2026-12-24T15:11:51Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-24T15:11:51Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2026-12-24T15:11:51Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2026-12-24T15:11:51Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 3,
+        "state": {
+          "type": "waiting",
+          "reason": "RunContainerError",
+          "message": "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"run.sh\": executable file not found in $PATH"
+        },
+        "lastTermination": {
+          "reason": "StartError",
+          "message": "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"run.sh\": executable file not found in $PATH",
+          "exitCode": 128,
+          "startedAt": "1970-01-01T00:00:00Z",
+          "finishedAt": "2026-12-24T15:12:41Z"
+        },
+        "env": [
+          {
+            "name": "PATH",
+            "source": "literal, redacted"
+          }
+        ],
+        "logNote": "current log empty; previous log empty"
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2026-12-24T15:11:37Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2026-12-24T15:11:37Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2026-12-24T15:11:37Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2026-12-24T15:11:49Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053344Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "130m",
+        "pctRequests": 3.3,
+        "limits": "300m",
+        "pctLimits": 7.5
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053344Ki",
+        "requests": "170Mi",
+        "pctRequests": 2.9,
+        "limits": "120Mi",
+        "pctLimits": 2
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "8",
+        "pctRequests": 7.3
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "c5",
+        "name": "badworkdir-77ddc644b8-pkjhx",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "StartError"
+      },
+      {
+        "namespace": "c5",
+        "name": "file-over-dir-5bdd578699-vnt7r",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "StartError"
+      },
+      {
+        "namespace": "c5",
+        "name": "noexec-inpath-78cdbd7889-gnsr6",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 3,
+        "lastReason": "StartError"
+      },
+      {
+        "namespace": "c5",
+        "name": "cron-29968752-62s5v",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "c5",
+        "name": "job-hook-pm745",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "c5",
+        "name": "job-liveness-4q9pw",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "32Mi"
+      },
+      {
+        "namespace": "c5",
+        "name": "job-retry-7sjhk",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "c5",
+        "name": "job-retry-hxjgk",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "c5",
+        "name": "job-retry-npl5d",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "c5",
+        "name": "job-selfkill-2gg24",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0
+      },
+      {
+        "namespace": "c5-quota",
+        "name": "partial-769fd948fd-mrvpp",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      },
+      {
+        "namespace": "c5-stale",
+        "name": "stale-6677d9d6db-fqn6l",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      },
+      {
+        "namespace": "c5-stale",
+        "name": "stale-6677d9d6db-p52xg",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-6krcc",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      }
+    ],
+    "podSelection": "pods in namespace c5, pods with restarts or not ready, those of the network plugin, and the 5 largest by memory request",
+    "podsOmitted": 1
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:39.73262Z",
+      "lastSeen": "2026-12-24T15:11:39.73262Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:49Z",
+      "lastSeen": "2026-12-24T15:11:49Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned c5/noexec-inpath-78cdbd7889-gnsr6 to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:51Z",
+      "lastSeen": "2026-12-24T15:11:51Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"busybox:1.36\"",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:51Z",
+      "lastSeen": "2026-12-24T15:11:51Z"
+    },
+    {
+      "object": "ReplicaSet/noexec-inpath-78cdbd7889",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: noexec-inpath-78cdbd7889-gnsr6",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:51Z",
+      "lastSeen": "2026-12-24T15:11:51Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"busybox:1.36\" in 1.003s (9.743s including waiting). Image size: 1906887 bytes.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:12:01Z",
+      "lastSeen": "2026-12-24T15:12:01Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-24T15:12:01Z",
+      "lastSeen": "2026-12-24T15:12:41Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Warning",
+      "reason": "Failed",
+      "message": "Error: failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"run.sh\": executable file not found in $PATH",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-24T15:12:01Z",
+      "lastSeen": "2026-12-24T15:12:41Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 3,
+      "firstSeen": "2026-12-24T15:12:01Z",
+      "lastSeen": "2026-12-24T15:12:41Z"
+    },
+    {
+      "object": "Pod/noexec-inpath-78cdbd7889-gnsr6",
+      "container": "app",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod noexec-inpath-78cdbd7889-gnsr6_c5(9e3efbfd-3a31-41fe-aa44-8155e965677f)",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2026-12-24T15:12:02Z",
+      "lastSeen": "2026-12-24T15:12:42Z"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml"
+  ]
+}

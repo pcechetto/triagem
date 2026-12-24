@@ -406,7 +406,9 @@ func TestCombinedEventOfAProbe(t *testing.T) {
 	}
 }
 
-// A pod that ended does not restart its containers: they ended with it.
+// A pod that ended does not restart its containers: they ended with it. One that failed has
+// the end of its container as the hypothesis, and the probe is only one of the causes: the
+// package has the failed check, and no event that the kubelet stopped the container.
 func TestProbeOfAPodThatEnded(t *testing.T) {
 	for phase, want := range map[string][]string{"Running": {"LivenessProbeFailing/app"}, "Failed": {"ContainerExitedWithError/app"}, "Succeeded": {}} {
 		run := ran(time.Minute, 137)
@@ -415,6 +417,12 @@ func TestProbeOfAPodThatEnded(t *testing.T) {
 		p.Pod.Containers[0].State = evidence.State{Type: "terminated", Reason: "Error", Termination: run}
 		if got := codes(Run(p, en)); !slices.Equal(got, want) {
 			t.Errorf("%s: hypotheses = %v, want %v", phase, got, want)
+		}
+		if phase == "Failed" {
+			f := only(t, p, evidence.FindingContainerExitedWithError)
+			if !strings.Contains(f.Text, "on its own; the kubelet may have stopped it for the failing liveness probe: a check failed") || !strings.Contains(f.Text, "; or it") || strings.Contains(f.Text, "most likely") {
+				t.Error(f.Text)
+			}
 		}
 	}
 }

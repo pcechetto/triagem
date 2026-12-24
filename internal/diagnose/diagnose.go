@@ -123,6 +123,15 @@ func clip(s string) string {
 	return s
 }
 
+// clipStart is clip for a message whose end tells the most, such as an error that wraps others.
+func clipStart(s string) string {
+	s = strings.TrimSpace(strings.ReplaceAll(s, "\n", " "))
+	if r := []rune(s); len(r) > 200 {
+		return "…" + string(r[len(r)-200:])
+	}
+	return s
+}
+
 func itoa[T ~int32 | ~int](n T) string { return strconv.Itoa(int(n)) }
 
 // --- PodUnschedulable ----------------------------------------------------
@@ -1536,8 +1545,8 @@ var (
 // refuse them, so there is no pod with the cause. While it does, the ReplicaSet has the
 // condition ReplicaFailure, which the next pod created takes away, and which the
 // Deployment copies. The events alone do not tell: they stay for an hour after the
-// problem ends. A paused Deployment does not refresh its conditions, so the missing pods
-// are required too.
+// problem ends. A paused Deployment does not refresh its conditions, so a pod that lacks is
+// required too: one that is there and not ready has another cause.
 func (r *rules) podCreationFailing() {
 	d := r.p.Deployment
 	if d == nil {
@@ -1548,6 +1557,20 @@ func (r *rules) podCreationFailing() {
 	})
 	short := slices.IndexFunc(d.ReplicaSets, func(rs evidence.ReplicaSetSummary) bool { return rs.Ready < rs.Desired })
 	if failure < 0 || d.Ready >= d.Desired && short < 0 {
+		return
+	}
+	// A pod that ended or is being deleted does not count for its ReplicaSet. Without the
+	// ReplicaSets, the package does not have the number of pods either.
+	wanted, exist := 0, d.PodsTotal
+	for _, rs := range d.ReplicaSets {
+		wanted += int(rs.Desired)
+	}
+	for _, sp := range r.p.Subpackages {
+		if pod := sp.Package.Pod; pod != nil && (pod.Phase == "Failed" || pod.Phase == "Succeeded" || pod.DeletionTimestamp != nil) {
+			exist--
+		}
+	}
+	if len(d.ReplicaSets) > 0 && exist >= wanted {
 		return
 	}
 	ev := []evidence.Citation{at(d.Conditions[failure].Reason, "deployment", "conditions", failure, "reason")}
@@ -1564,11 +1587,16 @@ func (r *rules) podCreationFailing() {
 			latest, see = k, r.kubectl("describe replicaset %s", d.ReplicaSets[i].Name)
 		}
 	}
-	message := d.Conditions[failure].Message
+	message, when := d.Conditions[failure].Message, ""
 	if latest >= 0 {
 		e := r.p.Events[latest]
 		message = strings.TrimPrefix(eventMessage(e), "Error creating: ")
 		ev = append(ev, at(e.Message, "events", latest, "message"), at(itoa(e.Count), "events", latest, "count"))
+		// The ReplicaSet waits longer and longer to try again, so the cause may have ended.
+		if e.LastSeen != nil {
+			when = r.msg.Tf(", last refusal %s ago", minutes(r.p.CollectedAt.Sub(*e.LastSeen)))
+			ev = append(ev, at(e.LastSeen.Format(time.RFC3339Nano), "events", latest, "lastSeen"))
+		}
 	} else if message != "" {
 		ev = append(ev, at(message, "deployment", "conditions", failure, "message"))
 	}
@@ -1580,7 +1608,7 @@ func (r *rules) podCreationFailing() {
 
 	cause, next := r.refusal(message[len(podForbidden.FindString(message)):], see)
 	r.addFor("Deployment/"+d.Name, evidence.FindingPodCreationFailing, "",
-		r.msg.Tf("Kubernetes refuses to create pods of Deployment %s (%d of %d ready): %s", d.Name, d.Ready, d.Desired, cause), ev, next)
+		r.msg.Tf("Kubernetes refuses to create pods of Deployment %s (%d of %d ready%s): %s", d.Name, d.Ready, d.Desired, when, cause), ev, next)
 }
 
 // refusal words why the API server refuses a pod, with the steps; see is the command that
@@ -1864,6 +1892,24 @@ func (r *rules) probeKill(c evidence.Container, probeType string) int {
 	})
 }
 
+// stopAfterCheck is probeKill for the last container of a pod that does not restart it: the
+// kubelet stops the pod, and its event does not name the probe. The check that failed right
+// before does. It proves nothing about a pod that is deleted or evicted, whose containers
+// have the same event. It returns both events, or -1 and -1.
+func (r *rules) stopAfterCheck(c evidence.Container, probeType string) (stop, check int) {
+	_, check = r.failingProbe(c, probeType)
+	stop = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		return e.Reason == "Killing" && e.Message == "Stopping container "+c.Name
+	})
+	if stop < 0 || check < 0 {
+		return -1, -1
+	}
+	if after := r.p.Events[stop].At().Sub(r.p.Events[check].At()); after < 0 || after > 2*time.Second {
+		return -1, -1
+	}
+	return stop, check
+}
+
 // lastRun is the run of the container that ended last, or nil.
 func lastRun(c evidence.Container) *evidence.Termination {
 	if c.State.Type == "terminated" && c.State.Termination != nil {
@@ -1974,10 +2020,11 @@ func (r *rules) readinessProbeFailing() {
 
 // What runc says when it cannot start the process of a container.
 var (
-	programMissing = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): (?:stat .*: no such file or directory|executable file not found in \$PATH)`)
-	programRefused = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): (?:permission denied|is a directory)`)
-	mountRefused   = regexp.MustCompile(`^error mounting "([^"]+)" to rootfs at "([^"]+)": .*not a directory`)
-	subPathVolume  = regexp.MustCompile(`/volume-subpaths/([^/]+)/`)
+	programMissing  = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): stat .*: no such file or directory`)
+	programNotFound = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): executable file not found in \$PATH`)
+	programRefused  = regexp.MustCompile(`^exec: ("(?:[^"\\]|\\.)+"): (?:permission denied|is a directory)`)
+	mountRefused    = regexp.MustCompile(`^error mounting "([^"]+)" to rootfs at "([^"]+)": .*not a directory`)
+	subPathVolume   = regexp.MustCompile(`/volume-subpaths/([^/]+)/`)
 )
 
 // containerNotStarting: the runtime could not start the process, so the container has no
@@ -2017,13 +2064,19 @@ func (r *rules) containerNotStarting() {
 		}
 		var cause string
 		next := []string{r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name))}
+		checkPath := r.msg.T("check the path in the image, for example in its Dockerfile; a line of a shell, with cd or &&, needs sh -c before it")
+		setPermission := r.msg.T("if the file has no execute permission, set it in the image (chmod +x in the Dockerfile) or, when it comes from a ConfigMap, in the defaultMode of the volume")
 		if m := programMissing.FindStringSubmatch(message); m != nil {
 			cause = r.msg.Tf("the program %s is not in the container: the image does not have it, or a volume mounted over its directory hides it", m[1])
-			next = append(next, r.msg.T("check the path in the image, for example in its Dockerfile; a line of a shell, with cd or &&, needs sh -c before it"))
+			next = append(next, checkPath)
+		} else if m := programNotFound.FindStringSubmatch(message); m != nil {
+			// The runtime skips a file of the PATH that it cannot execute, and says the same.
+			cause = r.msg.Tf("there is no executable file named %s in the PATH of the container: it may be missing, be in another directory or have no execute permission", m[1])
+			next = append(next, checkPath, setPermission)
 		} else if m := programRefused.FindStringSubmatch(message); m != nil {
 			cause = r.msg.Tf("%s cannot be executed: the file has no execute permission for the user of the container, or it is a directory", m[1])
-			next = append(next, r.msg.T("give the file the permission in the image (chmod +x in the Dockerfile) or, when it comes from a ConfigMap, in the defaultMode of the volume"))
-		} else if m := mountRefused.FindStringSubmatch(message); m != nil {
+			next = append(next, setPermission)
+		} else if m := mountRefused.FindStringSubmatch(message); m != nil && !strings.Contains(message, ": create mountpoint for ") {
 			volume := r.msg.T("a volume")
 			if v := subPathVolume.FindStringSubmatch(m[1]); v != nil {
 				volume = r.msg.Tf("volume %s", v[1])
@@ -2038,7 +2091,7 @@ func (r *rules) containerNotStarting() {
 				r.msg.T("to mount a single file, use a subPath with the name of a file of the volume: for a name that is not there, the kubelet creates a directory"),
 			}
 		} else {
-			cause = orDash(clip(message))
+			cause = orDash(clipStart(message))
 		}
 		if dep := r.owner("Deployment"); dep != "" {
 			next = append(next, r.msg.Tf("compare with the image of the previous revisions: %s", r.kubectl("rollout history deployment/%s", dep)))
@@ -2101,12 +2154,12 @@ func (r *rules) containerCrashing() {
 		case t.ExitCode == 127:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
 		case t.ExitCode == 137:
-			var cited []evidence.Citation
-			text, cited = r.killed(i, c, run, hook >= 0)
+			cause, cited := r.killed(i, c, r.killingProbe(c, run) >= 0, hook >= 0)
+			text = r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: %s", c.Name, run.ExitCode, cause)
 			ev = append(ev, cited...)
 		case t.ExitCode == 143:
-			var cited []evidence.Citation
-			text, cited = r.stopped(i, c, run, hook >= 0)
+			cause, cited := r.stopped(i, c, r.killingProbe(c, run), hook >= 0)
+			text = r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: %s", c.Name, run.ExitCode, cause)
 			ev = append(ev, cited...)
 		case n > 0 && file == current:
 			text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the last run is: %s",
@@ -2204,15 +2257,16 @@ func (r *rules) seeHook(c evidence.Container) string {
 		r.kubectl("get pod %s -o jsonpath='{.spec.%s[?(@.name==\"%s\")].lifecycle.postStart}'", r.pod.Name, list, c.Name))
 }
 
-// killed words the crash of a container that ends with code 137 (128 + 9): the
+// killed words the causes of a container that ends with code 137 (128 + 9): the
 // process got a SIGKILL. The code does not tell who sent it: the kernel for lack
 // of memory, the kubelet after the grace period of a probe kill whose events
 // expired, or a process of the container. The runtime sometimes reports an OOM
 // kill as "Error", but MemoryLimitExceeded is only for a reported OOMKilled, so
-// memory is given here as a likely cause. With a hook that may have ended the run, no
-// cause is the most likely one: the package has an event of the hook, and none of memory.
-func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination, hook bool) (string, []evidence.Citation) {
-	lim, probe := c.Limits["memory"], r.killingProbe(c, run) >= 0
+// memory is given here as a likely cause. With doubt, as when a hook may have ended the
+// run, no cause is the most likely one: the package has an event of the hook, and none of
+// memory. probe tells whether a probe kill is one of the causes.
+func (r *rules) killed(i int, c evidence.Container, probe, doubt bool) (string, []evidence.Citation) {
+	lim := c.Limits["memory"]
 	var ev []evidence.Citation
 	if lim != "" {
 		ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
@@ -2221,15 +2275,15 @@ func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination, h
 	}
 	switch {
 	case probe && lim != "":
-		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
+		return r.msg.Tf("the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
 	case probe:
-		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory", c.Name, run.ExitCode), ev
-	case lim != "" && hook:
-		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
+		return r.msg.T("the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory"), ev
+	case lim != "" && doubt:
+		return r.msg.Tf("it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
 	case lim != "":
-		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", c.Name, run.ExitCode, lim), ev
+		return r.msg.Tf("the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
 	default:
-		return r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: it has no memory limit, so the node may have run out of memory", c.Name, run.ExitCode), ev
+		return r.msg.T("it has no memory limit, so the node may have run out of memory"), ev
 	}
 }
 
@@ -2247,26 +2301,23 @@ func (r *rules) killedSteps(c evidence.Container, readLog string) []string {
 	return append(next, readLog)
 }
 
-// stopped words the crash of a container that ends with code 143 (128 + 15): the
+// stopped words the causes of a container that ends with code 143 (128 + 15): the
 // process got a SIGTERM, a request to stop. The kernel does not send it for lack
 // of memory. The kubelet sends it before a probe kill, whose events may have
-// expired; without such a probe, it comes from the container itself.
-func (r *rules) stopped(i int, c evidence.Container, run *evidence.Termination, hook bool) (string, []evidence.Citation) {
-	if j := r.killingProbe(c, run); j >= 0 {
-		ev := []evidence.Citation{at(c.Probes[j].Action, "pod", "containers", i, "probes", j, "action")}
-		if hook {
-			return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the kubelet may have stopped it for a failing %s probe (%s), although the package has no event of that",
-				c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action), ev
+// expired; without such a probe, it comes from the container itself. probe is the index of
+// that probe, or -1, and doubt is as in killed.
+func (r *rules) stopped(i int, c evidence.Container, probe int, doubt bool) (string, []evidence.Citation) {
+	if probe >= 0 {
+		ev := []evidence.Citation{at(c.Probes[probe].Action, "pod", "containers", i, "probes", probe, "action")}
+		if doubt {
+			return r.msg.Tf("the kubelet may have stopped it for a failing %s probe (%s), although the package has no event of that", c.Probes[probe].Type, c.Probes[probe].Action), ev
 		}
-		return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the most likely cause is the kubelet stopping it for a failing %s probe (%s), although the package has no event of that",
-			c.Name, run.ExitCode, c.Probes[j].Type, c.Probes[j].Action), ev
+		return r.msg.Tf("the most likely cause is the kubelet stopping it for a failing %s probe (%s), although the package has no event of that", c.Probes[probe].Type, c.Probes[probe].Action), ev
 	}
-	if hook {
-		return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: the signal may come from the container itself (a script, a supervisor or a timeout command)",
-			c.Name, run.ExitCode), nil
+	if doubt {
+		return r.msg.T("the signal may come from the container itself (a script, a supervisor or a timeout command)"), nil
 	}
-	return r.msg.Tf("container %s is stopped by SIGTERM (code %d) and is restarted in a loop, it does not exit on its own: no liveness or startup probe explains it, so the signal likely comes from the container itself (a script, a supervisor or a timeout command)",
-		c.Name, run.ExitCode), nil
+	return r.msg.T("no liveness or startup probe explains it, so the signal likely comes from the container itself (a script, a supervisor or a timeout command)"), nil
 }
 
 func (r *rules) stoppedSteps(c evidence.Container, run *evidence.Termination, readLog string) []string {
@@ -2441,71 +2492,90 @@ func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination
 	}
 	checkProbe := r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time")
 	for _, probeType := range []string{"liveness", "startup"} {
-		if k := r.probeKill(c, probeType); k >= 0 && during(run, r.p.Events[k].At()) {
+		k, cited := r.probeKill(c, probeType), []evidence.Citation(nil)
+		if k < 0 {
+			var check int
+			if k, check = r.stopAfterCheck(c, probeType); k >= 0 {
+				cited = append(cited, at(r.p.Events[check].Message, "events", check, "message"))
+			}
+		}
+		if k >= 0 && during(run, r.p.Events[k].At()) {
 			return r.msg.Tf(": the kubelet stopped it for its failing %s probe, it did not exit on its own", probeType),
-				[]evidence.Citation{at(r.p.Events[k].Message, "events", k, "message")},
+				append([]evidence.Citation{at(r.p.Events[k].Message, "events", k, "message")}, cited...),
 				[]string{r.msg.Tf("see the probe settings and the recent events: %s", describe), readLog, checkProbe}
 		}
 	}
-	probe, check := r.killingProbe(c, run), ""
+	// The failed check when the run ended, and the probe.
+	check, checked := -1, ""
 	for _, probeType := range []string{"liveness", "startup"} {
 		if r.endedWithCheck(c, probeType, run) {
-			check = probeType
+			_, check = r.failingProbe(c, probeType)
+			checked = probeType
 		}
 	}
-	switch run.ExitCode {
-	case 137:
-		text = r.msg.T(": it was killed with SIGKILL, it did not exit on its own")
-		if probe >= 0 {
-			next = append(next, r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", describe))
-		}
-		if lim := c.Limits["memory"]; lim != "" {
-			text += r.msg.Tf("; the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim)
-			ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
-			next = append(next, readLog, r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
-		} else {
-			text += r.msg.T("; it has no memory limit, so the node may have run out of memory")
-			if r.pod.NodeName != "" {
-				ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
-				next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
-			}
-			next = append(next, readLog)
-		}
-		if probe >= 0 && check == "" {
-			text += r.msg.T("; or the kubelet killed it for a failing liveness or startup probe")
-		}
-	case 143:
-		text = r.msg.T(": it was stopped by SIGTERM, it did not exit on its own")
-		if probe >= 0 {
-			text += r.msg.Tf("; the most likely cause is the kubelet stopping it for a failing %s probe (%s), although the package has no event of that", c.Probes[probe].Type, c.Probes[probe].Action)
-			ev = append(ev, at(c.Probes[probe].Action, "pod", "containers", i, "probes", probe, "action"))
-			check = ""
-		} else {
-			text += r.msg.T("; no liveness or startup probe explains it, so the signal likely comes from the container itself (a script, a supervisor or a timeout command)")
-		}
-		next = r.stoppedSteps(c, run, readLog)
-	default:
-		switch run.ExitCode {
-		case 126:
-			text = r.msg.T(": its command is not executable")
-		case 127:
-			text = r.msg.T(": its command was not found")
-		default:
-			text = fromLog
-		}
-		next = append(next, readLog)
-		if len(c.Env) > 0 {
-			next = append(next, r.msg.Tf("check the configuration the app expects: the pod's evidence.json lists %d environment variable(s) of the container (names and sources, values redacted) under %s",
-				len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
-		}
-		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", describe))
-	}
-	if check != "" {
-		text += r.msg.Tf("; or the kubelet stopped it for the failing %s probe: a check failed when this run ended, and the package has no event that tells which", check)
+	if check >= 0 {
+		ev = append(ev, at(r.p.Events[check].Message, "events", check, "message"))
 	}
 	if hook >= 0 {
-		text += r.maybeHook()
 		ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+	}
+
+	if run.ExitCode == 137 || run.ExitCode == 143 {
+		var causes []string
+		if hook >= 0 {
+			causes = append(causes, r.msg.T("the kubelet may have stopped it because its postStart hook failed: the package has an event of that, but it does not tell whether that is how the last run ended"))
+			next = append(next, r.seeHook(c))
+		}
+		probe := r.killingProbe(c, run)
+		if check >= 0 {
+			causes = append(causes, r.msg.Tf("the kubelet may have stopped it for the failing %s probe: a check failed when this run ended", checked))
+			probe = -1
+		}
+		var cause string
+		var cited []evidence.Citation
+		if run.ExitCode == 137 {
+			text = r.msg.T(": it was killed with SIGKILL, it did not exit on its own")
+			cause, cited = r.killed(i, c, probe >= 0, true)
+			if check >= 0 || probe >= 0 {
+				next = append(next, r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", describe))
+			}
+			if c.Limits["memory"] != "" {
+				next = append(next, readLog, r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
+			} else {
+				if r.pod.NodeName != "" {
+					next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
+				}
+				next = append(next, readLog)
+			}
+		} else {
+			text = r.msg.T(": it was stopped by SIGTERM, it did not exit on its own")
+			cause, cited = r.stopped(i, c, probe, probe >= 0 || len(causes) > 0)
+			next = append(next, r.stoppedSteps(c, run, readLog)...)
+		}
+		// The causes with an event come first.
+		text += "; " + strings.Join(append(causes, cause), r.msg.T("; or "))
+		return text, append(ev, cited...), next
+	}
+
+	switch run.ExitCode {
+	case 126:
+		text = r.msg.T(": its command is not executable")
+	case 127:
+		text = r.msg.T(": its command was not found")
+	default:
+		text = fromLog
+	}
+	if check >= 0 {
+		text += r.msg.Tf("; or the kubelet stopped it for the failing %s probe: a check failed when this run ended, and the package has no event that tells which", checked)
+	}
+	next = append(next, readLog)
+	if len(c.Env) > 0 {
+		next = append(next, r.msg.Tf("check the configuration the app expects: the pod's evidence.json lists %d environment variable(s) of the container (names and sources, values redacted) under %s",
+			len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
+	}
+	next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", describe))
+	if hook >= 0 {
+		text += r.maybeHook()
 		next = append(next, r.seeHook(c))
 	}
 	return text, ev, next

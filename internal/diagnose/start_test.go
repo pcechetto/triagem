@@ -32,8 +32,8 @@ func TestContainerNotStartingCauses(t *testing.T) {
 		next                []string // a part of each step
 	}{
 		{"path that is not there", noProgram, `the program "/app/server" is not in the container`, []string{describe, "sh -c"}},
-		{"not in the PATH", runc + `exec: "servr": executable file not found in $PATH`, `the program "servr" is not in the container`, []string{describe, "sh -c"}},
-		{"not executable", runc + `error during container init: exec: "/app/run.sh": permission denied`, `"/app/run.sh" cannot be executed`, []string{describe, "chmod +x"}},
+		{"not in the PATH", runc + `error during container init: exec: "server": executable file not found in $PATH`, `there is no executable file named "server" in the PATH of the container: it may be missing, be in another directory or have no execute permission`, []string{describe, "sh -c", "chmod +x"}},
+		{"not executable", runc + `error during container init: exec: "/scripts/run.sh": permission denied`, `"/scripts/run.sh" cannot be executed`, []string{describe, "chmod +x"}},
 		{"directory", runc + `error during container init: exec: "/app": is a directory`, `"/app" cannot be executed`, []string{describe, "chmod +x"}},
 		{"file of a volume over a directory", runc + `error during container init: error mounting "` + kubelet + `/volume-subpaths/ca/app/0" to rootfs at "/etc/passwd": mount src=` + kubelet + `/volume-subpaths/ca/app/0, dst=/etc/passwd, dstFd=/proc/thread-self/fd/14, flags=MS_RDONLY|MS_BIND|MS_REC: not a directory`,
 			"volume ca cannot be mounted at /etc/passwd: one of the two is a file and the other a directory", []string{"get pod x -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts}'`", "subPath"}},
@@ -44,6 +44,12 @@ func TestContainerNotStartingCauses(t *testing.T) {
 		// The directory of workingDir is not a program.
 		{"working directory", runc + `error during container init: chdir to cwd ("/srv") set in config.json failed: no such file or directory`,
 			`app does not start: chdir to cwd ("/srv") set in config.json failed: no such file or directory`, []string{describe}},
+		// Not a file against a directory: a file is in the middle of the path.
+		{"mount below a file", runc + `error during container init: error mounting "` + kubelet + `/volumes/kubernetes.io~configmap/conf" to rootfs at "/etc/passwd/x": create mountpoint for /etc/passwd/x mount: make mountpoint "/etc/passwd/x": mkdirat /etc/passwd/x: not a directory`,
+			`mkdirat /etc/passwd/x: not a directory`, []string{describe}},
+		// The cause is at the end.
+		{"long message", "OCI runtime create failed: " + strings.Repeat("a", 300) + ` caused: exec: "servr": executable file not found in $PATH: unknown`,
+			`app does not start: …` + strings.Repeat("a", 133) + ` caused: exec: "servr": executable file not found in $PATH: unknown`, []string{describe}},
 		{"another runtime", "something new", "app does not start: something new", []string{describe}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -102,7 +108,7 @@ func TestContainerNotStartingStates(t *testing.T) {
 }
 
 func TestContainerNotStartingSteps(t *testing.T) {
-	p := notStarted(runc + `error mounting "` + kubelet + `/volume-subpaths/ca/app/0" to rootfs at "/etc/x": not a directory`)
+	p := notStarted(runc + `error mounting "` + kubelet + `/volume-subpaths/ca/app/0" to rootfs at "/etc/x": mount src=a, dst=/etc/x, flags=MS_BIND: not a directory`)
 	p.Pod.Containers[0].Init = true
 	if f := only(t, p, evidence.FindingContainerNotStarting); !hasStep(f, "{.spec.initContainers[?") {
 		t.Errorf("steps of an init container: %q", f.NextSteps)

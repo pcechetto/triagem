@@ -351,6 +351,27 @@ func TestLabScenarios(t *testing.T) {
 				t.Errorf("Job of a CronJob: %+v", f)
 			}
 		}},
+		// The quota was raised while the Deployment was paused: its three pods are there, not
+		// ready, and its condition still tells of the refusal.
+		{"44-quota-solved", []string{}, nil},
+		{"45-not-executable", []string{"ContainerNotStarting/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, `there is no executable file named "run.sh" in the PATH`) || !hasStep(f, "chmod +x") {
+				t.Errorf("file of the PATH without the permission: %+v", f)
+			}
+		}},
+		// The kubelet does not name the probe when it stops the last container of the pod.
+		{"46-job-liveness", []string{"ContainerExitedWithError/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.HasSuffix(f.Text, "ended as Failed: the kubelet stopped it for its failing liveness probe, it did not exit on its own") ||
+				!hasCitation(f, "evidence.json", "Stopping container app") || !hasCitation(f, "evidence.json", "Liveness probe failed:") {
+				t.Errorf("Job with a failing probe: %+v", f)
+			}
+		}},
+		// The mask of the package hides a word of the message.
+		{"47-mount-over-file", []string{"ContainerNotStarting/app"}, func(t *testing.T, f evidence.Finding) {
+			if !strings.Contains(f.Text, "volume ca cannot be mounted at /etc/passwd") {
+				t.Errorf("directory over a file: %+v", f)
+			}
+		}},
 		{"12-rollout-stuck", []string{"ContainerCrashing/app"}, func(t *testing.T, f evidence.Finding) {
 			if !strings.Contains(f.Text, "FATAL: missing env PAYMENT_GATEWAY_URL") {
 				t.Errorf("text without the error line: %s", f.Text)
@@ -783,7 +804,7 @@ func TestCodesWithoutTheRest(t *testing.T) {
 // Codes, objects and citations do not depend on the language; only the texts do.
 func TestLanguageIndependent(t *testing.T) {
 	pt := i18n.New(i18n.Portuguese)
-	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network", "39-startup-probe-app-exits", "40-quota", "41-no-command", "42-job-fails", "43-cronjob-fails"} {
+	for _, name := range []string{"01-oomkill", "02-liveness", "03-readiness", "04-imagepull", "05-crashloop", "06-pending", "09-pvc-pending", "10-pod-evicted", "11-node-pressure", "12-rollout-stuck", "13-configmap-missing", "14-secret-volume-missing", "15-init-container-waits", "16-startup-probe", "17-exits-zero", "18-node-lost", "19-sigkill", "20-sigterm-probe", "21-node-lost-statefulset", "22-node-network", "23-volume-hostpath", "24-volume-local", "25-volume-nfs", "26-volume-csi-driver", "27-volume-csi-attacher", "28-volume-held-no-name", "29-volume-held-rollout", "30-volume-held-terminating", "31-volume-held-lost-node", "32-volume-mounted-later", "33-volume-of-another-node", "34-sandbox-bandwidth", "35-sandbox-no-plugin", "36-sandbox-no-ip", "37-sandbox-lost", "38-sandbox-node-network", "39-startup-probe-app-exits", "40-quota", "41-no-command", "42-job-fails", "43-cronjob-fails", "44-quota-solved", "45-not-executable", "46-job-liveness", "47-mount-over-file"} {
 		p, _ := load(t, name)
 		a, b := Run(p, en), Run(p, pt)
 		for i := range a {

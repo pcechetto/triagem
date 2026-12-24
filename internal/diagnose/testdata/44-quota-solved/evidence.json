@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 3,
+  "language": "en",
+  "kind": "deploy",
+  "target": "c5-stale/stale",
+  "collectedAt": "2026-12-24T15:12:55Z",
+  "context": "kind-triagem",
+  "clusterVersion": "v1.37.0",
+  "cliVersion": "dev",
+  "resolution": {
+    "input": "deploy/stale",
+    "resolved": "Deployment c5-stale/stale",
+    "steps": [
+      "\"deploy/stale\" read as kubectl's <type>/<name>",
+      "Deployment c5-stale/stale exists"
+    ]
+  },
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "maxPods": 5,
+    "access": "kubeconfig credential, with a client-side read-only guard: GET and HEAD only; no secrets, configmaps, exec, attach, portforward or proxy"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Timestamps in the JSON are in UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Kubernetes events expire (1h by default in kube-apiserver); the absence of an event does not prove the fact did not happen."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "Kubernetes keeps only the last termination of each container; earlier terminations show up only in restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Environment variable values were redacted and known credentials were masked in the logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "Hypotheses come from fixed rules over the collected data; each one cites its evidence, and none is a confirmed root cause."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "DeploymentReplicasNotReady",
+      "category": "deployment",
+      "object": "Deployment/stale",
+      "text": "deployment with 0 of 3 replicas ready"
+    },
+    {
+      "code": "DeploymentConditionFalse",
+      "category": "deployment",
+      "object": "Deployment/stale",
+      "condition": "Available",
+      "reason": "MinimumReplicasUnavailable",
+      "text": "condition Available=False (MinimumReplicasUnavailable)",
+      "at": "2026-12-24T15:11:50Z"
+    },
+    {
+      "code": "DeploymentCurrentRevision",
+      "category": "deployment",
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "text": "current revision 1 created (app=busybox:1.36)",
+      "at": "2026-12-24T15:11:50Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "reason": "FailedCreate",
+      "text": "ReplicaSet/stale-6677d9d6db: FailedCreate 13x; last message: (combined from similar events): Error creating: pods \"stale-6677d9d6db-k8c77\" is … bidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "at": "2026-12-24T15:11:58Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/stale-6677d9d6db-fqn6l",
+      "reason": "Unhealthy",
+      "text": "Pod/stale-6677d9d6db-fqn6l: Unhealthy 14x; last message: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory",
+      "at": "2026-12-24T15:12:53Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/stale-6677d9d6db-p52xg",
+      "reason": "Unhealthy",
+      "text": "Pod/stale-6677d9d6db-p52xg: Unhealthy 9x; last message: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory",
+      "at": "2026-12-24T15:12:55Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/stale-6677d9d6db-vqx48",
+      "reason": "Unhealthy",
+      "text": "Pod/stale-6677d9d6db-vqx48: Unhealthy 14x; last message: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory",
+      "at": "2026-12-24T15:12:52Z"
+    }
+  ],
+  "findings": [],
+  "deployment": {
+    "namespace": "c5-stale",
+    "name": "stale",
+    "uid": "df26f712-c007-4609-a34e-49cfb827464b",
+    "revision": "1",
+    "strategy": "RollingUpdate",
+    "createdAt": "2026-12-24T15:11:50Z",
+    "desired": 3,
+    "ready": 0,
+    "updated": 3,
+    "available": 0,
+    "unavailable": 3,
+    "conditions": [
+      {
+        "type": "Available",
+        "status": "False",
+        "reason": "MinimumReplicasUnavailable",
+        "message": "Deployment does not have minimum availability.",
+        "lastTransition": "2026-12-24T15:11:50Z"
+      },
+      {
+        "type": "ReplicaFailure",
+        "status": "True",
+        "reason": "FailedCreate",
+        "message": "pods \"stale-6677d9d6db-ldwsz\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+        "lastTransition": "2026-12-24T15:11:50Z"
+      },
+      {
+        "type": "Progressing",
+        "status": "Unknown",
+        "reason": "DeploymentPaused",
+        "message": "Deployment is paused",
+        "lastTransition": "2026-12-24T15:12:06Z"
+      }
+    ],
+    "replicaSets": [
+      {
+        "name": "stale-6677d9d6db",
+        "revision": "1",
+        "current": true,
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "desired": 3,
+        "ready": 0,
+        "createdAt": "2026-12-24T15:11:50Z"
+      }
+    ],
+    "podsTotal": 3,
+    "podSelection": "problematic pods (not ready, with restarts or Pending): 3 of 3",
+    "selectedPods": [
+      {
+        "namespace": "c5-stale",
+        "name": "stale-6677d9d6db-fqn6l",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      },
+      {
+        "namespace": "c5-stale",
+        "name": "stale-6677d9d6db-p52xg",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      },
+      {
+        "namespace": "c5-stale",
+        "name": "stale-6677d9d6db-vqx48",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "40Mi"
+      }
+    ]
+  },
+  "events": [
+    {
+      "object": "Deployment/stale",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled up replica set stale-6677d9d6db from 0 to 3",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:50Z",
+      "lastSeen": "2026-12-24T15:11:50Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: stale-6677d9d6db-vqx48",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:50Z",
+      "lastSeen": "2026-12-24T15:11:50Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-ldwsz\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:50Z",
+      "lastSeen": "2026-12-24T15:11:50Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: stale-6677d9d6db-fqn6l",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:50Z",
+      "lastSeen": "2026-12-24T15:11:50Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-2875s\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:51Z",
+      "lastSeen": "2026-12-24T15:11:51Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-594tl\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:52Z",
+      "lastSeen": "2026-12-24T15:11:52Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-sqpww\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:53Z",
+      "lastSeen": "2026-12-24T15:11:53Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-fvj8w\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:53Z",
+      "lastSeen": "2026-12-24T15:11:53Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-4ht67\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:53Z",
+      "lastSeen": "2026-12-24T15:11:53Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-fs5jp\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:53Z",
+      "lastSeen": "2026-12-24T15:11:53Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-l2q27\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:54Z",
+      "lastSeen": "2026-12-24T15:11:54Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "Error creating: pods \"stale-6677d9d6db-wq6l2\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:11:55Z",
+      "lastSeen": "2026-12-24T15:11:55Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Warning",
+      "reason": "FailedCreate",
+      "message": "(combined from similar events): Error creating: pods \"stale-6677d9d6db-k8c77\" is forbidden: exceeded quota: mem, requested: requests.memory=40Mi, used: requests.memory=80Mi, limited: requests.memory=100Mi",
+      "source": "replicaset-controller",
+      "count": 4,
+      "firstSeen": "2026-12-24T15:11:56Z",
+      "lastSeen": "2026-12-24T15:11:58Z"
+    },
+    {
+      "object": "ReplicaSet/stale-6677d9d6db",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: stale-6677d9d6db-p52xg",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-24T15:12:19Z",
+      "lastSeen": "2026-12-24T15:12:19Z"
+    }
+  ],
+  "gaps": [],
+  "rawFiles": [
+    "raw/deployment.yaml"
+  ],
+  "subpackages": [
+    "pods/stale-6677d9d6db-fqn6l",
+    "pods/stale-6677d9d6db-p52xg",
+    "pods/stale-6677d9d6db-vqx48"
+  ]
+}
