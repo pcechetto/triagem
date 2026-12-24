@@ -9,6 +9,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -34,10 +35,19 @@ func (c *Collector) CollectPod(ctx context.Context, ns, name string) (*evidence.
 		p.Gap(evidence.GapRawManifestFailed, c.Msg.Tf("pod.yaml not generated: %v", err))
 	}
 
-	if evs, err := c.eventsByUID(ctx, ns, pod.UID); err == nil {
-		run.addEvents(evs)
-	} else {
-		run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("pod events not listed: %v", err))
+	uids := []types.UID{pod.UID}
+	// A static pod: the API has only its mirror, and the kubelet writes the events with the
+	// UID that the pod has on the node.
+	if uid := types.UID(pod.Annotations[corev1.MirrorPodAnnotationKey]); uid != "" && uid != pod.UID {
+		uids = append(uids, uid)
+	}
+	for _, uid := range uids {
+		if evs, err := c.eventsByUID(ctx, ns, uid); err == nil {
+			run.addEvents(evs)
+		} else {
+			run.p.Interrupted = run.p.Interrupted || Temporary(err)
+			run.gapOnce(evidence.GapEventsNotListed, c.Msg.Tf("pod events not listed: %v", err))
+		}
 	}
 
 	c.collectClaims(ctx, pod, run)
@@ -223,15 +233,20 @@ func isSidecar(ct corev1.Container) bool {
 	return ct.RestartPolicy != nil && *ct.RestartPolicy == corev1.ContainerRestartPolicyAlways
 }
 
+func sidecarNames(pod *corev1.Pod) map[string]bool {
+	names := map[string]bool{}
+	for _, ct := range pod.Spec.InitContainers {
+		if isSidecar(ct) {
+			names[ct.Name] = true
+		}
+	}
+	return names
+}
+
 // readyCount counts like kubectl's READY column: the regular containers and
 // the native sidecars, a sidecar being ready once started and ready.
 func readyCount(pod *corev1.Pod) string {
-	sidecars := map[string]bool{}
-	for _, ct := range pod.Spec.InitContainers {
-		if isSidecar(ct) {
-			sidecars[ct.Name] = true
-		}
-	}
+	sidecars := sidecarNames(pod)
 	ready := 0
 	for _, st := range pod.Status.ContainerStatuses {
 		if st.Ready {

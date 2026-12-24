@@ -8,8 +8,12 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/pcechetto/triagem/internal/evidence"
 )
@@ -134,6 +138,81 @@ func TestCollectDeployment(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(p.RawFiles, ","), "raw/deployment.yaml") {
 		t.Error("deployment.yaml missing")
+	}
+}
+
+// Without the ReplicaSets, the pods are recognized by the name of the ReplicaSet that
+// controls them. The ones that it does not tell are not taken for none.
+func TestCollectDeploymentWithoutReplicaSets(t *testing.T) {
+	const hash = "7c9f8d6b5"
+	label := func(objs []runtime.Object, hash string) []runtime.Object {
+		for _, o := range objs[3:6] {
+			pod := o.(*corev1.Pod)
+			pod.Labels = map[string]string{"app": "api", appsv1.DefaultDeploymentUniqueLabelKey: hash}
+		}
+		return objs
+	}
+	other := func(name, owner, hash string) *corev1.Pod {
+		p := fixtureDeploy("prod")[3].(*corev1.Pod)
+		p.Name, p.UID, p.OwnerReferences = name, typesUID(name), controller("ReplicaSet", owner, owner)
+		p.Labels = map[string]string{"app": "api", appsv1.DefaultDeploymentUniqueLabelKey: hash}
+		return p
+	}
+	const unknown = "the pods of the deployment are not known"
+	for _, tt := range []struct {
+		name      string
+		objs      []runtime.Object
+		listed    bool // the ReplicaSets
+		total     int
+		collected string
+		selection string
+		gap       []string
+		notInGap  string
+	}{
+		{"recognized", append(label(fixtureDeploy("prod"), hash), other("api-canary-1", "api-canary-"+hash, hash)), false,
+			3, "pods/api-7c9f8d6b5-aaaaa pods/api-7c9f8d6b5-ccccc", "2 of 3", []string{"forbidden", "recognized by the name of their ReplicaSet"}, "left out"},
+		{"some unknown", append(label(fixtureDeploy("prod"), hash), other("manual-1", "manual", "")), false,
+			3, "pods/api-7c9f8d6b5-aaaaa pods/api-7c9f8d6b5-ccccc", "2 of 3", []string{"recognized by the name", "; 1 pod(s) that match the selector were left out"}, ""},
+		{"all unknown", fixtureDeploy("prod"), false, 0, "", unknown, []string{"; 3 pod(s) that match the selector were left out"}, "recognized"},
+		{"no pod", fixtureDeploy("prod")[:3], false, 0, "", "no pods found for the deployment", []string{"ReplicaSets not listed"}, ";"},
+		{"listed and empty", append(label(fixtureDeploy("prod"), hash)[:1:1], label(fixtureDeploy("prod"), hash)[3:]...), true,
+			0, "", "no pods found for the deployment", nil, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := testCollector(tt.objs...)
+			if !tt.listed {
+				c.CS.(*fake.Clientset).PrependReactor("list", "replicasets", func(k8stesting.Action) (bool, runtime.Object, error) {
+					return true, nil, apierrors.NewForbidden(schema.GroupResource{Group: "apps", Resource: "replicasets"}, "", nil)
+				})
+			}
+			p, err := c.CollectDeployment(context.Background(), "prod", "api", 5)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := p.Deployment; d.PodsTotal != tt.total || !strings.Contains(d.PodSelection, tt.selection) || strings.Join(p.SubpackageDirs, " ") != tt.collected {
+				t.Errorf("total %d, selection %q, collected %v", d.PodsTotal, d.PodSelection, p.SubpackageDirs)
+			}
+			var gaps []string
+			for _, g := range p.Gaps {
+				if g.Code == evidence.GapReplicaSetsNotListed {
+					gaps = append(gaps, g.Text)
+				}
+			}
+			if tt.gap == nil {
+				if len(gaps) != 0 {
+					t.Errorf("gaps: %q", gaps)
+				}
+				return
+			}
+			if len(gaps) != 1 || tt.notInGap != "" && strings.Contains(gaps[0], tt.notInGap) {
+				t.Fatalf("gaps: %q", gaps)
+			}
+			for _, want := range tt.gap {
+				if !strings.Contains(gaps[0], want) {
+					t.Errorf("the gap has no %q: %s", want, gaps[0])
+				}
+			}
+		})
 	}
 }
 
