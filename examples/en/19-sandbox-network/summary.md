@@ -1,53 +1,63 @@
-# Evidence: pod triagem-lab/sandbox-865b6874bf-dc9nz
+# Evidence: pod triagem-lab/sandbox-865b6874bf-f9ctg
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-24 16:30:57
+- Collected at: 2026-12-24 18:20:36
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.13.1
-- Target received: `triagem-lab/sandbox-865b6874bf-dc9nz`, resolved as Pod triagem-lab/sandbox-865b6874bf-dc9nz
-  - Pod triagem-lab/sandbox-865b6874bf-dc9nz exists
+- triagem version: v0.13.1-5-g9eb7dea
+- Target received: `triagem-lab/sandbox-865b6874bf-f9ctg`, resolved as Pod triagem-lab/sandbox-865b6874bf-f9ctg
+  - Pod triagem-lab/sandbox-865b6874bf-f9ctg exists
+
+## What was observed
+
+- Phase: Pending, on node triagem-worker
+- Ready containers: 0/1 (`app` waiting (ContainerCreating))
+- Restarts: 0
+- Last termination: none recorded
+- Pod conditions in False: PodReadyToStartContainers (PodSandboxNotReady), Ready (ContainersNotReady), ContainersReady (ContainersNotReady)
+- Warning events: FailedCreatePodSandBox 21x on Pod/sandbox-865b6874bf-f9ctg, last at 2026-12-24 18:20:34
+- Log of `app`: never started (ContainerCreating); no logs
+
+### Key facts
+
+- 2026-12-24 18:16:10: condition PodReadyToStartContainers=False (PodSandboxNotReady)
+- 2026-12-24 18:16:10: condition Ready=False (ContainersNotReady)
+- 2026-12-24 18:16:10: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-24 18:20:34: Pod/sandbox-865b6874bf-f9ctg: FailedCreatePodSandBox 21x; last message: (combined from similar events): Failed to create pod sandbox: rpc error: code =  … 683486d4b97c941": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit)
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### PodSandboxFailing: Pod/sandbox-865b6874bf-dc9nz
+### PodSandboxFailing: Pod/sandbox-865b6874bf-f9ctg
 
-The pod does not start: for 4 min, node triagem-worker2 has not been able to create its sandbox, which holds its network and comes before any container: the bandwidth annotation of the pod is not valid (resource is unreasonably small (< 1kbit)).
+The pod does not start: for 4 min, node triagem-worker has not been able to create its sandbox, which holds its network and comes before any container: the bandwidth annotation of the pod is not valid (resource is unreasonably small (< 1kbit)).
 
 Evidence:
 
-- `evidence.json` `/events/14/message`: `(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "63e84c4f842f4ee43fb3315a5e4c1964bf36426055cd13e97fbf8f1474fdb017": g…`
-- `evidence.json` `/pod/nodeName`: `triagem-worker2`
-- `evidence.json` `/pod/conditions/0/lastTransition`: `2026-12-24T19:26:37Z`
-- `evidence.json` `/collectedAt`: `2026-12-24T19:30:57Z`
+- `evidence.json` `/events/13/message`: `(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "1f807b157fd7123cbd93eeb0cd0373b3b3fbcaad324cf5d79683486d4b97c941": g…`
+- `evidence.json` `/pod/nodeName`: `triagem-worker`
+- `evidence.json` `/pod/conditions/0/lastTransition`: `2026-12-24T21:16:10Z`
+- `evidence.json` `/collectedAt`: `2026-12-24T21:20:36Z`
 - `evidence.json` `/pod/containers/0/state/reason`: `ContainerCreating`
 - `raw/pod.yaml` `L5`: `kubernetes.io/ingress-bandwidth: "1"`
 
 Next steps (the commands only read):
 
-- see the annotations of the pod: `kubectl -n triagem-lab get pod sandbox-865b6874bf-dc9nz -o jsonpath='{.metadata.annotations}'`
+- see the annotations of the pod: `kubectl -n triagem-lab get pod sandbox-865b6874bf-f9ctg -o jsonpath='{.metadata.annotations}'`
 - fix kubernetes.io/ingress-bandwidth or kubernetes.io/egress-bandwidth in the pod template: a quantity of bits per second, such as 10M
-- see the events of the pod: `kubectl -n triagem-lab describe pod sandbox-865b6874bf-dc9nz`
-
-## Key facts
-
-- 2026-12-24 16:26:37: condition PodReadyToStartContainers=False (PodSandboxNotReady)
-- 2026-12-24 16:26:37: condition Ready=False (ContainersNotReady)
-- 2026-12-24 16:26:37: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-24 16:30:43: Pod/sandbox-865b6874bf-dc9nz: FailedCreatePodSandBox 20x; last message: (combined from similar events): Failed to create pod sandbox: rpc error: code =  … fbf8f1474fdb017": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit)
+- see the events of the pod: `kubectl -n triagem-lab describe pod sandbox-865b6874bf-f9ctg`
 
 ## Pod
 
 - Phase: Pending
 - Ready containers: 0/1
-- Node: triagem-worker2
+- Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-24 16:26:37
-- Owner: Deployment/sandbox (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/sandbox-865b6874bf (revision 1, created at 2026-12-24 16:26:37, replicas ready 0/1) → Pod
+- Created at: 2026-12-24 18:16:10
+- Owner: Deployment/sandbox (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/sandbox-865b6874bf (revision 1, created at 2026-12-24 18:16:10, replicas ready 0/1) → Pod
 
 ### Containers
 
@@ -66,13 +76,13 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-24 16:26:37 | no pod sandbox exists |
-| Initialized | True |  | 2026-12-24 16:26:37 |  |
-| Ready | False | ContainersNotReady | 2026-12-24 16:26:37 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-24 16:26:37 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-24 16:26:37 |  |
+| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-24 18:16:10 | no pod sandbox exists |
+| Initialized | True |  | 2026-12-24 18:16:10 |  |
+| Ready | False | ContainersNotReady | 2026-12-24 18:16:10 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-24 18:16:10 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-24 18:16:10 |  |
 
-## Pod's node: triagem-worker2
+## Pod's node: triagem-worker
 
 - Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
@@ -80,19 +90,19 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 16:26:19 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 16:26:19 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 16:26:19 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-24 16:26:31 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 18:15:51 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 18:15:51 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 18:15:51 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 18:16:05 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
 | cpu | 4 | 190m | 4.8% | 0 | 0.0% |
-| memory | 5.8 Gi | 130 Mi | 2.2% | 288 Mi | 4.9% |
+| memory | 5.8 Gi | 146 Mi | 2.5% | 320 Mi | 5.4% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 8 | 7.3% | - | - |
+| pods | 110 | 10 | 9.1% | - | - |
 
 ### Node pods (by restarts)
 
@@ -100,35 +110,35 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/noprogram-595fddb85c-477bg | Running | 0/1 | 5 | StartError | 8 Mi |
-| kube-system/kindnet-l5mt8 | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-p9lnk | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-7hksq | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/migration-7zzw7 | Failed | 0/1 | 0 | - | 8 Mi |
-| triagem-lab/readiness-855686655b-cph4f | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-dc9nz | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-wf577 | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/liveness-7b94f5649c-d9srr | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/startup-ccfb9f6d9-w2v7k | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-6hkg5 | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/exitszero-6765dbb7cb-2wfkr | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/noprogram-595fddb85c-nxh4z | Running | 0/1 | 5 | StartError | 8 Mi |
+| kube-system/kindnet-6z8h6 | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-7cw9r | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
+| triagem-lab/sandbox-865b6874bf-f9ctg | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-fj4fm | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-24 16:26:19 | Node/triagem-worker2 | [Normal] Starting: Starting kubelet. |
-| 2026-12-24 16:26:21 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-24 16:26:31 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-24 16:26:37 | Pod/sandbox-865b6874bf-dc9nz | pod created |
-| 2026-12-24 16:26:37 | Pod/sandbox-865b6874bf-dc9nz | [Normal] Scheduled: Successfully assigned triagem-lab/sandbox-865b6874bf-dc9nz to triagem-worker2 |
-| 2026-12-24 16:26:37 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "2e0c166b9566e6d9b5d13dac85beb176971061162f2fac831d14ce609e552656": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:26:37 | ReplicaSet/sandbox-865b6874bf | [Normal] SuccessfulCreate: Created pod: sandbox-865b6874bf-dc9nz |
-| 2026-12-24 16:26:50 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "6ab8b6a897251d0ae00c4510410182f71a0175f6ba3bbc8462e8bc30c95d105b": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:27:04 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "e6af5d4f121a2405f0d990c7cabf6da4d2be01e6558ffa956c661446091cee4c": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:27:17 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "b9a4aa01c3d05a7674e529bf488b29d44239e06f0699b25dd1b6eb29482d351b": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:27:31 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "4bd992df616deb9fccf5f2eb9cfc98e7e14639bc405f5c6dcb6b689fb5fa90e1": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:27:46 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "c1b97eabb3880d972a20742f5fa495fcbdccaaa6e78173d84c6a1ff87b6ba4e6": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:28:01 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "9a2388ad5d68a5172fe54e00c652539d7298c2806d66fdaf2a52e15042d79530": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:28:15 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "a22aa8e09303bd1fb9372dcf1ac3bd157dd5ce9e51523310a08f73737deb8491": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:28:26 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "565f78071853ee3d074e8b3785cac40d1071bbada8e4ed0a40116aef0b08b114": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
-| 2026-12-24 16:30:43 | Pod/sandbox-865b6874bf-dc9nz | [Warning] FailedCreatePodSandBox: (combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "63e84c4f842f4ee43fb3315a5e4c1964bf36426055cd13e97fbf8f1474fdb017": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) (11x, first at 2026-12-24 16:28:38) |
+| 2026-12-24 18:15:55 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-24 18:16:05 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-24 18:16:10 | Pod/sandbox-865b6874bf-f9ctg | pod created |
+| 2026-12-24 18:16:10 | Pod/sandbox-865b6874bf-f9ctg | [Normal] Scheduled: Successfully assigned triagem-lab/sandbox-865b6874bf-f9ctg to triagem-worker |
+| 2026-12-24 18:16:10 | ReplicaSet/sandbox-865b6874bf | [Normal] SuccessfulCreate: Created pod: sandbox-865b6874bf-f9ctg |
+| 2026-12-24 18:16:11 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "727090f645678fab7d6ccf59e7aa09ff6861de0a512c60e0134497f76a317194": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:16:25 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "1593b90bfe23360cd41fcd08089a86b6fb2d3287b522da2dcc6d7d2878d9493b": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:16:36 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "7b35540bc554e3fb0ce55eb30cdd9348beb789b2dc6902f0ff981f1453f1c5f0": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:16:50 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "27adbc9b6083f0c5c338daa0029574d5134a61e3fff3ad700035e08bababa207": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:17:02 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "18ac0d645c429bd147b01c70e7a268d4d256c67224fa53064814a0904fae0c52": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:17:16 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "21e61e9962d0e42d6614d336d27bd638a0a573e8668db3dccf7e7446a59baa2e": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:17:31 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "56d4388d0dc5825d0618299388043b63ca1936ed23f9b73ce3d82d5470f221af": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:17:44 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "65c38a09ccdace74a90dfb46e36274271a4291b4422946580da20b5c094edcee": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:17:56 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "4917d8fabfb16fabf97c46b854fc0ad37cf5bcb8c5e973b3604500dd2dd17085": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) |
+| 2026-12-24 18:20:34 | Pod/sandbox-865b6874bf-f9ctg | [Warning] FailedCreatePodSandBox: (combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "1f807b157fd7123cbd93eeb0cd0373b3b3fbcaad324cf5d79683486d4b97c941": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (< 1kbit) (12x, first at 2026-12-24 18:18:08) |
 
 ## Collection gaps
 

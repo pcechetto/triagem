@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/noprogram-595fddb85c-477bg",
-  "collectedAt": "2026-12-24T19:30:57Z",
+  "target": "triagem-lab/noprogram-595fddb85c-nxh4z",
+  "collectedAt": "2026-12-24T21:20:36Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.13.1",
+  "cliVersion": "v0.13.1-5-g9eb7dea",
   "resolution": {
-    "input": "triagem-lab/noprogram-595fddb85c-477bg",
-    "resolved": "Pod triagem-lab/noprogram-595fddb85c-477bg",
+    "input": "triagem-lab/noprogram-595fddb85c-nxh4z",
+    "resolved": "Pod triagem-lab/noprogram-595fddb85c-nxh4z",
     "steps": [
-      "Pod triagem-lab/noprogram-595fddb85c-477bg exists"
+      "Pod triagem-lab/noprogram-595fddb85c-nxh4z exists"
     ]
   },
   "parameters": {
@@ -46,16 +46,16 @@
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "reason": "StartError",
       "text": "container app: last termination StartError, exit 128; 5 restart(s)",
-      "at": "2026-12-24T19:29:30Z"
+      "at": "2026-12-24T21:19:03Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "reason": "CrashLoopBackOff",
       "text": "container app in waiting: CrashLoopBackOff"
@@ -63,42 +63,42 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-24T19:26:37Z"
+      "at": "2026-12-24T21:16:10Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-24T19:26:37Z"
+      "at": "2026-12-24T21:16:10Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "reason": "BackOff",
-      "text": "Pod/noprogram-595fddb85c-477bg: BackOff 8x; last message: Back-off restarting failed container app in pod noprogram-595fddb85c-477bg_triagem-lab(61fc5290-3ee8-424b-9dbe-76d2f055cbed)",
-      "at": "2026-12-24T19:30:35Z"
+      "text": "Pod/noprogram-595fddb85c-nxh4z: BackOff 8x; last message: Back-off restarting failed container app in pod noprogram-595fddb85c-nxh4z_triagem-lab(bf115074-1d56-4ca6-87a4-968568b9a37e)",
+      "at": "2026-12-24T21:20:27Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "reason": "Failed",
-      "text": "Pod/noprogram-595fddb85c-477bg: Failed 6x; last message: Error: failed to create containerd task: failed to create shim task: OCI runtime … o start container process: error during container init: exec: \"/app/server\": stat /app/server: no such file or directory",
-      "at": "2026-12-24T19:29:30Z"
+      "text": "Pod/noprogram-595fddb85c-nxh4z: Failed 6x; last message: Error: failed to create containerd task: failed to create shim task: OCI runtime … o start container process: error during container init: exec: \"/app/server\": stat /app/server: no such file or directory",
+      "at": "2026-12-24T21:19:03Z"
     }
   ],
   "findings": [
     {
       "code": "ContainerNotStarting",
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "text": "container app does not start: the program \"/app/server\" is not in the container: the image does not have it, or a volume mounted over its directory hides it",
       "evidence": [
@@ -129,7 +129,7 @@
         }
       ],
       "nextSteps": [
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod noprogram-595fddb85c-477bg`",
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod noprogram-595fddb85c-nxh4z`",
         "check the path in the image, for example in its Dockerfile; a line of a shell, with cd or \u0026\u0026, needs sh -c before it",
         "compare with the image of the previous revisions: `kubectl -n triagem-lab rollout history deployment/noprogram`"
       ]
@@ -137,13 +137,13 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "noprogram-595fddb85c-477bg",
-    "uid": "61fc5290-3ee8-424b-9dbe-76d2f055cbed",
+    "name": "noprogram-595fddb85c-nxh4z",
+    "uid": "bf115074-1d56-4ca6-87a4-968568b9a37e",
     "phase": "Running",
     "ready": "0/1",
-    "nodeName": "triagem-worker2",
+    "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-24T19:26:37Z",
+    "createdAt": "2026-12-24T21:16:10Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -153,7 +153,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-24T19:26:37Z"
+        "createdAt": "2026-12-24T21:16:10Z"
       },
       {
         "kind": "Deployment",
@@ -166,31 +166,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-24T19:26:38Z"
+        "lastTransition": "2026-12-24T21:16:11Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-24T19:26:37Z"
+        "lastTransition": "2026-12-24T21:16:10Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T19:26:37Z"
+        "lastTransition": "2026-12-24T21:16:10Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T19:26:37Z"
+        "lastTransition": "2026-12-24T21:16:10Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-24T19:26:37Z"
+        "lastTransition": "2026-12-24T21:16:10Z"
       }
     ],
     "containers": [
@@ -203,14 +203,14 @@
         "state": {
           "type": "waiting",
           "reason": "CrashLoopBackOff",
-          "message": "back-off 2m40s restarting failed container=app pod=noprogram-595fddb85c-477bg_triagem-lab(61fc5290-3ee8-424b-9dbe-76d2f055cbed)"
+          "message": "back-off 2m40s restarting failed container=app pod=noprogram-595fddb85c-nxh4z_triagem-lab(bf115074-1d56-4ca6-87a4-968568b9a37e)"
         },
         "lastTermination": {
           "reason": "StartError",
           "message": "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/app/server\": stat /app/server: no such file or directory",
           "exitCode": 128,
           "startedAt": "1970-01-01T00:00:00Z",
-          "finishedAt": "2026-12-24T19:29:30Z"
+          "finishedAt": "2026-12-24T21:19:03Z"
         },
         "requests": {
           "cpu": "10m",
@@ -230,35 +230,35 @@
     ]
   },
   "node": {
-    "name": "triagem-worker2",
+    "name": "triagem-worker",
     "conditions": [
       {
         "type": "MemoryPressure",
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-24T19:26:19Z"
+        "lastTransition": "2026-12-24T21:15:51Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-24T19:26:31Z"
+        "lastTransition": "2026-12-24T21:16:05Z"
       }
     ],
     "capacity": {
@@ -268,7 +268,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053348Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -278,7 +278,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053348Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "info": {
@@ -298,11 +298,11 @@
       },
       {
         "resource": "memory",
-        "allocatable": "6053348Ki",
-        "requests": "130Mi",
-        "pctRequests": 2.2,
-        "limits": "288Mi",
-        "pctLimits": 4.9
+        "allocatable": "6053344Ki",
+        "requests": "146Mi",
+        "pctRequests": 2.5,
+        "limits": "320Mi",
+        "pctLimits": 5.4
       },
       {
         "resource": "ephemeral-storage",
@@ -314,14 +314,50 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "8",
-        "pctRequests": 7.3
+        "requests": "10",
+        "pctRequests": 9.1
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-477bg",
+        "name": "liveness-7b94f5649c-d9srr",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-w2v7k",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-7c6cd645cc-6hkg5",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "exitszero-6765dbb7cb-2wfkr",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "noprogram-595fddb85c-nxh4z",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -330,7 +366,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-l5mt8",
+        "name": "kindnet-6z8h6",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -338,41 +374,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-p9lnk",
+        "name": "configmap-7d9f8c569f-7cw9r",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
-        "lastReason": "ImagePullBackOff",
+        "lastReason": "CreateContainerConfigError",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-7hksq",
-        "phase": "Pending",
-        "ready": "0/1",
-        "restarts": 0,
-        "lastReason": "PodInitializing",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "migration-7zzw7",
-        "phase": "Failed",
-        "ready": "0/1",
-        "restarts": 0,
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "readiness-855686655b-cph4f",
-        "phase": "Running",
-        "ready": "1/2",
-        "restarts": 0,
-        "memoryRequest": "24Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-dc9nz",
+        "name": "sandbox-865b6874bf-f9ctg",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -381,7 +392,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "volume-585856555d-wf577",
+        "name": "volume-585856555d-fj4fm",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -394,120 +405,110 @@
   },
   "events": [
     {
-      "object": "Node/triagem-worker2",
-      "type": "Normal",
-      "reason": "Starting",
-      "message": "Starting kubelet.",
-      "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-24T19:26:19Z",
-      "lastSeen": "2026-12-24T19:26:19Z"
-    },
-    {
-      "object": "Node/triagem-worker2",
+      "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:21.313349Z",
-      "lastSeen": "2026-12-24T19:26:21.313349Z"
+      "firstSeen": "2026-12-24T21:15:55.046921Z",
+      "lastSeen": "2026-12-24T21:15:55.046921Z"
     },
     {
-      "object": "Node/triagem-worker2",
+      "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "NodeReady",
-      "message": "Node triagem-worker2 status is now: NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:31Z",
-      "lastSeen": "2026-12-24T19:26:31Z"
+      "firstSeen": "2026-12-24T21:16:05Z",
+      "lastSeen": "2026-12-24T21:16:05Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/noprogram-595fddb85c-477bg to triagem-worker2",
+      "message": "Successfully assigned triagem-lab/noprogram-595fddb85c-nxh4z to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:37Z",
-      "lastSeen": "2026-12-24T19:26:37Z"
+      "firstSeen": "2026-12-24T21:16:10Z",
+      "lastSeen": "2026-12-24T21:16:10Z"
     },
     {
       "object": "ReplicaSet/noprogram-595fddb85c",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: noprogram-595fddb85c-477bg",
+      "message": "Created pod: noprogram-595fddb85c-nxh4z",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:37Z",
-      "lastSeen": "2026-12-24T19:26:37Z"
+      "firstSeen": "2026-12-24T21:16:10Z",
+      "lastSeen": "2026-12-24T21:16:10Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:38Z",
-      "lastSeen": "2026-12-24T19:26:38Z"
+      "firstSeen": "2026-12-24T21:16:11Z",
+      "lastSeen": "2026-12-24T21:16:11Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 999ms (13.871s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 1.078s (10.93s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T19:26:51Z",
-      "lastSeen": "2026-12-24T19:26:51Z"
+      "firstSeen": "2026-12-24T21:16:22Z",
+      "lastSeen": "2026-12-24T21:16:22Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 6,
-      "firstSeen": "2026-12-24T19:26:51Z",
-      "lastSeen": "2026-12-24T19:29:30Z"
+      "firstSeen": "2026-12-24T21:16:22Z",
+      "lastSeen": "2026-12-24T21:19:03Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Warning",
       "reason": "Failed",
       "message": "Error: failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/app/server\": stat /app/server: no such file or directory",
       "source": "kubelet",
       "count": 6,
-      "firstSeen": "2026-12-24T19:26:51Z",
-      "lastSeen": "2026-12-24T19:29:30Z"
+      "firstSeen": "2026-12-24T21:16:22Z",
+      "lastSeen": "2026-12-24T21:19:03Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
       "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
       "source": "kubelet",
       "count": 5,
-      "firstSeen": "2026-12-24T19:26:52Z",
-      "lastSeen": "2026-12-24T19:29:30Z"
+      "firstSeen": "2026-12-24T21:16:22Z",
+      "lastSeen": "2026-12-24T21:19:03Z"
     },
     {
-      "object": "Pod/noprogram-595fddb85c-477bg",
+      "object": "Pod/noprogram-595fddb85c-nxh4z",
       "container": "app",
       "type": "Warning",
       "reason": "BackOff",
-      "message": "Back-off restarting failed container app in pod noprogram-595fddb85c-477bg_triagem-lab(61fc5290-3ee8-424b-9dbe-76d2f055cbed)",
+      "message": "Back-off restarting failed container app in pod noprogram-595fddb85c-nxh4z_triagem-lab(bf115074-1d56-4ca6-87a4-968568b9a37e)",
       "source": "kubelet",
       "count": 8,
-      "firstSeen": "2026-12-24T19:26:53Z",
-      "lastSeen": "2026-12-24T19:30:35Z"
+      "firstSeen": "2026-12-24T21:16:23Z",
+      "lastSeen": "2026-12-24T21:20:27Z"
     }
   ],
   "gaps": [

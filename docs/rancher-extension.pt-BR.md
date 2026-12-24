@@ -23,7 +23,7 @@ Abra o cluster, escolha **triagem** no menu da esquerda, cole o nome como veio n
 
 ### O resultado
 
-![Resultado de uma coleta: o que pode estar errado, o que fazer e a evidência](images/rancher-result.pt-BR.png)
+![Resultado de uma coleta: o que foi observado e, abaixo, o que pode estar errado, com o que fazer](images/rancher-result.pt-BR.png)
 
 1. **O que foi observado** vem primeiro em toda coleta, com ou sem problema: o estado, os restarts, o último término, as condições, os eventos Warning e o número de linhas de erro em cada log. O que não foi possível ler aparece assim, nunca como zero ou nenhum.
 2. **O que pode estar errado** aparece abaixo, só quando uma regra fixa se aplica. Não é causa confirmada: confira a evidência antes de agir.

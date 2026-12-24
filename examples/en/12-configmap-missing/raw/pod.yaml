@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T19:26:36Z"
+  creationTimestamp: "2026-12-24T21:16:09Z"
   generateName: configmap-7d9f8c569f-
   generation: 1
   labels:
     app: configmap
     pod-template-hash: 7d9f8c569f
-  name: configmap-7d9f8c569f-fb4nv
+  name: configmap-7d9f8c569f-7cw9r
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: configmap-7d9f8c569f
-    uid: 8422629c-4698-4155-9bfd-c3979c3f0950
-  resourceVersion: "968"
-  uid: 7e54918c-1cc4-46fd-928d-07331579e2e1
+    uid: 14fb0d7b-34bc-4965-be2d-37931709f443
+  resourceVersion: "972"
+  uid: 61216519-bd8f-4dfc-8b88-8d3c1a335b94
 spec:
   containers:
   - command:
@@ -45,7 +45,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-d46qp
+      name: kube-api-access-mmmmz
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -68,7 +68,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-d46qp
+  - name: kube-api-access-mmmmz
     projected:
       defaultMode: 420
       sources:
@@ -92,31 +92,31 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:37Z"
+    lastTransitionTime: "2026-12-24T21:16:10Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -134,7 +134,7 @@ status:
         reason: CreateContainerConfigError
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-d46qp
+      name: kube-api-access-mmmmz
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.4
@@ -152,4 +152,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-24T19:26:36Z"
+  startTime: "2026-12-24T21:16:09Z"

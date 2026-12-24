@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T19:26:36Z"
+  creationTimestamp: "2026-12-24T21:16:09Z"
   generateName: imagepull-949f7965b-
   generation: 1
   labels:
     app: imagepull
     pod-template-hash: 949f7965b
-  name: imagepull-949f7965b-p9lnk
+  name: imagepull-949f7965b-jqfht
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: imagepull-949f7965b
-    uid: 5aab18af-d764-4cb5-9ea1-6f607e33a5fe
-  resourceVersion: "1539"
-  uid: 454c9661-2ede-4616-9b2a-f25fe12022be
+    uid: f634f5bf-ff8e-458e-8a17-2438814adae4
+  resourceVersion: "1537"
+  uid: 4bb1dbd8-49ec-4be5-a653-fe06032de82e
 spec:
   containers:
   - env:
@@ -36,7 +36,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-qlfrg
+      name: kube-api-access-ks8rt
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -59,7 +59,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-qlfrg
+  - name: kube-api-access-ks8rt
     projected:
       defaultMode: 420
       sources:
@@ -83,31 +83,31 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:10Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [web]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -128,7 +128,7 @@ status:
         reason: ImagePullBackOff
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-qlfrg
+      name: kube-api-access-ks8rt
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.3
@@ -146,4 +146,4 @@ status:
     requests:
       cpu: 20m
       memory: 16Mi
-  startTime: "2026-12-24T19:26:36Z"
+  startTime: "2026-12-24T21:16:09Z"

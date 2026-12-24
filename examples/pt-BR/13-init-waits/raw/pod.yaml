@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T19:26:36Z"
+  creationTimestamp: "2026-12-24T21:16:09Z"
   generateName: initwait-8699d6c4b4-
   generation: 1
   labels:
     app: initwait
     pod-template-hash: 8699d6c4b4
-  name: initwait-8699d6c4b4-7hksq
+  name: initwait-8699d6c4b4-gvgcn
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: initwait-8699d6c4b4
-    uid: cd94026f-4c23-422e-a11b-4ebb54b2f4f3
-  resourceVersion: "1031"
-  uid: d7f5cae2-c41d-4193-91ad-0f1aa97f312c
+    uid: a2baa0bc-259e-421d-8f9d-fa4aaa1a1399
+  resourceVersion: "1040"
+  uid: a217731e-09ab-4b58-98b0-125a7cfa0d9d
 spec:
   containers:
   - command:
@@ -37,7 +37,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6v54s
+      name: kube-api-access-xr5dk
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,7 +63,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6v54s
+      name: kube-api-access-xr5dk
       readOnly: true
   nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
@@ -84,7 +84,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-6v54s
+  - name: kube-api-access-xr5dk
     projected:
       defaultMode: 420
       sources:
@@ -108,33 +108,33 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:10Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with incomplete status: [wait-db]'
     observedGeneration: 1
     reason: ContainersNotInitialized
     status: "False"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T19:26:36Z"
+    lastTransitionTime: "2026-12-24T21:16:09Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -151,7 +151,7 @@ status:
         reason: PodInitializing
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6v54s
+      name: kube-api-access-xr5dk
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.3
@@ -161,7 +161,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://7b36c7333c5da7601f0a8c54ae16f4f354033f4d43ed001703066585bf6bfe7a
+    containerID: containerd://496c9dfb9db4079586a569372413da5a2f3a48013611e00b7abb2316f7371a02
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -177,7 +177,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-24T19:26:50Z"
+        startedAt: "2026-12-24T21:16:24Z"
     user:
       linux:
         gid: 0
@@ -187,7 +187,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-6v54s
+      name: kube-api-access-xr5dk
       readOnly: true
       recursiveReadOnly: Disabled
   observedGeneration: 1
@@ -202,4 +202,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-24T19:26:36Z"
+  startTime: "2026-12-24T21:16:09Z"
