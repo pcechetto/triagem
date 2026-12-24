@@ -697,7 +697,7 @@ var pullReasons = map[string]bool{"ImagePullBackOff": true, "ErrImagePull": true
 var (
 	pullRefused = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])(?:unauthorized(?:_client)?|(?:(?:access|permission)_?)?denied)(?:exception)?(?:$|[^a-z0-9._/:@-]|[.:](?:$|[^a-z0-9]))`)
 	// 403 as the code of an HTTP response, and not as a size, a port or a tag.
-	pull403 = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])403 forbidden|\b(?:http|status|(?:status)?code|registry|response|error)(?:[:=]? +|=|["\\]+ ?: ?["\\]*)\(?403\b`)
+	pull403 = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])403 \(?forbidden|: 403(?:$|[\s"])|\b(?:http|status|(?:status)?code|registry|response|error)(?:[:=]? +|=|["\\]+ ?: ?["\\]*)\(?403\b`)
 	pullTLS = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])tls: `)
 )
 
