@@ -257,3 +257,31 @@ func TestTimezoneOfTheLogs(t *testing.T) {
 		}
 	}
 }
+
+// A namespace has up to 63 characters and a name up to 253, and a file name up to 255
+// bytes, with the suffix of a collision and the .tar.gz of the download.
+func TestLongTarget(t *testing.T) {
+	at := time.Date(2026, 12, 14, 15, 0, 0, 0, time.UTC)
+	ns := strings.Repeat("n", 63)
+	for _, target := range []string{ns + "/api-" + strings.Repeat("p", 243) + "x2k4q", strings.Repeat("a", 249) + ".lan"} {
+		p := evidence.NewPackage("deploy", target, at)
+		base := t.TempDir()
+		for range 2 {
+			dir, err := Write(base, p, time.UTC)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name := filepath.Base(dir) + ".tar.gz"; !strings.HasPrefix(name, "20261214T150000Z_deploy_"+target[:63]) || len(name) > 255 {
+				t.Errorf("%d bytes: %s", len(name), name)
+			}
+		}
+		if name := DirName(p); len(name) != maxDirName || !strings.HasSuffix(name, target[len(target)-20:]) || !strings.Contains(name, "...") {
+			t.Errorf("%d bytes: %s", len(name), name)
+		}
+	}
+	// The longest name that fits is not changed.
+	fits := strings.Repeat("a", maxDirName-len("20261214T150000Z_node_"))
+	if name := DirName(evidence.NewPackage("node", fits, at)); name != "20261214T150000Z_node_"+fits {
+		t.Errorf("got %s", name)
+	}
+}

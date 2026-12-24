@@ -49,7 +49,7 @@ kubectl's `<type>/<name>` form also works, with the namespace in `-n`: `pod/<pod
 Target resolution:
 1. an existing pod;
 2. otherwise, an existing deployment;
-3. otherwise, if the name has the `<deployment>-<hash>-<suffix>` format of a pod that was already replaced, the deployment derived from it. Events of the old pod are still looked up by name; its logs are gone. A Deployment with a long name gets pods with 63-character names, cut by Kubernetes without the `-<hash>-`: for those, the deployment whose name matches the part kept.
+3. otherwise, if the name has the `<deployment>-<hash>-<suffix>` format of a pod that was already replaced, the deployment derived from it. Events of the old pod are still looked up by name; its logs are gone. A hash with only digits may be of a pod of a CronJob: the deployment is only used if the ReplicaSet `<deployment>-<hash>` exists. A Deployment with a long name gets pods with 63-character names, cut by Kubernetes without the `-<hash>-`: for those, the deployment whose name matches the part kept.
 
 Namespace, in order:
 1. the target's (`shop/api`);
@@ -72,7 +72,7 @@ triagem version
 
 `pod` and `deploy` look only for that kind, like `collect --type pod|deploy`; `pod` still falls back to the derived deployment when the pod was replaced.
 
-Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (default: the machine's), `--timeout 60s`, `--impersonate`, `--lang`. It also works as a kubectl plugin: `kubectl triagem collect ...`.
+Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (default: the machine's), `--timeout 60s`, `--impersonate`, `--lang`. Ctrl-C keeps what was collected in a partial package and exits with an error. It also works as a kubectl plugin: `kubectl triagem collect ...`.
 
 ## Inside Rancher
 

@@ -97,6 +97,13 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "package folder unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		// Out of the Service, the alerts fail and Alertmanager sends them again. Accepted, they
+		// would be collected and lost.
+		if err := s.store.writable(); err != nil {
+			s.cfg.Log.Error("package folder not writable", "error", err)
+			http.Error(w, "package folder not writable", http.StatusServiceUnavailable)
+			return
+		}
 		health(w, r)
 	})
 	alert := func(a, _ string) string { return a }

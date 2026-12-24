@@ -318,7 +318,11 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 
 	c := o.collector(cs, o.impersonate)
 	p, err := collectFn(ctx, c)
+	interrupted := errors.Is(ctx.Err(), context.Canceled) // Ctrl-C or SIGTERM
 	if err != nil {
+		if interrupted {
+			return errors.New(o.msg.T("the collection was interrupted before the target was read; no package was written"))
+		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf("%w\n  -> %s", err, o.msg.Tf("the collection reached --timeout (%s) before finishing: check VPN and proxy (HTTPS_PROXY/NO_PROXY), or raise --timeout", o.timeout))
 		}
@@ -348,6 +352,9 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	}
 	if timedOut {
 		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("note: the collection reached --timeout (%s) before finishing, and the package is partial; raise --timeout to collect the rest", o.timeout))
+	}
+	if interrupted {
+		return errors.New(o.msg.T("the collection was interrupted before finishing, and the package is partial"))
 	}
 	return nil
 }

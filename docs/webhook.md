@@ -104,7 +104,7 @@ Without TLS, tokens and packages travel in clear text. Keep the address inside t
 | `POST /v1/collect` | alert | a generic format, for tools where you write the JSON |
 | `GET /v1/packages` | read | lists the packages, newest first. `alsoFor` has the pods whose alerts went into the package of [their node](#a-node-that-goes-down) |
 | `GET /v1/packages/{name}` | read | downloads one package as `.tar.gz` |
-| `GET /healthz`, `GET /readyz` | none | probes |
+| `GET /healthz`, `GET /readyz` | none | probes. `/readyz` answers 503 while the package folder does not accept writes: in the chart, the pod leaves the Service, and Alertmanager sends the alerts again. A full volume does not count, as the oldest packages give room to the new one |
 
 The token goes in the `Authorization: Bearer <token>` header.
 
@@ -244,7 +244,7 @@ Datadog sends webhooks from its own network, so it would have to reach the serve
 
 ## Limits
 
-- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. A target that does not exist, or an access that is denied, releases the workload, and the alert of another of its pods is collected.
+- **One collection per workload in the cooldown.** The pods of a Deployment count as one workload, so a Deployment with 20 failing pods gives one package. The name of the pod tells the Deployment; when its hash has only digits, as in the pods of a CronJob, the ReplicaSet or the Job is the workload. A target that does not exist, or an access that is denied, releases the workload, and the alert of another of its pods is collected.
 - **Another alert of the workload is a new problem.** An alert with another name, that started after the last package, is collected in the cooldown too, 5 minutes after that package at the earliest. The alerts that fire together still have one package.
 - **A collection that fails because the API server does not answer** (or answers with 429 or 5xx) is tried again after 30 seconds, 2 minutes and 5 minutes. The log says when it gives up, and which other alerts of the workload were waiting for that collection; the next notification of each one then starts again.
 - **A collection interrupted halfway** leaves a package with what was read, and its `gaps` say what is missing. It is tried again after the same times while the next package has less missing, and only then it is written: there may be more than one package of the same alert, and the newest is the best one. Logs and metrics that are missing do not count, as they fail for other reasons.

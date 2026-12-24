@@ -200,7 +200,16 @@ func TestErrors(t *testing.T) {
 		{"name copied from an address", nil, "app%20x", "", CodeNotFound, "pass the name of one of its pods"},
 		{"name that is a path", nil, "..", "", CodeNotFound, "pass the name of one of its pods"},
 		{"cluster disconnected", deny("/", "ServiceUnavailable", "cluster not found", 503), "app", "lab", CodeUnreachable, "did not answer through Rancher"},
-		{"empty target", nil, "", "lab", CodeOther, ""},
+		{"empty target", nil, "", "lab", CodeOther, "The name is missing. "},
+		{"only a namespace", nil, "lab/", "", CodeOther, "Write the target as <namespace>/<name>, or only <name>."},
+		{"name cut by Kubernetes, of two Deployments", func(w http.ResponseWriter, path string) bool {
+			if path != "/apis/apps/v1/namespaces/lab/deployments" {
+				return false
+			}
+			long := strings.Repeat("a", 60)
+			fmt.Fprintf(w, `{"kind":"DeploymentList","apiVersion":"apps/v1","items":[{"metadata":{"name":"%s-x","namespace":"lab"}},{"metadata":{"name":"%s-y","namespace":"lab"}}]}`, long, long)
+			return true
+		}, "lab/" + strings.Repeat("a", 58) + "bcdfg", "", CodeAmbiguous, "Write the name of the Deployment. Found: " + strings.Repeat("a", 60) + "-x, "},
 		{"two namespaces in the request", nil, "prod/app", "lab", CodeOther, ""},
 	}
 	for _, c := range cases {

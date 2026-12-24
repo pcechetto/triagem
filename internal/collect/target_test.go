@@ -84,6 +84,95 @@ func TestCollectResolution(t *testing.T) {
 	}
 }
 
+// The pod is replaced between the resolution of the name and its reading.
+func TestCollectPodGoneMeanwhile(t *testing.T) {
+	collectGone := func(name string, objs ...runtime.Object) (*evidence.Package, error) {
+		c, _ := testCollector(objs...)
+		reads := 0
+		c.CS.(*fake.Clientset).PrependReactor("get", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
+			if a.(k8stesting.GetAction).GetName() != name {
+				return false, nil, nil
+			}
+			if reads++; reads == 1 {
+				return false, nil, nil
+			}
+			return true, nil, apierrors.NewNotFound(schema.GroupResource{Resource: "pods"}, name)
+		})
+		return c.Collect(context.Background(), Request{Input: "prod/" + name, MaxPods: 5})
+	}
+
+	old := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "api-7c9f8d6b5-x2k4q", Namespace: "prod", UID: "p-old"}}
+	p, err := collectGone("api-7c9f8d6b5-x2k4q", append(fixtureDeploy("prod"), old)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Resolution.Resolved != "Deployment prod/api (derived from pod api-7c9f8d6b5-x2k4q)" || !p.HasGap(evidence.GapPodGone) {
+		t.Errorf("resolution %+v, gaps %v", p.Resolution, p.Gaps)
+	}
+	if steps := strings.Join(p.Resolution.Steps, "; "); !strings.Contains(steps, "Pod prod/api-7c9f8d6b5-x2k4q was removed before it was collected") {
+		t.Errorf("steps: %s", steps)
+	}
+
+	// A Deployment with the name of the pod is now collected, so it is not left out.
+	same := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "prod", UID: "p-api"}}
+	p, err = collectGone("api", append(fixtureDeploy("prod"), same)...)
+	if err != nil || p.Resolution.Resolved != "Deployment prod/api" || p.Resolution.NotCollected != nil {
+		t.Errorf("pod and Deployment with the same name: %v, %+v", err, p)
+	}
+
+	// Nothing to derive: the target was not found.
+	db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "db-0", Namespace: "prod", UID: "p-db"}}
+	_, err = collectGone("db-0", db)
+	if te := (*TargetError)(nil); !errors.As(err, &te) || !te.NotFound || !strings.Contains(err.Error(), "was removed before it was collected") {
+		t.Errorf("pod of a StatefulSet: %v", err)
+	}
+}
+
+// The pods of a CronJob are <cronjob>-<minutes since the epoch>-<suffix>. Without 0, 1
+// and 3, the minutes look like the hash of a ReplicaSet.
+func TestCollectCronJobPodGone(t *testing.T) {
+	const pod = "api-29966784-x2k4q"
+	for _, input := range []string{"prod/" + pod, pod} {
+		c, _ := testCollector(fixtureDeploy("prod")...)
+		_, err := c.Collect(context.Background(), Request{Input: input, MaxPods: 5})
+		if te := (*TargetError)(nil); !errors.As(err, &te) || !te.NotFound || !strings.Contains(err.Error(), "ReplicaSet prod/api-29966784 does not exist") {
+			t.Errorf("%s: %v", input, err)
+		}
+	}
+
+	// A hash may have only digits: the ReplicaSet tells.
+	rs := &appsv1.ReplicaSet{ObjectMeta: metav1.ObjectMeta{Name: "api-29966784", Namespace: "prod", UID: "rs-digits"}}
+	c, _ := testCollector(append(fixtureDeploy("prod"), rs)...)
+	p, err := c.Collect(context.Background(), Request{Input: "prod/" + pod, MaxPods: 5})
+	if err != nil || p.Resolution.Resolved != "Deployment prod/api (derived from pod "+pod+")" {
+		t.Errorf("with the ReplicaSet: %v", err)
+	}
+
+	// Not allowed to read it: the error says so, and nothing is guessed.
+	c, _ = testCollector(fixtureDeploy("prod")...)
+	c.CS.(*fake.Clientset).PrependReactor("get", "replicasets", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, nil, apierrors.NewForbidden(schema.GroupResource{Group: "apps", Resource: "replicasets"}, "api-29966784", nil)
+	})
+	if _, err = c.Collect(context.Background(), Request{Input: "prod/" + pod}); !apierrors.IsForbidden(err) {
+		t.Errorf("ReplicaSet forbidden: %v", err)
+	}
+}
+
+func TestDigitsOwner(t *testing.T) {
+	for name, want := range map[string]string{
+		"report-29954222-x2k4q": "report-29954222",
+		"a-b-29954222-x2k4q":    "a-b-29954222",
+		"report-28394120-x7k2p": "", // no hash has 0, 1 or 3
+		"api-7c9f8d6b5-x2k4q":   "",
+		"api-7c9f8d6b5-29954":   "",
+		"api":                   "",
+	} {
+		if got, ok := DigitsOwner(name); got != want || ok != (want != "") {
+			t.Errorf("DigitsOwner(%q) = %q, %v; want %q", name, got, ok, want)
+		}
+	}
+}
+
 func TestCollectErrors(t *testing.T) {
 	both := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0]) // deployment api also in hml
 	cases := []struct {
@@ -96,6 +185,7 @@ func TestCollectErrors(t *testing.T) {
 		{"nonexistent", fixtureDeploy("prod"), Request{Input: "nada"}, "not found"},
 		{"conflict", fixtureDeploy("prod"), Request{Input: "prod/api", Namespace: "hml"}, "conflicting namespace"},
 		{"deploy-type-with-pod", fixtureDeploy("prod"), Request{Input: "prod/api-7c9f8d6b5-aaaaa", Kind: KindDeploy}, "not found"},
+		{"no-name", nil, Request{Input: "prod/"}, "empty target"},
 		{"invalid-type", nil, Request{Input: "x", Kind: "statefulset"}, "invalid type"},
 	}
 	for _, cs := range cases {
@@ -435,6 +525,9 @@ func TestCollectTruncatedPodName(t *testing.T) {
 	_, err = c.Collect(context.Background(), Request{Input: "prod/" + strings.Repeat("a", 58) + "bcdfg"})
 	if err == nil || !strings.Contains(err.Error(), "matches more than one Deployment in prod") {
 		t.Errorf("ambiguity: %v", err)
+	}
+	if te := (*TargetError)(nil); !errors.As(err, &te) || !reflect.DeepEqual(te.Deployments, []string{long + "-x", long + "-y"}) || te.NotFound {
+		t.Errorf("ambiguity: %#v", err)
 	}
 }
 

@@ -21,6 +21,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -374,6 +375,10 @@ func TestQueue(t *testing.T) {
 	f.drain()
 	step("another Job with a similar name", "shop/backup-mongodb-9fjwl", 202)
 	f.drain()
+	// The minute in the name of a pod of a CronJob may look like the hash of a ReplicaSet.
+	step("a CronJob with the name of the Deployment", "shop/api-29954222-x2k4q", 202)
+	f.drain()
+	step("another pod of the same Job", "shop/api-29954222-9fjwl", 0)
 	// A long Deployment name: Kubernetes cuts the pod names to 63 characters, and
 	// the pods of one ReplicaSet share the first 58 (exploratory lab, situation B4).
 	long := "shop/payments-reconciliation-service-worker-eu-west-primary1-d9t5q"
@@ -515,6 +520,52 @@ func TestNoSpace(t *testing.T) {
 	}
 	if kept, _ := run(0, 1, syscall.EACCES); len(kept) != 4 {
 		t.Errorf("another error removed packages: kept %v", kept)
+	}
+}
+
+func TestReady(t *testing.T) {
+	f := newFixture(t, nil)
+	ready := func() int { return f.do("GET", "/readyz", "", "").Code }
+	if c := ready(); c != http.StatusOK {
+		t.Fatalf("got %d", c)
+	}
+	if left, _ := os.ReadDir(f.dir); len(left) != 0 {
+		t.Errorf("the check left %v", left)
+	}
+
+	if runtime.GOOS != "windows" && os.Getuid() != 0 {
+		if err := os.Chmod(f.dir, 0o500); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(f.dir, 0o700) })
+		if c := ready(); c != http.StatusServiceUnavailable || !strings.Contains(f.logs.String(), "package folder not writable") {
+			t.Errorf("folder without write permission: %d\n%s", c, f.logs.String())
+		}
+		if c := f.do("GET", "/healthz", "", "").Code; c != http.StatusOK { // a restart would not help
+			t.Errorf("healthz: %d", c)
+		}
+		if err := os.Chmod(f.dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if c := ready(); c != http.StatusOK {
+			t.Errorf("writable again: %d", c)
+		}
+	}
+}
+
+// A full volume still takes packages, in the place of the oldest ones.
+func TestWritableErrors(t *testing.T) {
+	for err, ok := range map[error]bool{nil: true, syscall.ENOSPC: true, syscall.EDQUOT: true, syscall.EROFS: false, syscall.EACCES: false} {
+		f := newFixture(t, nil)
+		f.store.mkdirTemp = func(dir, pattern string) (string, error) {
+			if err != nil {
+				return "", &os.PathError{Op: "mkdir", Path: dir, Err: err}
+			}
+			return os.MkdirTemp(dir, pattern)
+		}
+		if got := f.store.writable(); (got == nil) != ok {
+			t.Errorf("%v: got %v", err, got)
+		}
 	}
 }
 

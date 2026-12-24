@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pcechetto/triagem/internal/i18n"
 )
@@ -208,6 +210,30 @@ func TestTimeoutMessages(t *testing.T) {
 	_, stderr, err = triagem(t, "collect", "lab/app", "--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC")
 	if err != nil || strings.Contains(stderr, "--timeout") {
 		t.Errorf("collect lab/app: %v, %q", err, stderr)
+	}
+}
+
+// Ctrl-C while the events of the pod are read: main cancels this context.
+func TestInterrupted(t *testing.T) {
+	kubeconfig, out := fakeCluster(t), t.TempDir()
+	for _, target := range []string{"lab/partial", "lab/slow"} { // slow: the pod itself was not read
+		root := newRoot(i18n.New(i18n.English))
+		var stdout, stderr bytes.Buffer
+		root.SetOut(&stdout)
+		root.SetErr(&stderr)
+		root.SetArgs([]string{"collect", target, "--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC"})
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(300*time.Millisecond, cancel)
+		err := root.ExecuteContext(ctx)
+		if err == nil || !strings.Contains(err.Error(), "interrupted") {
+			t.Errorf("%s: %v", target, err)
+		}
+		if written := strings.Contains(stdout.String(), "package written: "); written != (target == "lab/partial") {
+			t.Errorf("%s: stdout %q", target, stdout.String())
+		}
+	}
+	if files, _ := filepath.Glob(filepath.Join(out, "*", "summary.md")); len(files) != 1 {
+		t.Errorf("packages: %v", files)
 	}
 }
 

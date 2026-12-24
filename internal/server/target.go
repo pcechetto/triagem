@@ -36,7 +36,9 @@ func (t Target) workload() string {
 	}
 	name := t.Name
 	if t.Kind != collect.KindDeploy {
-		if d, ok := collect.DeploymentFromPod(name); ok {
+		if o, ok := collect.DigitsOwner(name); ok {
+			name = o // probably the Job of a CronJob, which may have the name of a Deployment
+		} else if d, ok := collect.DeploymentFromPod(name); ok {
 			name = d
 		} else if base, ok := collect.TruncatedPodBase(name); ok {
 			name = base // a long Deployment name: the pods of one ReplicaSet share it
