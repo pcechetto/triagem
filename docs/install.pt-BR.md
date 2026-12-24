@@ -60,7 +60,7 @@ sh ~/Downloads/triagem_<versao>_darwin_arm64/install.sh     # [M]
 curl -fsSL https://github.com/pcechetto/triagem/releases/latest/download/install.sh | sh   # [M]
 ```
 
-O instalador faz o mesmo que no WSL (`~/.local/bin`, `kubectl-triagem`, PATH no `~/.zshrc`). Ele também remove a quarentena do Gatekeeper, porque o binário não é assinado e o macOS bloquearia a primeira execução.
+O instalador faz o mesmo que no WSL (`~/.local/bin`, `kubectl-triagem`, PATH no `~/.zshrc`). Com bash, o PATH vai para o arquivo que um shell de login lê: o primeiro que existir entre `~/.bash_profile`, `~/.bash_login` e `~/.profile`. Ele também remove a quarentena do Gatekeeper, porque o binário não é assinado e o macOS bloquearia a primeira execução.
 
 ## 3. Windows (PowerShell, fora do WSL)
 
@@ -96,7 +96,7 @@ Problemas comuns:
 
 | Sintoma | Causa provável |
 |---|---|
-| `triagem: command not found` logo após instalar | Terminal aberto antes da instalação: abra um novo |
+| `triagem: command not found` logo após instalar | Terminal aberto antes da instalação: abra um novo. Se o instalador disse que não conseguiu escrever no arquivo do shell, acrescente a linha que ele mostrou |
 | `executable aws not found` | kubeconfig do EKS usa a AWS CLI, que não está no PATH (no WSL, instale dentro do WSL) |
 | `executable rancher not found` | O kubeconfig do [Rancher](#rancher) não tem token e chama a CLI do Rancher, que não está no PATH |
 | Token expirado ou `Unauthorized` | EKS: `aws sso login`. Rancher: baixe de novo o kubeconfig |
@@ -142,8 +142,10 @@ Para quem precisa avaliar antes de instalar numa máquina corporativa.
 | | WSL, Linux e macOS (`install.sh`) | Windows (`install.ps1`) |
 |---|---|---|
 | Binário | `~/.local/bin/triagem` e o atalho `kubectl-triagem` | `%LOCALAPPDATA%\Programs\triagem\` |
-| PATH | uma linha marcada `# triagem: PATH` no rc do shell, se faltar | PATH do usuário |
+| PATH | uma linha marcada `# triagem: PATH` no rc do shell, se faltar (no zsh, o que está em `ZDOTDIR`). Se não puder escrever no arquivo, o instalador mostra a linha e não muda nada ali | PATH do usuário |
 | Avisos do sistema | macOS: remove a quarentena só do binário instalado | remove a marca "baixado da internet" só dos `.exe` da pasta |
+
+O `install.sh` roda o binário novo (`triagem version`) antes de trocar o que está instalado: se ele não rodar, o instalado fica. `sh install.sh --help` mostra as opções e não muda nada; um argumento desconhecido é recusado.
 
 Os dois instaladores avisam quando removem a quarentena ou a marca. O binário não é assinado; sem isso, o Gatekeeper ou o SmartScreen bloqueiam a primeira execução. O `install.cmd` roda o `install.ps1` com `-ExecutionPolicy Bypass` só nesse processo, sem mudar a política do sistema.
 

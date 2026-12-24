@@ -83,7 +83,7 @@
     {
       "code": "VolumeNotMounting",
       "object": "Pod/volume-585856555d-2cvrj",
-      "text": "o pod não inicia e espera pelo o volume reports há 3 min: o caminho /srv/reports-that-do-not-exist não existe no nó triagem-worker (9 tentativas falharam)",
+      "text": "o pod não inicia e aguarda o volume reports há 3 min: o caminho /srv/reports-that-do-not-exist não existe no nó triagem-worker (9 tentativas falharam)",
       "evidence": [
         {
           "file": "evidence.json",
