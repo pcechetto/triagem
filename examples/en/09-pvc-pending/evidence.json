@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/pvc-7d4775484d-drwrr",
-  "collectedAt": "2026-12-24T16:31:46Z",
+  "target": "triagem-lab/pvc-7d4775484d-6dczg",
+  "collectedAt": "2026-12-24T19:29:44Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.13.0",
+  "cliVersion": "v0.13.1",
   "resolution": {
-    "input": "triagem-lab/pvc-7d4775484d-drwrr",
-    "resolved": "Pod triagem-lab/pvc-7d4775484d-drwrr",
+    "input": "triagem-lab/pvc-7d4775484d-6dczg",
+    "resolved": "Pod triagem-lab/pvc-7d4775484d-6dczg",
     "steps": [
-      "Pod triagem-lab/pvc-7d4775484d-drwrr exists"
+      "Pod triagem-lab/pvc-7d4775484d-6dczg exists"
     ]
   },
   "parameters": {
@@ -46,7 +46,7 @@
     {
       "code": "PodUnscheduled",
       "category": "pod",
-      "object": "Pod/pvc-7d4775484d-drwrr",
+      "object": "Pod/pvc-7d4775484d-6dczg",
       "text": "pod without an assigned node (phase Pending)"
     },
     {
@@ -59,27 +59,27 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/pvc-7d4775484d-drwrr",
+      "object": "Pod/pvc-7d4775484d-6dczg",
       "condition": "PodScheduled",
       "reason": "Unschedulable",
       "text": "condition PodScheduled=False (Unschedulable)",
-      "at": "2026-12-24T16:28:55Z"
+      "at": "2026-12-24T19:26:36Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
       "object": "PersistentVolumeClaim/pvc-data",
       "reason": "ProvisioningFailed",
-      "text": "PersistentVolumeClaim/pvc-data: ProvisioningFailed 12x; last message: storageclass.storage.k8s.io \"does-not-exist\" not found",
-      "at": "2026-12-24T16:31:32Z"
+      "text": "PersistentVolumeClaim/pvc-data: ProvisioningFailed 13x; last message: storageclass.storage.k8s.io \"does-not-exist\" not found",
+      "at": "2026-12-24T19:29:30Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/pvc-7d4775484d-drwrr",
+      "object": "Pod/pvc-7d4775484d-6dczg",
       "reason": "FailedScheduling",
-      "text": "Pod/pvc-7d4775484d-drwrr: FailedScheduling 1x; last message: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
-      "at": "2026-12-24T16:28:55Z"
+      "text": "Pod/pvc-7d4775484d-6dczg: FailedScheduling 1x; last message: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+      "at": "2026-12-24T19:26:36Z"
     }
   ],
   "findings": [
@@ -118,12 +118,12 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "pvc-7d4775484d-drwrr",
-    "uid": "173b7e9e-ada9-4ae8-b0e3-b2fc4aadf39d",
+    "name": "pvc-7d4775484d-6dczg",
+    "uid": "7256ea21-c240-42da-8f70-eec9d8bcf0e6",
     "phase": "Pending",
     "ready": "0/1",
     "qos": "Burstable",
-    "createdAt": "2026-12-24T16:28:55Z",
+    "createdAt": "2026-12-24T19:26:36Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -133,7 +133,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-24T16:28:55Z"
+        "createdAt": "2026-12-24T19:26:36Z"
       },
       {
         "kind": "Deployment",
@@ -148,7 +148,7 @@
         "status": "False",
         "reason": "Unschedulable",
         "message": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
-        "lastTransition": "2026-12-24T16:28:55Z"
+        "lastTransition": "2026-12-24T19:26:36Z"
       }
     ],
     "containers": [
@@ -191,24 +191,24 @@
   },
   "events": [
     {
-      "object": "Pod/pvc-7d4775484d-drwrr",
+      "object": "Pod/pvc-7d4775484d-6dczg",
       "type": "Warning",
       "reason": "FailedScheduling",
       "message": "0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-24T16:28:55Z",
-      "lastSeen": "2026-12-24T16:28:55Z"
+      "firstSeen": "2026-12-24T19:26:36Z",
+      "lastSeen": "2026-12-24T19:26:36Z"
     },
     {
       "object": "ReplicaSet/pvc-7d4775484d",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: pvc-7d4775484d-drwrr",
+      "message": "Created pod: pvc-7d4775484d-6dczg",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-24T16:28:55Z",
-      "lastSeen": "2026-12-24T16:28:55Z"
+      "firstSeen": "2026-12-24T19:26:36Z",
+      "lastSeen": "2026-12-24T19:26:36Z"
     },
     {
       "object": "PersistentVolumeClaim/pvc-data",
@@ -216,9 +216,9 @@
       "reason": "ProvisioningFailed",
       "message": "storageclass.storage.k8s.io \"does-not-exist\" not found",
       "source": "persistentvolume-controller",
-      "count": 12,
-      "firstSeen": "2026-12-24T16:28:54Z",
-      "lastSeen": "2026-12-24T16:31:32Z"
+      "count": 13,
+      "firstSeen": "2026-12-24T19:26:36Z",
+      "lastSeen": "2026-12-24T19:29:30Z"
     }
   ],
   "gaps": [

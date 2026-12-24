@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T16:31:48Z"
+  creationTimestamp: "2026-12-24T19:30:58Z"
   generation: 1
   name: volume-waiting
   namespace: triagem-lab
-  resourceVersion: "1779"
-  uid: e038286b-479c-47f4-a42a-67222a838dbb
+  resourceVersion: "2067"
+  uid: 2f5c314e-b9ee-4131-babf-309eb9c10d8c
 spec:
   containers:
   - command:
@@ -27,7 +27,7 @@ spec:
     - mountPath: /data
       name: data
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-dj2b4
+      name: kube-api-access-qjrcs
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -55,7 +55,7 @@ spec:
   - name: data
     persistentVolumeClaim:
       claimName: held
-  - name: kube-api-access-dj2b4
+  - name: kube-api-access-qjrcs
     projected:
       defaultMode: 420
       sources:
@@ -79,33 +79,33 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:31:48Z"
+    lastTransitionTime: "2026-12-24T19:30:58Z"
     message: no pod sandbox exists
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:31:48Z"
+    lastTransitionTime: "2026-12-24T19:30:58Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:31:48Z"
+    lastTransitionTime: "2026-12-24T19:30:58Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:31:48Z"
+    lastTransitionTime: "2026-12-24T19:30:58Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:31:48Z"
+    lastTransitionTime: "2026-12-24T19:30:58Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -124,7 +124,7 @@ status:
     - mountPath: /data
       name: data
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-dj2b4
+      name: kube-api-access-qjrcs
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.4
@@ -139,4 +139,4 @@ status:
     requests:
       cpu: 5m
       memory: 8Mi
-  startTime: "2026-12-24T16:31:48Z"
+  startTime: "2026-12-24T19:30:58Z"

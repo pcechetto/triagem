@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T16:41:28Z"
+  creationTimestamp: "2026-12-24T19:26:36Z"
   generateName: exitszero-6765dbb7cb-
   generation: 1
   labels:
     app: exitszero
     pod-template-hash: 6765dbb7cb
-  name: exitszero-6765dbb7cb-6bwsq
+  name: exitszero-6765dbb7cb-7k82j
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: exitszero-6765dbb7cb
-    uid: 32b5ebff-9e15-4f9e-b3d8-ff00ab2a5ac6
-  resourceVersion: "4260"
-  uid: f81140c7-9ca9-49fb-9899-ac49112b3e38
+    uid: 0860547a-2a0d-4e27-ad25-c6b29cf78220
+  resourceVersion: "1995"
+  uid: 1332504a-e709-4402-b39d-fc673b1d4e51
 spec:
   containers:
   - command:
@@ -40,7 +40,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-9bwzj
+      name: kube-api-access-7kpzf
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,7 +63,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-9bwzj
+  - name: kube-api-access-7kpzf
     projected:
       defaultMode: 420
       sources:
@@ -87,31 +87,31 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:41:28Z"
+    lastTransitionTime: "2026-12-24T19:26:37Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:41:28Z"
+    lastTransitionTime: "2026-12-24T19:26:36Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:44:24Z"
+    lastTransitionTime: "2026-12-24T19:29:36Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:44:24Z"
+    lastTransitionTime: "2026-12-24T19:29:36Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T16:41:28Z"
+    lastTransitionTime: "2026-12-24T19:26:36Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -119,16 +119,16 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://8d5b0ce12c181e3fe107a451163529d739799da069d4a9f8f6f32c40a7ece7e4
+    containerID: containerd://3867c03fbcb9d7c934d633daca578e98396b024c5aedd895904c8a3d1c5d2e2b
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://8d5b0ce12c181e3fe107a451163529d739799da069d4a9f8f6f32c40a7ece7e4
+        containerID: containerd://3867c03fbcb9d7c934d633daca578e98396b024c5aedd895904c8a3d1c5d2e2b
         exitCode: 0
-        finishedAt: "2026-12-24T16:44:24Z"
+        finishedAt: "2026-12-24T19:29:35Z"
         reason: Completed
-        startedAt: "2026-12-24T16:44:24Z"
+        startedAt: "2026-12-24T19:29:35Z"
     name: app
     ready: false
     resources:
@@ -141,7 +141,7 @@ status:
     started: false
     state:
       waiting:
-        message: back-off 2m40s restarting failed container=app pod=exitszero-6765dbb7cb-6bwsq_triagem-lab(f81140c7-9ca9-49fb-9899-ac49112b3e38)
+        message: back-off 2m40s restarting failed container=app pod=exitszero-6765dbb7cb-7k82j_triagem-lab(1332504a-e709-4402-b39d-fc673b1d4e51)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -152,7 +152,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-9bwzj
+      name: kube-api-access-7kpzf
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.4
@@ -160,13 +160,13 @@ status:
   - ip: 172.18.0.4
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.2.11
+  podIP: 10.244.3.6
   podIPs:
-  - ip: 10.244.2.11
+  - ip: 10.244.3.6
   qosClass: Burstable
   resources:
     limits:
       memory: 32Mi
     requests:
       memory: 16Mi
-  startTime: "2026-12-24T16:41:28Z"
+  startTime: "2026-12-24T19:26:36Z"

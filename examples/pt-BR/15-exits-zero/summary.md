@@ -1,20 +1,20 @@
-# Evidências: pod triagem-lab/exitszero-6765dbb7cb-6bwsq
+# Evidências: pod triagem-lab/exitszero-6765dbb7cb-7k82j
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-24 13:45:57
+- Coletado em: 2026-12-24 16:30:57
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.13.0
-- Alvo recebido: `triagem-lab/exitszero-6765dbb7cb-6bwsq`, resolvido como Pod triagem-lab/exitszero-6765dbb7cb-6bwsq
-  - Pod triagem-lab/exitszero-6765dbb7cb-6bwsq existe
+- Versão do triagem: v0.13.1
+- Alvo recebido: `triagem-lab/exitszero-6765dbb7cb-7k82j`, resolvido como Pod triagem-lab/exitszero-6765dbb7cb-7k82j
+  - Pod triagem-lab/exitszero-6765dbb7cb-7k82j existe
 
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### ContainerCompletesInLoop: Pod/exitszero-6765dbb7cb-6bwsq, container app
+### ContainerCompletesInLoop: Pod/exitszero-6765dbb7cb-7k82j, container app
 
 O container app termina com código 0 (Completed) e é reiniciado em loop (5 reinicializações): o processo dele acaba como se o trabalho estivesse feito, mas o restartPolicy Always o inicia de novo; a última linha da execução anterior é: batch finished: 120 records.
 
@@ -24,23 +24,23 @@ Evidências:
 - `evidence.json` `/pod/containers/0/lastTermination/exitCode`: `0`
 - `evidence.json` `/pod/containers/0/lastTermination/reason`: `Completed`
 - `evidence.json` `/pod/containers/0/restartCount`: `5`
-- `evidence.json` `/events/7/message`: `Back-off restarting failed container app in pod exitszero-6765dbb7cb-6bwsq_triagem-lab(f81140c7-9ca9-49fb-9899-ac49112b3e38)`
-- `evidence.json` `/events/7/count`: `6`
-- `raw/logs/app.previous.log` `L1`: `2026-12-24T16:44:24.323994335Z batch finished: 120 records`
+- `evidence.json` `/events/9/message`: `Back-off restarting failed container app in pod exitszero-6765dbb7cb-7k82j_triagem-lab(1332504a-e709-4402-b39d-fc673b1d4e51)`
+- `evidence.json` `/events/9/count`: `8`
+- `raw/logs/app.previous.log` `L1`: `2026-12-24T19:29:35.611978071Z batch finished: 120 records`
 
 Próximos passos (os comandos só leem):
 
-- leia o log inteiro da execução anterior: `kubectl -n triagem-lab logs exitszero-6765dbb7cb-6bwsq -c app --previous`
-- veja o comando, os argumentos e os eventos recentes: `kubectl -n triagem-lab describe pod exitszero-6765dbb7cb-6bwsq`
+- leia o log inteiro da execução anterior: `kubectl -n triagem-lab logs exitszero-6765dbb7cb-7k82j -c app --previous`
+- veja o comando, os argumentos e os eventos recentes: `kubectl -n triagem-lab describe pod exitszero-6765dbb7cb-7k82j`
 - se é uma tarefa que termina (batch, migração, script), rode-a como Job ou CronJob: os pods de um Deployment reiniciam os containers mesmo quando eles terminam com código 0
 - se é um servidor, confira se o comando o mantém em primeiro plano: um processo que vai para o segundo plano (modo daemon) ou um script de entrada que retorna termina o container com código 0
 
 ## Fatos principais
 
 - container app em waiting: CrashLoopBackOff
-- 2026-12-24 13:44:24: condição Ready=False (ContainersNotReady)
-- 2026-12-24 13:44:24: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-24 13:45:55: Pod/exitszero-6765dbb7cb-6bwsq: BackOff 6x; última mensagem: Back-off restarting failed container app in pod exitszero-6765dbb7cb-6bwsq_triagem-lab(f81140c7-9ca9-49fb-9899-ac49112b3e38)
+- 2026-12-24 16:29:36: condição Ready=False (ContainersNotReady)
+- 2026-12-24 16:29:36: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-24 16:30:55: Pod/exitszero-6765dbb7cb-7k82j: BackOff 8x; última mensagem: Back-off restarting failed container app in pod exitszero-6765dbb7cb-7k82j_triagem-lab(1332504a-e709-4402-b39d-fc673b1d4e51)
 
 ## Pod
 
@@ -48,14 +48,14 @@ Próximos passos (os comandos só leem):
 - Containers prontos: 0/1
 - Nó: triagem-worker
 - QoS: Burstable
-- Criado em: 2026-12-24 13:41:28
-- Owner: Deployment/exitszero (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/exitszero-6765dbb7cb (revisão 1, criado em 2026-12-24 13:41:28, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-24 16:26:36
+- Owner: Deployment/exitszero (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/exitszero-6765dbb7cb (revisão 1, criado em 2026-12-24 16:26:36, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
-| app | waiting (CrashLoopBackOff) | false | 5 | Completed, exit 0, fim 2026-12-24 13:44:24 | cpu=10m, memory=16Mi | memory=32Mi |
+| app | waiting (CrashLoopBackOff) | false | 5 | Completed, exit 0, fim 2026-12-24 16:29:35 | cpu=10m, memory=16Mi | memory=32Mi |
 
 ### Configuração dos containers
 
@@ -67,11 +67,11 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-24 13:41:28 |  |
-| Initialized | True |  | 2026-12-24 13:41:28 |  |
-| Ready | False | ContainersNotReady | 2026-12-24 13:44:24 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-24 13:44:24 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-24 13:41:28 |  |
+| PodReadyToStartContainers | True |  | 2026-12-24 16:26:37 |  |
+| Initialized | True |  | 2026-12-24 16:26:36 |  |
+| Ready | False | ContainersNotReady | 2026-12-24 16:29:36 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-24 16:29:36 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-24 16:26:36 |  |
 
 ## Nó do pod: triagem-worker
 
@@ -81,46 +81,51 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 13:28:38 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 13:28:38 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 13:28:38 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-24 13:28:51 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 16:26:19 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 16:26:19 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 16:26:19 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 16:26:32 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 160m | 4.0% | 0 | 0.0% |
-| memory | 5.8 Gi | 130 Mi | 2.2% | 544 Mi | 9.2% |
+| cpu | 4 | 210m | 5.3% | 0 | 0.0% |
+| memory | 5.8 Gi | 154 Mi | 2.6% | 288 Mi | 4.9% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 4 | 3.6% | - | - |
+| pods | 110 | 8 | 7.3% | - | - |
 
 ### Pods do nó (por restarts)
 
-Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória. Omitidos: 0.
+Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória. Omitidos: 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/exitszero-6765dbb7cb-6bwsq | Running | 0/1 | 5 | Completed | 16 Mi |
-| kube-system/kindnet-kcg94 | Running | 1/1 | 0 | - | 50 Mi |
-| kube-system/kube-proxy-f8tst | Running | 1/1 | 0 | - | 0 |
-| triagem/triagem-7d45c6474-lvfbw | Running | 1/1 | 0 | - | 64 Mi |
+| triagem-lab/liveness-7b94f5649c-4qkqx | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/startup-ccfb9f6d9-nvnvb | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/crashloop-7c6cd645cc-c4js2 | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/exitszero-6765dbb7cb-7k82j | Running | 0/1 | 5 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-mthnb | Running | 0/1 | 3 | OOMKilled | 32 Mi |
+| kube-system/kindnet-wkfgp | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-fb4nv | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-24 13:28:41 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-24 13:28:51 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-24 13:41:28 | Pod/exitszero-6765dbb7cb-6bwsq | pod criado |
-| 2026-12-24 13:41:28 | Pod/exitszero-6765dbb7cb-6bwsq | [Normal] Scheduled: Successfully assigned triagem-lab/exitszero-6765dbb7cb-6bwsq to triagem-worker |
-| 2026-12-24 13:41:28 | ReplicaSet/exitszero-6765dbb7cb | [Normal] SuccessfulCreate: Created pod: exitszero-6765dbb7cb-6bwsq |
-| 2026-12-24 13:44:24 | container/app | execução anterior iniciou |
-| 2026-12-24 13:44:24 | container/app | execução anterior terminou: Completed, exit 0, fim 2026-12-24 13:44:24 |
-| 2026-12-24 13:44:24 | Pod/exitszero-6765dbb7cb-6bwsq | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (6x, primeiro em 2026-12-24 13:41:28) |
-| 2026-12-24 13:44:24 | Pod/exitszero-6765dbb7cb-6bwsq | [Normal] Created: Container created (6x, primeiro em 2026-12-24 13:41:28) |
-| 2026-12-24 13:44:24 | Pod/exitszero-6765dbb7cb-6bwsq | [Normal] Started: Container started (6x, primeiro em 2026-12-24 13:41:28) |
-| 2026-12-24 13:45:55 | Pod/exitszero-6765dbb7cb-6bwsq | [Warning] BackOff: Back-off restarting failed container app in pod exitszero-6765dbb7cb-6bwsq_triagem-lab(f81140c7-9ca9-49fb-9899-ac49112b3e38) (6x, primeiro em 2026-12-24 13:41:30) |
+| 2026-12-24 16:26:22 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-24 16:26:32 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-24 16:26:36 | Pod/exitszero-6765dbb7cb-7k82j | pod criado |
+| 2026-12-24 16:26:36 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Scheduled: Successfully assigned triagem-lab/exitszero-6765dbb7cb-7k82j to triagem-worker |
+| 2026-12-24 16:26:36 | ReplicaSet/exitszero-6765dbb7cb | [Normal] SuccessfulCreate: Created pod: exitszero-6765dbb7cb-7k82j |
+| 2026-12-24 16:26:37 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-24 16:26:48 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 979ms (11.241s including waiting). Image size: 1906887 bytes. |
+| 2026-12-24 16:29:35 | container/app | execução anterior iniciou |
+| 2026-12-24 16:29:35 | container/app | execução anterior terminou: Completed, exit 0, fim 2026-12-24 16:29:35 |
+| 2026-12-24 16:29:35 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Created: Container created (6x, primeiro em 2026-12-24 16:26:48) |
+| 2026-12-24 16:29:35 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Started: Container started (6x, primeiro em 2026-12-24 16:26:48) |
+| 2026-12-24 16:29:35 | Pod/exitszero-6765dbb7cb-7k82j | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (5x, primeiro em 2026-12-24 16:26:48) |
+| 2026-12-24 16:30:55 | Pod/exitszero-6765dbb7cb-7k82j | [Warning] BackOff: Back-off restarting failed container app in pod exitszero-6765dbb7cb-7k82j_triagem-lab(1332504a-e709-4402-b39d-fc673b1d4e51) (8x, primeiro em 2026-12-24 16:26:49) |
 
 ## Logs
 
@@ -135,7 +140,7 @@ Mesmo conteúdo da execução anterior, ignorando horários. Completo em `raw/lo
 1 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `raw/logs/app.previous.log` (59 bytes).
 
 ````
-2026-12-24T16:44:24.323994335Z batch finished: 120 records
+2026-12-24T19:29:35.611978071Z batch finished: 120 records
 ````
 
 ## Lacunas da coleta
