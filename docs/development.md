@@ -223,3 +223,5 @@ hack/install-check.sh https://github.com/pcechetto/triagem/releases/latest/downl
 ```
 
 The second changes the user PATH, so it only runs in CI.
+
+Each stage of `install-check.sh` has a limit of 180 seconds (`INSTALL_CHECK_LIMIT`). At the limit, the check fails with the name of the stage and the commands that were still running. In CI, the local server has 60 seconds to answer and the whole step has 8 minutes, below the 10 of the job. A job that ends without a log, with the step still in progress, points to the runner and not to the check: run it again.

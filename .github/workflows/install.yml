@@ -69,6 +69,8 @@ jobs:
           name: dist
           path: dist
       - name: install, update, uninstall, refuse a tampered package
+        # Below the limit of the job: a step that is stopped keeps its log.
+        timeout-minutes: 8
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -76,9 +78,19 @@ jobs:
           if [ -z "$VERSION" ]; then
             VERSION="$LOCAL_VERSION"; url="$LOCAL_URL"
             python="$(command -v python3 || command -v python)"
-            "$python" -m http.server 8765 --bind 127.0.0.1 --directory dist >/dev/null 2>&1 &
+            # Without getfqdn, http.server does not look up the name of 127.0.0.1 between bind and
+            # listen. On the macOS runners that took 35 s, and macOS drops, instead of refusing, a
+            # connection made meanwhile: curl needs a limit of its own.
+            "$python" -c 'import runpy, socket; socket.getfqdn = lambda name="": name; runpy.run_module("http.server", run_name="__main__")' \
+              8765 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/server.log" 2>&1 &
             trap 'kill %1' EXIT
-            curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null "$url/SHA256SUMS"
+            curl -fsS --connect-timeout 2 --max-time 5 --retry 60 --retry-delay 1 --retry-max-time 60 --retry-connrefused \
+              -o /dev/null "$url/SHA256SUMS" || {
+              echo "::error::time limit: the local server of the packages did not answer in 60 s ($url)"
+              cat "$RUNNER_TEMP/server.log"
+              exit 1
+            }
+            echo "== local server ready after $SECONDS s"
           fi
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File hack/install-check.ps1 "$url" "$VERSION"

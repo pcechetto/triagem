@@ -9,6 +9,9 @@
 # <url> serves the content of dist/ (a release, or "make release" behind a local
 # HTTP server) and must be the address written into install.sh.
 #
+# Each stage has a time limit, INSTALL_CHECK_LIMIT in seconds (default 180). At the limit
+# the check fails with the name of the stage and the commands that were still running.
+#
 # Effect: writes only to a temporary folder, used as HOME and removed at the end.
 set -euo pipefail
 
@@ -16,8 +19,52 @@ URL="${1:?usage: install-check.sh <url> <version>}"
 VERSION="${2:?usage: install-check.sh <url> <version>}"
 URL="${URL%/}"
 
+LIMIT="${INSTALL_CHECK_LIMIT:-180}"
+[[ "$LIMIT" =~ ^[1-9][0-9]*$ ]] || { echo "INSTALL_CHECK_LIMIT must be a number of seconds, got '$LIMIT'" >&2; exit 2; }
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' TERM
+
+# stage <what>: starts the time limit again, for the next part of the check.
+stage() { printf '%s %s\n' "$((SECONDS + LIMIT))" "$1" > "$tmp/stage"; }
+
+# descendants <pid> <except>: "pid elapsed command" of the processes below <pid>.
+descendants() {
+  ps -A -ww -o pid=,ppid=,etime=,args= | awk -v root="$1" -v except="$2" '
+    { pid[NR] = $1; parent[$1] = $2; line[$1] = $0; sub(/^ *[0-9]+ +[0-9]+ +/, "", line[$1]) }
+    END {
+      for (i = 1; i <= NR; i++) {
+        for (p = pid[i]; p != root && p != except && p in parent; p = parent[p]) if (p == parent[p]) break
+        if (p == root && pid[i] != root) print pid[i], line[pid[i]]
+      }
+    }'
+}
+
+# watch: runs beside the check. bash only handles a signal after the command in the foreground
+# ends, so the commands are stopped too: with TERM, for install.sh to remove its temporary
+# folder, and then with KILL, because an interactive shell ignores TERM.
+watch() {
+  local self deadline what running signal
+  self="$(exec sh -c 'echo $PPID')"
+  while sleep 1; do
+    kill -0 $$ 2>/dev/null || return 0
+    read -r deadline what 2>/dev/null < "$tmp/stage" || continue
+    [[ "$SECONDS" -ge "$deadline" ]] || continue
+    running="$(descendants $$ "$self")"
+    printf '%s\n' "FAIL  time limit: '$what' did not end in $LIMIT s. Still running (pid, time, command):" "${running:-none: a process that was left behind holds the output}" >&2
+    kill -TERM $$
+    for signal in TERM KILL; do
+      awk '{ print $1 }' <<<"$running" | xargs kill -"$signal" 2>/dev/null || true
+      sleep 2
+    done
+    # The check is still here when a process that left the tree holds the output it reads.
+    kill -KILL $$ 2>/dev/null && rm -rf "$tmp"
+    return 0
+  done
+}
+stage "download of install.sh and SHA256SUMS"
+watch &
 
 os="$(uname -s | tr 'A-Z' 'a-z')"
 case "$(uname -m)" in x86_64) arch=amd64 ;; *) arch=arm64 ;; esac
@@ -48,24 +95,28 @@ curl -fsSL "$URL/install.sh" -o "$tmp/install.sh"
 curl -fsSL "$URL/SHA256SUMS" -o "$tmp/SHA256SUMS"
 
 # 1. One command, with the URL that is written into the installer.
+stage "one command"
 home="$tmp/url"; mkdir "$home"
 out="$(clean "$home" sh < "$tmp/install.sh" 2>&1)" || fail "one command" "$out"
 [[ "$out" == *"SHA256 checked: $package.tar.gz"* ]] || fail "one command: the SHA256 was not checked" "$out"
 expect_version "$home" "one command"
 
 # 2. Again, as an update: the PATH line must not be repeated.
+stage "update"
 out="$(clean "$home" sh < "$tmp/install.sh" 2>&1)" || fail "update" "$out"
 n="$(grep -c '^export PATH=' "$home/$rc")"
 [[ "$n" == 1 ]] || fail "update: $n PATH lines in $rc, expected 1"
 expect_version "$home" "update"
 
 # 3. Uninstall.
+stage "uninstall"
 out="$(clean "$home" sh "$tmp/install.sh" --uninstall)" || fail "uninstall" "$out"
 [[ "$(grep -cF "$home/$rc was kept" <<<"$out")" == 1 ]] || fail "uninstall: it does not name, once, the file with the PATH line" "$out"
 [[ ! -e "$home/.local/bin/triagem" && ! -L "$home/.local/bin/kubectl-triagem" ]] || fail "uninstall left files behind"
 ok "uninstall"
 
 # 4. Package already downloaded, in Portuguese. The invalid URL proves nothing is downloaded.
+stage "package"
 home="$tmp/package"; mkdir "$home"
 curl -fsSL "$URL/$package.tar.gz" -o "$tmp/$package.tar.gz"
 tar -xzf "$tmp/$package.tar.gz" -C "$tmp"
@@ -79,6 +130,7 @@ if command -v zsh >/dev/null; then
 fi
 
 # 5. A package that does not match SHA256SUMS must be refused.
+stage "tampered package"
 home="$tmp/tampered"; mkdir "$home" "$tmp/bad"
 cp "$tmp/SHA256SUMS" "$tmp/bad/"
 { cat "$tmp/$package.tar.gz"; echo tampered; } > "$tmp/bad/$package.tar.gz"
@@ -88,6 +140,7 @@ if out="$(FROM="file://$tmp/bad" clean "$home" sh "$tmp/install.sh" 2>&1)"; then
 ok "tampered package refused"
 
 # 6. Help, and arguments that are not known: nothing may change.
+stage "help and unknown arguments"
 home="$tmp/arguments"; mkdir "$home"
 for arg in --help -h; do
   out="$(clean "$home" sh "$tmp/install.sh" "$arg" 2>&1)" || fail "$arg" "$out"
@@ -105,6 +158,7 @@ refused --help now
 [[ -z "$(ls -A "$home")" ]] || fail "arguments: something was written" "$(ls -A "$home")"
 ok "help, and unknown arguments refused"
 
+stage "uninstall from the URL"
 home="$tmp/package"
 clean "$home" sh -s -- --uninstall < "$tmp/install.sh" >/dev/null
 [[ ! -e "$home/.local/bin/triagem" && ! -L "$home/.local/bin/kubectl-triagem" ]] || fail "uninstall from the URL left files behind"
@@ -113,6 +167,7 @@ ok "uninstall from the URL"
 # 7. The download of install.sh is cut: at the end of each line, and every 101 bytes.
 # Nothing may run, and the error must show. A cut inside the first line leaves only a
 # comment, or nothing: no shell can tell that from an empty script.
+stage "installer cut during the download"
 home="$tmp/cut"; mkdir "$home"
 size="$(wc -c < "$tmp/install.sh")"
 cuts="$(LC_ALL=C awk 'NR > 2 { print n } { n += length($0) + 1 }' "$tmp/install.sh") $(seq 101 101 $((size - 2)))"
@@ -127,6 +182,7 @@ ok "installer cut during the download"
 
 # 8. With "curl | sh", a file called sh in the current folder must not make the installer
 # take the triagem of that folder.
+stage "current folder"
 home="$tmp/folder"; mkdir "$home" "$tmp/project"
 printf '#!/bin/sh\necho planted\n' > "$tmp/project/triagem"
 chmod +x "$tmp/project/triagem"
@@ -138,6 +194,7 @@ done
 expect_version "$home" "current folder not used"
 
 # 9. A new binary that does not run must not replace the one that does.
+stage "binary that does not run"
 mkdir "$tmp/other"; cp "$tmp/install.sh" "$tmp/other/"
 printf '#!/bin/sh\necho made for another system\nexit 1\n' > "$tmp/other/triagem"
 bin="$home/.local/bin"; cp "$bin/triagem" "$tmp/before"
@@ -150,6 +207,7 @@ expect_version "$home" "binary that does not run refused"
 # macOS: the quarantine leaves the new file before the test, and stays in the package.
 # 0041 is a quarantine that the user already approved: macOS shows no dialog.
 if [[ "$os" == darwin ]]; then
+  stage "quarantine"
   home="$tmp/quarantine"; mkdir "$home"
   cat > "$tmp/other/triagem" <<'EOS'
 #!/bin/sh
@@ -166,6 +224,7 @@ fi
 # 10. bash on macOS: a login shell reads only the first of three files. The installer must
 # use that one, and create ~/.bash_profile only when there is none.
 if [[ "$os" == darwin ]]; then
+  stage "bash startup files"
   # login_bash <what> <startup file>: installs, then opens a login shell.
   login_bash() {
     out="$(clean "$home" SHELL=/bin/bash sh "$tmp/install.sh" 2>&1)" || fail "$1" "$out"
@@ -211,6 +270,7 @@ fi
 for how in exported zshenv; do
   zsh="$(command -v zsh)" || zsh=/bin/zsh
   if [[ "$how" == zshenv && ! -x "$zsh" ]]; then echo "skip  ZDOTDIR in ~/.zshenv: no zsh here"; continue; fi
+  stage "ZDOTDIR $how"
   home="$tmp/zdotdir-$how"; mkdir -p "$home/my zsh"
   if [[ "$how" == exported ]]; then setting="ZDOTDIR=$home/my zsh"; else setting="UNUSED="; echo 'ZDOTDIR=~/"my zsh"' > "$home/.zshenv"; fi
   out="$(clean "$home" "$setting" SHELL="$zsh" sh "$tmp/install.sh" 2>&1)" || fail "ZDOTDIR $how" "$out"
@@ -228,6 +288,7 @@ done
 # What else ~/.zshenv may do: print, start a process that keeps the output open, and unset
 # ZDOTDIR. The installer must find the file that zsh reads, and not wait for the process.
 if [[ -x "$zsh" ]]; then
+  stage "a .zshenv that does more"
   # rc_of <what> <expected file> [ZDOTDIR in the environment]. An empty one is not the same as
   # none: zsh would then not read ~/.zshenv.
   rc_of() {
@@ -256,6 +317,7 @@ fi
 # 12. A startup file that cannot be written: triagem is installed, and the line to add is shown.
 # The link to a folder that does not exist fails for root too; the mode of a file does not.
 for how in link mode; do
+  stage "startup file read-only ($how)"
   home="$tmp/readonly-$how"; mkdir "$home"
   if [[ "$how" == link ]]; then
     ln -s "$tmp/does-not-exist/rc" "$home/$rc"
