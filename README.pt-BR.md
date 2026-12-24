@@ -54,7 +54,7 @@ Resolução do alvo:
 Namespace, em ordem:
 1. o do alvo (`loja/api`);
 2. o de `-n/--namespace`;
-3. o do contexto, definido pelo kubens ou por `kubectl config set-context --current --namespace <ns>`. Se o alvo não estiver lá, segue para o passo 4 e o resumo registra isso;
+3. o do contexto, definido pelo kubens ou por `kubectl config set-context --current --namespace <ns>`. Se o alvo não estiver lá, segue para o passo 4 e o resumo registra isso. O Deployment derivado do nome de um pod substituído também sai do passo 4;
 4. busca em todos os namespaces. Se o nome existir em mais de um, a CLI lista os candidatos e pede `-n`.
 
 Sem `--context`, vale o current-context.

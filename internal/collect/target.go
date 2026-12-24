@@ -212,7 +212,9 @@ func (c *Collector) deploymentsOwning(ctx context.Context, ns, base string) ([]t
 // (ns/name), the one from --namespace, the context's and, finally, a search across
 // all namespaces. With the context namespace, a target that is not there is also
 // searched in all. In each namespace, the order is: existing pod, existing
-// deployment, deployment derived from the name of a pod that no longer exists.
+// deployment, deployment derived from the name of a pod that no longer exists. The
+// derived one is a guess, and nobody wrote the namespace of the context for this
+// target: there, it is only used if the search in all namespaces fails.
 func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package, error) {
 	if req.Kind == "" {
 		req.Kind = KindAuto
@@ -259,12 +261,20 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 		found, err := c.findNamespace(ctx, name, req.Kind)
 		if err != nil {
 			if contextNS != "" {
+				// Only when the search itself failed: a name that was not found, or that
+				// more than one namespace has, is an answer.
+				if te := (*TargetError)(nil); req.Kind != KindDeploy && (!errors.As(err, &te) || te.SearchDenied) {
+					p, ok, derr := c.resolveDerived(ctx, contextNS, name, err, req, res, step)
+					if derr != nil || ok {
+						return p, derr
+					}
+				}
 				return nil, fmt.Errorf(c.Msg.T("%w; the context points to namespace %s"), err, contextNS)
 			}
 			return nil, err
 		}
 		step(c.Msg.Tf("namespace %s found by searching for %q in all namespaces", found, name))
-		p, ok, err := c.resolveNode(ctx, found, name, req, res, step)
+		p, ok, err := c.resolveIn(ctx, found, name, req, res, step)
 		if err == nil && !ok {
 			err = notFound(found)
 		}
@@ -273,14 +283,14 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 
 	switch {
 	case ns != "":
-		p, ok, err := c.resolveNode(ctx, ns, name, req, res, step)
+		p, ok, err := c.resolveIn(ctx, ns, name, req, res, step)
 		if err == nil && !ok {
 			err = notFound(ns)
 		}
 		return p, err
 	case contextNS != "":
 		step(c.Msg.Tf("namespace %s from the context", contextNS))
-		p, ok, err := c.resolveNode(ctx, contextNS, name, req, res, step)
+		p, ok, err := c.resolveExact(ctx, contextNS, name, req, res, step)
 		if err != nil || ok {
 			return p, err
 		}
@@ -291,19 +301,30 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 	}
 }
 
-// resolveNode tries the target in one namespace. It returns found=false, without
-// an error, when none of the candidates exists there.
-func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
-	step func(string)) (*evidence.Package, bool, error) {
-	finish := func(p *evidence.Package, err error, resolved string) (*evidence.Package, bool, error) {
-		if err != nil {
-			return nil, true, err
-		}
-		res.Resolved = resolved
-		p.Resolution = res
-		return p, true, nil
+// resolved completes a package with how its target was found.
+func resolved(p *evidence.Package, err error, res *evidence.Resolution, as string) (*evidence.Package, bool, error) {
+	if err != nil {
+		return nil, true, err
 	}
+	res.Resolved = as
+	p.Resolution = res
+	return p, true, nil
+}
 
+// resolveIn tries the target in one namespace. It returns found=false, without
+// an error, when none of the candidates exists there.
+func (c *Collector) resolveIn(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
+	step func(string)) (*evidence.Package, bool, error) {
+	p, ok, err := c.resolveExact(ctx, ns, name, req, res, step)
+	if err != nil || ok || req.Kind == KindDeploy {
+		return p, ok, err
+	}
+	return c.resolveDerived(ctx, ns, name, nil, req, res, step)
+}
+
+// resolveExact tries the pod and the Deployment with this name.
+func (c *Collector) resolveExact(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
+	step func(string)) (*evidence.Package, bool, error) {
 	rd := reads{} // of the Deployment; the pod is read again, as it may be gone by then
 	if req.Kind != KindDeploy {
 		_, err := c.CS.CoreV1().Pods(ns).Get(ctx, name, metav1.GetOptions{})
@@ -318,7 +339,7 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 			}
 			p, err := c.CollectPod(ctx, ns, name)
 			if te := (*TargetError)(nil); !errors.As(err, &te) || !te.NotFound {
-				return finish(p, err, "Pod "+ns+"/"+name)
+				return resolved(p, err, res, "Pod "+ns+"/"+name)
 			}
 			step(c.Msg.Tf("Pod %s/%s was removed before it was collected", ns, name))
 			res.NotCollected = nil // the Deployment with the same name is next
@@ -335,23 +356,32 @@ func (c *Collector) resolveNode(ctx context.Context, ns, name string, req Reques
 		case err == nil:
 			step(c.Msg.Tf("Deployment %s/%s exists", ns, name))
 			p, err := c.collectDeployment(ctx, ns, name, req.MaxPods, "", rd)
-			return finish(p, err, "Deployment "+ns+"/"+name)
+			return resolved(p, err, res, "Deployment "+ns+"/"+name)
 		case !apierrors.IsNotFound(err):
 			return nil, false, fmt.Errorf(c.Msg.T("reading deployment %s/%s: %w"), ns, name, err)
 		}
 		step(c.Msg.Tf("Deployment %s/%s does not exist", ns, name))
 	}
 
-	if req.Kind == KindDeploy {
-		return nil, false, nil
-	}
+	return nil, false, nil
+}
+
+// resolveDerived tries the Deployment derived from the name of a pod that is not in ns.
+// unsearched: why the other namespaces, where the pod may be, were not searched.
+func (c *Collector) resolveDerived(ctx context.Context, ns, name string, unsearched error, req Request, res *evidence.Resolution,
+	step func(string)) (*evidence.Package, bool, error) {
+	rd := reads{}
 	derived := func(dep string) (*evidence.Package, bool, error) {
 		p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name, rd)
-		if err == nil {
+		switch {
+		case err != nil:
+		case unsearched != nil:
+			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s is not in namespace %s, from the context, and may exist in another namespace: they could not be searched (%v); collected Deployment %s, derived from the name", name, ns, unsearched, dep))
+		default:
 			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
 			p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
 		}
-		return finish(p, err, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
+		return resolved(p, err, res, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
 	}
 	if rs, ok := DigitsOwner(name); ok {
 		_, err := c.CS.AppsV1().ReplicaSets(ns).Get(ctx, rs, metav1.GetOptions{})
@@ -440,6 +470,10 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 			return "", err
 		}
 	}
+	text := c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s")
+	if len(candidates) == 0 { // only derived ones from here on
+		text = c.Msg.T("%q was not found, and more than one namespace has a Deployment that may have created it; use <namespace>/%s or --namespace. Candidates: %s")
+	}
 	if len(candidates) == 0 && kind != KindDeploy {
 		if dep, ok := DeploymentFromPod(name); ok {
 			if err := findDeploy(dep, c.Msg.T("derived Deployment")); err != nil {
@@ -471,7 +505,7 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 	}
 	sort.Strings(all)
 	return "", &TargetError{Input: name, Candidates: all,
-		msg: fmt.Sprintf(c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s"), name, name, strings.Join(all, ", "))}
+		msg: fmt.Sprintf(text, name, name, strings.Join(all, ", "))}
 }
 
 // searchDenied explains a target without a namespace when the credential reads

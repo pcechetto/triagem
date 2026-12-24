@@ -558,6 +558,88 @@ func TestCollectSearchDenied(t *testing.T) {
 	}
 }
 
+// The Deployment derived from the name of a pod is a guess. With the namespace of the
+// context, a Deployment with the same name there hid the pod, alive in another namespace.
+func TestCollectContextDerivedDeployment(t *testing.T) {
+	const pod = "api-7c9f8d6b5-x2k4q"
+	alive := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: pod, Namespace: "prod", UID: "uid-alive"}}
+	cases := []struct {
+		name     string
+		req      Request
+		alive    bool // the pod exists in prod
+		denied   bool // no permission to list pods in all namespaces
+		resolved string
+		gap      string // excerpt of the PodGone gap; empty: no gap
+		logsLost bool
+	}{
+		{"alive-in-another", Request{Input: pod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false},
+		{"alive-in-another-as-pod", Request{Input: pod, Kind: KindPod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false},
+		{"gone", Request{Input: pod, ContextNamespace: "hml"}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "no longer exists in the cluster", true},
+		{"search-denied", Request{Input: pod, ContextNamespace: "hml"}, true, true, "Deployment hml/api (derived from pod " + pod + ")", "may exist in another namespace", false},
+		{"explicit-namespace", Request{Input: "hml/" + pod}, true, false, "Deployment hml/api (derived from pod " + pod + ")", "", true},
+	}
+	for _, cs := range cases {
+		t.Run(cs.name, func(t *testing.T) {
+			objs := []runtime.Object{fixtureDeploy("hml")[0]}
+			if cs.alive {
+				objs = append(objs, alive.DeepCopy())
+			}
+			c, _ := testCollector(objs...)
+			if cs.denied {
+				c.CS.(*fake.Clientset).PrependReactor("list", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
+					if a.GetNamespace() != "" {
+						return false, nil, nil
+					}
+					return true, nil, apierrors.NewForbidden(schema.GroupResource{Resource: "pods"}, "", errors.New("RBAC"))
+				})
+			}
+			p, err := c.Collect(context.Background(), cs.req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Resolution.Resolved != cs.resolved {
+				t.Fatalf("resolved %q, want %q; steps %q", p.Resolution.Resolved, cs.resolved, p.Resolution.Steps)
+			}
+			if p.HasGap(evidence.GapLogsLostWithPod) != cs.logsLost {
+				t.Errorf("logs lost: want %v, gaps %v", cs.logsLost, p.Gaps)
+			}
+			text := ""
+			for _, g := range p.Gaps {
+				if g.Code == evidence.GapPodGone {
+					text = g.Text
+				}
+			}
+			if cs.gap != "" && !strings.Contains(text, cs.gap) {
+				t.Errorf("gap %q does not say %q", text, cs.gap)
+			}
+		})
+	}
+}
+
+// A pod that is gone may be of any Deployment with the derived name: the namespace of the
+// context does not choose one. It still chooses for the name of a Deployment.
+func TestCollectContextDerivedAmbiguous(t *testing.T) {
+	const pod = "api-7c9f8d6b5-x2k4q"
+	objs := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0])
+	for _, kind := range []string{KindAuto, KindPod} {
+		c, _ := testCollector(objs...)
+		_, err := c.Collect(context.Background(), Request{Input: pod, Kind: kind, ContextNamespace: "hml"})
+		var te *TargetError
+		if !errors.As(err, &te) || strings.Join(te.Candidates, ", ") != "derived Deployment hml/api, derived Deployment prod/api" {
+			t.Errorf("%s: expected both candidates, got %v", kind, err)
+		} else if !strings.Contains(err.Error(), "was not found, and more than one namespace has a Deployment") {
+			t.Errorf("%s: the message says that the pod exists: %v", kind, err)
+		}
+	}
+	for _, input := range []string{"api", "hml/" + pod} {
+		c, _ := testCollector(objs...)
+		p, err := c.Collect(context.Background(), Request{Input: input, ContextNamespace: "hml"})
+		if err != nil || p.Deployment == nil || p.Deployment.Namespace != "hml" {
+			t.Errorf("%s: expected the Deployment of hml: %v", input, err)
+		}
+	}
+}
+
 // Rancher itself refuses every request of a token that expired, or of a user that is not a
 // member of the cluster. A namespace would not help, so its answer stays in the error, and
 // the hint for the credential comes from it.
