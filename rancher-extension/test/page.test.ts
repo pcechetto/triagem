@@ -32,7 +32,7 @@ function open(query: Record<string, string>) {
     component.watch['$route.query'].handler.call(page, query);
   }
 
-  return { page, asked, go, answer: async() => {
+  return { component, page, asked, go, answer: async() => {
     answers.shift()!();
     await new Promise(setImmediate);
   } };
@@ -85,4 +85,16 @@ test('Back to the address without a target empties the page', async() => {
   await answer();
   assert.deepEqual(shown(), empty);
   assert.equal(asked.length, 2);
+});
+
+test('what was observed comes before the hypotheses, in every collection', () => {
+  const observed = file.indexOf('data-testid="triagem-observed"');
+
+  assert.ok(observed > 0 && observed < file.indexOf('{{ t.hypotheses }}'));
+  assert.match(file, /<section v-if="findings\.length">\s*<h3>{{ t\.hypotheses }}/);
+
+  const component = open({}).component;
+
+  assert.deepEqual(component.computed.observed.call({ result: { observed: ['Log of `app`: empty'] } }), [view.parts('Log of `app`: empty')]);
+  assert.deepEqual(component.computed.observed.call({ result: null }), []);
 });

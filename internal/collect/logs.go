@@ -320,7 +320,19 @@ func addLog(container string, previous bool, data []byte, err error, run *collec
 		Lines:      len(lines),
 		Excerpt:    excerpt,
 		ErrorLines: errorLines(lines[:start]),
+
+		ErrorLineCount: countErrorLines(lines),
 	})
+}
+
+func countErrorLines(lines []string) int {
+	n := 0
+	for _, l := range lines {
+		if diagnose.IsErrorLine(l) {
+			n++
+		}
+	}
+	return n
 }
 
 func splitLines(data []byte) []string {

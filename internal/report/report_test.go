@@ -64,7 +64,9 @@ func oomPackage(msg i18n.Printer) *evidence.Package {
 	}}
 	p.Logs = []evidence.Log{{Container: "app", Previous: true, File: "raw/logs/app.previous.log", Bytes: 40, Lines: 52,
 		ErrorLines: []string{"L3: 2026-12-14T15:01:00Z ERROR falha ao conectar com password=[MASKED]"},
-		Excerpt:    []string{"2026-12-14T15:01:30Z GET /healthz 200  [repeated 48 times]", "2026-12-14T15:02:01Z alocando memória"}}}
+
+		ErrorLineCount: 1,
+		Excerpt:        []string{"2026-12-14T15:01:30Z GET /healthz 200  [repeated 48 times]", "2026-12-14T15:02:01Z alocando memória"}}}
 	p.KeyFacts = []evidence.Fact{
 		{Code: evidence.FactContainerAbnormalTermination, Category: "container", Object: "Pod/oomkill-abc", Container: "app", Reason: "OOMKilled",
 			Text: msg.Tf("container %s: last termination %s, exit %d; %d restart(s)", "app", "OOMKilled", 137, 3), At: tp(t0.Add(2*time.Minute + 3*time.Second))},
@@ -246,6 +248,9 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 		NextSteps: []string{msg.Tf("read the whole log of the previous run: %s", "`kubectl -n lab logs crashloop-79d86df4bc-q8w2e -c app --previous`")},
 	}}
 	sub := evidence.NewPackage("pod", "lab/crashloop-79d86df4bc-q8w2e", t0.Add(10*time.Minute))
+	sub.Pod = &evidence.Pod{Namespace: "lab", Name: "crashloop-79d86df4bc-q8w2e", Phase: "Running", Ready: "0/1", CreatedAt: t0,
+		Containers: []evidence.Container{{Name: "app", RestartCount: 6, LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1, FinishedAt: tp(t0.Add(5 * time.Minute))}}}}
+	sub.Logs = []evidence.Log{{Container: "app", Lines: 1, ErrorLineCount: 1, Excerpt: []string{}}, {Container: "app", Previous: true, Lines: 1, ErrorLineCount: 1, Excerpt: []string{}}}
 	sub.AddFile("pod.yaml", []byte("kind: Pod\n"))
 	p.AddSubpackage("pods/crashloop-79d86df4bc-q8w2e", sub)
 	return p

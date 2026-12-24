@@ -16,18 +16,13 @@ import (
 
 // Markdown produces the readable summary.md, in the package language
 // (p.Language). Times in the loc timezone (the machine's by default), with
-// the offset explicit in the header. Observed facts, plus the rules' hypotheses
-// in their own section, each with the evidence it cites.
+// the offset explicit in the header. Observed facts first; the rules' hypotheses come
+// below them, in their own section, each with the evidence it cites.
 func Markdown(p *evidence.Package, loc *time.Location) []byte {
-	m := &md{loc: loc, msg: i18n.New(i18n.Lang(p.Language))}
-	for _, n := range p.Notes {
-		if n.Code == evidence.NotePodStatusStale {
-			m.stale = append(m.stale, n.Text)
-		}
-	}
+	m := newMD(p, loc)
 	m.header(p)
+	m.facts(p)
 	m.findings(p.Findings)
-	m.facts(p.KeyFacts)
 	if p.Pod != nil {
 		m.pod(p.Pod)
 	}
@@ -295,11 +290,11 @@ func (m *md) claims(cs []evidence.Claim) {
 }
 
 func (m *md) findings(fs []evidence.Finding) {
-	m.f("## %s\n\n", m.msg.T("Hypotheses"))
 	if len(fs) == 0 {
 		m.f("%s\n\n", m.msg.T("No rule matched the collected data."))
 		return
 	}
+	m.f("## %s\n\n", m.msg.T("Hypotheses"))
 	m.f("%s\n\n", m.msg.T("From fixed rules, not a confirmed root cause: check the cited evidence before acting."))
 	for _, h := range fs {
 		title := h.Code + ": " + h.Object
@@ -348,13 +343,17 @@ func inlineCode(s string) string {
 	return fence + s + fence
 }
 
-func (m *md) facts(fs []evidence.Fact) {
-	m.f("## %s\n\n", m.msg.T("Key facts"))
-	if len(fs) == 0 {
-		m.f("%s\n\n", m.msg.T("No abnormal termination, bad condition or Warning event recorded."))
+func (m *md) facts(p *evidence.Package) {
+	m.f("## %s\n\n", m.msg.T("What was observed"))
+	for _, line := range m.observed(p) {
+		m.f("- %s\n", line)
+	}
+	m.f("\n")
+	if len(p.KeyFacts) == 0 {
 		return
 	}
-	for _, f := range fs {
+	m.f("### %s\n\n", m.msg.T("Key facts"))
+	for _, f := range p.KeyFacts {
 		if f.At != nil {
 			m.f("- %s: %s\n", m.fmtTime(f.At), f.Text)
 		} else {

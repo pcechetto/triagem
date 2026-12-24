@@ -10,6 +10,16 @@
   - namespace lab encontrado buscando "crashloop-79d86df4bc-zzzzz" em todos os namespaces
   - Pod lab/crashloop-79d86df4bc-zzzzz não existe
 
+## O que foi observado
+
+- Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
+- Condições do Deployment: Available=False
+- Pods do Deployment: 1; coletados: 1
+- Pod `crashloop-79d86df4bc-q8w2e`: Running, 0/1 prontos, 6 restart(s); último término: `app` Error, exit 1, fim 2026-12-14 12:05:00
+- Eventos Warning: nenhum na API no momento da coleta
+- Log de `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 linha(s) coletada(s), 1 com error, erro, fatal, panic, exception, caused by ou traceback
+- Log da execução anterior de `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 linha(s) coletada(s), 1 com error, erro, fatal, panic, exception, caused by ou traceback
+
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
@@ -26,10 +36,6 @@ Evidências:
 Próximos passos (os comandos só leem):
 
 - leia o log inteiro da execução anterior: `kubectl -n lab logs crashloop-79d86df4bc-q8w2e -c app --previous`
-
-## Fatos principais
-
-Nenhum término anormal, condição ruim ou evento Warning registrado.
 
 ## Deployment
 

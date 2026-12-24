@@ -7,6 +7,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Added
 
 - Gap `EphemeralContainerOmitted`: the pod has containers added with `kubectl debug`. Their logs are not collected and their state is only in `raw/pod.yaml`, which nothing told. `schemaVersion` stays 3.
+- `logs[].errorLineCount` in `evidence.json`: the number of error lines in the whole collected log. `errorLines` leaves out those in the excerpt, so an error at the end of the log was not counted anywhere. `schemaVersion` stays 3.
+
+### Changed
+
+- `summary.md` and the page of the Rancher extension start with what was observed, in every collection: state, restarts, last termination, conditions, Warning events and error lines of each log, with the values. What could not be read is said so. It replaces "No abnormal termination, bad condition or Warning event recorded" and, in the page, "No known problem was recognized".
+- The hypotheses come below the facts, and their section only appears when a rule applies.
 
 ### Fixed
 
