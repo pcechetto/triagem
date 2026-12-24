@@ -16,7 +16,7 @@ Vêm de regras fixas e não são causa raiz confirmada: confira a evidência cit
 
 ### VolumeNotMounting: Pod/volume-585856555d-2cvrj
 
-O pod não inicia e espera pelo o volume reports há 3 min: o caminho /srv/reports-that-do-not-exist não existe no nó triagem-worker (9 tentativas falharam).
+O pod não inicia e aguarda o volume reports há 3 min: o caminho /srv/reports-that-do-not-exist não existe no nó triagem-worker (9 tentativas falharam).
 
 Evidências:
 
