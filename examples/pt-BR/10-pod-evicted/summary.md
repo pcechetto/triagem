@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-24 13:31:46
+- Coletado em: 2026-12-24 16:29:44
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.13.0
+- Versão do triagem: v0.13.1
 - Alvo recebido: `triagem-lab/pressure`, resolvido como Pod triagem-lab/pressure
   - Pod triagem-lab/pressure existe
 
@@ -36,9 +36,9 @@ Próximos passos (os comandos só leem):
 ## Fatos principais
 
 - pod na fase Failed com motivo Evicted: Pod was rejected: The node had condition: [MemoryPressure].
-- 2026-12-24 13:28:48: nó triagem-worker3: condição MemoryPressure=True (KubeletHasInsufficientMemory)
-- 2026-12-24 13:31:38: Node/triagem-worker3: EvictionThresholdMet 18x; última mensagem: Attempting to reclaim memory
-- 2026-12-24 13:28:54: Pod/pressure: Evicted 1x; última mensagem: The node had condition: [MemoryPressure].
+- 2026-12-24 16:26:29: nó triagem-worker3: condição MemoryPressure=True (KubeletHasInsufficientMemory)
+- 2026-12-24 16:29:39: Node/triagem-worker3: EvictionThresholdMet 20x; última mensagem: Attempting to reclaim memory
+- 2026-12-24 16:26:36: Pod/pressure: Evicted 1x; última mensagem: The node had condition: [MemoryPressure].
 
 ## Pod
 
@@ -46,7 +46,7 @@ Próximos passos (os comandos só leem):
 - Containers prontos: 0/1
 - Nó: triagem-worker3
 - QoS: BestEffort
-- Criado em: 2026-12-24 13:28:54
+- Criado em: 2026-12-24 16:26:36
 - Mensagem: Pod was rejected: The node had condition: [MemoryPressure]. 
 
 ### Containers
@@ -72,10 +72,10 @@ Próximos passos (os comandos só leem):
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | True | KubeletHasInsufficientMemory | 2026-12-24 13:28:48 | kubelet has insufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 13:28:38 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 13:28:38 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-24 13:28:51 | kubelet is posting ready status |
+| MemoryPressure | True | KubeletHasInsufficientMemory | 2026-12-24 16:26:29 | kubelet has insufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 16:26:19 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 16:26:19 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 16:26:31 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
@@ -92,20 +92,20 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| kube-system/kindnet-vxsff | Running | 1/1 | 0 | - | 50 Mi |
-| kube-system/kube-proxy-wldzg | Running | 1/1 | 0 | - | 0 |
+| kube-system/kindnet-m9v6k | Running | 1/1 | 0 | - | 50 Mi |
+| kube-system/kube-proxy-xwzlw | Running | 1/1 | 0 | - | 0 |
 | triagem-lab/pressure | Failed | 0/1 | 0 | - | 0 |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-24 13:28:41 | Node/triagem-worker3 | [Normal] Starting:  |
-| 2026-12-24 13:28:48 | Node/triagem-worker3 | [Normal] NodeHasInsufficientMemory: Node triagem-worker3 status is now: NodeHasInsufficientMemory (3x, primeiro em 2026-12-24 13:28:48) |
-| 2026-12-24 13:28:51 | Node/triagem-worker3 | [Normal] NodeReady: Node triagem-worker3 status is now: NodeReady |
-| 2026-12-24 13:28:54 | Pod/pressure | pod criado |
-| 2026-12-24 13:28:54 | Pod/pressure | [Warning] Evicted: The node had condition: [MemoryPressure].  |
-| 2026-12-24 13:31:38 | Node/triagem-worker3 | [Warning] EvictionThresholdMet: Attempting to reclaim memory (18x, primeiro em 2026-12-24 13:28:48) |
+| 2026-12-24 16:26:21 | Node/triagem-worker3 | [Normal] Starting:  |
+| 2026-12-24 16:26:29 | Node/triagem-worker3 | [Normal] NodeHasInsufficientMemory: Node triagem-worker3 status is now: NodeHasInsufficientMemory (5x, primeiro em 2026-12-24 16:26:29) |
+| 2026-12-24 16:26:31 | Node/triagem-worker3 | [Normal] NodeReady: Node triagem-worker3 status is now: NodeReady |
+| 2026-12-24 16:26:36 | Pod/pressure | pod criado |
+| 2026-12-24 16:26:36 | Pod/pressure | [Warning] Evicted: The node had condition: [MemoryPressure].  |
+| 2026-12-24 16:29:39 | Node/triagem-worker3 | [Warning] EvictionThresholdMet: Attempting to reclaim memory (20x, primeiro em 2026-12-24 16:26:29) |
 
 ## Lacunas da coleta
 
