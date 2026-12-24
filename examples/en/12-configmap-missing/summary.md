@@ -1,37 +1,37 @@
-# Evidence: pod triagem-lab/configmap-7d9f8c569f-7cw9r
+# Evidence: pod triagem-lab/configmap-7d9f8c569f-c74fk
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-24 18:20:33
+- Collected at: 2026-12-24 19:58:26
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.13.1-5-g9eb7dea
-- Target received: `triagem-lab/configmap-7d9f8c569f-7cw9r`, resolved as Pod triagem-lab/configmap-7d9f8c569f-7cw9r
-  - Pod triagem-lab/configmap-7d9f8c569f-7cw9r exists
+- triagem version: v0.14.0
+- Target received: `triagem-lab/configmap-7d9f8c569f-c74fk`, resolved as Pod triagem-lab/configmap-7d9f8c569f-c74fk
+  - Pod triagem-lab/configmap-7d9f8c569f-c74fk exists
 
 ## What was observed
 
-- Phase: Pending, on node triagem-worker
+- Phase: Pending, on node triagem-worker2
 - Ready containers: 0/1 (`app` waiting (CreateContainerConfigError))
 - Restarts: 0
 - Last termination: none recorded
 - Pod conditions in False: Ready (ContainersNotReady), ContainersReady (ContainersNotReady)
-- Warning events: Failed 21x on Pod/configmap-7d9f8c569f-7cw9r, last at 2026-12-24 18:20:26
+- Warning events: Failed 24x on Pod/configmap-7d9f8c569f-c74fk, last at 2026-12-24 19:58:25
 - Log of `app`: never started (CreateContainerConfigError); no logs
 
 ### Key facts
 
 - container app in waiting: CreateContainerConfigError
-- 2026-12-24 18:16:09: condition Ready=False (ContainersNotReady)
-- 2026-12-24 18:16:09: condition ContainersReady=False (ContainersNotReady)
-- 2026-12-24 18:20:26: Pod/configmap-7d9f8c569f-7cw9r: Failed 21x; last message: Error: configmap "app-settings" not found
+- 2026-12-24 19:53:08: condition Ready=False (ContainersNotReady)
+- 2026-12-24 19:53:08: condition ContainersReady=False (ContainersNotReady)
+- 2026-12-24 19:58:25: Pod/configmap-7d9f8c569f-c74fk: Failed 24x; last message: Error: configmap "app-settings" not found
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ConfigMapOrSecretMissing: Pod/configmap-7d9f8c569f-7cw9r, container app
+### ConfigMapOrSecretMissing: Pod/configmap-7d9f8c569f-c74fk, container app
 
 Container app does not start: it references ConfigMap app-settings, not found in namespace triagem-lab.
 
@@ -52,10 +52,10 @@ Next steps (the commands only read):
 
 - Phase: Pending
 - Ready containers: 0/1
-- Node: triagem-worker
+- Node: triagem-worker2
 - QoS: Burstable
-- Created at: 2026-12-24 18:16:09
-- Owner: Deployment/configmap (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/configmap-7d9f8c569f (revision 1, created at 2026-12-24 18:16:09, replicas ready 0/1) → Pod
+- Created at: 2026-12-24 19:53:08
+- Owner: Deployment/configmap (revision 1, replicas ready 0/1, updated 1) → ReplicaSet/configmap-7d9f8c569f (revision 1, created at 2026-12-24 19:53:08, replicas ready 0/1) → Pod
 
 ### Containers
 
@@ -74,13 +74,13 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-24 18:16:10 |  |
-| Initialized | True |  | 2026-12-24 18:16:09 |  |
-| Ready | False | ContainersNotReady | 2026-12-24 18:16:09 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-24 18:16:09 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-24 18:16:09 |  |
+| PodReadyToStartContainers | True |  | 2026-12-24 19:53:08 |  |
+| Initialized | True |  | 2026-12-24 19:53:08 |  |
+| Ready | False | ContainersNotReady | 2026-12-24 19:53:08 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-24 19:53:08 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-24 19:53:08 |  |
 
-## Pod's node: triagem-worker
+## Pod's node: triagem-worker2
 
 - Kubelet v1.37.0, runtime containerd://2.3.4, kernel 6.8.0-117-generic, Debian GNU/Linux 13 (trixie) (arm64)
 
@@ -88,19 +88,19 @@ Next steps (the commands only read):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 18:15:51 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 18:15:51 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 18:15:51 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-24 18:16:05 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-24 19:52:42 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-24 19:52:42 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-24 19:52:42 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-24 19:52:54 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 190m | 4.8% | 0 | 0.0% |
-| memory | 5.8 Gi | 146 Mi | 2.5% | 320 Mi | 5.4% |
+| cpu | 4 | 250m | 6.3% | 0 | 0.0% |
+| memory | 5.8 Gi | 186 Mi | 3.1% | 416 Mi | 7.0% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 10 | 9.1% | - | - |
+| pods | 110 | 9 | 8.2% | - | - |
 
 ### Node pods (by restarts)
 
@@ -108,29 +108,28 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-d9srr | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/startup-ccfb9f6d9-w2v7k | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-6hkg5 | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/exitszero-6765dbb7cb-2wfkr | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/noprogram-595fddb85c-nxh4z | Running | 0/1 | 5 | StartError | 8 Mi |
-| kube-system/kindnet-6z8h6 | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-7cw9r | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
-| triagem-lab/sandbox-865b6874bf-f9ctg | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-fj4fm | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/liveness-7b94f5649c-zdx2s | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/startup-ccfb9f6d9-9qjk5 | Running | 0/1 | 6 | Completed | 16 Mi |
+| triagem-lab/oomkill-7df4bd888d-gqgkl | Running | 0/1 | 1 | OOMKilled | 32 Mi |
+| kube-system/kindnet-tgwx6 | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/configmap-7d9f8c569f-c74fk | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
+| triagem-lab/imagepull-949f7965b-9gjsr | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-st6xv | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/readiness-855686655b-t74kl | Running | 1/2 | 0 | - | 24 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-24 18:15:55 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-24 18:16:05 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-24 18:16:09 | Pod/configmap-7d9f8c569f-7cw9r | pod created |
-| 2026-12-24 18:16:09 | Pod/configmap-7d9f8c569f-7cw9r | [Normal] Scheduled: Successfully assigned triagem-lab/configmap-7d9f8c569f-7cw9r to triagem-worker |
-| 2026-12-24 18:16:09 | ReplicaSet/configmap-7d9f8c569f | [Normal] SuccessfulCreate: Created pod: configmap-7d9f8c569f-7cw9r |
-| 2026-12-24 18:16:10 | Pod/configmap-7d9f8c569f-7cw9r | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-24 18:16:19 | Pod/configmap-7d9f8c569f-7cw9r | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.036s (8.749s including waiting). Image size: 1906887 bytes. |
-| 2026-12-24 18:20:26 | Pod/configmap-7d9f8c569f-7cw9r | [Warning] Failed: Error: configmap "app-settings" not found (21x, first at 2026-12-24 18:16:19) |
-| 2026-12-24 18:20:26 | Pod/configmap-7d9f8c569f-7cw9r | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (20x, first at 2026-12-24 18:16:19) |
+| 2026-12-24 19:52:44 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-24 19:52:54 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-24 19:53:08 | Pod/configmap-7d9f8c569f-c74fk | pod created |
+| 2026-12-24 19:53:08 | Pod/configmap-7d9f8c569f-c74fk | [Normal] Scheduled: Successfully assigned triagem-lab/configmap-7d9f8c569f-c74fk to triagem-worker2 |
+| 2026-12-24 19:53:08 | Pod/configmap-7d9f8c569f-c74fk | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-24 19:53:08 | ReplicaSet/configmap-7d9f8c569f | [Normal] SuccessfulCreate: Created pod: configmap-7d9f8c569f-c74fk |
+| 2026-12-24 19:53:44 | Pod/configmap-7d9f8c569f-c74fk | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 29.207s (35.643s including waiting). Image size: 1906887 bytes. |
+| 2026-12-24 19:58:25 | Pod/configmap-7d9f8c569f-c74fk | [Warning] Failed: Error: configmap "app-settings" not found (24x, first at 2026-12-24 19:53:44) |
+| 2026-12-24 19:58:25 | Pod/configmap-7d9f8c569f-c74fk | [Normal] Pulled: Container image "busybox:1.36" already present on machine and can be accessed by the pod (23x, first at 2026-12-24 19:53:45) |
 
 ## Collection gaps
 

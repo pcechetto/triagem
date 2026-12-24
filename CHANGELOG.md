@@ -4,6 +4,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Fixed
+
+- With only the name of a pod and a namespace in the context, a Deployment there with the name derived from the pod was collected, and the package said that the pod no longer existed, even with the pod alive in another namespace. The pod is now looked for in all namespaces first. If it is gone and more than one namespace has that Deployment, the CLI lists them and asks for the namespace, as it did without one in the context. Without permission to search, the package says that it could not check.
+
+## v0.14.0 (2026-12-24)
+
 ### Added
 
 - Gap `EphemeralContainerOmitted`: the pod has containers added with `kubectl debug`. Their logs are not collected and their state is only in `raw/pod.yaml`, which nothing told. `schemaVersion` stays 3.
@@ -19,7 +25,6 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
-- With only the name of a pod and a namespace in the context, a Deployment there with the name derived from the pod was collected, and the package said that the pod no longer existed, even with the pod alive in another namespace. The pod is now looked for in all namespaces first. If it is gone and more than one namespace has that Deployment, the CLI lists them and asks for the namespace, as it did without one in the context. Without permission to search, the package says that it could not check.
 - The mask let through a password in an XML element (`<password>...</password>`), in the address of Oracle (`jdbc:oracle:thin:user/<password>@host`), in the `AccountKey=` of Azure and in a sentence (`with password <value>`). In a sentence, only a value with at least 8 characters, letters and digits is masked: the other ones may be a word of the error.
 - `env[].source` said `literal, empty` for a variable that comes from a file of a volume. It is now `fileKeyRef <volume>/<path>/<key>`, and `unknown` for a kind of source that the CLI does not know.
 - An event written without times, as some controllers do, became a key fact of the year 1 and was not in the timeline. It now has the time at which it was created.
