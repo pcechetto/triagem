@@ -288,6 +288,8 @@ func TestProbeAndVariableSources(t *testing.T) {
 			{Name: "D", ValueFrom: &corev1.EnvVarSource{ConfigMapKeyRef: &corev1.ConfigMapKeySelector{LocalObjectReference: name("settings"), Key: "mode"}}},
 			{Name: "E", ValueFrom: &corev1.EnvVarSource{FieldRef: &corev1.ObjectFieldSelector{FieldPath: "metadata.name"}}},
 			{Name: "F", ValueFrom: &corev1.EnvVarSource{ResourceFieldRef: &corev1.ResourceFieldSelector{Resource: "limits.cpu"}}},
+			{Name: "G", ValueFrom: &corev1.EnvVarSource{FileKeyRef: &corev1.FileKeySelector{VolumeName: "config", Path: "app/db.env", Key: "DB_HOST"}}},
+			{Name: "H", ValueFrom: &corev1.EnvVarSource{}}, // a source newer than this client
 		},
 	})
 	want := []evidence.EnvRef{
@@ -295,6 +297,7 @@ func TestProbeAndVariableSources(t *testing.T) {
 		{Name: "A", Source: "literal, redacted"}, {Name: "B", Source: "literal, empty"},
 		{Name: "C", Source: "secret db/url"}, {Name: "D", Source: "configMap settings/mode"},
 		{Name: "E", Source: "fieldRef metadata.name"}, {Name: "F", Source: "resourceFieldRef limits.cpu"},
+		{Name: "G", Source: "fileKeyRef config/app/db.env/DB_HOST"}, {Name: "H", Source: "unknown"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
@@ -518,10 +521,27 @@ func TestPodsOfANode(t *testing.T) {
 	if got := nodePods([]corev1.Pod{waiting}, 0); got[0].LastReason != "ErrImagePull" {
 		t.Errorf("reason of a container that never ran: %+v", got)
 	}
+	// The containers wait for the init container: its reason is the cause.
+	wait := func(reason string) corev1.ContainerStatus {
+		return corev1.ContainerStatus{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: reason}}}
+	}
+	running := corev1.ContainerStatus{State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}
+	for want, init := range map[string][]corev1.ContainerStatus{
+		"ImagePullBackOff": {wait("ImagePullBackOff"), wait("PodInitializing")},
+		"ErrImagePull":     {running, wait("ErrImagePull")},
+		"PodInitializing":  {running, wait("PodInitializing")},
+	} {
+		waiting.Status.InitContainerStatuses = init
+		waiting.Status.ContainerStatuses[0] = wait("PodInitializing")
+		if got := nodePods([]corev1.Pod{waiting}, 0); got[0].LastReason != want {
+			t.Errorf("reason with the init container in %s: %q", want, got[0].LastReason)
+		}
+	}
 
 	all := []evidence.PodSummary{
 		{Namespace: "mine", Name: "small", Phase: "Running", Ready: "1/1", MemoryRequest: "1Mi"},
 		{Namespace: "x", Name: "unready", Phase: "Running", Ready: "0/1"},
+		{Namespace: "x", Name: "pending", Phase: "Pending", Ready: "0/1"},
 		{Namespace: "x", Name: "finished", Phase: "Succeeded", Ready: "0/1"},
 		{Namespace: "x", Name: "restarted", Phase: "Running", Ready: "1/1", Restarts: 1},
 		{Namespace: "x", Name: "odd", Phase: "Running", Ready: "?"},
@@ -531,9 +551,9 @@ func TestPodsOfANode(t *testing.T) {
 		{Namespace: "kube-system", Name: "aws-node-x7k2p", Phase: "Running", Ready: "1/1"},
 	}
 	for max, want := range map[int]string{
-		0: "mine/small x/unready x/restarted kube-system/aws-node-x7k2p",
-		1: "mine/small x/unready x/restarted x/large kube-system/aws-node-x7k2p",
-		3: "mine/small x/unready x/restarted x/medium x/large x/as-large kube-system/aws-node-x7k2p",
+		0: "mine/small x/unready x/pending x/restarted kube-system/aws-node-x7k2p",
+		1: "mine/small x/unready x/pending x/restarted x/large kube-system/aws-node-x7k2p",
+		3: "mine/small x/unready x/pending x/restarted x/medium x/large x/as-large kube-system/aws-node-x7k2p",
 	} {
 		if got := names(selectNodePods(all, "mine", max)); got != want {
 			t.Errorf("max %d: %s", max, got)

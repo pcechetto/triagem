@@ -2,6 +2,20 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- Gap `EphemeralContainerOmitted`: the pod has containers added with `kubectl debug`. Their logs are not collected and their state is only in `raw/pod.yaml`, which nothing told. `schemaVersion` stays 3.
+
+### Fixed
+
+- `env[].source` said `literal, empty` for a variable that comes from a file of a volume. It is now `fileKeyRef <volume>/<path>/<key>`, and `unknown` for a kind of source that the CLI does not know.
+- An event written without times, as some controllers do, became a key fact of the year 1 and was not in the timeline. It now has the time at which it was created.
+- `node.pods[]` in a pod package left out the `Pending` pods of other namespaces, while `podSelection` says that it has the pods that are not ready.
+- `lastReason` in `node.pods[]` and `deployment.selectedPods[]` was `PodInitializing` for a pod whose init container cannot start. It is now the reason of the init container, such as `ImagePullBackOff`.
+- On a node whose timezone is not UTC, `summary.md` said that the log lines were in UTC, and the hypotheses did not separate the timestamp from the line: they quoted it, and missed the causes that they recognize by the text of a line.
+
 ## v0.13.1 (2026-12-24)
 
 ### Added

@@ -134,8 +134,11 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 	sort.SliceStable(order, func(i, j int) bool { return groups[order[i]].n > groups[order[j]].n })
 	for _, k := range order {
 		g := groups[k]
-		u := g.last
-		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.object, Reason: g.reason, At: &u},
+		var at *time.Time
+		if !g.last.IsZero() {
+			at = &g.last
+		}
+		add(evidence.Fact{Code: evidence.FactWarningEvent, Category: "event", Object: g.object, Reason: g.reason, At: at},
 			msg.Tf("%s: %s %dx; last message: %s", g.object, g.reason, g.n, clipMiddle(g.msg, 200)))
 	}
 

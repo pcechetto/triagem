@@ -2168,7 +2168,8 @@ func (r *rules) containerNotStarting() {
 
 // --- ContainerCrashing -----------------------------------------------------
 
-var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
+// The kubelet repeats the timezone in which the runtime wrote the line: the one of the node.
+var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}) `)
 
 func (r *rules) containerCrashing() {
 	r.hookOfFirstRun()

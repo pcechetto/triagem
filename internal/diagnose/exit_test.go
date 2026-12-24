@@ -60,6 +60,9 @@ func TestContainerExitedWithErrorCauses(t *testing.T) {
 		{"error line", 3, func(p *evidence.Package) {
 			p.AddFile("logs/app.log", []byte("2026-12-16T11:59:00Z ERROR: column price not found in line 12\n2026-12-16T11:59:00Z bye\n"))
 		}, "; the last error line of its log is: ERROR: column price not found in line 12", " L1", []string{readLog, describe, job}},
+		{"error line of a node in another timezone", 3, func(p *evidence.Package) {
+			p.AddFile("logs/app.log", []byte("2026-12-16T08:59:00.5-03:00 ERROR: column price not found in line 12\n2026-12-16T08:59:00.5-03:00 bye\n"))
+		}, "; the last error line of its log is: ERROR: column price not found in line 12", " L1", []string{readLog, describe, job}},
 		{"no error line", 1, func(p *evidence.Package) { p.Pod.Containers[0].Env = []evidence.EnvRef{{Name: "A"}} },
 			"; the collected log has no error line, so look at its configuration and dependencies", "", []string{readLog, "`/pod/containers/0/env`", describe, job}},
 		{"not executable", 126, nil, ": its command is not executable", "", []string{readLog, describe, job}},

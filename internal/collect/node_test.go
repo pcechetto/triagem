@@ -2,12 +2,15 @@ package collect
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/pcechetto/triagem/internal/evidence"
 )
 
 func podOnNode(name, nodeName string, phase corev1.PodPhase, cpu, mem string, restarts int32) *corev1.Pod {
@@ -87,6 +90,7 @@ func TestEventNewFormat(t *testing.T) {
 	ev := corev1.Event{
 		InvolvedObject:      corev1.ObjectReference{Kind: "Pod", Name: "x"},
 		Reason:              "FailedScheduling",
+		ObjectMeta:          metav1.ObjectMeta{CreationTimestamp: metav1.NewTime(t0.Add(time.Second))},
 		EventTime:           metav1.NewMicroTime(t0),
 		Series:              &corev1.EventSeries{Count: 4, LastObservedTime: metav1.NewMicroTime(t0.Add(5 * time.Minute))},
 		ReportingController: "default-scheduler",
@@ -94,5 +98,33 @@ func TestEventNewFormat(t *testing.T) {
 	e := eventFrom(ev)
 	if e.Count != 4 || e.Source != "default-scheduler" || !e.FirstSeen.Equal(t0) || !e.LastSeen.Equal(t0.Add(5*time.Minute)) {
 		t.Errorf("new-format event converted incorrectly: %+v", e)
+	}
+}
+
+// Some controllers write events with no time but the one of the object.
+func TestEventWithoutTimes(t *testing.T) {
+	ev := testEvent("e1", "lab", "Pod", "oomkill-abc", "pod-uid", "PolicyViolation", "policy require-limits failed", t0)
+	ev.Type, ev.FirstTimestamp, ev.LastTimestamp = corev1.EventTypeWarning, metav1.Time{}, metav1.Time{}
+	created := t0.Add(3 * time.Minute)
+	for _, c := range []struct {
+		created metav1.Time
+		want    *time.Time
+	}{{metav1.NewTime(created), &created}, {}} {
+		ev.CreationTimestamp = c.created
+		same := func(got *time.Time) bool {
+			return got == nil && c.want == nil || got != nil && c.want != nil && got.Equal(*c.want)
+		}
+		col, _ := testCollector(podOOM(), testNode("worker-1"), ev)
+		p, err := col.CollectPod(context.Background(), "lab", "oomkill-abc")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Events) != 1 || !same(p.Events[0].FirstSeen) || !same(p.Events[0].LastSeen) {
+			t.Errorf("created at %v: %+v", c.created, p.Events)
+		}
+		i := slices.IndexFunc(p.KeyFacts, func(f evidence.Fact) bool { return f.Reason == "PolicyViolation" })
+		if i < 0 || !same(p.KeyFacts[i].At) {
+			t.Errorf("created at %v, facts: %+v", c.created, p.KeyFacts)
+		}
 	}
 }
