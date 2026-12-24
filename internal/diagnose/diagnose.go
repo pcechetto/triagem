@@ -733,6 +733,11 @@ func (r *rules) imagePullFailing() {
 			next = append(next,
 				r.msg.Tf("see which pull secrets the pod uses (names only): %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
 				r.msg.T("confirm that the secret holds valid credentials for that registry (triagem does not read secrets)"))
+			// Docker Hub, for one, does not tell an image that does not exist from one that needs a login.
+			if strings.Contains(d, "repository does not exist or may require") {
+				text = r.msg.Tf("the registry refused to serve the image %s of container %s: its answer is the same when the name of the image is wrong and when the pull credentials (imagePullSecrets) are missing or invalid", c.Image, c.Name)
+				next = append(next, r.msg.Tf("check the name of the image, from a machine with access to the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
+			}
 		case strings.Contains(d, "no such host") || strings.Contains(d, "i/o timeout") || strings.Contains(d, "connection refused") || pullTLS.MatchString(d) || strings.Contains(d, "dial tcp"):
 			text = r.msg.Tf("the node could not reach the registry of the image %s of container %s: likely DNS, proxy or firewall between the nodes and the registry", c.Image, c.Name)
 			next = append(next, r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
@@ -1469,9 +1474,16 @@ func (r *rules) memoryLimitExceeded() {
 		if lim := c.Limits["memory"]; lim != "" {
 			ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
 			text = r.msg.Tf("container %s was killed for using more memory than its limit (%s)%s: the process likely needs more memory than that, or it leaks", c.Name, lim, when)
+			// A container that was not restarted, as the one of a Job, has no current usage.
+			if !r.podEnded() && (c.State.Type != "terminated" || c.LastTermination != nil) {
+				next = append(next, r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)))
+			}
+			readLog := r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)
+			if t != c.LastTermination { // the run that was killed is the one of the current log
+				readLog = r.kubectl("logs %s -c %s", r.pod.Name, c.Name)
+			}
 			next = append(next,
-				r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)),
-				r.msg.Tf("see what the container did before it was killed: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)),
+				r.msg.Tf("see what the container did before it was killed: %s", readLog),
 				r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
 		} else {
 			text = r.msg.Tf("container %s was killed for lack of memory%s, and has no memory limit: the node likely ran out of memory", c.Name, when)
@@ -1637,14 +1649,17 @@ func (r *rules) notKilled(c evidence.Container, run *evidence.Termination) bool 
 }
 
 // otherProbe tells whether an event of the time of the run rules out a probe of the type
-// as what ended it: the kubelet killed for the other probe, or the startup probe had
-// already succeeded, as the other probes only run after it.
+// as what ended it: the kubelet killed for the other probe or for the postStart hook, or
+// the startup probe had already succeeded, as the other probes only run after it.
 func (r *rules) otherProbe(c evidence.Container, probeType string, run *evidence.Termination) bool {
 	other := "startup"
 	if probeType == "startup" {
 		other = "liveness"
 	}
 	if k := r.probeKill(c, other); k >= 0 && during(run, r.p.Events[k].At()) {
+		return true
+	}
+	if _, ended := r.hookFailure(c, run); ended {
 		return true
 	}
 	return probeType == "startup" && slices.ContainsFunc(r.p.Events, func(e evidence.Event) bool {
@@ -1846,7 +1861,8 @@ var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+Z `)
 func (r *rules) containerCrashing() {
 	for i, c := range r.pod.Containers {
 		t := c.LastTermination
-		if r.explained[c.Name] || t == nil || t.ExitCode == 0 || t.Reason == "OOMKilled" {
+		hook, hookEnded := r.hookFailure(c, lastRun(c))
+		if r.explained[c.Name] || t == nil || t.ExitCode == 0 && !hookEnded || t.Reason == "OOMKilled" {
 			continue
 		}
 		var ev []evidence.Citation
@@ -1884,6 +1900,8 @@ func (r *rules) containerCrashing() {
 		}
 		var text string
 		switch {
+		case hookEnded:
+			text = r.msg.Tf("container %s is stopped by the kubelet (code %d) and is restarted in a loop, it does not exit on its own: its postStart hook failed, and the kubelet stops a container whose hook fails", c.Name, run.ExitCode)
 		case t.ExitCode == 126:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
 		case t.ExitCode == 127:
@@ -1910,16 +1928,31 @@ func (r *rules) containerCrashing() {
 				text += r.msg.Tf("; or the kubelet stopped it for the failing %s probe: a check failed when this run ended, and the package has no event that tells which", probeType)
 			}
 		}
+		var hookSteps []string
+		if hook >= 0 {
+			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+			hookSteps = append(hookSteps, r.seeHook(c))
+			if !hookEnded {
+				text += r.maybeHook()
+			}
+		}
 		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
 		if file == current {
 			next[0] = r.msg.Tf("read the whole log of the last run: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name))
 		}
+		if hookEnded {
+			r.explained[c.Name] = true
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(hookSteps,
+				r.msg.T("check that what the hook runs or calls works when the container has just started: the output of the hook is not in the log of the container"),
+				next[0]))
+			continue
+		}
 		if t.ExitCode == 137 {
-			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, r.killedSteps(c, next[0]))
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(r.killedSteps(c, next[0]), hookSteps...))
 			continue
 		}
 		if t.ExitCode == 143 {
-			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, r.stoppedSteps(c, run, next[0]))
+			r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(r.stoppedSteps(c, run, next[0]), hookSteps...))
 			continue
 		}
 		if len(c.Env) > 0 {
@@ -1927,8 +1960,54 @@ func (r *rules) containerCrashing() {
 				len(c.Env), "`"+pointer("pod", "containers", i, "env")+"`"))
 		}
 		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
-		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, next)
+		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(next, hookSteps...))
 	}
+}
+
+// hookFailure is the index of the latest event of a postStart hook of the container that
+// failed, or -1, and whether it ended the run. The kubelet sends the event and then stops
+// the container, which may answer with any exit code. A container that ends on its own
+// while the hook runs makes the hook fail too: the event comes after the end, or in the
+// same second, as the times have no fraction. The code 143 then tells that it was a stop.
+// An event of a run before may only mean that the later ones are missing: the kubelet does
+// not send all the events of a long loop.
+func (r *rules) hookFailure(c evidence.Container, run *evidence.Termination) (event int, ended bool) {
+	event = r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+		return (e.Reason == "FailedPostStartHook" || e.Reason == "Killing" && eventMessage(e) == "FailedPostStartHook") &&
+			(e.Container == c.Name || e.Container == "" && r.onlyWithHooks(c))
+	})
+	if event < 0 {
+		return -1, false
+	}
+	sent := r.p.Events[event].At()
+	switch {
+	case !timed(run) || sent.IsZero():
+		return event, false
+	case sent.After(*run.FinishedAt) || sent.Before(*run.StartedAt) && r.notKilled(c, run):
+		return -1, false
+	}
+	return event, during(run, sent) && (sent.Before(*run.FinishedAt) || run.ExitCode == 143)
+}
+
+// onlyWithHooks tells whether no other container of the pod can have a postStart hook: a
+// regular init container has none.
+func (r *rules) onlyWithHooks(c evidence.Container) bool {
+	return !slices.ContainsFunc(r.pod.Containers, func(o evidence.Container) bool {
+		return o.Name != c.Name && (!o.Init || o.Sidecar)
+	})
+}
+
+func (r *rules) maybeHook() string {
+	return r.msg.T("; or the kubelet stopped it because its postStart hook failed: the package has an event of that, but it does not tell whether that is how the last run ended")
+}
+
+func (r *rules) seeHook(c evidence.Container) string {
+	list := "containers"
+	if c.Init {
+		list = "initContainers"
+	}
+	return r.msg.Tf("see the postStart hook of the container: %s",
+		r.kubectl("get pod %s -o jsonpath='{.spec.%s[?(@.name==\"%s\")].lifecycle.postStart}'", r.pod.Name, list, c.Name))
 }
 
 // killed words the crash of a container that ends with code 137 (128 + 9): the
@@ -2069,6 +2148,11 @@ func (r *rules) containerCompletesInLoop() {
 		if n > 0 {
 			ev = append(ev, evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)})
 		}
+		hook, _ := r.hookFailure(c, run)
+		if hook >= 0 {
+			text += r.maybeHook()
+			ev = append(ev, at(r.p.Events[hook].Message, "events", hook, "message"))
+		}
 
 		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
 		if file == current {
@@ -2085,6 +2169,9 @@ func (r *rules) containerCompletesInLoop() {
 			next = append(next, r.msg.Tf("if it is a task that ends (batch, migration, script), run it as a Job or CronJob: the pods of a %s restart their containers even when they end with code 0", kind))
 		}
 		next = append(next, r.msg.T("if it is a server, check that its command keeps it in the foreground: a process that goes to the background (daemon mode) or an entrypoint script that returns ends the container with code 0"))
+		if hook >= 0 {
+			next = append(next, r.seeHook(c))
+		}
 		r.add(evidence.FindingContainerCompletesInLoop, c.Name, text, ev, next)
 	}
 }

@@ -1785,3 +1785,33 @@ func TestMemoryLimitSaysWhen(t *testing.T) {
 		}
 	}
 }
+
+// Which log has the run that was killed for memory, and whether there is a usage to see:
+// a container that was not restarted, as the one of a Job, has no previous log.
+func TestMemoryLimitSteps(t *testing.T) {
+	oom, other := ran(time.Second, 137), ran(time.Second, 1)
+	oom.Reason = "OOMKilled"
+	const last, previous, top = "logs x -c app`", "logs x -c app --previous`", "top pod x --containers"
+	terminated := evidence.State{Type: "terminated", Termination: oom}
+	for _, c := range []struct {
+		name   string
+		phase  string
+		state  evidence.State
+		before *evidence.Termination
+		steps  []string
+	}{
+		{"ended with its pod", "Failed", terminated, nil, []string{last, "raise the limit"}},
+		{"not restarted, in a pod that goes on", "Running", terminated, nil, []string{last, "raise the limit"}},
+		{"restarted, and the pod ended", "Failed", terminated, oom, []string{previous, "raise the limit"}},
+		{"another error before", "Running", terminated, other, []string{top, last, "raise the limit"}},
+		{"killed again", "Running", terminated, oom, []string{top, previous, "raise the limit"}},
+		{"in back-off", "Running", backOff, oom, []string{top, previous, "raise the limit"}},
+		{"running again", "Running", evidence.State{Type: "running"}, oom, []string{top, previous, "raise the limit"}},
+	} {
+		p := pod(evidence.Container{Name: "app", Limits: map[string]string{"memory": "24Mi"}, State: c.state, LastTermination: c.before})
+		p.Pod.Phase = c.phase
+		if f := only(t, p, evidence.FindingMemoryLimitExceeded); !slices.EqualFunc(f.NextSteps, c.steps, strings.Contains) {
+			t.Errorf("%s: %q\nwant %q", c.name, f.NextSteps, c.steps)
+		}
+	}
+}
