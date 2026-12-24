@@ -138,7 +138,7 @@ Found a vulnerability? See [`SECURITY.md`](SECURITY.md).
 
 ## Development
 
-Local lab with kind on Colima, failure scenarios, e2e tests, golden files and how to cut a release: [`docs/development.md`](docs/development.md). Unit tests need only Go: `make test`.
+Local lab with kind on Colima, failure scenarios, e2e tests, golden files and how to cut a release: [`docs/development.md`](https://github.com/pcechetto/triagem/blob/main/docs/development.md). Unit tests need only Go: `make test`.
 
 ## Roadmap
 
