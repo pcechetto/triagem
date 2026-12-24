@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/sandbox-865b6874bf-f9ctg",
-  "collectedAt": "2026-12-24T21:20:36Z",
+  "target": "triagem-lab/sandbox-865b6874bf-bqmfm",
+  "collectedAt": "2026-12-24T22:58:27Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.13.1-5-g9eb7dea",
+  "cliVersion": "v0.14.0",
   "resolution": {
-    "input": "triagem-lab/sandbox-865b6874bf-f9ctg",
-    "resolved": "Pod triagem-lab/sandbox-865b6874bf-f9ctg",
+    "input": "triagem-lab/sandbox-865b6874bf-bqmfm",
+    "resolved": "Pod triagem-lab/sandbox-865b6874bf-bqmfm",
     "steps": [
-      "Pod triagem-lab/sandbox-865b6874bf-f9ctg exists"
+      "Pod triagem-lab/sandbox-865b6874bf-bqmfm exists"
     ]
   },
   "parameters": {
@@ -46,49 +46,49 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "condition": "PodReadyToStartContainers",
       "reason": "PodSandboxNotReady",
       "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
-      "at": "2026-12-24T21:16:10Z"
+      "at": "2026-12-24T22:53:09Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-24T21:16:10Z"
+      "at": "2026-12-24T22:53:09Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-24T21:16:10Z"
+      "at": "2026-12-24T22:53:09Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "reason": "FailedCreatePodSandBox",
-      "text": "Pod/sandbox-865b6874bf-f9ctg: FailedCreatePodSandBox 21x; last message: (combined from similar events): Failed to create pod sandbox: rpc error: code =  … 683486d4b97c941\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
-      "at": "2026-12-24T21:20:34Z"
+      "text": "Pod/sandbox-865b6874bf-bqmfm: FailedCreatePodSandBox 26x; last message: (combined from similar events): Failed to create pod sandbox: rpc error: code =  … ebf22a3207e1e9c\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "at": "2026-12-24T22:58:23Z"
     }
   ],
   "findings": [
     {
       "code": "PodSandboxFailing",
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
-      "text": "the pod does not start: for 4 min, node triagem-worker has not been able to create its sandbox, which holds its network and comes before any container: the bandwidth annotation of the pod is not valid (resource is unreasonably small (\u003c 1kbit))",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
+      "text": "the pod does not start: for 5 min, node triagem-worker has not been able to create its sandbox, which holds its network and comes before any container: the bandwidth annotation of the pod is not valid (resource is unreasonably small (\u003c 1kbit))",
       "evidence": [
         {
           "file": "evidence.json",
           "path": "/events/13/message",
-          "value": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1f807b157fd7123cbd93eeb0cd0373b3b3fbcaad324cf5d79683486d4b97c941\": g…"
+          "value": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"0dda1d61d35832b82d685cb062d99a6b53bf11c59a6841fe6ebf22a3207e1e9c\": g…"
         },
         {
           "file": "evidence.json",
@@ -98,12 +98,12 @@
         {
           "file": "evidence.json",
           "path": "/pod/conditions/0/lastTransition",
-          "value": "2026-12-24T21:16:10Z"
+          "value": "2026-12-24T22:53:09Z"
         },
         {
           "file": "evidence.json",
           "path": "/collectedAt",
-          "value": "2026-12-24T21:20:36Z"
+          "value": "2026-12-24T22:58:27Z"
         },
         {
           "file": "evidence.json",
@@ -117,21 +117,21 @@
         }
       ],
       "nextSteps": [
-        "see the annotations of the pod: `kubectl -n triagem-lab get pod sandbox-865b6874bf-f9ctg -o jsonpath='{.metadata.annotations}'`",
+        "see the annotations of the pod: `kubectl -n triagem-lab get pod sandbox-865b6874bf-bqmfm -o jsonpath='{.metadata.annotations}'`",
         "fix kubernetes.io/ingress-bandwidth or kubernetes.io/egress-bandwidth in the pod template: a quantity of bits per second, such as 10M",
-        "see the events of the pod: `kubectl -n triagem-lab describe pod sandbox-865b6874bf-f9ctg`"
+        "see the events of the pod: `kubectl -n triagem-lab describe pod sandbox-865b6874bf-bqmfm`"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "sandbox-865b6874bf-f9ctg",
-    "uid": "062d3413-94ae-4cc2-ab83-f57f71abe4f5",
+    "name": "sandbox-865b6874bf-bqmfm",
+    "uid": "8b1846b7-52e9-4098-8317-9aae572e5ae6",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-24T21:16:10Z",
+    "createdAt": "2026-12-24T22:53:09Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -141,7 +141,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-24T21:16:10Z"
+        "createdAt": "2026-12-24T22:53:09Z"
       },
       {
         "kind": "Deployment",
@@ -156,31 +156,31 @@
         "status": "False",
         "reason": "PodSandboxNotReady",
         "message": "no pod sandbox exists",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:09Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:09Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:09Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:09Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-24T21:16:10Z"
+        "lastTransition": "2026-12-24T22:53:09Z"
       }
     ],
     "containers": [
@@ -218,28 +218,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-24T21:15:51Z"
+        "lastTransition": "2026-12-24T22:52:42Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-24T21:16:05Z"
+        "lastTransition": "2026-12-24T22:52:54Z"
       }
     ],
     "capacity": {
@@ -273,17 +273,17 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "190m",
-        "pctRequests": 4.8,
+        "requests": "150m",
+        "pctRequests": 3.8,
         "limits": "0"
       },
       {
         "resource": "memory",
         "allocatable": "6053344Ki",
-        "requests": "146Mi",
-        "pctRequests": 2.5,
-        "limits": "320Mi",
-        "pctLimits": 5.4
+        "requests": "98Mi",
+        "pctRequests": 1.7,
+        "limits": "160Mi",
+        "pctLimits": 2.7
       },
       {
         "resource": "ephemeral-storage",
@@ -295,32 +295,14 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "10",
-        "pctRequests": 9.1
+        "requests": "7",
+        "pctRequests": 6.4
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-d9srr",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Completed",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "startup-ccfb9f6d9-w2v7k",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Completed",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-6hkg5",
+        "name": "crashloop-7c6cd645cc-qnjc4",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -329,7 +311,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-2wfkr",
+        "name": "exitszero-6765dbb7cb-84mll",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -338,7 +320,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-nxh4z",
+        "name": "noprogram-595fddb85c-9l2r5",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 5,
@@ -347,7 +329,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-6z8h6",
+        "name": "kindnet-jt9kp",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -355,16 +337,15 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "configmap-7d9f8c569f-7cw9r",
-        "phase": "Pending",
+        "name": "migration-t5jd2",
+        "phase": "Failed",
         "ready": "0/1",
         "restarts": 0,
-        "lastReason": "CreateContainerConfigError",
-        "memoryRequest": "16Mi"
+        "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-f9ctg",
+        "name": "sandbox-865b6874bf-bqmfm",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -373,7 +354,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "volume-585856555d-fj4fm",
+        "name": "volume-585856555d-pt784",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -392,8 +373,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-24T21:15:55.046921Z",
-      "lastSeen": "2026-12-24T21:15:55.046921Z"
+      "firstSeen": "2026-12-24T22:52:43.940206Z",
+      "lastSeen": "2026-12-24T22:52:43.940206Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -402,128 +383,128 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:05Z",
-      "lastSeen": "2026-12-24T21:16:05Z"
+      "firstSeen": "2026-12-24T22:52:54Z",
+      "lastSeen": "2026-12-24T22:52:54Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/sandbox-865b6874bf-f9ctg to triagem-worker",
+      "message": "Successfully assigned triagem-lab/sandbox-865b6874bf-bqmfm to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:10Z",
-      "lastSeen": "2026-12-24T21:16:10Z"
+      "firstSeen": "2026-12-24T22:53:09Z",
+      "lastSeen": "2026-12-24T22:53:09Z"
+    },
+    {
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
+      "type": "Warning",
+      "reason": "FailedCreatePodSandBox",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"2162f91e250f869c49049654d261a29007b3a301819f604e9eff897afde4236c\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-24T22:53:09Z",
+      "lastSeen": "2026-12-24T22:53:09Z"
     },
     {
       "object": "ReplicaSet/sandbox-865b6874bf",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: sandbox-865b6874bf-f9ctg",
+      "message": "Created pod: sandbox-865b6874bf-bqmfm",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:10Z",
-      "lastSeen": "2026-12-24T21:16:10Z"
+      "firstSeen": "2026-12-24T22:53:09Z",
+      "lastSeen": "2026-12-24T22:53:09Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"727090f645678fab7d6ccf59e7aa09ff6861de0a512c60e0134497f76a317194\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"c37e6a7aaaec2643c3efd9d80045aa82fafcaab5776e7f0ce555a285dbc8f8b8\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:11Z",
-      "lastSeen": "2026-12-24T21:16:11Z"
+      "firstSeen": "2026-12-24T22:53:21Z",
+      "lastSeen": "2026-12-24T22:53:21Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1593b90bfe23360cd41fcd08089a86b6fb2d3287b522da2dcc6d7d2878d9493b\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"a615e4dd697aa9269f2bee56dd6856586db70adbc360fdf14ecc01c44a0dec0e\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:25Z",
-      "lastSeen": "2026-12-24T21:16:25Z"
+      "firstSeen": "2026-12-24T22:53:36Z",
+      "lastSeen": "2026-12-24T22:53:36Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"7b35540bc554e3fb0ce55eb30cdd9348beb789b2dc6902f0ff981f1453f1c5f0\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"5b7fe08dfc4e64f9ed1127b999111cf8632a6abcd60d43ab0c12db2779983915\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:36Z",
-      "lastSeen": "2026-12-24T21:16:36Z"
+      "firstSeen": "2026-12-24T22:53:47Z",
+      "lastSeen": "2026-12-24T22:53:47Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"27adbc9b6083f0c5c338daa0029574d5134a61e3fff3ad700035e08bababa207\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"88688199f556594fc2b98a39f0bfea57a1cd31e5f504b41d7d4d97b58af3b98f\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:16:50Z",
-      "lastSeen": "2026-12-24T21:16:50Z"
+      "firstSeen": "2026-12-24T22:54:01Z",
+      "lastSeen": "2026-12-24T22:54:01Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"18ac0d645c429bd147b01c70e7a268d4d256c67224fa53064814a0904fae0c52\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"43a23f87e0e49efefe6c4c4f81f9af0c839c8aeecfcf0b26bd2d2360671923e4\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:17:02Z",
-      "lastSeen": "2026-12-24T21:17:02Z"
+      "firstSeen": "2026-12-24T22:54:15Z",
+      "lastSeen": "2026-12-24T22:54:15Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"21e61e9962d0e42d6614d336d27bd638a0a573e8668db3dccf7e7446a59baa2e\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1e9fdd4ab4ac1efa64757b3c698ec133c1c5d4fbbb3d6e2255b60a9a899dc045\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:17:16Z",
-      "lastSeen": "2026-12-24T21:17:16Z"
+      "firstSeen": "2026-12-24T22:54:26Z",
+      "lastSeen": "2026-12-24T22:54:26Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"56d4388d0dc5825d0618299388043b63ca1936ed23f9b73ce3d82d5470f221af\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"ede787e9094bf8174ba5a5e1d0679dd4552406561598cffa76b575e2ef4bbd94\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:17:31Z",
-      "lastSeen": "2026-12-24T21:17:31Z"
+      "firstSeen": "2026-12-24T22:54:39Z",
+      "lastSeen": "2026-12-24T22:54:39Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"65c38a09ccdace74a90dfb46e36274271a4291b4422946580da20b5c094edcee\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"b1780b13782ff4ef2b45e7757ad66cb7b2439116b3eb5f3e932eef47f60e732b\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-24T21:17:44Z",
-      "lastSeen": "2026-12-24T21:17:44Z"
+      "firstSeen": "2026-12-24T22:54:51Z",
+      "lastSeen": "2026-12-24T22:54:51Z"
     },
     {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
+      "object": "Pod/sandbox-865b6874bf-bqmfm",
       "type": "Warning",
       "reason": "FailedCreatePodSandBox",
-      "message": "Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"4917d8fabfb16fabf97c46b854fc0ad37cf5bcb8c5e973b3604500dd2dd17085\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
+      "message": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"0dda1d61d35832b82d685cb062d99a6b53bf11c59a6841fe6ebf22a3207e1e9c\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
       "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-24T21:17:56Z",
-      "lastSeen": "2026-12-24T21:17:56Z"
-    },
-    {
-      "object": "Pod/sandbox-865b6874bf-f9ctg",
-      "type": "Warning",
-      "reason": "FailedCreatePodSandBox",
-      "message": "(combined from similar events): Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1f807b157fd7123cbd93eeb0cd0373b3b3fbcaad324cf5d79683486d4b97c941\": get cni namespace options: reading pod bandwidth annotations: resource is unreasonably small (\u003c 1kbit)",
-      "source": "kubelet",
-      "count": 12,
-      "firstSeen": "2026-12-24T21:18:08Z",
-      "lastSeen": "2026-12-24T21:20:34Z"
+      "count": 17,
+      "firstSeen": "2026-12-24T22:55:02Z",
+      "lastSeen": "2026-12-24T22:58:23Z"
     }
   ],
   "gaps": [

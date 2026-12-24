@@ -60,7 +60,7 @@ Uma instalação no Rancher vale para todos os clusters dele. Nada é instalado 
 - **Dá para conferir a origem.** O código é aberto, e a imagem tem um atestado que diz qual commit e qual workflow a geraram:
 
   ```sh
-  gh attestation verify oci://ghcr.io/pcechetto/triagem-rancher:0.13.1 -R pcechetto/triagem   # [L] só leitura
+  gh attestation verify oci://ghcr.io/pcechetto/triagem-rancher:0.14.0 -R pcechetto/triagem   # [L] só leitura
   ```
 
 - **Ela não dá acesso a ninguém.** Cada pessoa lê o que os papéis dela já permitem. Para um pacote completo, bastam `View All Projects` e `View Nodes` no cluster. Quem é membro de um projeto só recebe o pacote sem os dados do nó, e a tela diz isso.
@@ -72,7 +72,7 @@ Uma instalação no Rancher vale para todos os clusters dele. Nada é instalado 
 - O cluster `local`, onde o Rancher roda, precisa conseguir baixar a imagem de `ghcr.io`. Sem acesso à internet, copie a imagem para o registry da empresa e use esse endereço:
 
   ```sh
-  docker buildx imagetools create --tag registry.example.com/tools/triagem-rancher:0.13.1 ghcr.io/pcechetto/triagem-rancher:0.13.1   # grava no seu registry
+  docker buildx imagetools create --tag registry.example.com/tools/triagem-rancher:0.14.0 ghcr.io/pcechetto/triagem-rancher:0.14.0   # grava no seu registry
   ```
 
   Mantenha `triagem-rancher` como última parte do nome: o Rancher monta o endereço do catálogo com ela.
@@ -82,7 +82,7 @@ Uma instalação no Rancher vale para todos os clusters dele. Nada é instalado 
 As telas de administração do Rancher são em inglês.
 
 1. **Extensions**, no menu da esquerda > ⋮ no canto superior direito > **Manage Extension Catalogs** > **Import Extension Catalog**.
-2. Em **Catalog Image Reference**, `ghcr.io/pcechetto/triagem-rancher:0.13.1`, sem `v` antes da versão > **Load**.
+2. Em **Catalog Image Reference**, `ghcr.io/pcechetto/triagem-rancher:0.14.0`, sem `v` antes da versão > **Load**.
 
    ![Janela de importação do catálogo, com o endereço da imagem](images/rancher-import.png)
 
@@ -110,7 +110,7 @@ Nesta ordem, não sobra nada.
 
 | O que acontece | Por quê, e o que fazer |
 |---|---|
-| "Unable to determine image name" | A versão está com `v`. Use `0.13.1` |
+| "Unable to determine image name" | A versão está com `v`. Use `0.14.0` |
 | O catálogo não fica Active | O cluster `local` não consegue baixar a imagem. Veja os eventos do pod em `cattle-ui-plugin-system` |
 | triagem não aparece em **Available** | **Refresh** no repositório, como acima |
 | Está instalada, mas não aparece no menu dos clusters | Recarregue a página do navegador |
