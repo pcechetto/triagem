@@ -26,6 +26,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The probe hypotheses were missing when Kubernetes combined the events of the failed checks into one (`(combined from similar events)`), as when each message has another port.
 - A probe with a very high `failureThreshold` made the times negative, in the rules and in the text.
 - More credentials are now masked. These reached the package: `Authorization` with the schemes `Token`, `ApiKey`, `Splunk`, `GenieKey`, `Negotiate` and `NTLM`; the pairs of `Cookie` and `Set-Cookie`; a token as the user of a URL (`https://<token>@host`); a list of values (`"password":["..."]`); and names that end in `pass` or `pwd` without a separator (`DBPASS=`, `SSHPASS=`). `BYPASS=`, `COMPASS=` and `git@host` stay. Packages collected before this version may have them: check before you forward one.
+- The guard that blocks requests for secrets and configmaps read the wrong part of the path when the address of the cluster has `/api/v1/` in it, as behind a gateway (`https://<host>/api/v1/clusters/<id>`), and would have let one through. triagem never asks for them: the guard is the second barrier. Rancher addresses (`/k8s/clusters/<id>`) were not affected.
 
 ## v0.11.1 (2026-12-23)
 
