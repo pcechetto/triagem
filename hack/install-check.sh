@@ -250,7 +250,7 @@ if [[ -x "$zsh" ]]; then
   rc_of "ZDOTDIR relative to the home" "$home/my zsh/.zshrc" "my zsh"
   home="$tmp/zdotdir-slash"; mkdir "$home"
   rc_of "ZDOTDIR with a slash at the end" "$home/.zshrc" "$home/"
-  ok "~/.zshenv that does more"
+  ok "a .zshenv that does more"
 fi
 
 # 12. A startup file that cannot be written: triagem is installed, and the line to add is shown.
