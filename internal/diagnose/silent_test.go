@@ -221,3 +221,43 @@ func TestLivenessNotRun(t *testing.T) {
 		t.Errorf("without a pod: %q", names)
 	}
 }
+
+// A pod being deleted whose containers have ended stays because of its finalizers.
+func TestRemovalHeldByFinalizer(t *testing.T) {
+	const own = "example.com/cleanup"
+	base := func(change func(p *evidence.Package)) *evidence.Package {
+		p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "terminated", Reason: "Completed", Termination: &evidence.Termination{Reason: "Completed"}}})
+		p.Pod.Phase, p.Pod.NodeName = "Succeeded", "n1"
+		p.Pod.DeletionTimestamp, p.Pod.Finalizers = ago(10*time.Minute), []string{own}
+		change(p)
+		return p
+	}
+	const byHand = "take the finalizer out by hand only if"
+	for name, c := range map[string]struct {
+		change func(p *evidence.Package)
+		parts  []string
+		step   string // what a next step says, or must not say
+	}{
+		"held": {func(*evidence.Package) {}, []string{"finalizers (" + own + ")", "for 10 min", "!still be doing", "!kube-controller-manager"}, "find the controller of the finalizer"},
+		"just now": {func(p *evidence.Package) { p.Pod.DeletionTimestamp = ago(5 * time.Second) },
+			[]string{"for <1 min", "the controller may still be doing it"}, byHand},
+		"failed": {func(p *evidence.Package) { p.Pod.Phase = "Failed" }, []string{own}, byHand},
+		"never scheduled": {func(p *evidence.Package) { p.Pod.Phase, p.Pod.NodeName = "Pending", "" },
+			[]string{own}, byHand},
+		"of the control plane": {func(p *evidence.Package) { p.Pod.Finalizers = []string{"foregroundDeletion"} },
+			[]string{"foregroundDeletion belongs to the kube-controller-manager"}, "!find the controller of the finalizer"},
+		"both": {func(p *evidence.Package) {
+			p.Pod.Finalizers = append(p.Pod.Finalizers, "batch.kubernetes.io/job-tracking")
+		}, []string{"(" + own + ", batch.kubernetes.io/job-tracking)", "; batch.kubernetes.io/job-tracking belongs to"}, "find the controller of the finalizer"},
+		"still running":       {func(p *evidence.Package) { p.Pod.Phase = "Running" }, nil, ""},
+		"in its grace period": {func(p *evidence.Package) { p.Pod.DeletionTimestamp = ago(-time.Minute) }, nil, ""},
+		"no finalizer":        {func(p *evidence.Package) { p.Pod.Finalizers = nil }, nil, ""},
+		"not being deleted":   {func(p *evidence.Package) { p.Pod.DeletionTimestamp = nil }, nil, ""},
+	} {
+		p := base(c.change)
+		checkRules(t, name, p, evidence.FindingRemovalHeldByFinalizer, c.parts...)
+		if step, not := strings.CutPrefix(c.step, "!"); c.step != "" && hasStep(Run(p, en)[0], step) == not {
+			t.Errorf("%s: steps %q", name, Run(p, en)[0].NextSteps)
+		}
+	}
+}

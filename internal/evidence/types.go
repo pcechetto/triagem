@@ -231,6 +231,7 @@ type Pod struct {
 	Limits            map[string]string `json:"limits,omitempty"` // of the pod as a whole (spec.resources), beside the ones of its containers
 	CreatedAt         time.Time         `json:"createdAt"`
 	DeletionTimestamp *time.Time        `json:"deletionTimestamp,omitempty"` // being deleted (Terminating in kubectl): when its grace period ends
+	Finalizers        []string          `json:"finalizers,omitempty"`        // only while being deleted: the API server keeps the pod until they are taken out
 	Owners            []Owner           `json:"owners,omitempty"`            // from the closest to the farthest
 	Conditions        []Condition       `json:"conditions"`
 	Containers        []Container       `json:"containers"`

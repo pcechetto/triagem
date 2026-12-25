@@ -122,6 +122,7 @@ Fixed rules read the package, never the cluster, and no AI is involved. A hypoth
 | `InitContainerNotFinishing` | an init container has been running for a while without finishing, and the pod's containers wait for it |
 | `SidecarNotStarted` | the pod's containers wait for a native sidecar that does not pass its startup probe |
 | `ReadinessGateNotMet` | the containers are ready, but the pod waits for a condition of its `readinessGates`, which another controller sets |
+| `RemovalHeldByFinalizer` | the pod is being deleted and has nothing left to stop, but its finalizers, which it names, keep it in `Terminating` |
 
 The criterion of each rule and what it cites: [`docs/evidence.md`](docs/evidence.md).
 
