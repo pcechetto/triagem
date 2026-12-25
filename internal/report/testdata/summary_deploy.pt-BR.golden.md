@@ -76,3 +76,4 @@ pods problemáticos (não prontos, com restarts, Pending, em remoção ou encerr
 ## Lacunas da coleta
 
 - pod lab/crashloop-79d86df4bc-zzzzz não existe mais no cluster; coletado o Deployment crashloop derivado do nome
+- pod crashloop-79d86df4bc-q8w2e: logs deste pod indisponíveis: sem permissão para get pods/log

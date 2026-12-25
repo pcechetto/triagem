@@ -34,7 +34,7 @@ func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	}
 	m.timeline(p)
 	m.logs(p.Logs)
-	m.gaps(p.Gaps)
+	m.gaps(p)
 	m.notes(p.Notes)
 	return []byte(m.b.String())
 }
@@ -628,14 +628,24 @@ func localTime(l evidence.Log) bool {
 // lineNumber is what the collection writes before each error line.
 var lineNumber = regexp.MustCompile(`^L\d+: `)
 
-func (m *md) gaps(ls []evidence.Item) {
+// gaps also has those of the pods of a Deployment: whoever reads only its summary must know
+// that a log is missing.
+func (m *md) gaps(p *evidence.Package) {
 	m.f("## %s\n\n", m.msg.T("Collection gaps"))
-	if len(ls) == 0 {
+	pods := p.PodGaps()
+	if len(p.Gaps)+len(pods) == 0 {
 		m.f("%s\n", m.msg.T("None."))
 		return
 	}
-	for _, l := range ls {
-		m.f("- %s\n", visible(l.Text))
+	for _, g := range p.Gaps {
+		m.f("- %s\n", visible(g.Text))
+	}
+	for _, g := range pods {
+		format := "pod %s: %s"
+		if len(g.Pods) > 1 {
+			format = "pods %s: %s"
+		}
+		m.f("- %s\n", visible(m.msg.Tf(format, strings.Join(g.Pods, ", "), g.Text)))
 	}
 }
 

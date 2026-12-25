@@ -103,11 +103,14 @@ func redactHandler(exec *corev1.ExecAction, get *corev1.HTTPGetAction) {
 }
 
 // maskCommand masks the items of a command in place. The value of an option may be the
-// next item, also when command ends with the option and args starts with the value.
+// next item, also when command ends with the option and args starts with the value. So may
+// the program be in command and its options in args.
 func maskCommand(lists ...[]string) {
 	name := ""
+	var of itemMask
 	for _, l := range lists {
 		for i := range l {
+			l[i] = of.mask(l[i])
 			if name != "" && l[i] != "" && !strings.HasPrefix(l[i], "-") && !ordinary([]byte(name), []byte(l[i])) {
 				l[i], name = Masked, ""
 				continue

@@ -168,6 +168,40 @@ func TestMaskFormats(t *testing.T) {
 		{`with pAssWord leak1234`, `with pAssWord [MASKED]`, ""},
 		{`com SeNha leak1234`, `com SeNha [MASKED]`, ""},
 		{`with password leak1234&x`, `with password [MASKED]&x`, ""},
+		// Tokens known by their prefix, in pieces so that no scanner takes them for real ones
+		{"fatal: ghp" + "_abcdefghijklmnopqrstuvwxyz0123456789 denied", `fatal: [MASKED: github token] denied`, ""},
+		{"github" + "_pat_11ABCDEFG0abcdefghij_klmnopqrstuvwxyz.", `[MASKED: github token].`, ""},
+		{"ghs" + "_12345_eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOi.abcdefghi, x", `[MASKED: github token], x`, ""},
+		{"glpat" + "-abcdefghij0123456789 x", `[MASKED: gitlab token] x`, ""},
+		{"glrt" + "-abcdefghij0123456789abcdefg.01.0a1b2c3d4", `[MASKED: gitlab token]`, ""},
+		{"xoxb" + "-123456789012-abcdefABCDEF x", `[MASKED: slack token] x`, ""},
+		{"xapp" + "-1-A0123456789-123456-abcdef", `[MASKED: slack token]`, ""},
+		{"/maps?key=AIza" + "SyA-abcdefghijklmnopqrstuvwxyz01234&q=x", `/maps?key=[MASKED: google key]&q=x`, ""},
+		{"ya29" + ".a0AfH6SMabcdefghijklmnop x", `[MASKED: google key] x`, ""},
+		{"token=ghp" + "_abcdefghijklmnopqrstuvwxyz0123456789", `token=[MASKED: github token]`, ""},
+		{"Authorization: token ghp" + "_abcdefghijklmnopqrstuvwxyz0123456789", `Authorization: token [MASKED: github token]`, ""},
+		{"Cookie: a=ghp" + "_abcdefghijklmnopqrstuvwxyz0123456789; b=leak", `Cookie: [MASKED]`, ""},
+		// curl -u and mysql -p
+		{`+ curl -fsS -u admin:leak https://h:8080/x`, `+ curl -fsS -u admin:[MASKED] https://h:8080/x`, ""},
+		{`curl -uadmin:leak h; curl -sSu admin:leak h`, `curl -uadmin:[MASKED] h; curl -sSu admin:[MASKED] h`, ""},
+		{`/usr/bin/curl --user admin:leak --proxy-user=p:leak h`, `/usr/bin/curl --user admin:[MASKED] --proxy-user=p:[MASKED] h`, ""},
+		{`curl -H 'A: b; c' -u 'CORP\ana b:two leak' h`, `curl -H 'A: b; c' -u 'CORP\ana b:[MASKED]' h`, ""},
+		{`{"cmd":"curl -u \"admin:leak\" h"}`, `{"cmd":"curl -u \"admin:[MASKED]\" h"}`, ""},
+		{`["curl","-u","admin:two leak","h"] ["curl" "-U" "p:leak"]`, `["curl","-u","admin:[MASKED]","h"] ["curl" "-U" "p:[MASKED]"]`, ""},
+		{`Command '['curl', '-u', 'admin:leak']'`, `Command '['curl', '-u', 'admin:[MASKED]']'`, ""},
+		{`curl -u :leak h`, `curl -u :[MASKED] h`, ""},
+		{"curl -f \\\n  -u admin:leak \\\n  h\nnext", "curl -f \\\n  -u admin:[MASKED] \\\n  h\nnext", ""},
+		{`mysql -uroot -pleak app`, `mysql -uroot -p[MASKED] app`, ""},
+		{`mysqladmin ping -h x -p'two leak' && mysqldump -p"leak" db`, `mysqladmin ping -h x -p'[MASKED]' && mysqldump -p"[MASKED]" db`, ""},
+		{`["mysql","-uroot","-ptwo leak","-e","select 1"]`, `["mysql","-uroot","-p[MASKED]","-e","select 1"]`, ""},
+		{`exec "mariadb-admin -pleak ping" failed`, `exec "mariadb-admin -p[MASKED] ping" failed`, ""},
+		{"mysql \\\n  -pleak \\\n  app", "mysql \\\n  -p[MASKED] \\\n  app", ""},
+		// Passphrases and sessions
+		{`passphrase=leak PASS_PHRASE=leak --passphrase leak {"keyPassphrase":"two leak"}`, `passphrase=[MASKED] PASS_PHRASE=[MASKED] --passphrase [MASKED] {"keyPassphrase":"[MASKED]"}`, ""},
+		{`session_id=leak1234 user=u`, `session_id=[MASKED] user=u`, ""},
+		{`GET /x;jsessionid=0A1BLEAK2C3D4E5F.node1?a=b`, `GET /x;jsessionid=[MASKED]?a=b`, ""},
+		{`{"sessionId":"leak-0123-4567","PHPSESSID":"leak12345"}`, `{"sessionId":"[MASKED]","PHPSESSID":"[MASKED]"}`, ""},
+		{`Cookie: JSESSIONID=leak12345; b=leak`, `Cookie: [MASKED]`, ""},
 		// In a sentence of Kubernetes, a colon and a space are punctuation.
 		{`password: leak`, `password: [MASKED]`, `password: leak`},
 		{`password: 'two leak'`, `password: '[MASKED]'`, `password: 'two leak'`},
@@ -228,6 +262,13 @@ func TestMaskKeeps(t *testing.T) {
 		`NoCredentialProviders: no valid providers in chain`, `botocore.exceptions.NoCredentialsError: Unable to locate credentials`,
 		`{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"db","key":"pass"}}}`, `{"name":"LOG_LEVEL","value":"debug"}`,
 		`a pre--token x`,
+		// What looks like a token, or like an option of curl and of mysql
+		`gluster-storage-provisioner-0123456789ab`, `ghp_short`, `glpat-x`, `xoxo-1`, `the ghs_ prefix`, `AIza`, `aizawa-service-0123456789`,
+		`curl -u admin https://h:8080/x`, `curl -u admin: h`, `curl: (6) Could not resolve host: h`, `curl --user-agent "app: 1" h`, `curl -H "Host: h" http://h:80`,
+		`curl h && docker run -u 1000:1000 x`, `sudo -u app:x`, `libcurl -u a:b`, `"curl -u" failed: x`, "curl h\nrun -u a:b",
+		`mysql -u root -p`, `mysql -p app`, `mysql -P3306 -h h`, `["mysql","-p","app"]`, `"mysql -p" failed x`, `{"cmd":"mysql -p","code":5}`,
+		`docker run --name mysql -p3306:3306 mysql:8`, `mysqldump db > x; mkdir -pv /y`, `mysql_exporter -port=1`, `mysql -path=/x`, `psql -pleak`, `mysqld -p5x`,
+		`session_id=42 waits for session_id=1735041600`, `sessionId: null`, `"session_id":""`, `session_id: not found`, `Enter passphrase for key '/x'`,
 		// XML and Oracle without a credential
 		`<password></password><password/>`, `usage: app --user <user> <password> [flags]`, `<secret><name>tls</name></secret>`, `<pass>5</pass>`,
 		`app <password> [flags] </dev/null`, "<password>\nname</password>", "<token\nid=\"1\">name</token>", "password\nabcd12345", "jdbc:oracle:thin:app/\nx@h",
@@ -303,6 +344,12 @@ func TestMaskCommand(t *testing.T) {
 		{"sh|-c|app --token leak", "token|on", "sh|-c|app --token [MASKED]", "token|on"},
 		{"", "--token", "", "--token"},
 		{"app|--pass|leak|--pwd|leak|--credential|leak", "", "app|--pass|[MASKED]|--pwd|[MASKED]|--credential|[MASKED]", ""},
+		{"curl|-s|-u|admin:two leak|h", "", "curl|-s|-u|admin:[MASKED]|h", ""},
+		{"/usr/bin/curl", "-uadmin:leak|--proxy-user=p:leak|--user|admin:leak|h:80", "/usr/bin/curl", "-uadmin:[MASKED]|--proxy-user=p:[MASKED]|--user|admin:[MASKED]|h:80"},
+		{"curl|-u|admin|http://h:80", "", "curl|-u|admin|http://h:80", ""},
+		{"mysqladmin|ping|-uroot|-ptwo leak", "", "mysqladmin|ping|-uroot|-p[MASKED]", ""},
+		{"mysql|-p|app", "", "mysql|-p|app", ""},
+		{"psql|-p5432|-u|a:b", "", "psql|-p5432|-u|a:b", ""},
 		{"app|--pwd|/app|--credentials|/etc/key.json|--min-pass|5", "", "app|--pwd|/app|--credentials|/etc/key.json|--min-pass|5", ""},
 	} {
 		command, args := strings.Split(c.command, "|"), strings.Split(c.args, "|")
@@ -340,7 +387,7 @@ func TestMaskMixedLines(t *testing.T) {
 
 // An annotation has its whole value redacted, so pass and pwd count only as a word.
 func TestSensitiveAnnotationKey(t *testing.T) {
-	for _, k := range []string{"pass", "x.io/pass", "x.io/db-pass", "db_pwd", "dbPass", "x.io/smtpPwd", "x.io/api-key", "credentials"} {
+	for _, k := range []string{"pass", "x.io/pass", "x.io/db-pass", "db_pwd", "dbPass", "x.io/smtpPwd", "x.io/api-key", "x.io/passphrase", "credentials"} {
 		if !sensitiveAnnotationKey.MatchString(k) {
 			t.Errorf("%s should be redacted", k)
 		}

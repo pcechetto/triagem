@@ -2,6 +2,16 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- More credentials are masked: the tokens of GitHub, GitLab, Slack and Google wherever they are, the password of `curl -u <user>:<password>` and `mysql -p<password>`, `passphrase=`, and the session ids of `JSESSIONID=`, `session_id=` and the like. New markers: `[MASKED: github token]`, `[MASKED: gitlab token]`, `[MASKED: slack token]` and `[MASKED: google key]`.
+
+### Fixed
+
+- The package of a Deployment did not say what was missing in its pods: with their logs refused, `summary.md` had "None." in the collection gaps and the terminal said nothing. Both now have the gaps of the pods, with their names. `evidence.json` does not change: the gaps of a pod are in its own `pods/<pod>/evidence.json`.
+
 ## v0.15.0 (2026-12-25)
 
 ### Added

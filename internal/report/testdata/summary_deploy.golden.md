@@ -76,3 +76,4 @@ problematic pods (not ready, with restarts, Pending, being deleted or ended): 1 
 ## Collection gaps
 
 - pod lab/crashloop-79d86df4bc-zzzzz no longer exists in the cluster; collected Deployment crashloop, derived from the name
+- pod crashloop-79d86df4bc-q8w2e: logs of this pod unavailable: no permission to get pods/log

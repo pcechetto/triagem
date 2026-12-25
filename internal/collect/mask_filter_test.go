@@ -10,6 +10,7 @@ import (
 // maskWithoutFilter runs every pattern on the whole text.
 func maskWithoutFilter(s string) string {
 	b := privateKey.ReplaceAll([]byte(s), []byte("[MASKED: private key]"))
+	b = maskClients(b)
 	for _, p := range credentialPatterns {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
@@ -19,7 +20,7 @@ func maskWithoutFilter(s string) string {
 	for _, p := range headers {
 		b = p.re.ReplaceAll(b, []byte(p.repl))
 	}
-	return string(maskSentences(b))
+	return string(maskSentences(maskSessions(b)))
 }
 
 // The filter only saves time: a word that it does not know would leave a credential in the
@@ -33,6 +34,9 @@ func TestMaskFilterChangesNothing(t *testing.T) {
 		"https://", "HTTP://", "redis://:", "postgres://app:", "@", "@db/x", ":@", ":x-oauth-basic@",
 		"<password>", "</password>", "&lt;db_pass&gt;", "&lt;/db_pass&gt;", "jdbc:oracle:thin:", "app/", "password is ", "with password ", "senha do usuario app = ", "AccountKey=",
 		"eyJhbGciOi.eyJzdWIiOi.abcdefghi", "AKIAABCDEFGHIJKLMNOP", "ASIAABCDEFGHIJKLMNOP", "[MASKED]", "[MASKED: jwt]", "[masked] ",
+		"ghp" + "_abcdefghij0123456789", "github" + "_pat_abcdefghij0123456789", "GHP_", "glpat" + "-abcdefghij0123456789", "glagent" + "-abcdefghij0123456789", "xoxb" + "-0123456789a", "xapp" + "-0123456789a",
+		"AIza" + "abcdefghijklmnopqrstuvwxyz012345678", "ya29" + ".abcdefghij0123456789", "GOCSPX" + "-abcdefghij0123456789",
+		"session_id=", "JSESSIONID: ", "PHPSESSID=", "\u017fessionid=", "passphrase=", "curl ", "-u ", "-u app:", "mysql ", "-p", "\\\n",
 		"-----BEGIN RSA PRIVATE KEY-----", "-----END RSA PRIVATE KEY-----",
 		"leak12345", "abcdefghijklmnop0123", "true", "/etc/x", "\xff", "é", "\n", "\n", "\n\n", " ", " ", ",", ";", `"`, "'", `\"`,
 	}
