@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-24T22:53:08Z"
+  creationTimestamp: "2026-12-25T10:44:48Z"
   generateName: pvc-7d4775484d-
   generation: 1
   labels:
     app: pvc
     pod-template-hash: 7d4775484d
-  name: pvc-7d4775484d-fqx94
+  name: pvc-7d4775484d-vhtjn
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: pvc-7d4775484d
-    uid: a0434e7e-cf70-4cc4-ac23-442bba2653da
-  resourceVersion: "784"
-  uid: f6977aef-1f0b-4245-ad61-272448ccced6
+    uid: beb8a090-cf45-4746-b093-315dc437417a
+  resourceVersion: "767"
+  uid: 3ddac6e2-c933-49c7-8144-21a6a1522a4f
 spec:
   containers:
   - command:
@@ -41,7 +41,7 @@ spec:
     - mountPath: /data
       name: data
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-k4w7z
+      name: kube-api-access-lpzhx
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -66,7 +66,7 @@ spec:
   - name: data
     persistentVolumeClaim:
       claimName: pvc-data
-  - name: kube-api-access-k4w7z
+  - name: kube-api-access-lpzhx
     projected:
       defaultMode: 420
       sources:
@@ -87,7 +87,7 @@ spec:
 status:
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-24T22:53:08Z"
+    lastTransitionTime: "2026-12-25T10:44:48Z"
     message: '0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims.
       not found'
     observedGeneration: 1
