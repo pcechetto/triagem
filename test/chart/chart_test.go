@@ -230,6 +230,9 @@ func TestValues(t *testing.T) {
 		{"no secret", "image.tag=x", "existingSecret is required", "", ""},
 		{"network policy open to everyone", "existingSecret=x,networkPolicy.enabled=true", "networkPolicy.from is required", "", ""},
 		{"tag", "existingSecret=x,image.tag=v1", "", "Deployment", "image: ghcr.io/pcechetto/triagem:v1\n"},
+		{"tag is a number", "existingSecret=x,image.tag=20261224", "image.tag must be a text", "", ""},
+		{"tag is zero", "existingSecret=x,image.tag=0", "image.tag must be a text", "", ""},
+		{"tag is null", "existingSecret=x,image.tag=null", "", "Deployment", "image: ghcr.io/pcechetto/triagem:dev\n"},
 		{"digest wins", "existingSecret=x,image.tag=v1,image.digest=sha256:abc", "", "Deployment", "image: ghcr.io/pcechetto/triagem@sha256:abc\n"},
 		{"cluster name", "existingSecret=x,clusterName=prod: shop", "", "Deployment", "- \"--cluster-name=prod: shop\"\n"},
 		{"cluster name is a number", "existingSecret=x,clusterName=123456", "clusterName must be a text", "", ""},
@@ -261,6 +264,31 @@ func TestValues(t *testing.T) {
 				t.Errorf("%s without %q:\n%s", c.kind, c.want, objs[c.kind])
 			}
 		})
+	}
+}
+
+// Helm reads a number of a values file as a float: 20261224 became 2.0261224e+07, and 1.10
+// became 1.1, which may be another image.
+func TestTagInValuesFile(t *testing.T) {
+	for tag, want := range map[string]string{"20261224": "", "1.10": "", `"20261224"`: "20261224", `"1.10"`: "1.10", "v1.10": "v1.10"} {
+		file := filepath.Join(t.TempDir(), "values.yaml")
+		if err := os.WriteFile(file, []byte("existingSecret: x\nimage:\n  tag: "+tag+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		objs, err := render(t, "--values", file)
+		if want == "" {
+			if err == nil || !strings.Contains(err.Error(), "image.tag must be a text") {
+				t.Errorf("tag: %s: error = %v", tag, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("tag: %s: %v", tag, err)
+			continue
+		}
+		if image := "image: ghcr.io/pcechetto/triagem:" + want + "\n"; !strings.Contains(string(objs["Deployment"][0]), image) {
+			t.Errorf("tag: %s: Deployment without %q", tag, image)
+		}
 	}
 }
 
