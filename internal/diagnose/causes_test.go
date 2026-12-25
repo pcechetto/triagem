@@ -76,7 +76,7 @@ func TestCrashWords(t *testing.T) {
 		"126 of an app":                {loop(126, "Error", "bye\n"), []string{"code 126 usually means", "the last line of its log is: bye"}},
 		"127 of the runtime":           {loop(127, "ContainerCannotRun", ""), []string{": its command was not found in the image"}},
 		"another architecture":         {loop(1, "Error", "exec /app: exec format error\n"), []string{"usually means a program built for another architecture"}},
-		"the status was lost":          {loop(255, "Unknown", "error: x\n"), []string{"how its last run ended is not known", "code 255 only fills the field", "it does not point to the app", "!exits on its own"}},
+		"the status was lost":          {loop(255, "Unknown", "error: x\n"), []string{"how its last run ended is not known", "code 255 only fills the field", "it does not tell why the earlier restarts happened", "!does not point to the app", "!exits on its own"}},
 	} {
 		f := only(t, tt.p, evidence.FindingContainerCrashing)
 		wants(t, name, f.Text, tt.want...)
@@ -310,5 +310,67 @@ func TestEvictionByWhatNobodyRequests(t *testing.T) {
 		if hasStep(f, "usage with its requests") == counted || strings.Contains(f.Text, "more than they request") == counted {
 			t.Errorf("%s: %s %q", resource, f.Text, f.NextSteps)
 		}
+	}
+}
+
+// The cases from here on come from the second sweep, on 2026-12-25.
+
+func ago(d time.Duration) *time.Time { t := evidenceTime.Add(-d); return &t }
+
+// The end that a reboot leaves says nothing of the restarts before it, whose cause may be in the log.
+func TestEndWithoutCode(t *testing.T) {
+	const log = "starting\nERROR cannot connect to db:5432\n"
+	rebooted := evidence.Event{Object: "Node/n1", Type: "Warning", Reason: "Rebooted", Message: "Node n1 has been rebooted, boot id: x", LastSeen: ago(47 * time.Minute)}
+	for name, tt := range map[string]struct {
+		restarts int32
+		log      string
+		want     []string
+	}{
+		"many restarts": {41, log, []string{"was restarted 41 times", "it does not tell why the earlier restarts happened", "the last error line of the previous run is: ERROR cannot connect to db:5432", "!does not point to the app"}},
+		"one restart":   {1, "ready\n", []string{"was restarted once", "it does not point to the app", "!earlier restarts", "!last error line", "!1 times"}},
+		"no log":        {3, "", []string{"was restarted 3 times", "earlier restarts", "!log"}},
+	} {
+		p := loop(255, "Unknown", tt.log)
+		p.Pod.Containers[0].RestartCount = tt.restarts
+		p.Events = []evidence.Event{rebooted}
+		f := only(t, p, evidence.FindingContainerCrashing)
+		wants(t, name, f.Text, append(tt.want, "node n1 has an event of a reboot, 47 min ago")...)
+		citations(t, name, p, []evidence.Finding{f})
+		if hasCitation(f, "raw/logs/app.previous.log", "ERROR cannot connect to db:5432") != (tt.log == log) {
+			t.Errorf("%s: %+v", name, f.Evidence)
+		}
+	}
+}
+
+// The kubelet does not send all the events of a long loop: the last one of a pull may be of a
+// cause that is over, and the state of the container is of now.
+func TestPullStateBeforeEvent(t *testing.T) {
+	const (
+		image   = "registry.acme.example:5000/app:1"
+		badCert = `tls: failed to verify certificate: x509: certificate signed by unknown authority`
+		noImage = `rpc error: code = NotFound desc = failed to pull and unpack image "` + image + `": failed to resolve reference "` + image + `": ` + image + `: not found`
+		backOff = `Back-off pulling image "` + image + `"`
+	)
+	for name, tt := range map[string]struct {
+		state, event string
+		want         []string
+		cited        bool
+	}{
+		"the certificate was fixed":          {backOff + ": ErrImagePull: " + noImage, badCert, []string{"does not have the image", "!certificate"}, false},
+		"the tag was fixed":                  {backOff + ": ErrImagePull: " + badCert, noImage, []string{"refused the TLS certificate", "does not trust the CA", "!does not have"}, false},
+		"the state does not tell":            {backOff, badCert, []string{"refused the TLS certificate", "does not trust the CA"}, true},
+		"both tell the same":                 {backOff + ": ErrImagePull: " + noImage, noImage, []string{"does not have the image"}, true},
+		"only the state has a cause":         {backOff + ": ErrImagePull: " + noImage, "canceled", []string{"does not have the image"}, false},
+		"neither has a cause that is known":  {backOff, "canceled", []string{"cannot be pulled (ImagePullBackOff): canceled"}, true},
+		"the state has another unknown text": {backOff + ": ErrImagePull: disk quota", "disk quota", []string{"cannot be pulled (ImagePullBackOff)", "disk quota"}, true},
+	} {
+		p := pod(evidence.Container{Name: "app", Image: image, State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: tt.state}})
+		p.Events = []evidence.Event{warning("Failed", `Failed to pull image "`+image+`": `+tt.event)}
+		f := only(t, p, evidence.FindingImagePullFailing)
+		wants(t, name, f.Text, tt.want...)
+		if hasCitation(f, evidence.EvidenceFile, "Failed to pull image") != tt.cited {
+			t.Errorf("%s: %+v", name, f.Evidence)
+		}
+		citations(t, name, p, []evidence.Finding{f})
 	}
 }

@@ -77,6 +77,9 @@ func TestObservedPod(t *testing.T) {
 		{"the events of an owner that is not a ReplicaSet are never read", func(p *evidence.Package) {
 			p.Pod.Owners = []evidence.Owner{{Kind: "StatefulSet", Name: "web"}}
 		}, map[int]string{5: "Warning events: none in the API at the time of the collection; the events of its owner, StatefulSet/web, are not read"}, nil},
+		{"the events of the node of a static pod are read", func(p *evidence.Package) {
+			p.Pod.Owners = []evidence.Owner{{Kind: "Node", Name: "worker-1"}}
+		}, nil, nil},
 		{"empty log", func(p *evidence.Package) {
 			p.Logs, p.Pod.Containers[0].LogNote = nil, "current log empty"
 		}, map[int]string{6: "Log of `app`: empty"}, nil},

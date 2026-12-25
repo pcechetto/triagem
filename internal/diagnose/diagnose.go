@@ -125,6 +125,14 @@ func clipStart(s string) string {
 	return s
 }
 
+// times words how many times something happened.
+func (r *rules) times(n int32) string {
+	if n == 1 {
+		return r.msg.T("once")
+	}
+	return r.msg.Tf("%d times", n)
+}
+
 func itoa[T ~int32 | ~int](n T) string { return strconv.Itoa(int(n)) }
 
 // --- PodUnschedulable ----------------------------------------------------
@@ -801,6 +809,37 @@ var (
 	pullPrefix  = regexp.MustCompile(`^Failed to pull image "[^"]*": `)
 )
 
+// Classes of what the runtime says of a pull that failed, in the order in which they are looked for.
+const (
+	pullOfPlatform    = "platform" // before noImage, which containerd also writes
+	pullOfCertificate = "certificate"
+	pullOfHTTP        = "http"
+	pullOfNoImage     = "no image"
+	pullOfRefusal     = "refused"
+	pullOfNetwork     = "network"
+	pullOfOther       = ""
+)
+
+// pullCause is the class of a message of a failed pull of the image.
+func pullCause(message, image string) string {
+	d := strings.ToLower(message)
+	switch {
+	case pullPlatform.MatchString(d):
+		return pullOfPlatform
+	case pullCertificate.MatchString(d): // before the network, as it is also an error of TLS
+		return pullOfCertificate
+	case strings.Contains(d, "server gave http response to https client"):
+		return pullOfHTTP
+	case pullNoImage.MatchString(d) || strings.Contains(d, strings.ToLower(image)+": not found"):
+		return pullOfNoImage
+	case pullRefused.MatchString(d) || pull403.MatchString(d) || strings.Contains(d, "authentication required"):
+		return pullOfRefusal
+	case strings.Contains(d, "no such host") || strings.Contains(d, "i/o timeout") || strings.Contains(d, "connection refused") || pullTLS.MatchString(d) || strings.Contains(d, "dial tcp"):
+		return pullOfNetwork
+	}
+	return pullOfOther
+}
+
 func (r *rules) imagePullFailing() {
 	for i, c := range r.pod.Containers {
 		if c.State.Type != "waiting" || !pullReasons[c.State.Reason] {
@@ -810,6 +849,7 @@ func (r *rules) imagePullFailing() {
 			at(c.State.Reason, "pod", "containers", i, "state", "reason"),
 			at(c.Image, "pod", "containers", i, "image"),
 		}
+		cause := pullCause(c.State.Message, c.Image)
 		detail, full := c.State.Message, c.State.Message
 		if c.State.Message != "" {
 			ev = append(ev, at(c.State.Message, "pod", "containers", i, "state", "message"))
@@ -820,9 +860,13 @@ func (r *rules) imagePullFailing() {
 			name = name[:k]
 		}
 		if k := r.latestEvent("Failed", `Failed to pull image "`+c.Image+`"`, `Failed to pull image "`+name+`:[MASKED]"`); k >= 0 {
-			detail += " " + r.p.Events[k].Message
-			full = pullPrefix.ReplaceAllString(eventMessage(r.p.Events[k]), "")
-			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
+			// The state is of now, and the kubelet does not send all the events of a long loop: the
+			// last one may be of a cause that is over.
+			if of := pullCause(r.p.Events[k].Message, c.Image); cause == pullOfOther || cause == of {
+				cause, detail = of, r.p.Events[k].Message
+				full = pullPrefix.ReplaceAllString(eventMessage(r.p.Events[k]), "")
+				ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
+			}
 		}
 		d := strings.ToLower(detail)
 		var text string
@@ -831,7 +875,7 @@ func (r *rules) imagePullFailing() {
 		case c.State.Reason == "InvalidImageName":
 			text = r.msg.Tf("the image name %s of container %s is invalid", c.Image, c.Name)
 			next = append(next, r.msg.T("fix the image reference in the workload spec (registry/name:tag or @sha256 digest)"))
-		case pullPlatform.MatchString(d): // before "not found", which containerd also writes
+		case cause == pullOfPlatform:
 			text = r.msg.Tf("the registry has the image %s of container %s, but not for the architecture of the node", c.Image, c.Name)
 			next = append(next, r.msg.Tf("see for which architectures the image was built, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
 			if r.pod.NodeName != "" {
@@ -841,7 +885,7 @@ func (r *rules) imagePullFailing() {
 		case c.State.Reason == "ErrImageNeverPull":
 			text = r.msg.Tf("the image %s of container %s is not on the node, and imagePullPolicy Never forbids pulling it", c.Image, c.Name)
 			next = append(next, r.msg.T("load the image on the node, or change imagePullPolicy in the workload spec"))
-		case pullCertificate.MatchString(d): // before the network, as it is also an error of TLS
+		case cause == pullOfCertificate:
 			why := clipStart(full)
 			switch {
 			case strings.Contains(d, "unknown authority"):
@@ -853,13 +897,13 @@ func (r *rules) imagePullFailing() {
 			next = append(next,
 				r.msg.Tf("see the whole error: %s", r.kubectl("describe pod %s", r.pod.Name)),
 				r.msg.Tf("see the certificate and who signed it, from the node: %s", "`openssl s_client -connect "+registryOf(c.Image)+" -showcerts </dev/null`"))
-		case strings.Contains(d, "server gave http response to https client"):
+		case cause == pullOfHTTP:
 			text = r.msg.Tf("the registry of the image %s of container %s answers in HTTP, and the node only accepts HTTPS from it", c.Image, c.Name)
 			next = append(next, r.msg.T("give the registry a certificate, or allow this registry without TLS in the container runtime of each node (hosts.toml, in containerd)"))
-		case pullNoImage.MatchString(d) || strings.Contains(d, strings.ToLower(c.Image)+": not found"):
+		case cause == pullOfNoImage:
 			text = r.msg.Tf("the registry does not have the image %s of container %s: the tag or the name is likely wrong", c.Image, c.Name)
 			next = append(next, r.msg.Tf("check that the tag exists in the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
-		case pullRefused.MatchString(d) || pull403.MatchString(d) || strings.Contains(d, "authentication required"):
+		case cause == pullOfRefusal:
 			text = r.msg.Tf("the registry refused to serve the image %s of container %s: the pull credentials (imagePullSecrets) are likely missing or invalid", c.Image, c.Name)
 			next = append(next,
 				r.msg.Tf("see which pull secrets the pod uses (names only): %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
@@ -880,7 +924,7 @@ func (r *rules) imagePullFailing() {
 					next = append([]string{r.msg.Tf("check whether the Secret exists in the namespace (only names and types): %s", r.kubectl("get secret %s", strings.ReplaceAll(m[1], ", ", " ")))}, next...)
 				}
 			}
-		case strings.Contains(d, "no such host") || strings.Contains(d, "i/o timeout") || strings.Contains(d, "connection refused") || pullTLS.MatchString(d) || strings.Contains(d, "dial tcp"):
+		case cause == pullOfNetwork:
 			text = r.msg.Tf("the node could not reach the registry of the image %s of container %s: likely DNS, proxy or firewall between the nodes and the registry", c.Image, c.Name)
 			next = append(next, r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		default:
@@ -2512,11 +2556,6 @@ func (r *rules) containerCrashing() {
 		}
 		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
 
-		if codeLost(run) {
-			r.endWithoutCode(i, c, run, up, ev)
-			continue
-		}
-
 		// While the state is still terminated, the current log is the one of the
 		// run that just ended. Either log may be missing: the node removes old containers.
 		current, previous := "logs/"+c.Name+".log", "logs/"+c.Name+".previous.log"
@@ -2540,9 +2579,20 @@ func (r *rules) containerCrashing() {
 		if n > 0 {
 			ev = append(ev, inLog(file, line, n))
 		}
+		if codeLost(run) {
+			fromLog := ""
+			switch {
+			case n > 0 && file == current:
+				fromLog = r.msg.Tf("; the last error line of the last run is: %s", quote(line))
+			case n > 0:
+				fromLog = r.msg.Tf("; the last error line of the previous run is: %s", quote(line))
+			}
+			r.endWithoutCode(i, c, run, up, fromLog, ev)
+			continue
+		}
 		text := r.msg.Tf("container %s exits with code %d and is restarted in a loop", c.Name, t.ExitCode)
 		if over {
-			text = r.msg.Tf("container %s ended with code %d and was restarted %d times", c.Name, t.ExitCode, c.RestartCount)
+			text = r.msg.Tf("container %s ended with code %d and was restarted %s", c.Name, t.ExitCode, r.times(c.RestartCount))
 		}
 		switch {
 		case hookEnded && over:
@@ -2752,14 +2802,26 @@ func codeLost(run *evidence.Termination) bool {
 	return run != nil && (run.Reason == "Unknown" || run.Reason == "ContainerStatusUnknown")
 }
 
-// endWithoutCode: the ends that a restart of the node, or of its container runtime, leaves.
-func (r *rules) endWithoutCode(i int, c evidence.Container, run *evidence.Termination, up bool, ev []evidence.Citation) {
-	text := r.msg.Tf("container %s was restarted %d times, and how its last run ended is not known (reason %s, and code %d only fills the field): this is what a restart of the node, or of its container runtime, leaves, and it does not point to the app",
-		c.Name, c.RestartCount, run.Reason, run.ExitCode)
+// endWithoutCode: the ends that a restart of the node, or of its container runtime, leaves. It
+// tells of the last end only: an app that was already in a loop has its cause in the log, which
+// fromLog cites.
+func (r *rules) endWithoutCode(i int, c evidence.Container, run *evidence.Termination, up bool, fromLog string, ev []evidence.Citation) {
+	text := r.msg.Tf("container %s was restarted %s, and how its last run ended is not known (reason %s, and code %d only fills the field): this is what a restart of the node, or of its container runtime, leaves",
+		c.Name, r.times(c.RestartCount), run.Reason, run.ExitCode)
+	if c.RestartCount > 1 {
+		text += r.msg.T("; it does not tell why the earlier restarts happened")
+	} else {
+		text += r.msg.T(", and it does not point to the app")
+	}
+	text += fromLog
 	var next []string
 	if node := r.pod.NodeName; node != "" {
 		if k := r.latestOf("Node/"+node, func(e evidence.Event) bool { return e.Reason == "Rebooted" }); k >= 0 {
-			text += r.msg.Tf("; node %s has an event of a reboot", node)
+			if when := r.p.Events[k].At(); when.IsZero() {
+				text += r.msg.Tf("; node %s has an event of a reboot", node)
+			} else {
+				text += r.msg.Tf("; node %s has an event of a reboot, %s ago", node, minutes(r.p.CollectedAt.Sub(when)))
+			}
 			ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
 		}
 		next = append(next, r.msg.Tf("look for a reboot in the events of the node, and for when its conditions changed: %s", "`kubectl describe node "+node+"`"))
@@ -3084,7 +3146,7 @@ func (r *rules) containerCompletesInLoop() {
 		var text string
 		switch {
 		case over:
-			text = r.msg.Tf("container %s ended with code %d and was restarted %d times", c.Name, t.ExitCode, c.RestartCount)
+			text = r.msg.Tf("container %s ended with code %d and was restarted %s", c.Name, t.ExitCode, r.times(c.RestartCount))
 			if n > 0 {
 				text += r.msg.Tf("; the last line of its log is: %s", quote(line))
 			}

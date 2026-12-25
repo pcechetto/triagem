@@ -33,8 +33,11 @@ var (
 	noError = regexp.MustCompile(`(?i)\b(?:error|err|erro|exception)"?\s*[:=]\s*(?:null|nil|<nil>|none|false|0|""|''|\[\]|\{\})(?:[,;}\])]|\s*$|\s+[\w.]+=)` +
 		`|\b(?:0|no|zero|without|sem|nenhum) (?:error|erro|exception)\b`)
 	stackFrame = regexp.MustCompile(`^\s+at\s+\S`)
+	// What the JVM writes when it starts, and the options may name an error: -XX:+ExitOnOutOfMemoryError.
+	jvmOptions = regexp.MustCompile(`^(?:NOTE: )?Picked up (?:JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS): `)
 
 	jsonLevel   = regexp.MustCompile(`(?i)"(?:level|lvl|severity|levelname|loglevel|log\.level)"\s*:\s*"?(\w+)`)
+	levelName   = regexp.MustCompile(`"level_name"\s*:\s*"(\w+)"`) // Monolog, next to its own numbers
 	logfmtLevel = regexp.MustCompile(`(?i)(?:^|\s)(?:level|lvl|severity)="?(\w+)`)
 	logfmtStart = regexp.MustCompile(`^[\w.]+=`)
 	klogLevel   = regexp.MustCompile(`^([IWEF])\d{4} \d{2}:\d{2}:\d{2}`)
@@ -44,7 +47,7 @@ var (
 // declares decides, except for a warning, which may be about an error.
 func IsErrorLine(s string) bool {
 	s = plain(s)
-	if stackFrame.MatchString(s) {
+	if stackFrame.MatchString(s) || jvmOptions.MatchString(s) {
 		return false
 	}
 	if isError, known := lineLevel(s); known {
@@ -60,7 +63,9 @@ func lineLevel(s string) (isError, known bool) {
 	var m []string
 	switch {
 	case strings.HasPrefix(s, "{"):
-		m = jsonLevel.FindStringSubmatch(s)
+		if m = levelName.FindStringSubmatch(s); m == nil {
+			m = jsonLevel.FindStringSubmatch(s)
+		}
 	case logfmtStart.MatchString(s):
 		m = logfmtLevel.FindStringSubmatch(s)
 	default:
@@ -75,9 +80,15 @@ func lineLevel(s string) (isError, known bool) {
 	case "i", "info", "information", "informational", "debug", "trace", "notice", "verbose":
 		return false, true
 	}
-	// Pino and bunyan write 10 (trace) to 60 (fatal). Other scales are not known.
-	if n, err := strconv.Atoi(m[1]); err == nil && n >= 10 && n != 40 {
+	n, err := strconv.Atoi(m[1])
+	switch {
+	case err != nil:
+	case n >= 10 && n <= 60 && n != 40: // pino and bunyan: 10 (trace) to 60 (fatal), and 40 is a warning
 		return n >= 50, true
+	case n == 100 || n == 200 || n == 250: // Monolog: 100 (debug) to 600 (emergency), and 300 is a warning
+		return false, true
+	case n == 400 || n == 500 || n == 550 || n == 600:
+		return true, true
 	}
 	return false, false
 }

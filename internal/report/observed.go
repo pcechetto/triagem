@@ -254,7 +254,9 @@ func (m *md) warnings(p *evidence.Package) string {
 		text = m.msg.T("none in the API at the time of the collection")
 	}
 	if p.Pod != nil && len(p.Pod.Owners) > 0 {
-		if o := p.Pod.Owners[0]; o.Kind != "ReplicaSet" { // collectOwners only follows a ReplicaSet
+		// collectOwners only follows a ReplicaSet. The node, the owner of a static pod, is read as
+		// the node of the pod.
+		if o := p.Pod.Owners[0]; o.Kind != "ReplicaSet" && o.Kind != "Node" {
 			text += "; " + m.msg.Tf("the events of its owner, %s, are not read", o.Kind+"/"+o.Name)
 		}
 	}
