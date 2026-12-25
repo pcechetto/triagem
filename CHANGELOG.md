@@ -6,6 +6,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ### Fixed
 
+- With only the name of a pod and a namespace in the context, a Deployment there with the name derived from the pod was collected, and the package said that the pod no longer existed, even with the pod alive in another namespace. The pod is now looked for in all namespaces first. If it is gone and more than one namespace has that Deployment, the CLI lists them and asks for the namespace, as it did without one in the context. Without permission to search, the package says that it could not check.
 - A number without quotes in `image.tag` of a values file became another tag: `20261224` was `2.0261224e+07`, and `1.10` was `1.1`, which may be another image. The chart now refuses a number and says to put it in quotes. In the command line, use `--set-string` instead of `--set`.
 
 ## v0.14.0 (2026-12-24)

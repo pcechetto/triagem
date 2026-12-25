@@ -54,7 +54,7 @@ Target resolution:
 Namespace, in order:
 1. the target's (`shop/api`);
 2. the one from `-n/--namespace`;
-3. the context's, set by kubens or by `kubectl config set-context --current --namespace <ns>`. If the target is not there, it goes on to step 4 and the summary records it;
+3. the context's, set by kubens or by `kubectl config set-context --current --namespace <ns>`. If the target is not there, it goes on to step 4 and the summary records it. A Deployment derived from the name of a replaced pod also comes from step 4;
 4. a search across all namespaces. If the name exists in more than one, the CLI lists the candidates and asks for `-n`.
 
 Without `--context`, the current-context is used.

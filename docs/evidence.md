@@ -166,7 +166,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `LogStartOmitted` | the last `tailLines` lines of a container log take more than `logByteLimit` bytes: the package has the end of the log, with fewer lines |
 | `LogEndMissing` | the end of a container log over `logByteLimit` could not be read, or its last line alone is larger: the last lines in the package are not the last ones of the container |
 | `EphemeralContainerOmitted` | the pod has ephemeral containers (`kubectl debug`): their logs are not in the package, and their state is only in `raw/pod.yaml`. The text names them |
-| `PodGone` | the requested pod no longer exists; the Deployment derived from the name was collected |
+| `PodGone` | the requested pod was not found, and the Deployment derived from the name was collected. The text says when the other namespaces could not be searched: the pod may then still exist in one of them, and `LogsLostWithPod` is left out |
 | `LogsLostWithPod` | logs lost with the pod's removal |
 | `ClusterVersionUnavailable` | cluster version not obtained |
 
