@@ -299,7 +299,7 @@ func TestImagePullCauses(t *testing.T) {
 		unknown   = "cannot be pulled (ImagePullBackOff)"
 	)
 	for message, want := range map[string]string{
-		"rpc error: code = NotFound desc = failed to pull and unpack image: not found":                                    noImage,
+		"failed to resolve reference \"r.example/app:1\": r.example/app:1: not found":                                     noImage,
 		"manifest unknown: manifest unknown":                                                                              noImage,
 		"failed to pull and unpack image \"r.example/app:1\": no match for platform in manifest: not found":               otherArch,
 		"no matching manifest for linux/arm64/v8 in the manifest list entries":                                            otherArch,
@@ -404,7 +404,7 @@ func TestImagePullNamesAreNotCauses(t *testing.T) {
 		{"r.example/app:1", `{"code":403}`, refused},
 		{"r.example/app:1", `{\"code\": 403}`, refused},
 		{"r.example/app:1", `failed with status=403`, refused},
-		{"r.example/app:1", `tls: failed to verify certificate`, noWay},
+		{"r.example/app:1", `tls: failed to verify certificate`, "refused the TLS certificate"},
 	} {
 		p := pod(evidence.Container{Name: "app", Image: c.image, State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff", Message: c.message}})
 		if f := only(t, p, evidence.FindingImagePullFailing); !strings.Contains(f.Text, c.want) {
@@ -688,21 +688,24 @@ func TestLoopThatIsUp(t *testing.T) {
 	}
 }
 
-// 126 and 127 come from a shell, which names the command in the last line of the log. The
-// line has no error pattern.
+// 126 and 127 come from a shell, which names the command in one of the last lines of the log.
+// The line has no error pattern.
 func TestCommandOfTheShell(t *testing.T) {
-	for code, want := range map[int32]string{126: "a command that it ran is not executable", 127: "a command that it ran was not found"} {
+	for code, c := range map[int32]struct{ want, line string }{
+		126: {": a command that it ran is not executable", "sh: /app/run: Permission denied"},
+		127: {": a command that it ran was not found", "sh: psqlx: not found"},
+	} {
 		p := pod(evidence.Container{Name: "app", RestartCount: 4, State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}, LastTermination: ran(time.Second, code)})
-		p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:58:00Z starting\n2026-12-16T11:58:01Z sh: psqlx: not found\n"))
+		p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:58:00Z starting\n2026-12-16T11:58:01Z "+c.line+"\n"))
 		f := only(t, p, evidence.FindingContainerCrashing)
-		if !strings.Contains(f.Text, want+"; the last line of its log is: sh: psqlx: not found") || !hasCitation(f, "raw/logs/app.previous.log", "psqlx") {
+		if !strings.Contains(f.Text, c.want+"; its log says: "+c.line) || !hasCitation(f, "raw/logs/app.previous.log", c.line) {
 			t.Errorf("code %d: %s\n%+v", code, f.Text, f.Evidence)
 		}
 		p = pod(evidence.Container{Name: "app", State: evidence.State{Type: "terminated", Termination: ran(time.Second, code)}})
 		p.Pod.Phase = "Failed"
-		p.AddFile("logs/app.log", []byte("sh: psqlx: not found\n"))
+		p.AddFile("logs/app.log", []byte(c.line+"\n"))
 		f = only(t, p, evidence.FindingContainerExitedWithError)
-		if !strings.Contains(f.Text, want+"; the last line of its log is: sh: psqlx: not found") || !hasCitation(f, "raw/logs/app.log", "psqlx") {
+		if !strings.Contains(f.Text, c.want+"; its log says: "+c.line) || !hasCitation(f, "raw/logs/app.log", c.line) {
 			t.Errorf("code %d, not restarted: %s\n%+v", code, f.Text, f.Evidence)
 		}
 	}
@@ -760,7 +763,7 @@ func TestProbeAndTheRunThatJustEnded(t *testing.T) {
 	}
 	// Without a log, the text does not promise a line of it.
 	p := pod(evidence.Container{Name: "app", RestartCount: 4, LastTermination: ran(time.Second, 1), State: evidence.State{Type: "terminated", Reason: "Error", Termination: ran(time.Second, 1)}})
-	if f := only(t, p, evidence.FindingContainerCrashing); !strings.Contains(f.Text, "the collected logs have no error line") {
+	if f := only(t, p, evidence.FindingContainerCrashing); !strings.Contains(f.Text, "the package has no log line from it") {
 		t.Error(f.Text)
 	}
 }

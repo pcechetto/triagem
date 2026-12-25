@@ -19,6 +19,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -94,11 +95,14 @@ func TestKeyFacts(t *testing.T) {
 				{Name: "starting", State: evidence.State{Type: "waiting", Reason: "PodInitializing"}},
 				{Name: "new", State: evidence.State{Type: "waiting"}},
 				{Name: "image", State: evidence.State{Type: "waiting", Reason: "ErrImagePull"}},
+				{Name: "config", State: evidence.State{Type: "waiting", Reason: "CreateContainerConfigError", Message: `secret "cred" not found`}},
+				{Name: "loop", State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff", Message: "back-off 10s restarting failed container"}},
 			},
 			Conditions: []evidence.Condition{{Type: "Initialized", Status: "True"}, {Type: "Ready", Status: "False"}}},
 		Deployment: &evidence.Deployment{Name: "d", Desired: 2, Ready: 2, Conditions: []evidence.Condition{{Type: "Available", Status: "True"}}},
 		Node: &evidence.Node{Name: "n1", Conditions: []evidence.Condition{{Type: "Ready", Status: "True"}, {Type: "DiskPressure", Status: "False"},
-			{Type: "MemoryPressure", Status: "True"}, {Type: "PIDPressure", Status: "Unknown"}}},
+			{Type: "MemoryPressure", Status: "True"}, {Type: "PIDPressure", Status: "Unknown"},
+			{Type: "NetworkingReady", Status: "True"}, {Type: "StorageReady", Status: "False", Reason: "x"}}},
 		Events: []evidence.Event{event("Rare", "x", 3, 0), event("Often", "newest", 2, time.Minute), event("Often", "older", 2, 0), event("Tie", "y", 3, 0)},
 		Logs:   []evidence.Log{{Container: "ok"}, {Container: "app", ErrorLines: []string{"L1: ERROR"}}, {Container: "app", Previous: true, ErrorLines: []string{"L1: ERROR", "L2: ERROR"}}},
 	}
@@ -107,13 +111,16 @@ func TestKeyFacts(t *testing.T) {
 		"container failed: last termination Completed, exit 3; 0 restart(s)",
 		"container failed terminated: Error, exit 2",
 		"container image in waiting: ErrImagePull",
+		`container config in waiting: CreateContainerConfigError: secret "cred" not found`,
+		"container loop in waiting: CrashLoopBackOff",
 		"condition Ready=False (no reason)",
 		"node n1: condition MemoryPressure=True (no reason)",
+		"node n1: condition StorageReady=False (x)",
 		"Pod/a: Often 4x; last message: newest",
 		"Pod/a: Rare 3x; last message: x",
 		"Pod/a: Tie 3x; last message: y",
-		"current log of container app: 1 error line(s) before the final excerpt",
-		"previous log of container app: 2 error line(s) before the final excerpt",
+		"current log of container app: 1 distinct error line(s) before the final excerpt",
+		"previous log of container app: 2 distinct error line(s) before the final excerpt",
 	}
 	if got := texts(p); !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
@@ -438,6 +445,26 @@ func TestNeverStarted(t *testing.T) {
 	p, err := c.CollectPod(t.Context(), "lab", "oomkill-abc")
 	if err != nil || len(*requests) != 0 || !strings.Contains(p.Pod.Containers[0].LogNote, "never started (ErrImagePull)") {
 		t.Errorf("%v, %d requests, note %q", err, len(*requests), p.Pod.Containers[0].LogNote)
+	}
+	// Until its postStart hook ends, the kubelet shows as waiting a container that runs.
+	started := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "started", Namespace: "lab"}, Type: "Normal", Reason: "Started", Message: "Container started",
+		InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: pod.Name, Namespace: "lab", UID: pod.UID, FieldPath: "spec.containers{" + pod.Spec.Containers[0].Name + "}"}}
+	c, _ = testCollector(pod, testNode("worker-1"), started)
+	p, err = c.CollectPod(t.Context(), "lab", "oomkill-abc")
+	if err != nil || !strings.Contains(p.Pod.Containers[0].LogNote, "postStart hook") {
+		t.Errorf("%v, note %q", err, p.Pod.Containers[0].LogNote)
+	}
+}
+
+// Kubernetes 1.34 takes limits for the pod as a whole, beside the ones of its containers.
+func TestLimitsOfThePod(t *testing.T) {
+	pod := podOOM()
+	if got := summarizePod(pod).Limits; got != nil {
+		t.Errorf("limits of a pod without them: %v", got)
+	}
+	pod.Spec.Resources = &corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}}
+	if got := summarizePod(pod).Limits; got["memory"] != "128Mi" {
+		t.Errorf("limits = %v", got)
 	}
 }
 

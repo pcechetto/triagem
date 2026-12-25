@@ -164,6 +164,9 @@ func (m *md) pod(pod *evidence.Pod) {
 	if pod.QoS != "" {
 		m.f("- QoS: %s\n", pod.QoS)
 	}
+	if len(pod.Limits) > 0 {
+		m.f("- %s\n", m.msg.Tf("Limits of the pod as a whole: %s", formatMap(pod.Limits)))
+	}
 	m.f("- %s\n", m.msg.Tf("Created at: %s", m.fmtTime(&pod.CreatedAt)))
 	if pod.DeletionTimestamp != nil {
 		m.f("- %s\n", m.msg.Tf("Being deleted (Terminating): grace period until %s", m.fmtTime(pod.DeletionTimestamp)))
@@ -309,7 +312,7 @@ func (m *md) findings(fs []evidence.Finding) {
 		if h.Container != "" {
 			title += ", " + m.msg.Tf("container %s", h.Container)
 		}
-		m.f("### %s\n\n%s\n\n", title, sentence(h.Text))
+		m.f("### %s\n\n%s\n\n", title, visible(sentence(h.Text)))
 		m.f("%s\n\n", m.msg.T("Evidence:"))
 		for _, c := range h.Evidence {
 			where := "`" + c.File + "`"
@@ -318,7 +321,7 @@ func (m *md) findings(fs []evidence.Finding) {
 			}
 			m.f("- %s: %s\n", where, inlineCode(c.Value))
 		}
-		m.f("\n%s\n\n", m.msg.T("Next steps (the commands only read):"))
+		m.f("\n%s\n\n", m.msg.T("Next steps (the commands shown only read; any change is up to you):"))
 		for _, s := range h.NextSteps {
 			m.f("- %s\n", s)
 		}
@@ -337,6 +340,21 @@ func sentence(s string) string {
 		s += "."
 	}
 	return s
+}
+
+// tag is what Markdown takes for the start of an HTML tag, and does not show.
+var tag = regexp.MustCompile(`<([A-Za-z/!?])`)
+
+// visible escapes, outside the code spans, what a rendered page would hide: a message of the
+// cluster may have <nil> or <none>.
+func visible(s string) string {
+	parts := strings.Split(s, "`")
+	for i := range parts {
+		if i%2 == 0 || i == len(parts)-1 {
+			parts[i] = tag.ReplaceAllString(parts[i], `\<$1`)
+		}
+	}
+	return strings.Join(parts, "`")
 }
 
 // inlineCode wraps a value from the cluster in a code span that survives backticks in it.
@@ -363,9 +381,9 @@ func (m *md) facts(p *evidence.Package) {
 	m.f("### %s\n\n", m.msg.T("Key facts"))
 	for _, f := range p.KeyFacts {
 		if f.At != nil {
-			m.f("- %s: %s\n", m.fmtTime(f.At), f.Text)
+			m.f("- %s: %s\n", m.fmtTime(f.At), visible(f.Text))
 		} else {
-			m.f("- %s\n", f.Text)
+			m.f("- %s\n", visible(f.Text))
 		}
 	}
 	m.f("\n")
@@ -571,6 +589,9 @@ func (m *md) logs(logs []evidence.Log) {
 		block := func(lines []string) {
 			m.f("````\n")
 			for _, line := range lines {
+				if r := []rune(line); len(r) > maxLogLine {
+					line = string(r[:maxLogLine/2]) + " … " + string(r[len(r)-maxLogLine/2:])
+				}
 				m.f("%s\n", strings.ReplaceAll(line, "````", "` ` ` `"))
 			}
 			m.f("````\n\n")
@@ -582,6 +603,10 @@ func (m *md) logs(logs []evidence.Log) {
 		block(l.Excerpt)
 	}
 }
+
+// maxLogLine is how much of a line of a log the summary shows, in characters. The whole line is
+// in the raw file and in evidence.json.
+const maxLogLine = 2000
 
 // localTime tells whether the lines of the log have a timezone other than UTC: the kubelet
 // repeats the one in which the container runtime wrote them.
@@ -643,7 +668,7 @@ func readable(resName, value string) string {
 }
 
 func cell(s string) string {
-	s = strings.ReplaceAll(s, "|", `\|`)
+	s = strings.ReplaceAll(visible(s), "|", `\|`)
 	s = strings.ReplaceAll(s, "\r", "")
 	return strings.ReplaceAll(s, "\n", " ")
 }

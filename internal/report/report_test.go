@@ -240,7 +240,7 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 	p.Findings = []evidence.Finding{{
 		Code: evidence.FindingContainerCrashing, Object: "Pod/crashloop-79d86df4bc-q8w2e", Container: "app",
 		Text: msg.Tf("pod %s: %s", "crashloop-79d86df4bc-q8w2e",
-			msg.Tf("container %s exits on its own with code %d and is restarted in a loop; the last error line of the previous run is: %s", "app", 1, "error: DB_URL variable is missing")),
+			msg.Tf("container %s exits on its own with code %d and is restarted in a loop", "app", 1)+msg.Tf("; the last error line of the previous run is: %s", "error: DB_URL variable is missing")),
 		Evidence: []evidence.Citation{
 			{File: "pods/crashloop-79d86df4bc-q8w2e/evidence.json", Path: "/pod/containers/0/lastTermination/exitCode", Value: "1"},
 			{File: "pods/crashloop-79d86df4bc-q8w2e/raw/logs/app.previous.log", Path: "L1", Value: "2026-12-14T15:05:00Z error: DB_URL variable is missing"},

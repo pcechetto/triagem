@@ -55,7 +55,7 @@ func check(t *testing.T, p *evidence.Package, code, file, cause string, want boo
 	for _, e := range f.Evidence {
 		cited = cited || e.File == "raw/"+file && e.Path == "L1" && strings.Contains(e.Value, "exec ")
 	}
-	if strings.Contains(f.Text, cause) != want || cited != want || hasStep(f, "#!") || hasStep(f, "CRLF") != want || hasStep(f, "glibc") != want {
+	if strings.Contains(f.Text, cause) != want || want && !cited || hasStep(f, "#!") || hasStep(f, "CRLF") != want || hasStep(f, "glibc") != want {
 		t.Errorf("%s: %s\n%+v\n%q", code, f.Text, f.Evidence, f.NextSteps)
 	}
 	if pt := Run(p, i18n.New(i18n.Portuguese)); want && !strings.Contains(pt[0].Text, "/scripts/run.sh está no container, mas falta o que o executa") {

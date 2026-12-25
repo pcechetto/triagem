@@ -17,7 +17,7 @@
 - Condições do pod em False: ContainersReady (ContainersNotReady)
 - Eventos Warning: BackOff 5x em Pod/oomkill-abc, último em 2026-12-14 12:09:00
 - Log de `app`: vazio
-- Log da execução anterior de `app`: 52 linha(s) coletada(s), 1 com error, erro, fatal, panic, exception, caused by ou traceback
+- Log da execução anterior de `app`: 52 linha(s) coletada(s), 1 reconhecida(s) como linha de erro
 
 ### Fatos principais
 
@@ -40,7 +40,7 @@ Evidências:
 - `evidence.json` `/pod/containers/0/limits/memory`: `64Mi`
 - `evidence.json` `/pod/containers/0/restartCount`: `3`
 
-Próximos passos (os comandos só leem):
+Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta):
 
 - compare o uso atual com o limite: `kubectl -n lab top pod oomkill-abc --containers`
 - veja o que o container fez antes de ser morto: `kubectl -n lab logs oomkill-abc -c app --previous`

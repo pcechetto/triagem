@@ -50,9 +50,14 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 						c.Name, orDefault(t.Reason, noReason), t.ExitCode, c.RestartCount))
 			}
 			if c.State.Type == "waiting" && c.State.Reason != "" && c.State.Reason != "ContainerCreating" && c.State.Reason != "PodInitializing" {
+				text := msg.Tf("container %s in waiting: %s", c.Name, c.State.Reason)
+				// The cause may be only here, as the events expire. The message of
+				// CrashLoopBackOff only repeats the wait.
+				if c.State.Message != "" && c.State.Reason != "CrashLoopBackOff" {
+					text += ": " + clipMiddle(c.State.Message, 200)
+				}
 				add(evidence.Fact{Code: evidence.FactContainerWaiting, Category: "container", Object: obj,
-					Container: c.Name, Reason: c.State.Reason},
-					msg.Tf("container %s in waiting: %s", c.Name, c.State.Reason))
+					Container: c.Name, Reason: c.State.Reason}, text)
 			}
 			if t := c.State.Termination; t != nil && t.ExitCode != 0 {
 				add(evidence.Fact{Code: evidence.FactContainerTerminated, Category: "container", Object: obj,
@@ -94,8 +99,9 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 	if n := p.Node; n != nil {
 		obj := "Node/" + n.Name
 		for _, cnd := range n.Conditions {
-			bad := (cnd.Type == "Ready" && cnd.Status != "True") || (cnd.Type != "Ready" && cnd.Status == "True")
-			if bad {
+			// Besides Ready, agents add conditions that are good when True, such as the
+			// NetworkingReady of EKS. The others, such as DiskPressure, are bad when True.
+			if good := strings.HasSuffix(cnd.Type, "Ready"); good == (cnd.Status != "True") {
 				add(evidence.Fact{Code: evidence.FactNodeConditionAbnormal, Category: "node", Object: obj,
 					Condition: cnd.Type, Reason: cnd.Reason, At: cnd.LastTransition},
 					msg.Tf("node %s: condition %s=%s (%s)", n.Name, cnd.Type, cnd.Status, orDefault(cnd.Reason, noReason)))
@@ -148,9 +154,9 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 	}
 	for _, l := range p.Logs {
 		if len(l.ErrorLines) > 0 {
-			text := msg.Tf("current log of container %s: %d error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
+			text := msg.Tf("current log of container %s: %d distinct error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
 			if l.Previous {
-				text = msg.Tf("previous log of container %s: %d error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
+				text = msg.Tf("previous log of container %s: %d distinct error line(s) before the final excerpt", l.Container, len(l.ErrorLines))
 			}
 			add(evidence.Fact{Code: evidence.FactLogErrorLines, Category: "log", Object: logObj, Container: l.Container}, text)
 		}

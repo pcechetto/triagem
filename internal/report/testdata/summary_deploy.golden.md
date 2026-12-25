@@ -17,8 +17,8 @@
 - Pods of the Deployment: 1; collected: 1
 - Pod `crashloop-79d86df4bc-q8w2e`: Running, 0/1 ready, 6 restart(s); last termination: `app` Error, exit 1, end 2026-12-14 12:05:00
 - Warning events: none in the API at the time of the collection
-- Log of `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 line(s) collected, 1 with error, erro, fatal, panic, exception, caused by or traceback
-- Log of the previous run of `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 line(s) collected, 1 with error, erro, fatal, panic, exception, caused by or traceback
+- Log of `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 line(s) collected, 1 recognized as error lines
+- Log of the previous run of `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 line(s) collected, 1 recognized as error lines
 
 ## Hypotheses
 
@@ -33,7 +33,7 @@ Evidence:
 - `pods/crashloop-79d86df4bc-q8w2e/evidence.json` `/pod/containers/0/lastTermination/exitCode`: `1`
 - `pods/crashloop-79d86df4bc-q8w2e/raw/logs/app.previous.log` `L1`: `2026-12-14T15:05:00Z error: DB_URL variable is missing`
 
-Next steps (the commands only read):
+Next steps (the commands shown only read; any change is up to you):
 
 - read the whole log of the previous run: `kubectl -n lab logs crashloop-79d86df4bc-q8w2e -c app --previous`
 
