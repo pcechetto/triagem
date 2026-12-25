@@ -149,7 +149,18 @@ const (
 	schedOnePod      = "readWriteOncePod"
 	schedSpread      = "topologySpread"
 	schedKeptAway    = "existingPodsAntiAffinity"
+	schedMaxVolumes  = "maxVolumes"
+	schedLostVolume  = "lostVolume"
+	schedNoSpace     = "freeStorage"
 )
+
+// controlPlaneTaints are the roles that a node of the control plane has in its taints: kubeadm
+// and most distributions, RKE, and the older name. The end of the key is free, and any other
+// role, such as infra, may be of a worker.
+var controlPlaneTaints = []string{
+	"node-role.kubernetes.io/control-plane", "node-role.kubernetes.io/controlplane",
+	"node-role.kubernetes.io/master", "node-role.kubernetes.io/etcd",
+}
 
 // schedVolumeText has the reasons about the volume of a bound claim, or about a claim
 // that binds when the pod is scheduled. "volume node affinity conflict" became "didn't
@@ -178,7 +189,10 @@ func parseScheduler(m string) []schedItem {
 		return nil
 	}
 	rest, _, _ = strings.Cut(rest, " preemption:")
-	rest = strings.TrimSuffix(strings.TrimSpace(rest), ".")
+	// The scheduler says so when a plugin, such as the one of DRA, tried to make room.
+	rest = strings.TrimSuffix(strings.TrimSpace(rest), " still not schedulable,")
+	// A claim that does not exist: `persistentvolumeclaim "x" not found. not found`.
+	rest = strings.TrimSuffix(strings.TrimSuffix(rest, ". not found"), ".")
 	var items []schedItem
 	for _, part := range strings.Split(rest, ", ") {
 		n, text, _ := strings.Cut(strings.TrimSpace(part), " ")
@@ -206,6 +220,12 @@ func parseScheduler(m string) []schedItem {
 			it.class = schedKeptAway
 		case strings.Contains(strings.ToLower(text), "persistentvolumeclaim") || schedVolumeText.MatchString(text):
 			it.class = schedVolume
+		case strings.Contains(text, "exceed max volume count"):
+			it.class = schedMaxVolumes
+		case strings.Contains(text, "bound to non-existent"):
+			it.class = schedLostVolume
+		case strings.Contains(text, "enough free storage"):
+			it.class = schedNoSpace
 		case strings.Contains(text, "node affinity/selector"):
 			it.class = schedNodeAff
 		case strings.Contains(text, "pod affinity") || strings.Contains(text, "pod anti-affinity"):
@@ -300,25 +320,25 @@ func (r *rules) podUnschedulable() {
 			} else {
 				details = append(details, r.msg.Tf("the nodes do not have enough free %s for the pod", it.resource))
 			}
-			next = append(next,
+			next = appendNew(next,
 				r.msg.Tf("compare the requests with what each node already has allocated: %s", "`kubectl describe nodes`"),
 				r.msg.T("then lower the requests, or add capacity to the cluster"))
 		case schedTaint:
 			switch key := it.resource; {
 			case key == "":
 				details = append(details, r.msg.T("some nodes have taints the pod does not tolerate, and the scheduler does not say which ones"))
-			case strings.HasPrefix(key, "node-role.kubernetes.io/"):
+			case slices.Contains(controlPlaneTaints, key):
 				details = append(details, r.msg.Tf("some nodes have the taint %s, which the pod does not tolerate (expected on control plane nodes)", key))
 			case key == "node.kubernetes.io/unschedulable":
 				details = append(details, r.msg.T("some nodes are cordoned"))
+			case key == "node.kubernetes.io/out-of-service":
+				details = append(details, r.msg.Tf("some nodes have the taint %s, which someone puts by hand on a node that was shut down", key))
 			case strings.HasPrefix(key, "node.kubernetes.io/"):
 				details = append(details, r.msg.Tf("some nodes have the taint %s, which Kubernetes sets when the node has a problem", key))
 			default:
 				details = append(details, r.msg.Tf("some nodes have the taint %s, which the pod does not tolerate", key))
 			}
-			if step := r.msg.Tf("list the taints of each node: %s", "`kubectl get nodes -o 'custom-columns=NAME:.metadata.name,TAINTS:.spec.taints[*].key'`"); !slices.Contains(next, step) {
-				next = append(next, step)
-			}
+			next = appendNew(next, r.msg.Tf("list the taints of each node: %s", "`kubectl get nodes -o 'custom-columns=NAME:.metadata.name,TAINTS:.spec.taints[*].key'`"))
 		case schedNodeAff:
 			details = append(details, r.msg.T("some nodes do not match the pod's nodeSelector or node affinity"))
 			next = append(next, r.msg.Tf("compare the node labels with the pod's nodeSelector and affinity: %s", "`kubectl get nodes --show-labels`"))
@@ -336,20 +356,24 @@ func (r *rules) podUnschedulable() {
 			next = append(next, r.msg.Tf("see the constraints of the pod, and compare them with where the similar pods run: %s and %s",
 				r.kubectl("get pod %s -o jsonpath='{.spec.topologySpreadConstraints}'", r.pod.Name), r.kubectl("get pods -o wide")))
 		case schedOnePod:
-			name := ""
+			var names []string
 			for i, c := range r.pod.Claims {
 				if k := slices.Index(c.AccessModes, "ReadWriteOncePod"); k >= 0 {
-					name = c.Name
+					names = append(names, c.Name)
 					ev = append(ev, at(c.AccessModes[k], "pod", "claims", i, "accessModes", k))
 				}
 			}
-			if name == "" {
+			switch len(names) {
+			case 0:
 				details = append(details, r.msg.T("a PersistentVolumeClaim of the pod is ReadWriteOncePod, and another pod already uses it"))
 				next = append(next, r.msg.Tf("see the claims and their status: %s", r.kubectl("get pvc")))
-				break
+			case 1:
+				details = append(details, r.msg.Tf("PersistentVolumeClaim %s is ReadWriteOncePod, and another pod already uses it", names[0]))
+				next = append(next, r.msg.Tf("see which pod uses the claim, in Used By: %s", r.kubectl("describe pvc %s", names[0])))
+			default: // the scheduler does not say which one
+				details = append(details, r.msg.Tf("the PersistentVolumeClaims %s are ReadWriteOncePod, and another pod already uses at least one of them", strings.Join(names, ", ")))
+				next = append(next, r.msg.Tf("see which pod uses each claim, in Used By: %s", r.kubectl("describe pvc %s", strings.Join(names, " "))))
 			}
-			details = append(details, r.msg.Tf("PersistentVolumeClaim %s is ReadWriteOncePod, and another pod already uses it", name))
-			next = append(next, r.msg.Tf("see which pod uses the claim, in Used By: %s", r.kubectl("describe pvc %s", name)))
 		case schedVolume:
 			if m := schedNoClaim.FindStringSubmatch(it.text); m != nil {
 				details = append(details, r.msg.Tf("PersistentVolumeClaim %s does not exist in namespace %s", m[1], r.pod.Namespace))
@@ -365,6 +389,15 @@ func (r *rules) podUnschedulable() {
 			}
 			details = append(details, r.msg.T("a PersistentVolumeClaim of the pod is not bound, or its volume is tied to other nodes"))
 			next = append(next, r.msg.Tf("see the claims and their status: %s", r.kubectl("get pvc")))
+		case schedMaxVolumes:
+			details = append(details, r.msg.T("some nodes already have as many volumes attached as their CSI driver allows"))
+			next = append(next, r.msg.Tf("see the limit of each node, in allocatable, and what is attached: %s and %s", "`kubectl get csinode -o yaml`", "`kubectl get volumeattachment`"))
+		case schedLostVolume:
+			details = append(details, r.msg.T("a PersistentVolumeClaim of the pod is bound to a PersistentVolume that does not exist any more"))
+			next = append(next, r.msg.Tf("see the claims and their status: %s", r.kubectl("get pvc")))
+		case schedNoSpace:
+			details = append(details, r.msg.T("the storage that some nodes can use has less free space than a PersistentVolumeClaim of the pod asks for"))
+			next = append(next, r.msg.Tf("compare the size of the claim with the free space that the CSI driver reports: %s and %s", r.kubectl("get pvc"), "`kubectl get csistoragecapacity -A`"))
 		case schedUnschedNode:
 			details = append(details, r.msg.T("some nodes are cordoned"))
 			next = append(next, r.msg.Tf("see which nodes are cordoned: %s", "`kubectl get nodes`"))
@@ -472,8 +505,12 @@ func (r *rules) volumeClaimNotBound() {
 			if cl.VolumeName != "" {
 				ev = append(ev, at(cl.VolumeName, "pod", "claims", i, "volumeName"))
 			}
-			text = r.msg.Tf("PersistentVolumeClaim %s lost its PersistentVolume %s (deleted or no longer available): the pod cannot mount it, and the data may be gone",
-				cl.Name, orDash(cl.VolumeName))
+			volume := strings.TrimSpace("PersistentVolume " + cl.VolumeName)
+			text = r.msg.Tf("PersistentVolumeClaim %s lost its %s (deleted or no longer available): the pod cannot mount it, and the data may be gone", cl.Name, volume)
+			if run := r.running(); run >= 0 {
+				ev = append(ev, at(r.pod.Containers[run].State.Type, "pod", "containers", run, "state", "type"))
+				text = r.msg.Tf("PersistentVolumeClaim %s lost its %s (deleted or no longer available): the pod is running, but a new one will not start, and the data may be gone", cl.Name, volume)
+			}
 			next = append(next, describe)
 			if cl.VolumeName != "" {
 				next = append(next, r.msg.Tf("check whether the volume still exists: %s", "`kubectl get pv "+cl.VolumeName+"`"))
@@ -805,6 +842,8 @@ var (
 	// The registry says that it does not have the image. A "not found" alone is not enough:
 	// containerd also says it of its own storage on the node.
 	pullNoImage = regexp.MustCompile(`manifest unknown|failed to resolve reference .*not found|manifest for \S+ not found|repository \S+ not found|code = notfound desc = .*failed to resolve`)
+	// The server that gives the token for the pull, and not the registry, is what did not find.
+	pullNoToken = regexp.MustCompile(`failed to (?:authorize|fetch (?:anonymous|oauth) token).*\b404 not found`)
 	pullSecrets = regexp.MustCompile(`image pull secrets \(([^)]+)\)`)
 	pullPrefix  = regexp.MustCompile(`^Failed to pull image "[^"]*": `)
 )
@@ -814,6 +853,8 @@ const (
 	pullOfPlatform    = "platform" // before noImage, which containerd also writes
 	pullOfCertificate = "certificate"
 	pullOfHTTP        = "http"
+	pullOfProxy       = "proxy"    // before refused, which also asks for authentication
+	pullOfNoToken     = "no token" // before noImage, as it is also a not found
 	pullOfNoImage     = "no image"
 	pullOfRefusal     = "refused"
 	pullOfNetwork     = "network"
@@ -830,6 +871,10 @@ func pullCause(message, image string) string {
 		return pullOfCertificate
 	case strings.Contains(d, "server gave http response to https client"):
 		return pullOfHTTP
+	case strings.Contains(d, "proxy authentication required"):
+		return pullOfProxy
+	case pullNoToken.MatchString(d):
+		return pullOfNoToken
 	case pullNoImage.MatchString(d) || strings.Contains(d, strings.ToLower(image)+": not found"):
 		return pullOfNoImage
 	case pullRefused.MatchString(d) || pull403.MatchString(d) || strings.Contains(d, "authentication required"):
@@ -859,7 +904,9 @@ func (r *rules) imagePullFailing() {
 		if k := strings.LastIndexByte(name, ':'); k >= 0 {
 			name = name[:k]
 		}
+		var tried time.Time // the last pull that failed
 		if k := r.latestEvent("Failed", `Failed to pull image "`+c.Image+`"`, `Failed to pull image "`+name+`:[MASKED]"`); k >= 0 {
+			tried = r.p.Events[k].At()
 			// The state is of now, and the kubelet does not send all the events of a long loop: the
 			// last one may be of a cause that is over.
 			if of := pullCause(r.p.Events[k].Message, c.Image); cause == pullOfOther || cause == of {
@@ -900,6 +947,16 @@ func (r *rules) imagePullFailing() {
 		case cause == pullOfHTTP:
 			text = r.msg.Tf("the registry of the image %s of container %s answers in HTTP, and the node only accepts HTTPS from it", c.Image, c.Name)
 			next = append(next, r.msg.T("give the registry a certificate, or allow this registry without TLS in the container runtime of each node (hosts.toml, in containerd)"))
+		case cause == pullOfProxy:
+			text = r.msg.Tf("the proxy between the node and the registry of the image %s of container %s asked for authentication, so the pull did not get to the registry", c.Image, c.Name)
+			next = append(next,
+				r.msg.T("check the proxy settings of the container runtime on the node (HTTP_PROXY, HTTPS_PROXY and NO_PROXY of its service): a registry that the node reaches directly goes in NO_PROXY"),
+				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
+		case cause == pullOfNoToken:
+			text = r.msg.Tf("the token server of the registry answered not found for the image %s of container %s: the address of the registry or the name of the image is likely wrong", c.Image, c.Name)
+			next = append(next,
+				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)),
+				r.msg.Tf("check the name of the image, from a machine with access to the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
 		case cause == pullOfNoImage:
 			text = r.msg.Tf("the registry does not have the image %s of container %s: the tag or the name is likely wrong", c.Image, c.Name)
 			next = append(next, r.msg.Tf("check that the tag exists in the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
@@ -920,7 +977,14 @@ func (r *rules) imagePullFailing() {
 			if k := r.latestEvent("FailedToRetrieveImagePullSecret"); k >= 0 {
 				if m := pullSecrets.FindStringSubmatch(r.p.Events[k].Message); m != nil {
 					ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
-					text += r.msg.Tf("; the kubelet could not read the pull Secret that the pod names (%s), so it asked without those credentials", m[1])
+					// The kubelet looks for the Secret in each attempt, so an older event may be of
+					// before someone created it. It does not send all the events of a long loop,
+					// so the Secret may also still be missing.
+					if when := r.p.Events[k].At(); when.IsZero() || tried.Sub(when) <= 10*time.Second {
+						text += r.msg.Tf("; the kubelet could not read the pull Secret that the pod names (%s), so it asked without those credentials", m[1])
+					} else {
+						text += r.msg.Tf("; %s ago the kubelet could not read the pull Secret that the pod names (%s): if that is still so, it asks without those credentials", minutes(r.p.CollectedAt.Sub(when)), m[1])
+					}
 					next = append([]string{r.msg.Tf("check whether the Secret exists in the namespace (only names and types): %s", r.kubectl("get secret %s", strings.ReplaceAll(m[1], ", ", " ")))}, next...)
 				}
 			}
@@ -944,7 +1008,7 @@ func (r *rules) imagePullFailing() {
 // registryOf is the address of the registry of an image, with the port.
 func registryOf(image string) string {
 	host, _, ok := strings.Cut(image, "/")
-	if !ok || !strings.ContainsAny(host, ".:") && host != "localhost" {
+	if !ok || !strings.ContainsAny(host, ".:") && host != "localhost" || host == "docker.io" || host == "index.docker.io" {
 		host = "registry-1.docker.io"
 	}
 	if !strings.Contains(host, ":") {
@@ -1088,27 +1152,27 @@ func (r *rules) configMapOrSecretMissing() {
 		return
 	}
 	latest, volumes := r.volumeFailures()
-	var failing []int
-	var last time.Time
-	for _, name := range volumes {
-		e := r.p.Events[latest[name]]
-		if e.Reason != "FailedMount" || len(missingRefs(e.Message)) == 0 || r.volumesMounted(e) {
-			continue
-		}
-		failing = append(failing, latest[name])
-		if e.At().After(last) {
+	var last time.Time // of any volume, whatever the cause
+	for _, k := range latest {
+		if e := r.p.Events[k]; e.At().After(last) {
 			last = e.At()
 		}
 	}
 	var refs []missingRef
 	var ev []evidence.Citation
 	var names []string
-	for _, k := range failing {
-		// The kubelet tries each volume again after two minutes at most: without a new
-		// failure for longer than that, this one was mounted.
+	old := "" // about the ones that may be there by now
+	for _, name := range volumes {
+		k := latest[name]
 		e := r.p.Events[k]
-		if last.Sub(e.At()) > 3*time.Minute {
+		if e.Reason != "FailedMount" || len(missingRefs(e.Message)) == 0 || r.volumesMounted(e) {
 			continue
+		}
+		// The kubelet tries each volume again after two minutes at most, but after 25 events
+		// about the pod it sends one every 5 minutes: without a newer failure, the object may
+		// have been created, or only its event is missing.
+		if !e.At().IsZero() && last.Sub(e.At()) > 3*time.Minute {
+			old += r.msg.Tf("; the last failure of %s was %s ago, so it may have been created since", r.describeRefs(missingRefs(e.Message)), minutes(r.p.CollectedAt.Sub(e.At())))
 		}
 		for _, m := range missingRefs(e.Message) {
 			if !slices.Contains(refs, m) {
@@ -1135,7 +1199,7 @@ func (r *rules) configMapOrSecretMissing() {
 	case len(refs) > 1:
 		text = r.msg.Tf("the pod does not start: %s references %s, none of them found in namespace %s", volume, r.describeRefs(refs), r.pod.Namespace)
 	}
-	r.add(evidence.FindingConfigMapOrSecretMissing, "", text, ev, r.missingRefSteps(refs))
+	r.add(evidence.FindingConfigMapOrSecretMissing, "", text+old, ev, r.missingRefSteps(refs))
 }
 
 // waitingToBeCreated returns the first container the kubelet has not created yet, or
@@ -1704,20 +1768,49 @@ func (r *rules) memoryLimitExceeded() {
 			when = r.msg.Tf(", %s ago", minutes(r.p.CollectedAt.Sub(*t.FinishedAt)))
 			ev = append(ev, at(t.FinishedAt.Format(time.RFC3339Nano), path("finishedAt")...))
 		}
+		// OOMKilled does not tell which limit was reached: the one of the container, the one of
+		// the pod or the memory of the node. With more than one, the text has all of them.
+		own, pod, system := c.Limits["memory"], r.pod.Limits["memory"], r.systemOOM(t)
+		var causes, next []string
+		if own != "" {
+			ev = append(ev, at(own, "pod", "containers", i, "limits", "memory"))
+			causes = append(causes, r.msg.Tf("it went over its limit (%s)", own))
+		}
+		if pod != "" {
+			ev = append(ev, at(pod, "pod", "limits", "memory"))
+			causes = append(causes, r.msg.Tf("the containers of the pod together went over the limit of the pod (%s)", pod))
+		}
+		if system >= 0 {
+			ev = append(ev, at(r.p.Events[system].Message, "events", system, "message"))
+			causes = append(causes, r.msg.T("the node ran out of memory, which reported SystemOOM at that time"))
+		}
 		var text string
-		var next []string
-		if lim := c.Limits["memory"]; lim != "" {
-			ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
-			text = r.msg.Tf("container %s was killed for using more memory than its limit (%s)%s: the process likely needs more memory than that, or it leaks", c.Name, lim, when)
-			if k := r.systemOOM(t); k >= 0 {
-				ev = append(ev, at(r.p.Events[k].Message, "events", k, "message"))
-				text = r.msg.Tf("container %s was killed for lack of memory%s: either it went over its limit (%s), or the node ran out of memory, which reported SystemOOM at that time", c.Name, when, lim)
+		switch {
+		case len(causes) > 1:
+			text = r.msg.Tf("container %s was killed for lack of memory%s: either %s", c.Name, when, strings.Join(causes, r.msg.T(", or ")))
+		case own != "":
+			text = r.msg.Tf("container %s was killed for using more memory than its limit (%s)%s: the process likely needs more memory than that, or it leaks", c.Name, own, when)
+		case pod != "":
+			text = r.msg.Tf("container %s was killed for lack of memory%s: it has no memory limit of its own, but the pod has one for all its containers (%s), which was likely reached", c.Name, when, pod)
+		case system >= 0:
+			text = r.msg.Tf("container %s was killed for lack of memory%s, and has no memory limit: %s", c.Name, when, causes[0])
+		default:
+			text = r.msg.Tf("container %s was killed for lack of memory%s, and has no memory limit: the node likely ran out of memory", c.Name, when)
+		}
+		if system >= 0 || own == "" && pod == "" {
+			if r.pod.NodeName != "" {
+				ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
 				next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
 			}
-			// A container that was not restarted, as the one of a Job, has no current usage.
-			if !r.podEnded() && (c.State.Type != "terminated" || c.LastTermination != nil) {
-				next = append(next, r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)))
+			if own == "" && pod == "" {
+				next = append(next, r.msg.Tf("see which pods use the most memory: %s", "`kubectl top pods -A --sort-by=memory`"))
 			}
+		}
+		// A container that was not restarted, as the one of a Job, has no current usage.
+		if !r.podEnded() && (c.State.Type != "terminated" || c.LastTermination != nil) {
+			next = append(next, r.usageSteps(c)...)
+		}
+		if own != "" {
 			readLog := r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name)
 			if t != c.LastTermination { // the run that was killed is the one of the current log
 				readLog = r.kubectl("logs %s -c %s", r.pod.Name, c.Name)
@@ -1725,24 +1818,26 @@ func (r *rules) memoryLimitExceeded() {
 			next = append(next,
 				r.msg.Tf("see what the container did before it was killed: %s", readLog),
 				r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
-		} else if lim := r.pod.Limits["memory"]; lim != "" {
-			ev = append(ev, at(lim, "pod", "limits", "memory"))
-			text = r.msg.Tf("container %s was killed for lack of memory%s: it has no memory limit of its own, but the pod has one for all its containers (%s), which was likely reached", c.Name, when, lim)
-			next = append(next,
-				r.msg.Tf("compare the current usage of all the containers with the limit of the pod: %s", r.kubectl("top pod %s --containers", r.pod.Name)),
-				r.msg.T("then raise the limit of the pod (spec.resources), or find which container grows"))
-		} else {
-			text = r.msg.Tf("container %s was killed for lack of memory%s, and has no memory limit: the node likely ran out of memory", c.Name, when)
-			if r.pod.NodeName != "" {
-				ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
-				next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
-			}
-			next = append(next, r.msg.Tf("see which pods use the most memory: %s", "`kubectl top pods -A --sort-by=memory`"))
+		}
+		if pod != "" {
+			next = append(next, r.msg.T("then raise the limit of the pod (spec.resources), or find which container grows"))
 		}
 		ev = append(ev, at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"))
 		r.explained[c.Name] = true
 		r.add(evidence.FindingMemoryLimitExceeded, c.Name, text, ev, next)
 	}
+}
+
+// usageSteps compares the memory in use with the limits that the container is under.
+func (r *rules) usageSteps(c evidence.Container) []string {
+	top := r.kubectl("top pod %s --containers", r.pod.Name)
+	switch {
+	case r.pod.Limits["memory"] != "":
+		return []string{r.msg.Tf("compare the current usage of all the containers with the limit of the pod: %s", top)}
+	case c.Limits["memory"] != "":
+		return []string{r.msg.Tf("compare the current usage with the limit: %s", top)}
+	}
+	return nil
 }
 
 // systemOOM is the event in which the kubelet says that the whole node ran out of memory when
@@ -1950,6 +2045,46 @@ func (r *rules) probeNotRun(e evidence.Event) string {
 		return r.msg.Tf("the program %s cannot be executed", f.refused)
 	}
 	return ""
+}
+
+// probeShell matches what the shell of a probe writes when it does not find a command: "sh: 1:
+// curl: not found", "/bin/sh: curl: not found", "bash: line 1: curl: command not found".
+var probeShell = regexp.MustCompile(`^(?:\S*/)?(?:sh|bash|dash|ash|ksh): (?:(?:line )?\d+: )?(\S+): (?:command )?not found$`)
+
+// probeLacks is the program that the shell of an exec probe did not find, or empty. The shell
+// itself runs, so the kubelet counts a check that failed. The action has to name the program, as a
+// script may call another one and go on without it, and the output can have nothing else: in
+// `curl ... || log`, the check fails for what curl says.
+func probeLacks(e evidence.Event, probeType, action string) string {
+	lines := strings.Split(strings.TrimSpace(strings.TrimPrefix(eventMessage(e), probePrefix(probeType)+"failed: ")), "\n")
+	program := ""
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		m := probeShell.FindStringSubmatch(line)
+		if m == nil {
+			return ""
+		}
+		program = m[1]
+	}
+	if program == "" || !regexp.MustCompile(`(?:^|[^\w./-])`+regexp.QuoteMeta(program)+`(?:$|[^\w./-])`).MatchString(action) {
+		return ""
+	}
+	return program
+}
+
+func (r *rules) lacks(program, action string) string {
+	return r.msg.Tf(": the program %s, which the probe (%s) calls, is not in the PATH of the container, so the check likely fails whatever the state of the app", program, action)
+}
+
+// probeOver tells whether the restarts for the probe seem to be over, and for how long the
+// container runs: it recovered, and no check of the probe failed in the last minutes.
+func (r *rules) probeOver(c evidence.Container, probeType string) (time.Duration, bool) {
+	up, ok := r.recovered(c)
+	last := r.failedCheck(c, probeType)
+	return up, ok && !last.IsZero() && r.p.CollectedAt.Sub(last) > recoveredAfter
 }
 
 func (r *rules) probeMessage(e evidence.Event, probeType string) string {
@@ -2196,13 +2331,28 @@ func (r *rules) livenessProbeFailing() {
 			r.explained[c.Name] = true
 		}
 		e, action := r.p.Events[k], c.Probes[j].Action
-		text := r.msg.Tf("the kubelet restarts container %s because its liveness probe fails (%s): the probe (%s) likely does not match what the app serves, or the app does not answer in time",
-			c.Name, r.probeMessage(e, "liveness"), action)
+		said := r.probeMessage(e, "liveness")
+		text := r.msg.Tf("the kubelet restarts container %s because its liveness probe fails (%s)", c.Name, said)
+		program := probeLacks(e, "liveness", action)
+		up, over := r.probeOver(c, "liveness")
+		switch {
+		case program != "":
+			text += r.lacks(program, action)
+		case over:
+			text = r.msg.Tf("the kubelet restarted container %s because its liveness probe failed (%s): the app likely did not answer the probe (%s) in time", c.Name, said, action) +
+				r.msg.Tf("; it has been running and Ready for %s, so this may be over", minutes(up))
+		default:
+			text += r.msg.Tf(": the probe (%s) likely does not match what the app serves, or the app does not answer in time", action)
+		}
 		ev := []evidence.Citation{
 			at(e.Message, "events", k, "message"),
 			at(itoa(e.Count), "events", k, "count"),
 			at(action, "pod", "containers", i, "probes", j, "action"),
 			at(itoa(c.RestartCount), "pod", "containers", i, "restartCount"),
+		}
+		if program != "" {
+			r.add(evidence.FindingLivenessProbeFailing, c.Name, text, ev, r.probeNotRunSteps())
+			continue
 		}
 		r.add(evidence.FindingLivenessProbeFailing, c.Name, text, ev, []string{
 			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
@@ -2238,14 +2388,31 @@ func (r *rules) startupProbeFailing() {
 			r.explained[c.Name] = true
 		}
 		budget := int64(p.InitialDelay) + int64(p.FailureThreshold)*int64(p.Period)
+		said := r.probeMessage(e, "startup")
 		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
-			c.Name, r.probeMessage(e, "startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+			c.Name, said, p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+		program := probeLacks(e, "startup", p.Action)
+		up, over := r.probeOver(c, "startup")
+		switch {
+		case program != "":
+			text = r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s)", c.Name, said) + r.lacks(program, p.Action)
+		case over:
+			text = r.msg.Tf("the kubelet restarted container %s because its startup probe failed (%s) before the app was up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needed more time",
+				c.Name, said, p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+		}
 		if killed := r.probeKill(c, "startup"); killed >= 0 {
 			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
 			if t := c.LastTermination; t != nil && r.endedByProbe(c, "startup", t) {
 				ev = append(ev, at(itoa(t.ExitCode), "pod", "containers", i, "lastTermination", "exitCode"))
 				text += r.msg.Tf("; its last termination (%s, code %d) is the kubelet stopping it, not the app failing on its own", orDash(t.Reason), t.ExitCode)
 			}
+		}
+		if program != "" {
+			r.add(evidence.FindingStartupProbeFailing, c.Name, text, ev, r.probeNotRunSteps())
+			continue
+		}
+		if over {
+			text += r.msg.Tf("; it has been running and Ready for %s, so this may be over", minutes(up))
 		}
 		r.add(evidence.FindingStartupProbeFailing, c.Name, text, ev, []string{
 			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
@@ -2332,8 +2499,12 @@ func (r *rules) readinessProbeFailing() {
 				ev, r.probeNotRunSteps())
 			continue
 		}
-		text := r.msg.Tf("container %s is not ready because its readiness probe fails (%s), so the Services that select the pod send it no traffic, unless they set publishNotReadyAddresses: the probe (%s) likely checks a state the app has not reached, or the wrong port or path",
-			c.Name, r.probeMessage(e, "readiness"), action)
+		text := r.msg.Tf("container %s is not ready because its readiness probe fails (%s), so the Services that select the pod send it no traffic, unless they set publishNotReadyAddresses", c.Name, r.probeMessage(e, "readiness"))
+		if program := probeLacks(e, "readiness", action); program != "" {
+			r.add(evidence.FindingReadinessProbeFailing, c.Name, text+r.lacks(program, action), ev, r.probeNotRunSteps())
+			continue
+		}
+		text += r.msg.Tf(": the probe (%s) likely checks a state the app has not reached, or the wrong port or path", action)
 		r.add(evidence.FindingReadinessProbeFailing, c.Name, text, ev, []string{
 			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
 			r.msg.Tf("see what the container is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
@@ -2500,7 +2671,8 @@ func (r *rules) upBetweenEnds(c evidence.Container) bool {
 const clockSkew = 5 * time.Minute
 
 // recoveredAfter is the longest wait of CrashLoopBackOff. A container that is Ready for longer
-// than that, and for longer than its last run took, is not between two ends of a loop.
+// than that, and for more than twice what its last run took, is likely not between two ends of a
+// loop: the runs of a loop take about the same time, but not exactly.
 const recoveredAfter = 5 * time.Minute
 
 // recovered tells whether a container that ended a few times, as when it started before its
@@ -2510,7 +2682,7 @@ func (r *rules) recovered(c evidence.Container) (time.Duration, bool) {
 		return 0, false
 	}
 	up := r.p.CollectedAt.Sub(*c.State.StartedAt)
-	if t := c.LastTermination; t != nil && t.StartedAt != nil && t.FinishedAt != nil && up <= t.FinishedAt.Sub(*t.StartedAt) {
+	if t := c.LastTermination; t != nil && t.StartedAt != nil && t.FinishedAt != nil && up <= 2*t.FinishedAt.Sub(*t.StartedAt) {
 		return 0, false
 	}
 	return up, up > recoveredAfter
@@ -2519,10 +2691,14 @@ func (r *rules) recovered(c evidence.Container) (time.Duration, bool) {
 // upNow completes the text of a loop with what the state of the container shows.
 func (r *rules) upNow(c evidence.Container) string {
 	if d, ok := r.recovered(c); ok {
-		return r.msg.Tf("; it has been running and Ready for %s, so this may be over", d.Round(time.Second))
+		return r.msg.Tf("; it has been running and Ready for %s, so this may be over", minutes(d))
 	}
-	return r.msg.Tf("; it is running now, after %d restarts, and its last end was %s before the collection",
-		c.RestartCount, max(0, r.p.CollectedAt.Sub(*c.LastTermination.FinishedAt)).Round(time.Second))
+	ago := max(0, r.p.CollectedAt.Sub(*c.LastTermination.FinishedAt))
+	when := minutes(ago)
+	if ago < time.Minute {
+		when = strconv.Itoa(int(ago/time.Second)) + " s"
+	}
+	return r.msg.Tf("; it is running now, after %d restarts, and its last end was %s before the collection", c.RestartCount, when)
 }
 
 func (r *rules) containerCrashing() {
@@ -2576,16 +2752,19 @@ func (r *rules) containerCrashing() {
 				program, file, line, n = p, name, l, m
 			}
 		}
+		said := ""
 		if n > 0 {
-			ev = append(ev, inLog(file, line, n))
+			var more []evidence.Citation
+			said, more = r.quoteError(file, line, n)
+			ev = append(append(ev, inLog(file, line, n)), more...)
 		}
 		if codeLost(run) {
 			fromLog := ""
 			switch {
 			case n > 0 && file == current:
-				fromLog = r.msg.Tf("; the last error line of the last run is: %s", quote(line))
+				fromLog = r.msg.Tf("; the last error line of the last run is: %s", said)
 			case n > 0:
-				fromLog = r.msg.Tf("; the last error line of the previous run is: %s", quote(line))
+				fromLog = r.msg.Tf("; the last error line of the previous run is: %s", said)
 			}
 			r.endWithoutCode(i, c, run, up, fromLog, ev)
 			continue
@@ -2607,10 +2786,11 @@ func (r *rules) containerCrashing() {
 			text += r.msg.T(": its command was not found in the image")
 		case t.ExitCode == 126, t.ExitCode == 127:
 			what, cited := r.shellFailed(t.ExitCode, first, second)
-			text += what
+			line = citedLine(cited)
+			text += what + r.otherArch(line)
 			ev = appendNew(ev, cited...)
 		case t.ExitCode == 137:
-			cause, cited := r.killed(i, c, r.killingProbe(c, run) >= 0, hook >= 0)
+			cause, cited := r.killed(i, c, run, r.killingProbe(c, run) >= 0, hook >= 0)
 			if over {
 				text += r.msg.T(": it was killed with SIGKILL, it did not exit on its own") + "; " + cause
 			} else {
@@ -2631,9 +2811,9 @@ func (r *rules) containerCrashing() {
 			}
 			switch {
 			case n > 0 && file == current:
-				text += r.msg.Tf("; the last error line of the last run is: %s", quote(line))
+				text += r.msg.Tf("; the last error line of the last run is: %s", said)
 			case n > 0:
-				text += r.msg.Tf("; the last error line of the previous run is: %s", quote(line))
+				text += r.msg.Tf("; the last error line of the previous run is: %s", said)
 			default:
 				what, cited, from := r.noErrorLine(first, second)
 				text += what
@@ -2713,6 +2893,10 @@ var (
 // after a command that fails, and the order of stdout and stderr changes.
 const shellLines = 20
 
+// shellLine starts a line that a shell writes: "sh: psqlx: not found", "/bin/sh: 1: psqlx: not
+// found", "/entry.sh: line 3: psqlx: command not found"; and env, of a first line (#!).
+var shellLine = regexp.MustCompile(`^(?:(?:\S*/)?(?:sh|bash|dash|ash|ksh|zsh): |\S+: (?:line )?\d+: |(?:\S*/)?env: )`)
+
 // shellFailed words the codes that a shell ends with when it cannot run a command: 126, it
 // is not executable, and 127, it was not found. The command of the container itself never
 // gets this far, as the runtime fails before the process exists (ContainerNotStarting).
@@ -2729,24 +2913,37 @@ func (r *rules) shellFailed(code int32, files ...string) (string, []evidence.Cit
 			continue
 		}
 		lines := r.rawLines(file)
-		for i := n; i > max(0, n-shellLines); i-- {
-			line := strings.TrimSpace(plain(lines[i-1]))
-			library := code == 127 && noLibrary.MatchString(line)
-			if !library && !says.MatchString(line) {
-				continue
+		// The line of a shell first: a script that keeps the code of the command goes on, and
+		// other commands, or the app, may write the same words after it.
+		for _, ofShell := range []bool{true, false} {
+			for i := n; i > max(0, n-shellLines); i-- {
+				line := strings.TrimSpace(plain(lines[i-1]))
+				library := code == 127 && noLibrary.MatchString(line)
+				if !library && (!says.MatchString(line) || ofShell && !shellLine.MatchString(line) || lowLevel.MatchString(line)) {
+					continue
+				}
+				if library {
+					text = r.msg.T(": a library of a program that it ran is missing, or is of another version")
+				}
+				return text + r.msg.Tf("; its log says: %s", clip(line)), []evidence.Citation{inLog(file, lines[i-1], i)}
 			}
-			if library {
-				text = r.msg.T(": a library of a program that it ran is missing, or is of another version")
-			}
-			return text + r.msg.Tf("; its log says: %s", clip(line)), []evidence.Citation{inLog(file, lines[i-1], i)}
 		}
 		text = r.usualCode(code)
 		if line, m := r.lastErrorLine(file); m > 0 {
-			return text + r.msg.Tf("; the last error line of its log is: %s", quote(line)), []evidence.Citation{inLog(file, line, m)}
+			said, more := r.quoteError(file, line, m)
+			return text + r.msg.Tf("; the last error line of its log is: %s", said), append([]evidence.Citation{inLog(file, line, m)}, more...)
 		}
 		return text + r.msg.Tf("; the last line of its log is: %s", quote(last)), []evidence.Citation{inLog(file, last, n)}
 	}
 	return r.usualCode(code), nil
+}
+
+// citedLine is the line of the first citation, or empty.
+func citedLine(ev []evidence.Citation) string {
+	if len(ev) == 0 {
+		return ""
+	}
+	return ev[0].Value
 }
 
 func (r *rules) usualCode(code int32) string {
@@ -2761,14 +2958,14 @@ func inLog(file, line string, n int) evidence.Citation {
 	return evidence.Citation{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)}
 }
 
-// appendNew leaves out the citations that are already there.
-func appendNew(ev []evidence.Citation, more ...evidence.Citation) []evidence.Citation {
-	for _, c := range more {
-		if !slices.Contains(ev, c) {
-			ev = append(ev, c)
+// appendNew leaves out the citations, or the steps, that are already there.
+func appendNew[T comparable](list []T, more ...T) []T {
+	for _, v := range more {
+		if !slices.Contains(list, v) {
+			list = append(list, v)
 		}
 	}
-	return ev
+	return list
 }
 
 // noErrorLine words a log without a line of error. Its last line may still tell the cause, in
@@ -3013,36 +3210,54 @@ func (r *rules) seeHook(c evidence.Container) string {
 // memory is given here as a likely cause. With doubt, as when a hook may have ended the
 // run, no cause is the most likely one: the package has an event of the hook, and none of
 // memory. probe tells whether a probe kill is one of the causes.
-func (r *rules) killed(i int, c evidence.Container, probe, doubt bool) (string, []evidence.Citation) {
-	lim := c.Limits["memory"]
+func (r *rules) killed(i int, c evidence.Container, run *evidence.Termination, probe, doubt bool) (string, []evidence.Citation) {
+	own, pod, system := c.Limits["memory"], r.pod.Limits["memory"], r.systemOOM(run)
 	var ev []evidence.Citation
-	if lim != "" {
-		ev = append(ev, at(lim, "pod", "containers", i, "limits", "memory"))
-	} else if r.pod.NodeName != "" {
+	if own != "" {
+		ev = append(ev, at(own, "pod", "containers", i, "limits", "memory"))
+	}
+	if pod != "" {
+		ev = append(ev, at(pod, "pod", "limits", "memory"))
+	}
+	limit := ""
+	switch {
+	case own != "" && pod != "":
+		limit = r.msg.Tf("its limit (%s) or than the one of the pod (%s)", own, pod)
+	case own != "":
+		limit = r.msg.Tf("its limit (%s)", own)
+	case pod != "":
+		limit = r.msg.Tf("the limit of the pod (%s)", pod)
+	case r.pod.NodeName != "":
 		ev = append(ev, at(r.pod.NodeName, "pod", "nodeName"))
 	}
+	var text string
 	switch {
-	case probe && lim != "":
-		return r.msg.Tf("the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
+	case probe && limit != "":
+		text = r.msg.Tf("the kubelet may have killed it for a failing liveness or startup probe, or it may have used more memory than %s, although Kubernetes did not report OOMKilled", limit)
 	case probe:
-		return r.msg.T("the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory"), ev
-	case lim != "" && doubt:
-		return r.msg.Tf("it may have used more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
-	case lim != "":
-		return r.msg.Tf("the most likely cause is using more memory than its limit (%s), although Kubernetes did not report OOMKilled", lim), ev
+		text = r.msg.T("the kubelet may have killed it for a failing liveness or startup probe, or the node may have run out of memory")
+	case limit != "" && (doubt || system >= 0):
+		text = r.msg.Tf("it may have used more memory than %s, although Kubernetes did not report OOMKilled", limit)
+	case limit != "":
+		text = r.msg.Tf("the most likely cause is using more memory than %s, although Kubernetes did not report OOMKilled", limit)
 	default:
-		return r.msg.T("it has no memory limit, so the node may have run out of memory"), ev
+		text = r.msg.T("it has no memory limit, so the node may have run out of memory")
 	}
+	if system >= 0 {
+		ev = append(ev, at(r.p.Events[system].Message, "events", system, "message"))
+		if limit != "" {
+			text += r.msg.T("; or ") + r.msg.T("the node ran out of memory, which reported SystemOOM at that time")
+		} else {
+			text += r.msg.T("; the node reported SystemOOM at that time")
+		}
+	}
+	return text, ev
 }
 
 // killedSteps are the next steps of a SIGKILL: who sent it, then the log. The
 // environment does not help here.
 func (r *rules) killedSteps(c evidence.Container, readLog string) []string {
-	var next []string
-	if c.Limits["memory"] != "" {
-		next = append(next, r.msg.Tf("compare the current usage with the limit: %s", r.kubectl("top pod %s --containers", r.pod.Name)))
-	}
-	next = append(next, r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", r.kubectl("describe pod %s", r.pod.Name)))
+	next := append(r.usageSteps(c), r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", r.kubectl("describe pod %s", r.pod.Name)))
 	if r.pod.NodeName != "" {
 		next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
 	}
@@ -3240,19 +3455,18 @@ func (r *rules) containerExitedWithError() {
 		if program != "" {
 			line, n = last, m
 		}
-		if n > 0 {
-			ev = append(ev, inLog(file, line, n))
-		}
 		fromLog, lastCited, _ := r.noErrorLine(file)
 		if n > 0 {
-			fromLog, lastCited = r.msg.Tf("; the last error line of its log is: %s", quote(line))+r.otherArch(line), nil
+			said, more := r.quoteError(file, line, n)
+			ev = append(append(ev, inLog(file, line, n)), more...)
+			fromLog, lastCited = r.msg.Tf("; the last error line of its log is: %s", said)+r.otherArch(line), nil
 		}
 		if program != "" {
 			fromLog = r.noInterpreter(program)
 		}
 		cause, cited, next := r.exitCause(i, c, run, fromLog, lastCited)
 		if r.otherArch(line) != "" {
-			next = append(next, r.archStep())
+			next = appendNew(next, r.archStep())
 		}
 		if program != "" {
 			next = append(next, r.interpreterSteps()...)
@@ -3320,17 +3534,20 @@ func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination
 		var cited []evidence.Citation
 		if run.ExitCode == 137 {
 			text = r.msg.T(": it was killed with SIGKILL, it did not exit on its own")
-			cause, cited = r.killed(i, c, probe >= 0, true)
+			cause, cited = r.killed(i, c, run, probe >= 0, true)
 			if check >= 0 || probe >= 0 {
 				next = append(next, r.msg.Tf("look for a Killing event, which tells that the kubelet killed it for a probe: %s", describe))
 			}
-			if c.Limits["memory"] != "" {
-				next = append(next, readLog, r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
-			} else {
-				if r.pod.NodeName != "" {
-					next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
-				}
-				next = append(next, readLog)
+			own, pod := c.Limits["memory"] != "", r.pod.Limits["memory"] != ""
+			if r.pod.NodeName != "" && (!own && !pod || r.systemOOM(run) >= 0) {
+				next = append(next, r.msg.Tf("check memory pressure and allocation on the node: %s", "`kubectl describe node "+r.pod.NodeName+"`"))
+			}
+			next = append(next, readLog)
+			if own {
+				next = append(next, r.msg.T("then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"))
+			}
+			if pod {
+				next = append(next, r.msg.T("then raise the limit of the pod (spec.resources), or find which container grows"))
 			}
 		} else {
 			text = r.msg.T(": it was stopped by SIGTERM, it did not exit on its own")
@@ -3345,7 +3562,10 @@ func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination
 	switch run.ExitCode {
 	case 126, 127:
 		what, cited := r.shellFailed(run.ExitCode, "logs/"+c.Name+".log")
-		text = what
+		text = what + r.otherArch(citedLine(cited))
+		if r.otherArch(citedLine(cited)) != "" {
+			next = append(next, r.archStep())
+		}
 		ev = append(ev, cited...)
 	default:
 		text = fromLog

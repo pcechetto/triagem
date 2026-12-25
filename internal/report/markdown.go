@@ -632,7 +632,7 @@ func (m *md) gaps(ls []evidence.Item) {
 		return
 	}
 	for _, l := range ls {
-		m.f("- %s\n", l.Text)
+		m.f("- %s\n", visible(l.Text))
 	}
 }
 
@@ -642,7 +642,7 @@ func (m *md) notes(ns []evidence.Item) {
 	}
 	m.f("\n## %s\n\n", m.msg.T("Notes"))
 	for _, n := range ns {
-		m.f("- %s\n", n.Text)
+		m.f("- %s\n", visible(n.Text))
 	}
 }
 
