@@ -235,6 +235,12 @@ func TestVolumesTogether(t *testing.T) {
 	}
 	wants(t, "another volume fails now", fs[0].Text, "volume a references", "was 10 min ago, so it may have been created since")
 
+	p = creating(failure("a", conf, 10*time.Minute), failure("b", cred, 10*time.Minute), failure("c", `secret "tls" not found`, time.Second))
+	wants(t, "two", only(t, p, evidence.FindingConfigMapOrSecretMissing).Text, "; the last failures of ConfigMap conf, Secret cred were 10 min ago, so they may have been created since", "!it may have")
+
+	p = creating(failure("a", conf, 10*time.Minute), failure("b", conf, time.Second))
+	wants(t, "the same one fails now", only(t, p, evidence.FindingConfigMapOrSecretMissing).Text, "volumes a, b reference ConfigMap conf", "!may have been created")
+
 	// Alone, there is nothing newer to compare with.
 	f = only(t, creating(failure("a", conf, 10*time.Minute)), evidence.FindingConfigMapOrSecretMissing)
 	wants(t, "alone", f.Text, "conf", "!may have been created")

@@ -1161,7 +1161,9 @@ func (r *rules) configMapOrSecretMissing() {
 	var refs []missingRef
 	var ev []evidence.Citation
 	var names []string
-	old := "" // about the ones that may be there by now
+	var ages []string // of the last failure of the ones that may be there by now
+	old := map[string][]missingRef{}
+	var missing []missingRef // the ones that failed in the last attempts
 	for _, name := range volumes {
 		k := latest[name]
 		e := r.p.Events[k]
@@ -1172,13 +1174,13 @@ func (r *rules) configMapOrSecretMissing() {
 		// about the pod it sends one every 5 minutes: without a newer failure, the object may
 		// have been created, or only its event is missing.
 		if !e.At().IsZero() && last.Sub(e.At()) > 3*time.Minute {
-			old += r.msg.Tf("; the last failure of %s was %s ago, so it may have been created since", r.describeRefs(missingRefs(e.Message)), minutes(r.p.CollectedAt.Sub(e.At())))
+			age := minutes(r.p.CollectedAt.Sub(e.At()))
+			ages = appendNew(ages, age)
+			old[age] = appendNew(old[age], missingRefs(e.Message)...)
+		} else {
+			missing = append(missing, missingRefs(e.Message)...)
 		}
-		for _, m := range missingRefs(e.Message) {
-			if !slices.Contains(refs, m) {
-				refs = append(refs, m)
-			}
-		}
+		refs = appendNew(refs, missingRefs(e.Message)...)
 		ev = append(ev, at(e.Message, "events", k, "message"), at(strconv.Itoa(int(e.Count)), "events", k, "count"))
 		if v := mountVolume.FindStringSubmatch(e.Message); v != nil {
 			names = append(names, v[1])
@@ -1199,7 +1201,17 @@ func (r *rules) configMapOrSecretMissing() {
 	case len(refs) > 1:
 		text = r.msg.Tf("the pod does not start: %s references %s, none of them found in namespace %s", volume, r.describeRefs(refs), r.pod.Namespace)
 	}
-	r.add(evidence.FindingConfigMapOrSecretMissing, "", text+old, ev, r.missingRefSteps(refs))
+	for _, age := range ages {
+		// Another volume may have the same reference, and still fail for it.
+		switch maybe := slices.DeleteFunc(old[age], func(m missingRef) bool { return slices.Contains(missing, m) }); len(maybe) {
+		case 0:
+		case 1:
+			text += r.msg.Tf("; the last failure of %s was %s ago, so it may have been created since", r.describeRefs(maybe), age)
+		default:
+			text += r.msg.Tf("; the last failures of %s were %s ago, so they may have been created since", r.describeRefs(maybe), age)
+		}
+	}
+	r.add(evidence.FindingConfigMapOrSecretMissing, "", text, ev, r.missingRefSteps(refs))
 }
 
 // waitingToBeCreated returns the first container the kubelet has not created yet, or
@@ -2339,7 +2351,7 @@ func (r *rules) livenessProbeFailing() {
 		case program != "":
 			text += r.lacks(program, action)
 		case over:
-			text = r.msg.Tf("the kubelet restarted container %s because its liveness probe failed (%s): the app likely did not answer the probe (%s) in time", c.Name, said, action) +
+			text = r.msg.Tf("the kubelet restarted container %s because its liveness probe failed (%s): the app likely did not answer the probe (%s), or answered with an error, at that time", c.Name, said, action) +
 				r.msg.Tf("; it has been running and Ready for %s, so this may be over", minutes(up))
 		default:
 			text += r.msg.Tf(": the probe (%s) likely does not match what the app serves, or the app does not answer in time", action)
