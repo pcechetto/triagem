@@ -301,8 +301,12 @@ func TestTagsStayVisible(t *testing.T) {
 	p := oomPackage(i18n.Printer{})
 	p.Events[0].Message = "invalid value <nil>"
 	p.KeyFacts = []evidence.Fact{{Text: "message <none>"}}
-	if got := rendered(p); !strings.Contains(got, `invalid value \<nil>`) || !strings.Contains(got, `message \<none>`) {
-		t.Errorf("a tag would be hidden:\n%s", got)
+	p.Gaps, p.Notes = []evidence.Item{{Text: "gap <nil>"}}, []evidence.Item{{Text: "note <nil>"}}
+	got := rendered(p)
+	for _, want := range []string{`invalid value \<nil>`, `message \<none>`, `gap \<nil>`, `note \<nil>`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("a tag would be hidden, without %q:\n%s", want, got)
+		}
 	}
 }
 
