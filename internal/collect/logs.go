@@ -79,7 +79,14 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 			if st != nil && st.State.Waiting != nil {
 				cause = st.State.Waiting.Reason
 			}
-			run.addLogNote(name, run.msg.Tf("never started (%s); no logs", cause))
+			note := run.msg.Tf("never started (%s); no logs", cause)
+			// The kubelet shows the container as waiting until its postStart hook ends.
+			if slices.ContainsFunc(run.p.Events, func(e evidence.Event) bool {
+				return e.Object == "Pod/"+pod.Name && e.Container == name && e.Reason == "Started"
+			}) {
+				note = run.msg.T("started, but the kubelet only gives its log after its postStart hook ends")
+			}
+			run.addLogNote(name, note)
 			continue
 		}
 		fetch(name, false)

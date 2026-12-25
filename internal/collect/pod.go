@@ -204,6 +204,9 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 		QoS:       string(pod.Status.QOSClass),
 		CreatedAt: pod.CreationTimestamp.Time.UTC(),
 	}
+	if res := pod.Spec.Resources; res != nil {
+		r.Limits = resources(res.Limits)
+	}
 	if d := pod.DeletionTimestamp; d != nil {
 		r.DeletionTimestamp = utc(d.Time)
 	}

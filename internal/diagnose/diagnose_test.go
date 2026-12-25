@@ -347,7 +347,7 @@ func TestLabScenarios(t *testing.T) {
 			}
 		}},
 		{"43-cronjob-fails", []string{"ContainerExitedWithError/report"}, func(t *testing.T, f evidence.Finding) {
-			if !strings.Contains(f.Text, "of Job report-29963502 ended with code 4") || !strings.Contains(f.Text, "no error line") || !hasStep(f, "logs report-29963502-kgf8s -c report`") {
+			if !strings.Contains(f.Text, "of Job report-29963502 ended with code 4") || !strings.HasSuffix(f.Text, "recognized as an error, and the last one is: report: timeout talking to s3") || !hasStep(f, "logs report-29963502-kgf8s -c report`") {
 				t.Errorf("Job of a CronJob: %+v", f)
 			}
 		}},
@@ -447,7 +447,7 @@ func TestNodeNotReady(t *testing.T) {
 		cites    []string
 	}{
 		{"node package", nil, lost(), []evidence.Event{nodeEvent(since)}, []string{"NodeNotReady/"},
-			[]string{"node n1 lost contact with the control plane 7 min ago (Kubelet stopped posting node status): the machine is off", "the last ones reported"},
+			[]string{"node n1 lost contact with the control plane 7 min ago (Kubelet stopped posting node status): likely the machine is off", "the last ones reported"},
 			[]string{"cordoned", "Terminating"}, []string{"kubectl get nodes", "describe node n1", "journalctl -u kubelet", "spec.nodeName=n1"}, []string{"StatefulSet"},
 			[]string{"Unknown", "NodeStatusUnknown", "Node n1 status is now: NodeNotReady"}},
 		{"the event of an earlier time is not cited", nil, lost(), []evidence.Event{nodeEvent(since.Add(-20 * time.Minute))}, []string{"NodeNotReady/"},
@@ -1534,7 +1534,7 @@ func TestRules(t *testing.T) {
 				LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 2},
 				Env:             []evidence.EnvRef{{Name: "DB_URL", Source: "secret db/url"}}})
 		}, []string{"ContainerCrashing/app"}, func(t *testing.T, fs []evidence.Finding) {
-			if !strings.Contains(fs[0].Text, "no error line") || !hasStep(fs[0], "/pod/containers/0/env") {
+			if !strings.Contains(fs[0].Text, "no log line from it") || !hasStep(fs[0], "/pod/containers/0/env") {
 				t.Errorf("no-log variant: %+v", fs[0])
 			}
 		}},

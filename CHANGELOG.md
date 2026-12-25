@@ -22,6 +22,21 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The hypotheses about a probe had empty parentheses when its command fails without a message, such as `test -f`. They now say that it wrote nothing.
 - The error of a node that is not found names the nodes with that name in part, such as without the domain, or with that address. The one of `<namespace>/statefulset/<name>`, and of the other types that are not collected, says to pass one of the pods.
 - `triagem doctor` said that a target without a namespace is searched in all of them without checking the permission to list Deployments, which the search also needs. It also checks the one to list ReplicaSets.
+- The hypotheses and the counts of the log missed many errors, such as `KeyError`, `CRITICAL`, `[emerg]`, `permission denied` or a colored `ERROR`, and took for an error lines such as `0 errors`, `"error":null` or an `info` line about an error page. The level of a line in JSON, logfmt or klog now decides, and the patterns are in `docs/evidence.md`. The exception that ends a Python traceback is quoted, and not what `npm` or `make` say after the cause.
+- `ContainerCrashing` said that the log had no line of error when it had no log, and did not show the last line of the log when no pattern matched it. It now does both.
+- `ContainerCrashing` said that a container exits on its own when a restart of the node had lost its status (`Unknown`, code 255).
+- A container that ended a few times while it started, and has been `Ready` for a while since, was still "restarted in a loop" for an hour. The text now says that it may be over.
+- With codes 126 and 127, the text cited the last line of the log as if it were of the shell. It now looks for the line that names the command, tells a missing library apart, and without that line only says what the code usually means.
+- `ImagePullFailing` said that the node could not reach a registry whose TLS certificate it refused, or that answers in HTTP, and that an image could not be pulled with `imagePullPolicy: Never`, which forbids pulling it. It also tells when the kubelet could not read the pull Secret.
+- `PodUnschedulable` said that a taint that the scheduler does not name was the one of the control plane, that a claim in use by another pod (`ReadWriteOncePod`) was not bound, and that the anti-affinity of other pods was the one of the pod. It did not explain `topologySpreadConstraints`.
+- `ConfigMapOrSecretMissing` was raised after the ConfigMap or Secret had been created and mounted, and showed only one of the volumes that failed.
+- `MemoryLimitExceeded` blamed the limit of the container when the node had run out of memory at the same time (`SystemOOM`), and the node when the limit was the one of the pod. New optional field `pod.limits` in `evidence.json`; `schemaVersion` stays 3.
+- `ReadinessProbeFailing` was raised from a check of the run before. When the command of a readiness or startup probe does not exist in the container, the text now says so, and the startup one, which never restarts the container, raises `StartupProbeFailing`.
+- `PodEvicted` said to compare inodes and process IDs with the requests, which nobody makes.
+- A program of another architecture (`exec format error`) is now explained.
+- A node condition that is good when `True`, such as the `NetworkingReady` of EKS, was a key fact as if it were bad.
+- `summary.md` says that the events of a StatefulSet, a DaemonSet or a Job are not read, shows the message of a container in waiting in the key facts, shows `<nil>` and `<none>` when it is rendered, and cuts in the middle a line of log with more than 2000 characters, which the raw file keeps whole.
+- The note of a container with a `postStart` hook that is still running said that it had never started.
 
 ## v0.14.0 (2026-12-24)
 

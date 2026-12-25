@@ -285,3 +285,44 @@ func TestLongTarget(t *testing.T) {
 		t.Errorf("got %s", name)
 	}
 }
+
+// A rendered page hides what looks like an HTML tag, and the texts of Kubernetes have <nil>.
+func TestTagsStayVisible(t *testing.T) {
+	for in, want := range map[string]string{
+		"value <nil> and <none>":     `value \<nil> and \<none>`,
+		"`kubectl get <pod>` or <b>": "`kubectl get <pod>` or \\<b>",
+		"an odd ` and <nil>":         "an odd ` and \\<nil>",
+		"1 < 2, a <- b, <1 min":      "1 < 2, a <- b, <1 min",
+	} {
+		if got := visible(in); got != want {
+			t.Errorf("visible(%q) = %q, want %q", in, got, want)
+		}
+	}
+	p := oomPackage(i18n.Printer{})
+	p.Events[0].Message = "invalid value <nil>"
+	p.KeyFacts = []evidence.Fact{{Text: "message <none>"}}
+	if got := rendered(p); !strings.Contains(got, `invalid value \<nil>`) || !strings.Contains(got, `message \<none>`) {
+		t.Errorf("a tag would be hidden:\n%s", got)
+	}
+}
+
+func TestLimitsOfThePod(t *testing.T) {
+	p := oomPackage(i18n.Printer{})
+	const line = "Limits of the pod as a whole: memory=128Mi"
+	if strings.Contains(rendered(p), "Limits of the pod as a whole") {
+		t.Error("limits of a pod without them")
+	}
+	p.Pod.Limits = map[string]string{"memory": "128Mi"}
+	if got := rendered(p); !strings.Contains(got, line) {
+		t.Errorf("without %q:\n%s", line, got)
+	}
+}
+
+// A line of the log may have megabytes: the summary has its two ends.
+func TestVeryLongLogLine(t *testing.T) {
+	p := oomPackage(i18n.Printer{})
+	p.Logs = []evidence.Log{{Container: "app", Lines: 1, Excerpt: []string{"start " + strings.Repeat("á", 1<<20) + " end"}}}
+	if got := rendered(p); len(got) > 50_000 || !strings.Contains(got, "start á") || !strings.Contains(got, "á end") || !strings.Contains(got, "á … á") {
+		t.Errorf("%d bytes", len(got))
+	}
+}

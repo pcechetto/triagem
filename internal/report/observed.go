@@ -253,6 +253,11 @@ func (m *md) warnings(p *evidence.Package) string {
 	case text == "":
 		text = m.msg.T("none in the API at the time of the collection")
 	}
+	if p.Pod != nil && len(p.Pod.Owners) > 0 {
+		if o := p.Pod.Owners[0]; o.Kind != "ReplicaSet" { // collectOwners only follows a ReplicaSet
+			text += "; " + m.msg.Tf("the events of its owner, %s, are not read", o.Kind+"/"+o.Name)
+		}
+	}
 	return m.msg.Tf("Warning events: %s", text)
 }
 
@@ -293,7 +298,7 @@ func (m *md) observedLogs(p *evidence.Package, pod string, add func(string)) {
 		describe := func(l *evidence.Log, empty bool) string {
 			switch {
 			case l != nil:
-				return m.msg.Tf("%d line(s) collected, %d with error, erro, fatal, panic, exception, caused by or traceback", l.Lines, l.ErrorLineCount)
+				return m.msg.Tf("%d line(s) collected, %d recognized as error lines", l.Lines, l.ErrorLineCount)
 			case empty:
 				return m.msg.T("empty")
 			}

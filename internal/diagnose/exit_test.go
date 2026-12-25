@@ -64,9 +64,9 @@ func TestContainerExitedWithErrorCauses(t *testing.T) {
 			p.AddFile("logs/app.log", []byte("2026-12-16T08:59:00.5-03:00 ERROR: column price not found in line 12\n2026-12-16T08:59:00.5-03:00 bye\n"))
 		}, "; the last error line of its log is: ERROR: column price not found in line 12", " L1", []string{readLog, describe, job}},
 		{"no error line", 1, func(p *evidence.Package) { p.Pod.Containers[0].Env = []evidence.EnvRef{{Name: "A"}} },
-			"; the collected log has no error line, so look at its configuration and dependencies", "", []string{readLog, "`/pod/containers/0/env`", describe, job}},
-		{"not executable", 126, nil, ": a command that it ran is not executable", "", []string{readLog, describe, job}},
-		{"not found", 127, nil, ": a command that it ran was not found", "", []string{readLog, describe, job}},
+			"; the package has no log line from it, so look at its configuration and dependencies", "", []string{readLog, "`/pod/containers/0/env`", describe, job}},
+		{"not executable", 126, nil, "; code 126 usually means that a command that it ran is not executable", "", []string{readLog, describe, job}},
+		{"not found", 127, nil, "; code 127 usually means that a command that it ran was not found", "", []string{readLog, describe, job}},
 		{"SIGKILL with a limit", 137, func(p *evidence.Package) { p.Pod.Containers[0].Limits = map[string]string{"memory": "64Mi"} },
 			": it was killed with SIGKILL, it did not exit on its own; it may have used more memory than its limit (64Mi), although Kubernetes did not report OOMKilled", " " + app + "limits/memory",
 			[]string{readLog, "raise the limit", job}},
@@ -127,7 +127,7 @@ func TestContainerExitedWithErrorCauses(t *testing.T) {
 		{"killing for a probe at another time", 1, func(p *evidence.Package) {
 			p.Pod.Containers[0].Probes = liveness
 			p.Events = []evidence.Event{at(time.Minute, killing("app", "liveness", false))}
-		}, "; the collected log has no error line", "", []string{readLog, describe, job}},
+		}, "; the package has no log line from it", "", []string{readLog, describe, job}},
 		// A cause with an event comes first, and none is the most likely one.
 		{"SIGKILL when a check failed", 137, failedCheck, " on its own; " + checkFailed + "; or it has no memory limit, so the node may have run out of memory", " /events/0/message /pod/nodeName",
 			[]string{"look for a Killing event", "`kubectl describe node n1`", readLog, job}},
