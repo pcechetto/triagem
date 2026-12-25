@@ -1,0 +1,212 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2026-12-25T12:38:37Z"
+  generateName: nodelost-7c748d696c-
+  generation: 1
+  labels:
+    app: nodelost
+    pod-template-hash: 7c748d696c
+  name: nodelost-7c748d696c-72tjn
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: nodelost-7c748d696c
+    uid: 1a774688-b0ec-4bd2-a628-fa3041f34944
+  resourceVersion: "2225"
+  uid: f555b73c-0ee7-4dee-8b4e-a8d4cf213c80
+spec:
+  containers:
+  - command:
+    - sh
+    - -c
+    - echo 'app started'; sleep 86400
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources:
+      limits:
+        memory: 16Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-nt7nj
+      readOnly: true
+  - command:
+    - sh
+    - -c
+    - echo 'agent started'; sleep 86400
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: agent
+    resources:
+      limits:
+        memory: 16Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-nt7nj
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker2
+  nodeSelector:
+    kubernetes.io/hostname: triagem-worker2
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 1
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-nt7nj
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 10m
+    memory: 16Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-25T12:38:37Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-25T12:38:37Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-25T12:39:24Z"
+    observedGeneration: 1
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-25T12:38:37Z"
+    observedGeneration: 1
+    status: "True"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-12-25T12:38:37Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 5m
+      memory: 8Mi
+    containerID: containerd://27eaa9b42dc389ab08d04301b90c7308f9837074e308298bf5ac98c29c27d086
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState: {}
+    name: agent
+    ready: true
+    resources:
+      limits:
+        memory: 16Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    restartCount: 0
+    started: true
+    state:
+      running:
+        startedAt: "2026-12-25T12:38:37Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-nt7nj
+      readOnly: true
+      recursiveReadOnly: Disabled
+  - allocatedResources:
+      cpu: 5m
+      memory: 8Mi
+    containerID: containerd://200b1ace38c7adabbb7a8cc01eb623a19ae106ac194b45c6ee987109d1a81eed
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState: {}
+    name: app
+    ready: true
+    resources:
+      limits:
+        memory: 16Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    restartCount: 0
+    started: true
+    state:
+      running:
+        startedAt: "2026-12-25T12:38:37Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-nt7nj
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.5
+  hostIPs:
+  - ip: 172.18.0.5
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.3.8
+  podIPs:
+  - ip: 10.244.3.8
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 32Mi
+    requests:
+      cpu: 10m
+      memory: 16Mi
+  startTime: "2026-12-25T12:38:37Z"

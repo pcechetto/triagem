@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "node",
   "target": "triagem-worker3",
-  "collectedAt": "2026-12-25T10:49:22Z",
+  "collectedAt": "2026-12-25T12:38:36Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.15.0",
+  "cliVersion": "v0.15.1",
   "parameters": {
     "tailLines": 500,
     "logByteLimit": 5242880,
@@ -43,7 +43,7 @@
       "condition": "MemoryPressure",
       "reason": "KubeletHasInsufficientMemory",
       "text": "node triagem-worker3: condition MemoryPressure=True (KubeletHasInsufficientMemory)",
-      "at": "2026-12-25T10:44:41Z"
+      "at": "2026-12-25T12:33:44Z"
     },
     {
       "code": "WarningEvent",
@@ -51,7 +51,7 @@
       "object": "Node/triagem-worker3",
       "reason": "EvictionThresholdMet",
       "text": "Node/triagem-worker3: EvictionThresholdMet 25x; last message: Attempting to reclaim memory",
-      "at": "2026-12-25T10:48:40Z"
+      "at": "2026-12-25T12:37:44Z"
     }
   ],
   "findings": [
@@ -102,28 +102,28 @@
         "status": "True",
         "reason": "KubeletHasInsufficientMemory",
         "message": "kubelet has insufficient memory available",
-        "lastTransition": "2026-12-25T10:44:41Z"
+        "lastTransition": "2026-12-25T12:33:44Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-25T10:44:30Z"
+        "lastTransition": "2026-12-25T12:33:34Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-25T10:44:30Z"
+        "lastTransition": "2026-12-25T12:33:34Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-25T10:44:43Z"
+        "lastTransition": "2026-12-25T12:33:45Z"
       }
     ],
     "capacity": {
@@ -133,7 +133,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053356Ki",
+      "memory": "6053340Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -189,7 +189,7 @@
     "pods": [
       {
         "namespace": "kube-system",
-        "name": "kindnet-pmkbc",
+        "name": "kindnet-hnthl",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -197,7 +197,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kube-proxy-lw4j2",
+        "name": "kube-proxy-8fpw5",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0
@@ -216,12 +216,22 @@
     {
       "object": "Node/triagem-worker3",
       "type": "Normal",
+      "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-25T12:33:33Z",
+      "lastSeen": "2026-12-25T12:33:33Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
       "reason": "NodeAllocatableEnforced",
       "message": "Updated Node Allocatable limit across pods",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T10:44:30Z",
-      "lastSeen": "2026-12-25T10:44:30Z"
+      "firstSeen": "2026-12-25T12:33:33Z",
+      "lastSeen": "2026-12-25T12:33:33Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -229,9 +239,9 @@
       "reason": "NodeHasSufficientMemory",
       "message": "Node triagem-worker3 status is now: NodeHasSufficientMemory",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-25T10:44:30Z",
-      "lastSeen": "2026-12-25T10:44:31Z"
+      "count": 3,
+      "firstSeen": "2026-12-25T12:33:33Z",
+      "lastSeen": "2026-12-25T12:33:34Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -239,9 +249,9 @@
       "reason": "NodeHasNoDiskPressure",
       "message": "Node triagem-worker3 status is now: NodeHasNoDiskPressure",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-25T10:44:30Z",
-      "lastSeen": "2026-12-25T10:44:31Z"
+      "count": 3,
+      "firstSeen": "2026-12-25T12:33:33Z",
+      "lastSeen": "2026-12-25T12:33:34Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -249,19 +259,9 @@
       "reason": "NodeHasSufficientPID",
       "message": "Node triagem-worker3 status is now: NodeHasSufficientPID",
       "source": "kubelet",
-      "count": 4,
-      "firstSeen": "2026-12-25T10:44:30Z",
-      "lastSeen": "2026-12-25T10:44:31Z"
-    },
-    {
-      "object": "Node/triagem-worker3",
-      "type": "Normal",
-      "reason": "Starting",
-      "message": "",
-      "source": "kube-proxy",
-      "count": 1,
-      "firstSeen": "2026-12-25T10:44:33.478651Z",
-      "lastSeen": "2026-12-25T10:44:33.478651Z"
+      "count": 3,
+      "firstSeen": "2026-12-25T12:33:33Z",
+      "lastSeen": "2026-12-25T12:33:34Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -270,8 +270,18 @@
       "message": "Node triagem-worker3 event: Registered Node triagem-worker3 in Controller",
       "source": "node-controller",
       "count": 1,
-      "firstSeen": "2026-12-25T10:44:34Z",
-      "lastSeen": "2026-12-25T10:44:34Z"
+      "firstSeen": "2026-12-25T12:33:34Z",
+      "lastSeen": "2026-12-25T12:33:34Z"
+    },
+    {
+      "object": "Node/triagem-worker3",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2026-12-25T12:33:35.659703Z",
+      "lastSeen": "2026-12-25T12:33:35.659703Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -280,8 +290,8 @@
       "message": "Node triagem-worker3 status is now: NodeHasInsufficientMemory",
       "source": "kubelet",
       "count": 5,
-      "firstSeen": "2026-12-25T10:44:40Z",
-      "lastSeen": "2026-12-25T10:44:41Z"
+      "firstSeen": "2026-12-25T12:33:44Z",
+      "lastSeen": "2026-12-25T12:33:44Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -290,8 +300,8 @@
       "message": "Node triagem-worker3 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T10:44:43Z",
-      "lastSeen": "2026-12-25T10:44:43Z"
+      "firstSeen": "2026-12-25T12:33:45Z",
+      "lastSeen": "2026-12-25T12:33:45Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -300,8 +310,8 @@
       "message": "Attempting to reclaim memory",
       "source": "kubelet",
       "count": 25,
-      "firstSeen": "2026-12-25T10:44:40Z",
-      "lastSeen": "2026-12-25T10:48:40Z"
+      "firstSeen": "2026-12-25T12:33:43Z",
+      "lastSeen": "2026-12-25T12:37:44Z"
     }
   ],
   "gaps": [
