@@ -70,6 +70,8 @@ triagem serve      # modo webhook, veja abaixo
 triagem version
 ```
 
+O alvo pode ser colado como veio: com aspas ou pontuação em volta, como `<namespace>:<nome>`, como `<tipo>/<nome>` ou como o kubelet escreve, `<pod>_<namespace>(<uid>)`. Se ele não estiver lá, o erro diz o que o cluster tem com esse nome e o comando para coletar. O terminal mostra o que foi coletado e o contexto: confira os dois.
+
 `pod` e `deploy` procuram só esse tipo, como `collect --type pod|deploy`; `pod` ainda cai no deployment derivado quando o pod foi substituído.
 
 Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (padrão: o da máquina), `--timeout 60s`, `--impersonate`, `--lang`. Ctrl-C guarda o que já foi coletado num pacote parcial e sai com erro. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.
@@ -89,7 +91,7 @@ Para quem não usa terminal, a extensão do Rancher põe "Coletar evidências" n
 - `summary.md`: primeiro o que foi observado, com os valores, mesmo quando não há nada errado; depois as hipóteses, quando uma regra se aplica, pod ou deployment, nó, linha do tempo de eventos e términos, trechos de log, lacunas da coleta e notas. Horários no fuso da máquina, ou no de `--timezone` (um nome IANA, como `America/Sao_Paulo`), com o fuso e o deslocamento de UTC no cabeçalho.
 - `evidence.json`: os mesmos dados estruturados, em UTC, para automação ou IA. Fatos, hipóteses, notas e lacunas trazem um `code` estável, que é o que a automação deve usar, além do `text` legível. Cada hipótese lista as evidências (arquivo, ponteiro JSON ou linha do log, e valor) e próximos passos só de leitura.
 - `raw/`: `pod.yaml` ou `deployment.yaml` (redigidos) ou `node.yaml`, e os logs de cada container (atual e `previous`): as últimas `--tail` linhas, com credenciais mascaradas.
-- `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts ou Pending), até `--max-pods`; se não houver nenhum, um pod saudável como referência.
+- `pods/<pod>/`: no pacote de deployment, um subpacote para cada pod problemático (não pronto, com restarts, Pending, em remoção ou encerrado), até `--max-pods`, começando pelo mais grave de cada estado; se nenhum estiver com problema agora, também um pod saudável como referência.
 
 Referência dos campos e dos códigos, e como interpretar ausências: [`docs/evidence.md`](docs/evidence.md) (em inglês). Mudanças de formato: [`CHANGELOG.md`](CHANGELOG.md). Pacotes reais do laboratório, com dados sintéticos, nos dois idiomas: [`examples/pt-BR/`](examples/pt-BR/) e [`examples/en/`](examples/en/).
 

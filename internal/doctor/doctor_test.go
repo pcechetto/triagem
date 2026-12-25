@@ -58,7 +58,7 @@ func testClient(allowed ...string) *fake.Clientset {
 
 var readPerms = []string{
 	"list pods", "get pods/log", "list events", "list nodes", "get persistentvolumeclaims",
-	"get apps replicasets", "get apps deployments",
+	"get apps replicasets", "list apps replicasets", "get apps deployments", "list apps deployments",
 }
 
 func failures(items []Item) []string {
@@ -286,6 +286,35 @@ func TestDoctorPortuguese(t *testing.T) {
 	}
 }
 
+// The search of a target without a namespace lists the deployments too.
+func TestDoctorSearch(t *testing.T) {
+	without := func(perm string) []string {
+		var out []string
+		for _, p := range readPerms {
+			if p != perm {
+				out = append(out, p)
+			}
+			out = append(out, p+" @shop")
+		}
+		return out
+	}
+	for _, c := range []struct{ missing, ns, want string }{
+		{"list apps deployments", "", "[warn ] your user cannot list deployments in all namespaces: give each target its namespace"},
+		{"list apps deployments", "shop", "[warn ] your user cannot list deployments in all namespaces: give each target its namespace"},
+		{"list pods", "shop", "[warn ] your user cannot list pods in all namespaces: give each target its namespace"},
+		{"list apps replicasets", "", "[warn ] your user cannot list replicasets: the package of a deployment will have no ReplicaSets"},
+		{"", "", "[ok   ] your user can list deployments in all namespaces: a target without a namespace is searched"},
+		{"", "shop", "[ok   ] your user can list pods, deployments in all namespaces: a target without a namespace is searched"},
+	} {
+		items := Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(without(c.missing)...), Namespace: c.ns})
+		var b bytes.Buffer
+		Print(&b, items, i18n.Printer{})
+		if !strings.Contains(b.String(), c.want) || c.missing == "list apps deployments" && strings.Contains(b.String(), "is searched in all of them") {
+			t.Errorf("without %q, namespace %q:\n%s", c.missing, c.ns, b.String())
+		}
+	}
+}
+
 // Access to one namespace only (exploratory lab of 2026-12-20, situation C1):
 // with -n or the context's namespace the doctor checks there, passes, and
 // warns that targets need their namespace.
@@ -307,7 +336,7 @@ func TestDoctorNamespaceOnly(t *testing.T) {
 		"[ok   ] your user can get pods/log in namespace shop",
 		"[ok   ] your user cannot get secrets in namespace shop",
 		"[warn ] your user cannot list nodes: the package will have no node data",
-		"[warn ] your user cannot list pods in all namespaces: give each target its namespace",
+		"[warn ] your user cannot list pods, deployments in all namespaces: give each target its namespace",
 	} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, b.String())
@@ -334,11 +363,11 @@ func TestDoctorNamespaceOnly(t *testing.T) {
 	}
 
 	// Cluster-wide access with a namespace: the search line is ok.
-	all := append(append([]string{}, inShop...), "list pods", "list nodes")
+	all := append(append([]string{}, inShop...), "list pods", "list nodes", "list apps deployments")
 	items = Run(context.Background(), Input{Context: "kind", Own: testClient(), Effective: testClient(all...), Namespace: "shop"})
 	b.Reset()
 	Print(&b, items, i18n.Printer{})
-	if !strings.Contains(b.String(), "[ok   ] your user can list pods in all namespaces") || len(failures(items)) > 0 {
+	if !strings.Contains(b.String(), "[ok   ] your user can list pods, deployments in all namespaces") || len(failures(items)) > 0 {
 		t.Errorf("cluster-wide access:\n%s", b.String())
 	}
 }

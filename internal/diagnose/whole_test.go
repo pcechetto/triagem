@@ -125,7 +125,7 @@ func TestWholeFinding(t *testing.T) {
 			evidence.FindingReadinessProbeFailing, "its readiness probe fails (rpc error: exec failed)", event + app + "probes/0/action /pod/conditions/0/status " + app + "ready",
 			[]string{describe, "logs x -c app`", "get endpointslices"}},
 		{"not executable", looping(evidence.Container{LastTermination: ran(time.Second, 126)}),
-			evidence.FindingContainerCrashing, "exits with code 126 and is restarted in a loop: its command is not executable", app + "state/reason " + app + "lastTermination/exitCode " + app + "lastTermination/reason " + app + "restartCount",
+			evidence.FindingContainerCrashing, "exits with code 126 and is restarted in a loop: a command that it ran is not executable", app + "state/reason " + app + "lastTermination/exitCode " + app + "lastTermination/reason " + app + "restartCount",
 			[]string{"logs x -c app --previous", describe}},
 		{"ends its work", looping(evidence.Container{LastTermination: ran(time.Second, 0)}),
 			evidence.FindingContainerCompletesInLoop, "ends with code 0 (Error) and is restarted in a loop (7 restarts)", app + "state/reason " + app + "lastTermination/exitCode " + app + "lastTermination/reason " + app + "restartCount",

@@ -90,7 +90,7 @@ triagem --context <cluster> collect <nome-do-alerta>   # [M] grava o pacote em .
 
 O `doctor` usa SelfSubjectAccessReview, a mesma API do `kubectl auth can-i`, e não grava nada. Ele mostra o que falta e o efeito disso no pacote. Exemplo: sem `pods/log`, o pacote sai sem logs. Só a falta de `list pods` impede a coleta.
 
-Se o seu acesso se limita a alguns namespaces, confira um deles com `triagem doctor --context <cluster> -n <namespace>` (sem `-n`, vale o namespace do contexto ou, sem ele, todos). A coleta funciona ali, desde que cada alvo traga o namespace (`<namespace>/<nome>` ou `-n`): um alvo sem namespace é procurado em todos, o que exige `list pods` no cluster inteiro.
+Se o seu acesso se limita a alguns namespaces, confira um deles com `triagem doctor --context <cluster> -n <namespace>` (sem `-n`, vale o namespace do contexto ou, sem ele, todos). A coleta funciona ali, desde que cada alvo traga o namespace (`<namespace>/<nome>` ou `-n`): um alvo sem namespace é procurado em todos, o que exige `list` em pods e Deployments no cluster inteiro.
 
 Problemas comuns:
 

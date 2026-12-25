@@ -29,6 +29,24 @@ func podOnNode(name, nodeName string, phase corev1.PodPhase, cpu, mem string, re
 	}
 }
 
+func TestNodeNotFound(t *testing.T) {
+	a, b := testNode("ip-10-0-1-5.ec2.internal"), testNode("worker-1")
+	b.Status.Addresses = []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: "10.0.1.9"}}
+	c, _ := testCollector(a, b)
+	const end = " not found (check the name and the context)"
+	for name, want := range map[string]string{
+		"ip-10-0-1-5":               "; the cluster has: ip-10-0-1-5.ec2.internal",
+		"worker-1.example.internal": "; the cluster has: worker-1",
+		"10.0.1.9":                  "; the cluster has: worker-1",
+		"other":                     "",
+		"1":                         "",
+	} {
+		if _, err := c.CollectNode(context.Background(), name); err == nil || err.Error() != "node "+name+end+want {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestCollectNode(t *testing.T) {
 	n := testNode("worker-1")
 	n.Status.Conditions = append(n.Status.Conditions, corev1.NodeCondition{

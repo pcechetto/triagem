@@ -146,7 +146,7 @@ func (m *md) observedDeployment(p *evidence.Package, add func(string)) {
 		}
 	}
 	for _, s := range d.SelectedPods {
-		line := m.msg.Tf("Pod `%s`: %s, %s ready, %d restart(s)", s.Name, s.Phase, s.Ready, s.Restarts)
+		line := m.msg.Tf("Pod `%s`: %s, %s ready, %d restart(s)", s.Name, phase(s), s.Ready, s.Restarts)
 		if pod := collected[s.Name]; pod != nil {
 			line += "; " + m.msg.Tf("last termination: %s", m.lastTerminations(pod.Containers))
 		} else {

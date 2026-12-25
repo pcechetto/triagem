@@ -395,6 +395,7 @@ func TestCombinedEventOfAProbe(t *testing.T) {
 		p := inBackOff(ran(30*time.Second, 143), false, []evidence.Probe{probe}, warning("Unhealthy", message))
 		if kind == "Readiness" {
 			p.Pod.Containers[0].State = evidence.State{Type: "running"}
+			p.Pod.Containers[0].RestartCount = 1
 		}
 		fs := Run(p, en)
 		if got := codes(fs); !slices.Equal(got, []string{kind + "ProbeFailing/app"}) {

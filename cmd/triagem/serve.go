@@ -108,7 +108,7 @@ download packages. Endpoints and examples: docs/webhook.md.`),
 func serveClient(ctx context.Context, o *options, log *slog.Logger) (kubernetes.Interface, string, error) {
 	cfgOwn, kubeContext, err := kube.Config(o.kubeOptions(false))
 	if err != nil {
-		return nil, "", withHint(err, o.msg)
+		return nil, "", o.withHint(err)
 	}
 	own, err := kubernetes.NewForConfig(cfgOwn)
 	if err != nil {
@@ -116,7 +116,7 @@ func serveClient(ctx context.Context, o *options, log *slog.Logger) (kubernetes.
 	}
 	cs, _, err := kube.NewClient(o.kubeOptions(true))
 	if err != nil {
-		return nil, "", withHint(err, o.msg)
+		return nil, "", o.withHint(err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
+	appsv1 "k8s.io/api/apps/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
@@ -80,6 +82,24 @@ type TargetError struct {
 	SearchDenied       bool     // no namespace given, and the credential cannot search all of them
 	Deployments        []string // the Deployments whose pods may have this name, which Kubernetes cut
 	Candidates         []string // the objects with this name, when more than one namespace has it
+	Found              []Found  // what the cluster has with this name, of another type or in another namespace
+}
+
+// Found is an object that the person may have meant.
+type Found struct {
+	Kind, Namespace, Name string // Kind: KindPod or KindDeploy
+	Derived               bool   // a Deployment that may have created the pod or the ReplicaSet of the target
+}
+
+func (f Found) text(msg i18n.Printer) string {
+	label := "Pod"
+	if f.Kind == KindDeploy {
+		label = "Deployment"
+		if f.Derived {
+			label = msg.T("derived Deployment")
+		}
+	}
+	return label + " " + f.Namespace + "/" + f.Name
 }
 
 func (e *TargetError) Error() string { return e.msg }
@@ -94,6 +114,13 @@ func TargetHint(err error, msg i18n.Printer) string {
 	if kind, ok := otherTypes[strings.ToLower(te.Prefix)]; ok {
 		return msg.Tf("%q was read as <namespace>/<name>; triagem collects pods, Deployments and nodes, not a %s: pass the name of one of its pods", te.Input, kind)
 	}
+	if len(te.Found) > 0 {
+		var all []string
+		for _, f := range te.Found {
+			all = append(all, f.text(msg))
+		}
+		return msg.Tf("not collected, but the cluster has: %s", strings.Join(all, ", "))
+	}
 	if te.NotFound {
 		return msg.T("triagem collects pods, Deployments and nodes; for a StatefulSet, DaemonSet, Job or CronJob, pass the name of one of its pods")
 	}
@@ -103,13 +130,80 @@ func TargetHint(err error, msg i18n.Printer) string {
 // NodeHint is the command that collects a node, for a name that is no pod and no
 // Deployment ("" for other errors): an alert about a node only has its name. It is
 // apart from TargetHint because the Rancher extension, which uses that one, has no
-// terminal and tries the node by itself.
-func NodeHint(err error, msg i18n.Printer) string {
+// terminal and tries the node by itself. flags: the ones that choose the cluster, to
+// repeat in the command; without them it would run in the current context.
+func NodeHint(err error, flags string, msg i18n.Printer) string {
 	var te *TargetError
-	if !errors.As(err, &te) || !te.NotFound || te.Prefix != "" || strings.Contains(te.Input, "/") {
+	if !errors.As(err, &te) || !te.NotFound || te.Prefix != "" || len(te.Found) > 0 || strings.ContainsAny(te.Input, "/:_") {
 		return ""
 	}
-	return msg.Tf("for a node, use: triagem node %s", strings.TrimSpace(te.Input))
+	return msg.Tf("for a node, use: triagem node %s", CleanName(te.Input)+flags)
+}
+
+// FoundHint has the commands that collect what the cluster has with the name of the
+// target ("" for other errors). Like NodeHint, only for the terminal.
+func FoundHint(err error, flags string, msg i18n.Printer) string {
+	var te *TargetError
+	if !errors.As(err, &te) || len(te.Found) == 0 {
+		return ""
+	}
+	var cmds []string
+	for _, f := range te.Found[:min(len(te.Found), 3)] {
+		cmds = append(cmds, "triagem "+f.Kind+" "+f.Namespace+"/"+f.Name+flags)
+	}
+	return msg.Tf("to collect it, use: %s", strings.Join(cmds, msg.T(" or ")))
+}
+
+// CleanName takes out of a name what comes with it when it is copied from an alert, a
+// log or a sentence. No name in Kubernetes has a quote, an upper case letter or ends in
+// punctuation.
+func CleanName(s string) string {
+	clean := strings.ToLower(strings.Trim(s, " \t\r\n\"'`“”‘’,;:.()[]<>"))
+	if clean == "" { // only punctuation: a name that was not found, and not a missing one
+		return strings.TrimSpace(s)
+	}
+	return clean
+}
+
+// How the kubelet writes a pod in its messages: <pod>_<namespace>(<uid>).
+var kubeletPod = regexp.MustCompile(`^([a-z0-9.-]+)_([a-z0-9-]+)(?:\([0-9a-f-]*)?$`)
+
+// target is what the person wrote, in parts; kind and ns may be empty.
+type target struct{ kind, ns, name string }
+
+// parseTarget reads <name>, <namespace>/<name>, <type>/<name>, the two together, in any
+// order of the first two parts, <namespace>:<name> and the form of the kubelet. ok is
+// false when it is none of them.
+func parseTarget(input string) (t target, ok bool) {
+	trimmed := strings.TrimSpace(input)
+	if strings.HasSuffix(trimmed, "/") { // shop/: the name is missing, and shop is not it
+		return target{ns: CleanName(strings.TrimSuffix(trimmed, "/"))}, strings.Count(trimmed, "/") == 1
+	}
+	s := CleanName(input)
+	if m := kubeletPod.FindStringSubmatch(s); m != nil {
+		return target{kind: KindPod, ns: m[2], name: m[1]}, true
+	}
+	if !strings.Contains(s, "/") {
+		s = strings.ReplaceAll(s, ":", "/")
+	}
+	parts := strings.Split(s, "/")
+	switch len(parts) {
+	case 1:
+		return target{name: s}, true
+	case 2:
+		if kind, name, ok := KubectlType(s); ok {
+			return target{kind: kind, name: name}, true
+		}
+		return target{ns: parts[0], name: parts[1]}, true
+	case 3:
+		if kind := kubectlTypes[parts[0]]; kind != "" && parts[1] != "" {
+			return target{kind: kind, ns: parts[1], name: parts[2]}, true
+		}
+		if kind := kubectlTypes[parts[1]]; kind != "" && parts[0] != "" {
+			return target{kind: kind, ns: parts[0], name: parts[2]}, true
+		}
+	}
+	return target{}, false
 }
 
 // Request describes the target as it comes from the alert: "ns/pod", "pod", "ns/deployment" or "deployment".
@@ -222,38 +316,62 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 	if req.Kind != KindAuto && req.Kind != KindPod && req.Kind != KindDeploy {
 		return nil, fmt.Errorf(c.Msg.T("invalid type %q (use auto, pod or deploy)"), req.Kind)
 	}
-	ns, name := strings.TrimSpace(req.Namespace), strings.TrimSpace(req.Input)
+	ns := strings.TrimSpace(req.Namespace)
 	res := &evidence.Resolution{Input: req.Input}
 	step := func(text string) { res.Steps = append(res.Steps, text) }
-	prefix := "" // the namespace written in the target, for the not-found hint
-	if kind, n, ok := KubectlType(name); ok {
-		if req.Kind != KindAuto && req.Kind != kind {
-			return nil, fmt.Errorf(c.Msg.T("conflicting type: the target %q is not a %s"), name, typeNames[req.Kind])
+	t, ok := parseTarget(req.Input)
+	if parts := strings.Split(CleanName(req.Input), "/"); !ok && len(parts) == 3 {
+		for _, typ := range parts[:2] { // <namespace>/statefulset/<name>, or the type first
+			if kind := otherTypes[typ]; kind != "" {
+				return nil, &TargetError{Input: req.Input,
+					msg: c.Msg.Tf("cannot collect %q: triagem collects pods, Deployments and nodes, not a %s; pass the name of one of its pods", req.Input, kind)}
+			}
 		}
-		step(c.Msg.Tf("%q read as kubectl's <type>/<name>", name))
-		if kind == KindNode {
-			p, err := c.CollectNode(ctx, n)
+	}
+	if !ok {
+		return nil, &TargetError{Input: req.Input,
+			msg: c.Msg.Tf("cannot read the target %q: write it as <namespace>/<name>, or as pod/<name>, deploy/<name> or node/<name>, with the namespace in -n", req.Input)}
+	}
+	name, prefix := t.name, t.ns // prefix: the namespace written in the target, for the not-found hint
+	if t.kind != "" {
+		if req.Kind != KindAuto && req.Kind != t.kind {
+			return nil, fmt.Errorf(c.Msg.T("conflicting type: the target %q is not a %s"), req.Input, typeNames[req.Kind])
+		}
+		if kind, _, ok := KubectlType(strings.TrimSpace(req.Input)); ok && kind == t.kind && t.ns == "" {
+			step(c.Msg.Tf("%q read as kubectl's <type>/<name>", strings.TrimSpace(req.Input)))
+		} else {
+			step(c.Msg.Tf("%q read as %s", req.Input, strings.TrimSpace(typeNames[t.kind]+" "+strings.TrimPrefix(t.ns+"/"+name, "/"))))
+		}
+		if t.kind == KindNode {
+			p, err := c.CollectNode(ctx, name)
 			if err != nil {
 				return nil, err
 			}
-			res.Resolved = "Node " + n
+			res.Resolved = "Node " + name
 			p.Resolution = res
 			return p, nil
 		}
-		req.Kind, name = kind, n
-	} else if a, b, ok := strings.Cut(name, "/"); ok {
-		if ns != "" && ns != a {
-			return nil, &TargetError{Input: req.Input, Prefix: a,
-				msg: fmt.Sprintf(c.Msg.T("conflicting namespace: %q in the target and %q in --namespace"), a, ns)}
+		req.Kind = t.kind
+	} else if plain := strings.TrimPrefix(t.ns+"/"+name, "/"); name != "" && plain != strings.TrimSpace(req.Input) {
+		step(c.Msg.Tf("%q read as %s", req.Input, plain))
+	}
+	if t.ns != "" {
+		if ns != "" && ns != t.ns {
+			return nil, &TargetError{Input: req.Input, Prefix: prefix,
+				msg: fmt.Sprintf(c.Msg.T("conflicting namespace: %q in the target and %q in --namespace"), t.ns, ns)}
 		}
-		ns, name, prefix = a, b, a
+		ns = t.ns
 	}
 	if name == "" {
 		return nil, &TargetError{Input: req.Input, Empty: true, msg: c.Msg.T("empty target")}
 	}
 	notFound := func(ns string) error {
-		return &TargetError{Input: req.Input, Prefix: prefix, NotFound: true,
-			msg: fmt.Sprintf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, ns, strings.Join(res.Steps, "; "))}
+		te := &TargetError{Input: req.Input, Prefix: prefix, NotFound: true, Found: c.namesakes(ctx, ns, name)}
+		if _, err := c.CS.CoreV1().Namespaces().Get(ctx, ns, metav1.GetOptions{}); len(te.Found) == 0 && apierrors.IsNotFound(err) {
+			step(c.Msg.Tf("the cluster has no namespace %s", ns))
+		}
+		te.msg = fmt.Sprintf(c.Msg.T("target %q not found in namespace %s (%s)"), req.Input, ns, strings.Join(res.Steps, "; "))
+		return te
 	}
 	contextNS := strings.TrimSpace(req.ContextNamespace)
 
@@ -274,7 +392,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 			return nil, err
 		}
 		step(c.Msg.Tf("namespace %s found by searching for %q in all namespaces", found, name))
-		p, ok, err := c.resolveIn(ctx, found, name, req, res, step)
+		p, ok, err := c.resolveIn(ctx, found, name, true, req, res, step)
 		if err == nil && !ok {
 			err = notFound(found)
 		}
@@ -283,7 +401,7 @@ func (c *Collector) Collect(ctx context.Context, req Request) (*evidence.Package
 
 	switch {
 	case ns != "":
-		p, ok, err := c.resolveIn(ctx, ns, name, req, res, step)
+		p, ok, err := c.resolveIn(ctx, ns, name, false, req, res, step)
 		if err == nil && !ok {
 			err = notFound(ns)
 		}
@@ -312,14 +430,98 @@ func resolved(p *evidence.Package, err error, res *evidence.Resolution, as strin
 }
 
 // resolveIn tries the target in one namespace. It returns found=false, without
-// an error, when none of the candidates exists there.
-func (c *Collector) resolveIn(ctx context.Context, ns, name string, req Request, res *evidence.Resolution,
+// an error, when none of the candidates exists there. searched: the name was already
+// searched in all namespaces. When it was not, the namespace came written, and may be
+// the wrong one: a pod that is alive in another is not one that was removed.
+func (c *Collector) resolveIn(ctx context.Context, ns, name string, searched bool, req Request, res *evidence.Resolution,
 	step func(string)) (*evidence.Package, bool, error) {
 	p, ok, err := c.resolveExact(ctx, ns, name, req, res, step)
 	if err != nil || ok || req.Kind == KindDeploy {
 		return p, ok, err
 	}
-	return c.resolveDerived(ctx, ns, name, nil, req, res, step)
+	var unsearched error
+	if _, derivable := podOwner(name); derivable && !searched {
+		list, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, byName(name))
+		switch {
+		case apierrors.IsForbidden(err) && !refusedByRancher(err):
+			unsearched = errors.New(c.Msg.T("no permission to list pods at the cluster scope"))
+		case err != nil:
+			unsearched = err
+		default:
+			for _, pod := range list.Items {
+				if pod.Name == name && pod.Namespace != ns {
+					step(c.Msg.Tf("Pod %s/%s exists", pod.Namespace, name))
+					return nil, false, nil
+				}
+			}
+		}
+	}
+	return c.resolveDerived(ctx, ns, name, unsearched, req, res, step)
+}
+
+func byName(n string) metav1.ListOptions {
+	return metav1.ListOptions{FieldSelector: fields.OneTermEqualSelector("metadata.name", n).String()}
+}
+
+// podOwner is the name of the ReplicaSet in the name of a pod of a Deployment, or the
+// part of it that Kubernetes kept (TruncatedPodBase).
+func podOwner(name string) (string, bool) {
+	if base, ok := TruncatedPodBase(name); ok {
+		return base, true
+	}
+	if _, ok := DeploymentFromPod(name); !ok {
+		return "", false
+	}
+	return name[:strings.LastIndex(name, "-")], true
+}
+
+// The name of a ReplicaSet of a Deployment: <deployment>-<pod-template-hash>.
+var replicaSetPattern = regexp.MustCompile(`^(.+)-([bcdfghjklmnpqrstvwxz2456789]{6,10})$`)
+
+// namesakes is what the cluster has with the name of a target that was not found: a pod
+// or a Deployment, of the type that was not asked for or in another namespace, and, with
+// neither, the Deployments that may have created it. It only helps the message, so what
+// cannot be read is left out; without access to all namespaces, it looks in ns.
+func (c *Collector) namesakes(ctx context.Context, ns, name string) []Found {
+	var out []Found
+	pods, err := c.CS.CoreV1().Pods(metav1.NamespaceAll).List(ctx, byName(name))
+	if err != nil && ns != "" {
+		pods, err = c.CS.CoreV1().Pods(ns).List(ctx, byName(name))
+	}
+	if err == nil {
+		for _, p := range pods.Items {
+			if p.Name == name {
+				out = append(out, Found{Kind: KindPod, Namespace: p.Namespace, Name: name})
+			}
+		}
+	}
+	deployments := func(name string, derived bool) {
+		list, err := c.CS.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, byName(name))
+		if err != nil && ns != "" {
+			list, err = c.CS.AppsV1().Deployments(ns).List(ctx, byName(name))
+		}
+		if err != nil {
+			return
+		}
+		for _, d := range list.Items {
+			if d.Name == name {
+				out = append(out, Found{Kind: KindDeploy, Namespace: d.Namespace, Name: name, Derived: derived})
+			}
+		}
+	}
+	deployments(name, false)
+	if len(out) > 0 {
+		return out
+	}
+	// A hash of only digits is, much more often, the one of a Job (DigitsOwner).
+	if dep, ok := DeploymentFromPod(name); ok {
+		if _, digits := DigitsOwner(name); !digits {
+			deployments(dep, true)
+		}
+	} else if m := replicaSetPattern.FindStringSubmatch(name); m != nil && strings.Trim(m[2], "0123456789") != "" {
+		deployments(m[1], true)
+	}
+	return out
 }
 
 // resolveExact tries the pod and the Deployment with this name.
@@ -373,13 +575,23 @@ func (c *Collector) resolveDerived(ctx context.Context, ns, name string, unsearc
 	rd := reads{}
 	derived := func(dep string) (*evidence.Package, bool, error) {
 		p, err := c.collectDeployment(ctx, ns, dep, req.MaxPods, name, rd)
+		if err != nil {
+			return nil, true, err
+		}
+		// The ReplicaSet in the name of the pod is the proof that it was of this Deployment.
+		// The hash comes from the template of the pod, so the same app has another one in
+		// another cluster. Its absence is a sign and not a proof: old ReplicaSets are removed.
+		owned, rsErr := c.replicaSetOf(ctx, ns, name)
 		switch {
-		case err != nil:
-		case unsearched != nil:
-			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s is not in namespace %s, from the context, and may exist in another namespace: they could not be searched (%v); collected Deployment %s, derived from the name", name, ns, unsearched, dep))
-		default:
+		case owned:
 			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", ns, name, dep))
 			p.Gap(evidence.GapLogsLostWithPod, c.Msg.Tf("logs of pod %s were lost when the pod was removed", name))
+		case unsearched != nil:
+			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s is not in namespace %s and may exist in another namespace: they could not be searched (%v); collected Deployment %s, derived from the name", name, ns, unsearched, dep))
+		case rsErr != nil:
+			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s is not in this cluster, and it is not known whether it was of namespace %s, as its ReplicaSet could not be read (%v); collected Deployment %s, derived from the name", name, ns, rsErr, dep))
+		default:
+			p.Gap(evidence.GapPodGone, c.Msg.Tf("pod %s is not in this cluster, and no ReplicaSet of namespace %s has the hash in its name: the pod may be of another cluster or namespace, or of an old revision whose ReplicaSet was removed (revisionHistoryLimit); check the context; collected Deployment %s, derived from the name", name, ns, dep))
 		}
 		return resolved(p, err, res, c.Msg.Tf("Deployment %s/%s (derived from pod %s)", ns, dep, name))
 	}
@@ -428,13 +640,30 @@ func (c *Collector) resolveDerived(ctx context.Context, ns, name string, unsearc
 	return nil, false, nil
 }
 
+// replicaSetOf tells whether ns has the ReplicaSet that is in the name of a pod.
+func (c *Collector) replicaSetOf(ctx context.Context, ns, pod string) (bool, error) {
+	owner, ok := podOwner(pod)
+	if !ok {
+		return false, nil
+	}
+	if _, cut := TruncatedPodBase(pod); !cut {
+		_, err := c.CS.AppsV1().ReplicaSets(ns).Get(ctx, owner, metav1.GetOptions{})
+		if apierrors.IsNotFound(err) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	list, err := c.CS.AppsV1().ReplicaSets(ns).List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(list.Items, func(rs appsv1.ReplicaSet) bool { return strings.HasPrefix(rs.Name, owner) }), nil
+}
+
 // findNamespace searches all namespaces for the name (pods, deployments and,
 // for a replaced pod name, the derived deployment). Ambiguity is an error.
 func (c *Collector) findNamespace(ctx context.Context, name, kind string) (string, error) {
 	candidates := map[string][]string{} // namespace -> descriptions
-	byName := func(n string) metav1.ListOptions {
-		return metav1.ListOptions{FieldSelector: fields.OneTermEqualSelector("metadata.name", n).String()}
-	}
 	findDeploy := func(n, label string) error {
 		list, err := c.CS.AppsV1().Deployments(metav1.NamespaceAll).List(ctx, byName(n))
 		if apierrors.IsForbidden(err) && !refusedByRancher(err) {
@@ -471,7 +700,8 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 		}
 	}
 	text := c.Msg.T("%q exists in more than one namespace; use <namespace>/%s or --namespace. Candidates: %s")
-	if len(candidates) == 0 { // only derived ones from here on
+	derivedOnly := len(candidates) == 0
+	if derivedOnly { // only derived ones from here on
 		text = c.Msg.T("%q was not found, and more than one namespace has a Deployment that may have created it; use <namespace>/%s or --namespace. Candidates: %s")
 	}
 	if len(candidates) == 0 && kind != KindDeploy {
@@ -491,9 +721,35 @@ func (c *Collector) findNamespace(ctx context.Context, name, kind string) (strin
 		}
 	}
 
+	// More than one namespace has the Deployment: the ReplicaSet in the name of the pod tells
+	// which one had it, unless two have the same hash or one of them cannot be read.
+	if derivedOnly && len(candidates) > 1 {
+		var owners []string
+		for ns := range candidates {
+			owned, err := c.replicaSetOf(ctx, ns, name)
+			if err != nil {
+				owners = nil
+				break
+			}
+			if owned {
+				owners = append(owners, ns)
+			}
+		}
+		if len(owners) == 1 {
+			return owners[0], nil
+		}
+	}
+
 	switch len(candidates) {
 	case 0:
-		return "", &TargetError{Input: name, NotFound: true, msg: fmt.Sprintf(c.Msg.T("%q not found as a pod or deployment in any namespace (check the context)"), name)}
+		text := c.Msg.T("%q not found as a pod or deployment in any namespace (check the context)")
+		switch kind {
+		case KindPod:
+			text = c.Msg.T("%q not found as a pod in any namespace (check the context)")
+		case KindDeploy:
+			text = c.Msg.T("%q not found as a deployment in any namespace (check the context)")
+		}
+		return "", &TargetError{Input: name, NotFound: true, Found: c.namesakes(ctx, "", name), msg: fmt.Sprintf(text, name)}
 	case 1:
 		for ns := range candidates {
 			return ns, nil

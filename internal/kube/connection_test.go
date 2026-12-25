@@ -147,6 +147,15 @@ func TestClientRefusesUnknownCA(t *testing.T) {
 	}
 }
 
+func TestSomeContexts(t *testing.T) {
+	if got := someContexts([]string{"dev", "eks-shop-prod", "hml"}, "shop"); got != "eks-shop-prod, dev, hml" {
+		t.Errorf("got %q", got)
+	}
+	if got := someContexts(strings.Split("a b c d e f g h i j k prod", " "), "PROD"); got != "prod, a, b, c, d, e, f, g, h, i, ... (12)" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestConfigErrors(t *testing.T) {
 	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "missing"))
 	t.Setenv("KUBERNETES_SERVICE_HOST", "")
@@ -155,7 +164,7 @@ func TestConfigErrors(t *testing.T) {
 	}
 	api := newAPIServer(t)
 	path := kubeconfig(t, api.URL, api.ca(), "{token: x}")
-	if _, _, err := NewClient(Options{Kubeconfig: path, Context: "other"}); err == nil || !strings.Contains(err.Error(), `"other"`) {
+	if _, _, err := NewClient(Options{Kubeconfig: path, Context: "other"}); err == nil || !strings.Contains(err.Error(), `"other"`) || !strings.Contains(err.Error(), "contexts of the kubeconfig: ") {
 		t.Errorf("a context that does not exist: %v", err)
 	}
 }

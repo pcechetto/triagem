@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strings"
 
 	authv1 "k8s.io/api/authorization/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -58,6 +59,7 @@ var permissions = []permission{
 	{"list", "", "nodes", "", true, i18n.N("the package will have no node data"), true},
 	{"get", "", "persistentvolumeclaims", "", true, i18n.N("the package will have no PersistentVolumeClaim data"), false},
 	{"get", "apps", "replicasets", "", true, i18n.N("the package will have no owner chain"), false},
+	{"list", "apps", "replicasets", "", true, i18n.N("the package of a deployment will have no ReplicaSets, and may miss pods"), false},
 	{"get", "apps", "deployments", "", true, i18n.N("deployment targets do not work"), false},
 	{"get", "", "secrets", "", false, "", false},
 	{"get", "", "configmaps", "", false, "", false},
@@ -155,17 +157,30 @@ func Run(ctx context.Context, e Input) []Item {
 		}
 	}
 
-	if e.Namespace != "" {
-		// A target without a namespace is searched in all of them.
-		ok, err := allowed(ctx, e.Effective, authv1.ResourceAttributes{Verb: "list", Resource: "pods"})
+	// A target without a namespace is searched in all of them, among the pods and among the
+	// deployments: without one of the two, the search does not work. Without a namespace, the
+	// permission for the pods was already checked above.
+	search := []authv1.ResourceAttributes{{Verb: "list", Resource: "pods"}, {Verb: "list", Group: "apps", Resource: "deployments"}}
+	if e.Namespace == "" {
+		search = search[1:]
+	}
+	var can, cannot []string
+	for _, attr := range search {
+		ok, err := allowed(ctx, e.Effective, attr)
 		switch {
 		case err != nil:
-			add(Fail, AuthHint(err, msg), msg.Tf("%s %s: check failed (%v)", "list", msg.T("pods in all namespaces"), err))
+			add(Fail, AuthHint(err, msg), msg.Tf("%s %s: check failed (%v)", "list", msg.Tf("%s in all namespaces", attr.Resource), err))
 		case ok:
-			add(OK, "", msg.Tf("%s can list pods in all namespaces: a target without a namespace is searched in all of them", who))
+			can = append(can, attr.Resource)
 		default:
-			add(Warn, "", msg.Tf("%s cannot list pods in all namespaces: give each target its namespace (<namespace>/<name> or -n)", who))
+			cannot = append(cannot, attr.Resource)
 		}
+	}
+	switch {
+	case len(cannot) > 0:
+		add(Warn, "", msg.Tf("%s cannot list %s in all namespaces: give each target its namespace (<namespace>/<name> or -n)", who, strings.Join(cannot, ", ")))
+	case len(can) == len(search):
+		add(OK, "", msg.Tf("%s can list %s in all namespaces: a target without a namespace is searched in all of them", who, strings.Join(can, ", ")))
 	}
 
 	groups, err := e.Own.Discovery().ServerGroupsWithContext(ctx)
