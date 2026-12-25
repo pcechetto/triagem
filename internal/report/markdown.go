@@ -139,9 +139,17 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 		if dir := "pods/" + pd.Name; packages[dir] {
 			link = "[" + dir + "/" + evidence.SummaryFile + "](" + dir + "/" + evidence.SummaryFile + ")"
 		}
-		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Name, pd.Phase, pd.Ready, pd.Restarts, orDefault(pd.LastReason, "-"), link)
+		m.f("| %s | %s | %s | %d | %s | %s |\n", pd.Name, phase(pd), pd.Ready, pd.Restarts, orDefault(pd.LastReason, "-"), link)
 	}
 	m.f("\n")
+}
+
+// phase is the phase of a pod, with what the phase alone hides.
+func phase(pd evidence.PodSummary) string {
+	if pd.Deleting {
+		return pd.Phase + " (Terminating)"
+	}
+	return pd.Phase
 }
 
 func (m *md) pod(pod *evidence.Pod) {
@@ -476,7 +484,7 @@ func (m *md) node(n *evidence.Node, fromPod bool) {
 		m.staleStatus()
 		m.f("%s\n|---|---|---|---|---|---|\n", m.msg.T("| Pod | Phase | Ready | Restarts | Last reason | Memory request |"))
 		for _, pd := range n.Pods {
-			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Name, pd.Phase, pd.Ready, pd.Restarts,
+			m.f("| %s/%s | %s | %s | %d | %s | %s |\n", pd.Namespace, pd.Name, phase(pd), pd.Ready, pd.Restarts,
 				orDefault(pd.LastReason, "-"), readable("memory", orDefault(pd.MemoryRequest, "0")))
 		}
 		m.f("\n")

@@ -718,7 +718,10 @@ var (
 	pullRefused = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])(?:unauthorized(?:_client)?|(?:(?:access|permission)_?)?denied)(?:exception)?(?:$|[^a-z0-9._/:@-]|[.:](?:$|[^a-z0-9]))`)
 	// 403 as the code of an HTTP response, and not as a size, a port or a tag.
 	pull403 = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])403 \(?forbidden|: 403(?:$|[\s"])|\b(?:http|status|(?:status)?code|registry|response|error)(?:[:=]? +|=|["\\]+ ?: ?["\\]*)\(?403\b`)
-	pullTLS = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])tls: `)
+	// No image for the platform of the node, as containerd ("no match for platform in
+	// manifest: not found"), Docker and CRI-O say it.
+	pullPlatform = regexp.MustCompile(`no match for platform|no matching manifest for|does not match the specified platform|no image found in (?:manifest list|image index) for architecture`)
+	pullTLS      = regexp.MustCompile(`(?:^|[^a-z0-9._/:@-])tls: `)
 )
 
 func (r *rules) imagePullFailing() {
@@ -750,6 +753,13 @@ func (r *rules) imagePullFailing() {
 		case c.State.Reason == "InvalidImageName":
 			text = r.msg.Tf("the image name %s of container %s is invalid", c.Image, c.Name)
 			next = append(next, r.msg.T("fix the image reference in the workload spec (registry/name:tag or @sha256 digest)"))
+		case pullPlatform.MatchString(d): // before "not found", which containerd also writes
+			text = r.msg.Tf("the registry has the image %s of container %s, but not for the architecture of the node", c.Image, c.Name)
+			next = append(next, r.msg.Tf("see for which architectures the image was built, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
+			if r.pod.NodeName != "" {
+				next = append(next, r.msg.Tf("compare with the one of the node: %s", "`kubectl get node "+r.pod.NodeName+" -o jsonpath='{.status.nodeInfo.architecture}'`"))
+			}
+			next = append(next, r.msg.T("build the image for that architecture too (docker buildx build --platform), or keep the pod on nodes of the other one with a nodeSelector on kubernetes.io/arch"))
 		case strings.Contains(d, "not found") || strings.Contains(d, "manifest unknown"):
 			text = r.msg.Tf("the registry does not have the image %s of container %s: the tag or the name is likely wrong", c.Image, c.Name)
 			next = append(next, r.msg.Tf("check that the tag exists in the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
@@ -1702,9 +1712,12 @@ func containerWasStopped(message string) bool {
 	return false
 }
 
-func probeMessage(e evidence.Event, probeType string) string {
-	m := strings.TrimPrefix(eventMessage(e), probePrefix(probeType)+"failed: ")
-	m = strings.TrimPrefix(m, probePrefix(probeType)+"errored: ")
+func (r *rules) probeMessage(e evidence.Event, probeType string) string {
+	m := strings.TrimPrefix(eventMessage(e)+" ", probePrefix(probeType)+"failed: ")
+	m = strings.TrimSpace(strings.TrimPrefix(m, probePrefix(probeType)+"errored: "))
+	if m == "" { // an exec probe such as test -f, which only tells by its exit code
+		return r.msg.T("the command of the probe wrote nothing")
+	}
 	return clip(m)
 }
 
@@ -1941,7 +1954,7 @@ func (r *rules) livenessProbeFailing() {
 		}
 		e, action := r.p.Events[k], c.Probes[j].Action
 		text := r.msg.Tf("the kubelet restarts container %s because its liveness probe fails (%s): the probe (%s) likely does not match what the app serves, or the app does not answer in time",
-			c.Name, probeMessage(e, "liveness"), action)
+			c.Name, r.probeMessage(e, "liveness"), action)
 		ev := []evidence.Citation{
 			at(e.Message, "events", k, "message"),
 			at(itoa(e.Count), "events", k, "count"),
@@ -1982,7 +1995,7 @@ func (r *rules) startupProbeFailing() {
 		}
 		budget := int64(p.InitialDelay) + int64(p.FailureThreshold)*int64(p.Period)
 		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
-			c.Name, probeMessage(e, "startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+			c.Name, r.probeMessage(e, "startup"), p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
 		if killed := r.probeKill(c, "startup"); killed >= 0 {
 			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
 			if t := c.LastTermination; t != nil && r.endedByProbe(c, "startup", t) {
@@ -1999,6 +2012,11 @@ func (r *rules) startupProbeFailing() {
 }
 
 func (r *rules) readinessProbeFailing() {
+	// A pod being deleted leaves its Services whatever the probe says, and an app that is
+	// shutting down fails it on purpose.
+	if r.pod.DeletionTimestamp != nil {
+		return
+	}
 	for i, c := range r.pod.Containers {
 		// Only a running container is held back by its readiness probe; one that is
 		// waiting or has exited is not ready for another reason.
@@ -2019,7 +2037,7 @@ func (r *rules) readinessProbeFailing() {
 		}
 		ev = append(ev, at("false", "pod", "containers", i, "ready"))
 		text := r.msg.Tf("container %s is not ready because its readiness probe fails (%s), so the pod gets no traffic from its Services: the probe (%s) likely checks a state the app has not reached, or the wrong port or path",
-			c.Name, probeMessage(e, "readiness"), action)
+			c.Name, r.probeMessage(e, "readiness"), action)
 		r.add(evidence.FindingReadinessProbeFailing, c.Name, text, ev, []string{
 			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
 			r.msg.Tf("see what the container is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
@@ -2171,6 +2189,29 @@ func (r *rules) containerNotStarting() {
 // The kubelet repeats the timezone in which the runtime wrote the line: the one of the node.
 var kubeletTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}) `)
 
+// recentLoop: a container in a loop that is up at the moment of the collection. Between two
+// ends it is running, and a collection made then saw nothing. The loop takes two restarts, a
+// last run that was short and an end that is recent: one restart long ago is not a loop.
+const recentLoop = time.Hour
+
+func (r *rules) upBetweenEnds(c evidence.Container) bool {
+	t := c.LastTermination
+	if c.State.Type != "running" || c.RestartCount < 2 || t == nil || t.FinishedAt == nil || r.pod.DeletionTimestamp != nil || r.podEnded() {
+		return false
+	}
+	// The clock of the node may be ahead of the one that set the time of the collection.
+	ago := r.p.CollectedAt.Sub(*t.FinishedAt)
+	return ago > -clockSkew && ago < recentLoop && (t.StartedAt == nil || t.FinishedAt.Sub(*t.StartedAt) < recentLoop)
+}
+
+const clockSkew = 5 * time.Minute
+
+// upNow completes the text of a loop with what the state of the container shows.
+func (r *rules) upNow(c evidence.Container) string {
+	return r.msg.Tf("; it is running now, after %d restarts, and its last end was %s before the collection",
+		c.RestartCount, max(0, r.p.CollectedAt.Sub(*c.LastTermination.FinishedAt)).Round(time.Second))
+}
+
 func (r *rules) containerCrashing() {
 	r.hookOfFirstRun()
 	for i, c := range r.pod.Containers {
@@ -2182,13 +2223,15 @@ func (r *rules) containerCrashing() {
 		mayBeHook := r.maybeHookOf(c, hook)
 		var ev []evidence.Citation
 		run := t // the run that ended last
-		ended := r.endedAgain(c)
+		ended, up := r.endedAgain(c), r.upBetweenEnds(c)
 		switch {
 		case inLoop(c):
 			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
 		case ended:
 			run = c.State.Termination
 			ev = append(ev, at(itoa(run.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+		case up:
+			ev = append(ev, at(c.State.Type, "pod", "containers", i, "state", "type"))
 		default:
 			continue
 		}
@@ -2204,6 +2247,8 @@ func (r *rules) containerCrashing() {
 		first, second := previous, current
 		if ended {
 			first, second = current, previous
+		} else if up { // the current log is the one of a run that did not end
+			second = previous
 		}
 		file := first
 		line, n := r.lastErrorLine(file)
@@ -2225,10 +2270,16 @@ func (r *rules) containerCrashing() {
 			text = r.msg.Tf("container %s is stopped by the kubelet (code %d) and is restarted in a loop, it does not exit on its own: its postStart hook failed, and the kubelet stops a container whose hook fails", c.Name, run.ExitCode)
 		case program != "":
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop", c.Name, t.ExitCode) + r.noInterpreter(program)
-		case t.ExitCode == 126:
+		case t.ExitCode == 126 && t.Reason == runtimeRefused:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command is not executable", c.Name, t.ExitCode)
-		case t.ExitCode == 127:
+		case t.ExitCode == 127 && t.Reason == runtimeRefused:
 			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop: its command was not found in the image", c.Name, t.ExitCode)
+		case t.ExitCode == 126, t.ExitCode == 127:
+			what, cited := r.shellFailed(t.ExitCode, first, second)
+			text = r.msg.Tf("container %s exits with code %d and is restarted in a loop", c.Name, t.ExitCode) + what
+			if n == 0 {
+				ev = append(ev, cited...)
+			}
 		case t.ExitCode == 137:
 			cause, cited := r.killed(i, c, r.killingProbe(c, run) >= 0, hook >= 0)
 			text = r.msg.Tf("container %s is killed with SIGKILL (code %d) and is restarted in a loop, it does not exit on its own: %s", c.Name, run.ExitCode, cause)
@@ -2250,6 +2301,9 @@ func (r *rules) containerCrashing() {
 			if r.endedWithCheck(c, probeType, run) {
 				text += r.msg.Tf("; or the kubelet stopped it for the failing %s probe: a check failed when this run ended, and the package has no event that tells which", probeType)
 			}
+		}
+		if up {
+			text += r.upNow(c)
 		}
 		var hookSteps []string
 		if hook >= 0 {
@@ -2292,6 +2346,29 @@ func (r *rules) containerCrashing() {
 		next = append(next, r.msg.Tf("see the command, arguments and recent events: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		r.add(evidence.FindingContainerCrashing, c.Name, text, ev, append(next, hookSteps...))
 	}
+}
+
+// runtimeRefused is the reason that the Docker runtime gives when it cannot run the command of
+// the container. With containerd and CRI-O, that is a StartError.
+const runtimeRefused = "ContainerCannotRun"
+
+// shellFailed words the codes that a shell ends with when it cannot run a command: 126, it
+// is not executable, and 127, it was not found. The command of the container itself never
+// gets this far, as the runtime fails before the process exists (ContainerNotStarting).
+// The last line of the log, in the first of the files that has one, is where the shell
+// names the command: "sh: psqlx: not found".
+func (r *rules) shellFailed(code int32, files ...string) (string, []evidence.Citation) {
+	text := r.msg.T(": a command that it ran was not found")
+	if code == 126 {
+		text = r.msg.T(": a command that it ran is not executable")
+	}
+	for _, file := range files {
+		if line, n := r.lastLine(file); n > 0 {
+			return text + r.msg.Tf("; the last line of its log is: %s", clip(kubeletTimestamp.ReplaceAllString(line, ""))),
+				[]evidence.Citation{{File: evidence.RawDir + "/" + file, Path: "L" + strconv.Itoa(n), Value: clip(line)}}
+		}
+	}
+	return text, nil
 }
 
 // What runc (code 255) and crun (code 1) write in the log of the container when the kernel
@@ -2562,13 +2639,15 @@ func (r *rules) containerCompletesInLoop() {
 		}
 		var ev []evidence.Citation
 		run := t // the run that ended last
-		ended := r.endedAgain(c)
+		ended, up := r.endedAgain(c), r.upBetweenEnds(c)
 		switch {
 		case inLoop(c):
 			ev = append(ev, at(c.State.Reason, "pod", "containers", i, "state", "reason"))
 		case ended:
 			run = c.State.Termination
 			ev = append(ev, at(itoa(run.ExitCode), "pod", "containers", i, "state", "termination", "exitCode"))
+		case up:
+			ev = append(ev, at(c.State.Type, "pod", "containers", i, "state", "type"))
 		default:
 			continue
 		}
@@ -2592,6 +2671,8 @@ func (r *rules) containerCompletesInLoop() {
 		first, second := previous, current
 		if ended {
 			first, second = current, previous
+		} else if up { // the current log is the one of a run that did not end
+			second = previous
 		}
 		file := first
 		line, n := r.lastLine(file)
@@ -2620,6 +2701,9 @@ func (r *rules) containerCompletesInLoop() {
 		}
 		if mayBeHook {
 			text += r.maybeHook()
+		}
+		if up {
+			text += r.upNow(c)
 		}
 
 		next := []string{r.msg.Tf("read the whole log of the previous run: %s", r.kubectl("logs %s -c %s --previous", r.pod.Name, c.Name))}
@@ -2780,10 +2864,12 @@ func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination
 	}
 
 	switch run.ExitCode {
-	case 126:
-		text = r.msg.T(": its command is not executable")
-	case 127:
-		text = r.msg.T(": its command was not found")
+	case 126, 127:
+		what, cited := r.shellFailed(run.ExitCode, "logs/"+c.Name+".log")
+		text = what
+		if !strings.Contains(fromLog, "; the last error line") {
+			ev = append(ev, cited...)
+		}
 	default:
 		text = fromLog
 	}

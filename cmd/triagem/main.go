@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -41,16 +42,41 @@ type options struct {
 
 // withHint appends the likely next step (credential, VPN, RBAC, a target of
 // another kind) to the error.
-func withHint(err error, msg i18n.Printer) error {
+func (o *options) withHint(err error) error {
+	msg := o.msg
 	if d := doctor.AuthHint(err, msg); d != "" {
 		return fmt.Errorf("%w\n  -> %s", err, d)
 	}
-	for _, h := range []string{collect.TargetHint(err, msg), collect.NodeHint(err, msg)} {
+	for _, h := range []string{collect.TargetHint(err, msg), collect.FoundHint(err, o.clusterFlags(), msg), collect.NodeHint(err, o.clusterFlags(), msg)} {
 		if h != "" {
 			err = fmt.Errorf("%w\n  -> %s", err, h)
 		}
 	}
 	return err
+}
+
+// clusterFlags repeats the flags that choose the cluster and the identity, for a command
+// that the person will copy: without them, it would run in the current context.
+func (o *options) clusterFlags() string {
+	flags := ""
+	for _, f := range []struct{ name, value string }{{"context", o.kubeContext}, {"kubeconfig", o.kubeconfig}} {
+		if f.value != "" {
+			flags += " --" + f.name + " " + shellQuote(f.value)
+		}
+	}
+	if o.impersonate {
+		flags += " --impersonate"
+	}
+	return flags
+}
+
+var plainArg = regexp.MustCompile(`^[A-Za-z0-9_./:@%+=,-]+$`)
+
+func shellQuote(s string) string {
+	if plainArg.MatchString(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func (o *options) kubeOptions(impersonate bool) kube.Options {
@@ -98,6 +124,8 @@ evidence.json and the raw files (raw/). Read-only: every request goes through a
 client-side guard that allows only GET and HEAD and blocks secrets, configmaps, exec, attach,
 portforward and proxy.`),
 		SilenceUsage: true,
+		Args:         noCommand(msg),
+		RunE:         func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 		// Checked before any command: a negative --tail reached the API as a
 		// rejected request, and --max-pods 0 collected no pod in silence.
 		PersistentPreRunE: func(*cobra.Command, []string) error {
@@ -112,6 +140,12 @@ portforward and proxy.`),
 			return nil
 		},
 	}
+	root.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
+		if cmd == root { // triagem -n shop api
+			return fmt.Errorf("%w\n  -> %s", err, msg.Tf("the command comes first: %s", "triagem collect <target> -n <namespace>"))
+		}
+		return fmt.Errorf("%w\n  -> %s", err, msg.Tf("for the flags, use: %s", cmd.CommandPath()+" --help"))
+	})
 	f := root.PersistentFlags()
 	f.StringVar(&o.kubeconfig, "kubeconfig", "", msg.T("kubeconfig path (default: KUBECONFIG or ~/.kube/config)"))
 	f.StringVar(&o.kubeContext, "context", "", msg.T("kubeconfig context (default: current-context)"))
@@ -136,6 +170,44 @@ portforward and proxy.`),
 	return root
 }
 
+// noCommand is what the command without a subcommand accepts: nothing. What comes there is
+// a command with a typo or, more often, a target pasted without the command.
+func noCommand(msg i18n.Printer) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return nil
+		}
+		cmd.SuggestionsMinimumDistance = 2
+		hint := msg.Tf("to collect from it, use: %s", "triagem collect "+strings.Join(args, " "))
+		if like := cmd.SuggestionsFor(args[0]); len(like) > 0 {
+			hint = msg.Tf("did you mean %s?", "triagem "+strings.Join(append(like[:1:1], args[1:]...), " "))
+		}
+		return fmt.Errorf("%s\n  -> %s", msg.Tf("unknown command %q", args[0]), hint)
+	}
+}
+
+// oneTarget is the argument of the commands that collect. The two forms with a space come
+// from kubectl (pod api) and from a table (shop api).
+func oneTarget(msg i18n.Printer) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		switch {
+		case len(args) == 1:
+			return nil
+		case len(args) == 0:
+			return fmt.Errorf("%s\n  -> %s", msg.T("the target is missing"), msg.Tf("use: %s", "triagem "+cmd.Use))
+		}
+		text := msg.Tf("one target at a time (got %d: %s)", len(args), strings.Join(args, " "))
+		if len(args) > 2 {
+			return errors.New(text)
+		}
+		joined := args[0] + "/" + args[1]
+		if _, _, ok := collect.KubectlType(joined); !ok && cmd.Name() == "node" {
+			return errors.New(text)
+		}
+		return fmt.Errorf("%s\n  -> %s", text, msg.Tf("if %s is the type or the namespace, use: %s", args[0], cmd.CommandPath()+" "+joined))
+	}
+}
+
 var namespaceHelp = i18n.N(`Namespace, in order: the target's (<ns>/<name>), the one from -n, the context's (set
 by kubens or by kubectl config set-context --current --namespace) and, if the target
 is not in the context's namespace or the context has no namespace, a search across
@@ -155,7 +227,7 @@ deployment derived from the name.`) + "\n\n" + msg.T(namespaceHelp) + "\n\n" + m
   triagem collect shop/api-7c9f8d6b5-x2k4q
   triagem collect api -n shop --context prod-shop
   triagem collect deploy/api -n shop`,
-		Args: cobra.ExactArgs(1),
+		Args: oneTarget(msg),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, kind)
 		},
@@ -182,7 +254,7 @@ func cmdPod(o *options) *cobra.Command {
 		Example: `  triagem pod api-7c9f8d6b5-x2k4q
   triagem pod api-7c9f8d6b5-x2k4q -n shop
   triagem pod shop/api-7c9f8d6b5-x2k4q`,
-		Args: cobra.ExactArgs(1),
+		Args: oneTarget(msg),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, collect.KindPod)
 		},
@@ -202,7 +274,7 @@ func cmdDeploy(o *options) *cobra.Command {
 		Example: `  triagem deploy api
   triagem deploy api -n shop --max-pods 3
   triagem deploy shop/api`,
-		Args: cobra.ExactArgs(1),
+		Args: oneTarget(msg),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return collectTarget(cmd, o, args[0], namespace, collect.KindDeploy)
 		},
@@ -225,12 +297,12 @@ func cmdNode(o *options) *cobra.Command {
 		Use:     o.msg.T("node <node>"),
 		Short:   o.msg.T("Collects evidence from a node"),
 		Example: "  triagem node worker-03",
-		Args:    cobra.ExactArgs(1),
+		Args:    oneTarget(o.msg),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name := args[0]
+			name := collect.CleanName(args[0])
 			if kind, n, ok := collect.KubectlType(name); ok { // node/worker-03, as kubectl writes it
 				if kind != collect.KindNode {
-					return fmt.Errorf(o.msg.T("conflicting type: the target %q is not a %s"), name, "node")
+					return fmt.Errorf(o.msg.T("conflicting type: the target %q is not a %s"), args[0], "node")
 				}
 				name = n
 			}
@@ -259,11 +331,11 @@ namespaces, pass -n with one of them.`),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfgOwn, kubeContext, err := kube.Config(o.kubeOptions(false))
 			if err != nil {
-				return withHint(err, o.msg)
+				return o.withHint(err)
 			}
 			cfgEffective, _, err := kube.Config(o.kubeOptions(o.impersonate))
 			if err != nil {
-				return withHint(err, o.msg)
+				return o.withHint(err)
 			}
 			own, err := kubernetes.NewForConfig(cfgOwn)
 			if err != nil {
@@ -310,7 +382,7 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	}
 	cs, kubeContext, err := kube.NewClient(o.kubeOptions(o.impersonate))
 	if err != nil {
-		return withHint(err, o.msg)
+		return o.withHint(err)
 	}
 
 	ctx, cancel := context.WithTimeout(cmd.Context(), o.timeout)
@@ -326,7 +398,7 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf("%w\n  -> %s", err, o.msg.Tf("the collection reached --timeout (%s) before finishing: check VPN and proxy (HTTPS_PROXY/NO_PROXY), or raise --timeout", o.timeout))
 		}
-		return withHint(err, o.msg)
+		return o.withHint(err)
 	}
 	timedOut := c.MarkTimeout(ctx, p) > 0
 	c.Stamp(ctx, p, kubeContext, version)
@@ -342,6 +414,18 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	}
 	if abs, err := filepath.Abs(dir); err == nil {
 		dir = abs
+	}
+	// The target may be another than the one that was written, and the context may not be the
+	// one that the person has in mind: both are said before they open the package.
+	if r := p.Resolution; r != nil {
+		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("collected: %s, context %s", r.Resolved, kubeContext))
+	} else if p.Node != nil {
+		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("collected: %s, context %s", "Node "+p.Node.Name, kubeContext))
+	}
+	for _, g := range p.Gaps {
+		if g.Code == evidence.GapPodGone {
+			fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("note: %s", g.Text))
+		}
 	}
 	fmt.Fprintln(cmd.OutOrStdout(), o.msg.Tf("package written: %s", dir))
 	if r := p.Resolution; r != nil && len(r.NotCollected) > 0 {

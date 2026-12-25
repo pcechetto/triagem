@@ -4,7 +4,10 @@ package kube
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
@@ -84,7 +87,11 @@ func Config(o Options) (*rest.Config, string, error) {
 		return nil, "", errors.New(o.Msg.T("no kubeconfig found: pass --kubeconfig, set KUBECONFIG or create ~/.kube/config (EKS: aws eks update-kubeconfig; Rancher: download the cluster's kubeconfig)"))
 	}
 	if err != nil {
-		return nil, "", fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
+		err = fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
+		if raw, rawErr := cc.RawConfig(); rawErr == nil && o.Context != "" && raw.Contexts[o.Context] == nil && len(raw.Contexts) > 0 {
+			err = fmt.Errorf("%w\n  -> %s", err, o.Msg.Tf("contexts of the kubeconfig: %s", someContexts(slices.Sorted(maps.Keys(raw.Contexts)), o.Context)))
+		}
+		return nil, "", err
 	}
 	cfg.QPS, cfg.Burst = clientQPS, clientBurst
 	if o.UserAgent != "" {
@@ -105,6 +112,29 @@ func Config(o Options) (*rest.Config, string, error) {
 		kubeContext = "in-cluster"
 	}
 	return cfg, kubeContext, nil
+}
+
+// someContexts lists the contexts, the ones that have what was asked first. Who has access
+// to many clusters has dozens of them.
+func someContexts(names []string, asked string) string {
+	const most = 10
+	like := func(name string) bool {
+		a, b := strings.ToLower(name), strings.ToLower(asked)
+		return strings.Contains(a, b) || len(a) > 2 && strings.Contains(b, a)
+	}
+	slices.SortStableFunc(names, func(a, b string) int {
+		switch {
+		case like(a) == like(b):
+			return 0
+		case like(a):
+			return -1
+		}
+		return 1
+	})
+	if len(names) > most {
+		return strings.Join(names[:most], ", ") + fmt.Sprintf(", ... (%d)", len(names))
+	}
+	return strings.Join(names, ", ")
 }
 
 // ContextNamespace returns the namespace stored in the effective context (what

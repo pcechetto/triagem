@@ -292,24 +292,28 @@ func only(t *testing.T, p *evidence.Package, code string) evidence.Finding {
 // What the registry, or the way to it, answers for an image that cannot be pulled.
 func TestImagePullCauses(t *testing.T) {
 	const (
-		noImage = "the registry does not have the image"
-		refused = "the registry refused to serve the image"
-		noWay   = "the node could not reach the registry"
-		unknown = "cannot be pulled (ImagePullBackOff)"
+		noImage   = "the registry does not have the image"
+		otherArch = "but not for the architecture of the node"
+		refused   = "the registry refused to serve the image"
+		noWay     = "the node could not reach the registry"
+		unknown   = "cannot be pulled (ImagePullBackOff)"
 	)
 	for message, want := range map[string]string{
-		"rpc error: code = NotFound desc = failed to pull and unpack image: not found":               noImage,
-		"manifest unknown: manifest unknown":                                                         noImage,
-		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":      refused,
-		"pull access denied, repository does not exist or may require authorization":                 refused,
-		"no basic auth credentials: authentication required":                                         refused,
-		"unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 Forbidden": refused,
-		"dial tcp: lookup r.example on 10.0.0.2:53: no such host":                                    noWay,
-		"Get \"https://r.example/v2/\": net/http: TLS handshake: read: i/o timeout":                  noWay,
-		"proxyconnect tcp: connect: connection refused":                                              noWay,
-		"remote error: tls: handshake failure":                                                       noWay,
-		"dial tcp 10.0.0.9:443: connect: no route to host":                                           noWay,
-		"toomanyrequests: You have reached your pull rate limit":                                     unknown,
+		"rpc error: code = NotFound desc = failed to pull and unpack image: not found":                                    noImage,
+		"manifest unknown: manifest unknown":                                                                              noImage,
+		"failed to pull and unpack image \"r.example/app:1\": no match for platform in manifest: not found":               otherArch,
+		"no matching manifest for linux/arm64/v8 in the manifest list entries":                                            otherArch,
+		"choosing image instance: no image found in image index for architecture \"arm64\", variant \"v8\", OS \"linux\"": otherArch,
+		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":                           refused,
+		"pull access denied, repository does not exist or may require authorization":                                      refused,
+		"no basic auth credentials: authentication required":                                                              refused,
+		"unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 Forbidden":                      refused,
+		"dial tcp: lookup r.example on 10.0.0.2:53: no such host":                                                         noWay,
+		"Get \"https://r.example/v2/\": net/http: TLS handshake: read: i/o timeout":                                       noWay,
+		"proxyconnect tcp: connect: connection refused":                                                                   noWay,
+		"remote error: tls: handshake failure":                                                                            noWay,
+		"dial tcp 10.0.0.9:443: connect: no route to host":                                                                noWay,
+		"toomanyrequests: You have reached your pull rate limit":                                                          unknown,
 		"": unknown,
 	} {
 		container := evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff"}}
@@ -619,7 +623,7 @@ func TestFullNodeWithoutAddresses(t *testing.T) {
 // What is not in the evidence of a loop: values that the package has for another reason.
 func TestLoopEvidence(t *testing.T) {
 	loop := evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}
-	for _, state := range []evidence.State{{Type: "waiting", Reason: "ContainerCreating"}, {Type: "running", Reason: "CrashLoopBackOff"}} {
+	for _, state := range []evidence.State{{Type: "waiting", Reason: "ContainerCreating"}, {Type: "unknown", Reason: "CrashLoopBackOff"}} {
 		for _, code := range []int32{0, 1} {
 			p := pod(evidence.Container{Name: "app", RestartCount: 3, State: state, LastTermination: ran(time.Second, code)})
 			if fs := Run(p, en); len(fs) != 0 {
@@ -638,6 +642,90 @@ func TestLoopEvidence(t *testing.T) {
 		}
 		if hasStep(f, "environment variable") {
 			t.Errorf("a step about variables, and the container has none: %q", f.NextSteps)
+		}
+	}
+}
+
+// Between two ends the container of a loop is running, and the collection may be made then.
+func TestLoopThatIsUp(t *testing.T) {
+	at := func(ago, lasted time.Duration, code int32) *evidence.Termination {
+		end := evidenceTime.Add(-ago)
+		start := end.Add(-lasted)
+		return &evidence.Termination{Reason: "Error", ExitCode: code, StartedAt: &start, FinishedAt: &end}
+	}
+	const crash, completes = evidence.FindingContainerCrashing, evidence.FindingContainerCompletesInLoop
+	for name, c := range map[string]struct {
+		restarts int32
+		last     *evidence.Termination
+		deleting bool
+		want     string
+	}{
+		"crashes":                 {4, at(20*time.Second, time.Minute, 1), false, crash},
+		"completes":               {4, at(20*time.Second, time.Minute, 0), false, completes},
+		"clock of the node ahead": {4, at(-time.Minute, time.Minute, 1), false, crash},
+		"one restart":             {1, at(20*time.Second, time.Minute, 1), false, ""},
+		"ended long ago":          {4, at(2*time.Hour, time.Minute, 1), false, ""},
+		"the last run was long":   {4, at(20*time.Second, 30*time.Hour, 1), false, ""},
+		"being deleted":           {4, at(20*time.Second, time.Minute, 1), true, ""},
+	} {
+		p := pod(evidence.Container{Name: "app", RestartCount: c.restarts, State: evidence.State{Type: "running"}, LastTermination: c.last})
+		if c.deleting {
+			p.Pod.DeletionTimestamp = &evidenceTime
+		}
+		p.AddFile("logs/app.log", []byte("2026-12-16T11:59:00Z ERROR: from the run that is up\n"))
+		p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:58:00Z ERROR: from the run that ended\n"))
+		if c.want == "" {
+			if fs := Run(p, en); len(fs) != 0 {
+				t.Errorf("%s: %v", name, codes(fs))
+			}
+			continue
+		}
+		f := only(t, p, c.want)
+		if !strings.Contains(f.Text, "; it is running now, after 4 restarts, and its last end was ") || !hasCitation(f, "raw/logs/app.previous.log", "from the run that ended") ||
+			hasCitation(f, "raw/logs/app.log", "from the run that is up") || !hasCitation(f, evidence.EvidenceFile, "running") {
+			t.Errorf("%s: %s\n%+v", name, f.Text, f.Evidence)
+		}
+	}
+}
+
+// 126 and 127 come from a shell, which names the command in the last line of the log. The
+// line has no error pattern.
+func TestCommandOfTheShell(t *testing.T) {
+	for code, want := range map[int32]string{126: "a command that it ran is not executable", 127: "a command that it ran was not found"} {
+		p := pod(evidence.Container{Name: "app", RestartCount: 4, State: evidence.State{Type: "waiting", Reason: "CrashLoopBackOff"}, LastTermination: ran(time.Second, code)})
+		p.AddFile("logs/app.previous.log", []byte("2026-12-16T11:58:00Z starting\n2026-12-16T11:58:01Z sh: psqlx: not found\n"))
+		f := only(t, p, evidence.FindingContainerCrashing)
+		if !strings.Contains(f.Text, want+"; the last line of its log is: sh: psqlx: not found") || !hasCitation(f, "raw/logs/app.previous.log", "psqlx") {
+			t.Errorf("code %d: %s\n%+v", code, f.Text, f.Evidence)
+		}
+		p = pod(evidence.Container{Name: "app", State: evidence.State{Type: "terminated", Termination: ran(time.Second, code)}})
+		p.Pod.Phase = "Failed"
+		p.AddFile("logs/app.log", []byte("sh: psqlx: not found\n"))
+		f = only(t, p, evidence.FindingContainerExitedWithError)
+		if !strings.Contains(f.Text, want+"; the last line of its log is: sh: psqlx: not found") || !hasCitation(f, "raw/logs/app.log", "psqlx") {
+			t.Errorf("code %d, not restarted: %s\n%+v", code, f.Text, f.Evidence)
+		}
+	}
+}
+
+// A pod being deleted is out of its Services because of that, not of the probe.
+func TestReadinessOfADeletedPod(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "running"}, Probes: []evidence.Probe{{Type: "readiness", Action: "httpGet http :80/"}}})
+	p.Events = []evidence.Event{warning("Unhealthy", "Readiness probe failed: connection refused")}
+	only(t, p, evidence.FindingReadinessProbeFailing)
+	p.Pod.DeletionTimestamp = &evidenceTime
+	if fs := Run(p, en); len(fs) != 0 {
+		t.Errorf("being deleted: %v", codes(fs))
+	}
+}
+
+// An exec probe such as test -f fails without a word.
+func TestProbeWithoutAMessage(t *testing.T) {
+	p := pod(evidence.Container{Name: "app", State: evidence.State{Type: "running"}, Probes: []evidence.Probe{{Type: "readiness", Action: "exec test -f /tmp/ok"}}})
+	for _, m := range []string{"Readiness probe failed: ", "Readiness probe failed:"} {
+		p.Events = []evidence.Event{warning("Unhealthy", m)}
+		if f := only(t, p, evidence.FindingReadinessProbeFailing); !strings.Contains(f.Text, "probe fails (the command of the probe wrote nothing)") {
+			t.Errorf("%q: %s", m, f.Text)
 		}
 	}
 }

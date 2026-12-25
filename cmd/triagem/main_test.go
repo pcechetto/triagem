@@ -156,6 +156,60 @@ func TestKubectlForm(t *testing.T) {
 	}
 }
 
+// What people type wrong, and the command that each answer gives.
+func TestWrongCommands(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"api-7c9f8d6b5-x2k4q"}, "unknown command \"api-7c9f8d6b5-x2k4q\"\n  -> to collect from it, use: triagem collect api-7c9f8d6b5-x2k4q"},
+		{[]string{"colect", "lab/app"}, "did you mean triagem collect lab/app?"},
+		{[]string{"-n", "lab", "app"}, "the command comes first: triagem collect <target> -n <namespace>"},
+		{[]string{"collect", "app", "--ns", "lab"}, "for the flags, use: triagem collect --help"},
+		{[]string{"collect"}, "the target is missing\n  -> use: triagem collect [<namespace>/]<target>"},
+		{[]string{"collect", "pod", "app"}, "one target at a time (got 2: pod app)\n  -> if pod is the type or the namespace, use: triagem collect pod/app"},
+		{[]string{"deploy", "lab", "web"}, "use: triagem deploy lab/web"},
+		{[]string{"node", "n1", "n2"}, "one target at a time (got 2: n1 n2)"},
+		{[]string{"collect", "a", "b", "c"}, "one target at a time (got 3: a b c)"},
+		{[]string{"collect", "lab/app", "--context", "other", "--kubeconfig", kubeconfig}, "contexts of the kubeconfig: fake"},
+		{[]string{"collect", "db", "--context", "fake", "--kubeconfig", kubeconfig}, "triagem node db --context fake --kubeconfig " + kubeconfig},
+	} {
+		_, _, err := triagem(t, c.args...)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: error %v, want %q", c.args, err, c.want)
+		}
+	}
+	if _, _, err := triagem(t, "node", "n1", "n2"); err == nil || strings.Contains(err.Error(), "->") {
+		t.Errorf("two nodes are not a type and a name: %v", err)
+	}
+	if stdout, _, err := triagem(t); err != nil || !strings.Contains(stdout, "Available Commands") {
+		t.Errorf("without a command: %v\n%s", err, stdout)
+	}
+}
+
+// The terminal says what was collected and from which cluster, before anyone opens the package.
+func TestSaysWhatWasCollected(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	flags := []string{"--kubeconfig", kubeconfig, "--output-dir", t.TempDir(), "--timezone", "UTC"}
+	_, stderr, err := triagem(t, append([]string{"collect", "lab/web-7c9f8d6b5-x2k4q"}, flags...)...)
+	if err != nil || !strings.Contains(stderr, "collected: Deployment lab/web (derived from pod web-7c9f8d6b5-x2k4q), context fake\n") ||
+		!strings.Contains(stderr, "note: pod web-7c9f8d6b5-x2k4q is not in this cluster") {
+		t.Errorf("error %v, stderr %q", err, stderr)
+	}
+	stdout, stderr, err := triagem(t, append([]string{"node", "\"N1\""}, flags...)...)
+	if err != nil || !strings.HasPrefix(stdout, "package written: ") || !strings.HasPrefix(stderr, "collected: Node n1, context fake\n") {
+		t.Errorf("a pasted node name: %v, %q, %q", err, stdout, stderr)
+	}
+}
+
+func TestClusterFlags(t *testing.T) {
+	o := options{kubeContext: "arn:aws:eks:us-east-1:1:cluster/shop", kubeconfig: "/tmp/my config", impersonate: true}
+	if got := o.clusterFlags(); got != " --context arn:aws:eks:us-east-1:1:cluster/shop --kubeconfig '/tmp/my config' --impersonate" {
+		t.Errorf("got %q", got)
+	}
+}
+
 // A pod and a Deployment with the same name: the pod is collected, and the
 // terminal says the Deployment was left out (exploratory lab, situation B5).
 func TestSameNameNote(t *testing.T) {

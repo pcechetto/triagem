@@ -18,7 +18,7 @@ func TestMarkTimeout(t *testing.T) {
 		pod.Gap(evidence.GapOwnerNotRead, "ReplicaSet api-1 not read: client rate limiter Wait returned an error: rate: Wait(n=1) would exceed context deadline")
 		p := &evidence.Package{}
 		p.Gap(evidence.GapPodsNotListed, "deployment pods not listed: context deadline exceeded")
-		p.Gap(evidence.GapEventsExpired, "no events left for pod api-1 (events expire, 1h by default)")
+		p.Gap(evidence.GapEventsExpired, "no events of pod api-1 in namespace shop (events expire, 1h by default)")
 		p.AddSubpackage("pods/app", pod)
 		return p
 	}
@@ -39,7 +39,7 @@ func TestMarkTimeout(t *testing.T) {
 	if got := p.Subpackages[0].Package.Gaps[1].Text; got != "ReplicaSet api-1 not read: client rate limiter Wait returned an error: --timeout of 10ms reached" {
 		t.Errorf("rate limiter gap: %q", got)
 	}
-	if got := p.Gaps[1].Text; got != "no events left for pod api-1 (events expire, 1h by default)" {
+	if got := p.Gaps[1].Text; got != "no events of pod api-1 in namespace shop (events expire, 1h by default)" {
 		t.Errorf("an unrelated gap changed: %q", got)
 	}
 

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"sort"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -33,12 +35,41 @@ func (c *Collector) CollectNode(ctx context.Context, name string) (*evidence.Pac
 	if err := c.collectNode(ctx, name, "", run); err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil, &apierrors.StatusError{ErrStatus: metav1.Status{Reason: metav1.StatusReasonNotFound, Code: http.StatusNotFound,
-				Message: c.Msg.Tf("node %s not found (check the name and the context)", name)}}
+				Message: c.Msg.Tf("node %s not found (check the name and the context)", name) + c.likeNodes(ctx, name)}}
 		}
 		return nil, fmt.Errorf(c.Msg.T("reading node %s: %w"), name, err)
 	}
 	run.finish()
 	return run.p, nil
+}
+
+// likeNodes completes the error of a node that was not found with the ones that the person
+// may have meant: an alert may have only the start of the name, a longer one with the domain,
+// or the address. "" when there is none or the nodes cannot be listed.
+func (c *Collector) likeNodes(ctx context.Context, name string) string {
+	if len(name) < 3 {
+		return ""
+	}
+	list, err := c.CS.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return ""
+	}
+	const most = 5
+	var like []string
+	for _, n := range list.Items {
+		if strings.Contains(n.Name, name) || strings.HasPrefix(name, n.Name+".") ||
+			slices.ContainsFunc(n.Status.Addresses, func(a corev1.NodeAddress) bool { return a.Address == name }) {
+			like = append(like, n.Name)
+		}
+	}
+	if len(like) == 0 {
+		return ""
+	}
+	more := ""
+	if len(like) > most {
+		like, more = like[:most], fmt.Sprintf(", ... (%d)", len(like))
+	}
+	return c.Msg.Tf("; the cluster has: %s", strings.Join(like, ", ")+more)
 }
 
 // collectNode fills p.Node. Empty podNS = the node's own package (complete); with
@@ -263,7 +294,16 @@ func nodePods(pods []corev1.Pod, max int) []evidence.PodSummary {
 				reason = st.State.Waiting.Reason
 			}
 		}
+		if reason == "" {
+			reason = pod.Status.Reason // Evicted, for one
+		}
+		for _, cnd := range pod.Status.Conditions {
+			if reason == "" && cnd.Type == corev1.PodScheduled && cnd.Status == corev1.ConditionFalse {
+				reason = cnd.Reason // Unschedulable or SchedulingGated
+			}
+		}
 		pd := evidence.PodSummary{
+			Deleting:  pod.DeletionTimestamp != nil,
 			Namespace: pod.Namespace, Name: pod.Name, Phase: string(pod.Status.Phase),
 			Ready:    readyCount(&pod),
 			Restarts: restarts, LastReason: reason,

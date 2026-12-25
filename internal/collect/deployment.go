@@ -1,12 +1,14 @@
 package collect
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -169,7 +171,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		if evs, err := c.eventsByName(ctx, ns, "Pod", oldPod); err == nil {
 			run.addEvents(evs)
 			if len(evs) == 0 {
-				p.Gap(evidence.GapEventsExpired, c.Msg.Tf("no events left for pod %s (events expire, 1h by default)", oldPod))
+				p.Gap(evidence.GapEventsExpired, c.Msg.Tf("no events of pod %s in namespace %s (events expire, 1h by default)", oldPod, ns))
 			}
 		} else {
 			run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of pod %s not listed: %v", oldPod, err))
@@ -268,9 +270,14 @@ func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.Replica
 	return r
 }
 
+// stuckDeleting: how long after the end of its grace period a pod that is still there is a
+// problem, held by a finalizer or by a node that does not answer.
+const stuckDeleting = 5 * time.Minute
+
 // severity ranks pods for collection: 4 Pending or container in waiting,
-// 3 not ready, 2 with restarts, 1 ended (Failed or Succeeded), 0 healthy. An ended pod,
-// such as an evicted one, was already replaced, and may stay in the API for weeks. The
+// 3 not ready or stuck in its removal, 2 with restarts, 1 ended (Failed or Succeeded) or
+// being deleted, 0 healthy. An ended pod, such as an evicted one, was already replaced, and
+// may stay in the API for weeks; one being deleted is not ready because of that. The
 // native sidecars count as the regular containers; the other init containers do not, as
 // one that restarted and then finished is no longer a problem.
 func severity(pod corev1.Pod) (int, int32) {
@@ -290,7 +297,9 @@ func severity(pod corev1.Pod) (int, int32) {
 		}
 	}
 	switch {
-	case terminated(pod):
+	case pod.DeletionTimestamp != nil && time.Since(pod.DeletionTimestamp.Time) > stuckDeleting:
+		return 3, restarts
+	case terminated(pod), pod.DeletionTimestamp != nil:
 		return 1, restarts
 	case pod.Status.Phase == corev1.PodPending || waiting:
 		return 4, restarts
@@ -311,7 +320,24 @@ func podReady(pod corev1.Pod) bool {
 	return false
 }
 
-// pickPods returns the problematic pods (up to max) or, if there are none, one as reference.
+// look is what a pod shows of its problem. The pods that look the same are, most of the
+// time, copies of one problem.
+func look(pod corev1.Pod, severity int) string {
+	if severity != 4 {
+		return strconv.Itoa(severity)
+	}
+	for _, st := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
+		if st.State.Waiting != nil && st.State.Waiting.Reason != "PodInitializing" {
+			return st.State.Waiting.Reason
+		}
+	}
+	return string(pod.Status.Phase)
+}
+
+// pickPods returns the problematic pods, up to max. When they do not fit, one of each
+// look comes before a second of any: 5 pods waiting for a node would leave out the one that
+// crashes. When no pod has a problem now, only restarts, ended pods or pods being deleted, a
+// healthy one goes along as reference, as the others do not tell how the app is.
 func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, string) {
 	if len(pods) == 0 {
 		return nil, msg.T("no pods found for the deployment")
@@ -322,37 +348,47 @@ func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, strin
 		restarts int32
 	}
 	var problematic []item
-	for _, pod := range pods {
+	var ref *corev1.Pod
+	for i, pod := range pods {
 		if g, r := severity(pod); g > 0 {
 			problematic = append(problematic, item{pod, g, r})
+		} else if ref == nil || pod.Name < ref.Name {
+			ref = &pods[i]
 		}
 	}
 	if len(problematic) == 0 {
-		ref := pods[0]
-		for _, pod := range pods[1:] {
-			if pod.Name < ref.Name {
-				ref = pod
+		return []corev1.Pod{*ref}, msg.Tf("no problematic pods among %d; 1 collected as reference", len(pods))
+	}
+	bySeverity := func(a, b item) int {
+		return cmp.Or(cmp.Compare(b.g, a.g), cmp.Compare(b.restarts, a.restarts), cmp.Compare(a.pod.Name, b.pod.Name))
+	}
+	slices.SortStableFunc(problematic, bySeverity)
+	criteria := msg.Tf("problematic pods (not ready, with restarts, Pending, being deleted or ended): %d of %d", len(problematic), len(pods))
+	if max > 0 && len(problematic) > max {
+		criteria += msg.Tf("; collected %d, the most severe of each state first (--max-pods)", max)
+		var first, repeated []item
+		seen := map[string]bool{}
+		for _, it := range problematic {
+			if l := look(it.pod, it.g); !seen[l] {
+				seen[l] = true
+				first = append(first, it)
+			} else {
+				repeated = append(repeated, it)
 			}
 		}
-		return []corev1.Pod{ref}, msg.Tf("no problematic pods among %d; 1 collected as reference", len(pods))
+		problematic = append(first, repeated...)[:max]
+		slices.SortStableFunc(problematic, bySeverity)
 	}
-	sort.SliceStable(problematic, func(i, j int) bool {
-		if problematic[i].g != problematic[j].g {
-			return problematic[i].g > problematic[j].g
-		}
-		if problematic[i].restarts != problematic[j].restarts {
-			return problematic[i].restarts > problematic[j].restarts
-		}
-		return problematic[i].pod.Name < problematic[j].pod.Name
-	})
-	criteria := msg.Tf("problematic pods (not ready, with restarts or Pending): %d of %d", len(problematic), len(pods))
-	if max > 0 && len(problematic) > max {
-		criteria += msg.Tf("; collected the %d most severe (--max-pods)", max)
-		problematic = problematic[:max]
+	if n := len(problematic); ref != nil && max > 0 && n == max && n > 1 && problematic[0].g == 1 {
+		problematic = problematic[:n-1]
 	}
-	out := make([]corev1.Pod, len(problematic))
+	out := make([]corev1.Pod, len(problematic), len(problematic)+1)
 	for i, it := range problematic {
 		out[i] = it.pod
+	}
+	if ref != nil && problematic[0].g <= 2 && (max <= 0 || len(out) < max) {
+		out = append(out, *ref)
+		criteria += msg.T("; and 1 healthy pod as reference")
 	}
 	return out, criteria
 }

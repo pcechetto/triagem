@@ -8,6 +8,20 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - With only the name of a pod and a namespace in the context, a Deployment there with the name derived from the pod was collected, and the package said that the pod no longer existed, even with the pod alive in another namespace. The pod is now looked for in all namespaces first. If it is gone and more than one namespace has that Deployment, the CLI lists them and asks for the namespace, as it did without one in the context. Without permission to search, the package says that it could not check.
 - A number without quotes in `image.tag` of a values file became another tag: `20261224` was `2.0261224e+07`, and `1.10` was `1.1`, which may be another image. The chart now refuses a number and says to put it in quotes. In the command line, use `--set-string` instead of `--set`.
+- A pod with the namespace in the target that was alive in another namespace became the Deployment of the same name in the wrong one. It is now an error, with the pod that was found and the command to collect it.
+- For a pod that is not in the cluster, the package said that it no longer existed and that its logs were lost, also when it was the pod of another cluster, with a Deployment of the same name. It now looks for the ReplicaSet in the name of the pod: without it, the text says to check the context. With the Deployment in more than one namespace, that ReplicaSet also tells which one to collect.
+- The terminal shows what was collected and the context, and says when the pod of the target was not found. This was only in the package.
+- A target that is not found as a pod but is a Deployment, or the opposite, was only "not found". The error now names it, with the command. The commands in the errors repeat `--context` and `--kubeconfig`.
+- A target pasted with quotes, punctuation or upper case letters, as `<namespace>:<name>`, as `<namespace>/<type>/<name>` or as the kubelet writes it was not found. A command that is missing, a target in two words and a context that does not exist now get an answer that says what to write.
+- Pods being deleted took the place of the ones with a problem in the package of a Deployment, and nothing said that they were being deleted. They now come last, unless their removal is stuck, and `summary.md` shows `Terminating`. New optional field `deleting` in `evidence.json`; `schemaVersion` stays 3.
+- With many pods in one state, such as `Pending` or `Evicted`, `--max-pods` left out the ones that crash. The most severe pod of each state now comes first. When no pod has a problem now, a healthy one goes along as reference.
+- A container in a loop raised no hypothesis when the collection caught it running, between two crashes. `ContainerCrashing` and `ContainerCompletesInLoop` now see it, and say that it is running.
+- `ContainerCrashing` and `ContainerExitedWithError` said that the command of the container was not found (127) or not executable (126). It is a command that the container ran, and the text now cites the last line of the log, which names it.
+- `ImagePullFailing` said that the registry did not have an image that was only not built for the architecture of the node.
+- `ReadinessProbeFailing` was raised for a pod being deleted.
+- The hypotheses about a probe had empty parentheses when its command fails without a message, such as `test -f`. They now say that it wrote nothing.
+- The error of a node that is not found names the nodes with that name in part, such as without the domain, or with that address. The one of `<namespace>/statefulset/<name>`, and of the other types that are not collected, says to pass one of the pods.
+- `triagem doctor` said that a target without a namespace is searched in all of them without checking the permission to list Deployments, which the search also needs. It also checks the one to list ReplicaSets.
 
 ## v0.14.0 (2026-12-24)
 

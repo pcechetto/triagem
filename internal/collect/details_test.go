@@ -200,8 +200,8 @@ func TestPickPods(t *testing.T) {
 	}{
 		{0, order, "9 of 10"},
 		{9, order, "9 of 10"},
-		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts or Pending): 9 of 10; collected the 3 most severe (--max-pods)"},
-		{1, "waiting", "collected the 1 most severe"},
+		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts, Pending, being deleted or ended): 9 of 10; collected 3, the most severe of each state first (--max-pods)"},
+		{1, "waiting", "collected 1, the most severe"},
 	} {
 		for _, reversed := range []bool{false, true} {
 			in := slices.Clone(pods)
@@ -227,6 +227,52 @@ func TestPickPods(t *testing.T) {
 	}
 	if got, criteria := pickPods(nil, 3, i18n.Printer{}); got != nil || !strings.Contains(criteria, "no pods found") {
 		t.Errorf("no pod: %v (%s)", got, criteria)
+	}
+}
+
+// Who goes in the package when the pods do not fit, or when none has a problem now.
+func TestPickPodsVariety(t *testing.T) {
+	now := metav1.Now()
+	old := metav1.NewTime(now.Add(-time.Hour))
+	pod := func(name string, phase corev1.PodPhase, ready bool, restarts int32, waiting string, deleted *metav1.Time) corev1.Pod {
+		status := corev1.ConditionFalse
+		if ready {
+			status = corev1.ConditionTrue
+		}
+		p := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: name, DeletionTimestamp: deleted}, Status: corev1.PodStatus{Phase: phase,
+			Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: status}}, ContainerStatuses: []corev1.ContainerStatus{{RestartCount: restarts}}}}
+		if waiting != "" {
+			p.Status.ContainerStatuses[0].State.Waiting = &corev1.ContainerStateWaiting{Reason: waiting}
+		}
+		return p
+	}
+	const running, pending, failed = corev1.PodRunning, corev1.PodPending, corev1.PodFailed
+	healthy := pod("healthy", running, true, 0, "", nil)
+	pendings := []corev1.Pod{pod("p1", pending, false, 0, "", nil), pod("p2", pending, false, 0, "", nil), pod("p3", pending, false, 0, "", nil)}
+	leaving := []corev1.Pod{pod("t1", running, false, 0, "", &now), pod("t2", running, false, 0, "", &now)}
+	evicted := []corev1.Pod{pod("e1", failed, false, 0, "", nil), pod("e2", failed, false, 0, "", nil), pod("e3", failed, false, 0, "", nil)}
+	for _, c := range []struct {
+		name string
+		pods []corev1.Pod
+		max  int
+		want string
+	}{
+		{"one of each look first", append(pendings[:3:3], pod("unready", running, false, 0, "", nil), pod("image", pending, false, 0, "ImagePullBackOff", nil)), 3, "image p1 unready"},
+		{"the ones being deleted come last", append(leaving[:2:2], pod("unready", running, false, 0, "", nil)), 1, "unready"},
+		{"stuck in its removal", append(evicted[:1:1], pod("stuck", running, false, 0, "", &old)), 1, "stuck"},
+		{"ended ones leave room for a healthy pod", append(evicted[:3:3], healthy), 3, "e1 e2 healthy"},
+		{"an old restart, with a reference", []corev1.Pod{pod("restarted", running, true, 1, "", nil), healthy}, 5, "restarted healthy"},
+		{"a problem now needs no reference", []corev1.Pod{pod("unready", running, false, 1, "", nil), healthy}, 5, "unready"},
+		{"only one", append(evicted[:1:1], healthy), 1, "e1"},
+	} {
+		got, criteria := pickPods(c.pods, c.max, i18n.Printer{})
+		var names []string
+		for _, p := range got {
+			names = append(names, p.Name)
+		}
+		if strings.Join(names, " ") != c.want || strings.Contains(criteria, "as reference") != slices.Contains(names, "healthy") {
+			t.Errorf("%s: %q (%s); want %q", c.name, names, criteria, c.want)
+		}
 	}
 }
 

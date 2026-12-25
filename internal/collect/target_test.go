@@ -392,7 +392,7 @@ func TestNodeHint(t *testing.T) {
 			if err == nil {
 				t.Fatal("expected an error")
 			}
-			if hint := NodeHint(err, c.Msg); hint != cs.want {
+			if hint := NodeHint(err, "", c.Msg); hint != cs.want {
 				t.Fatalf("error %v, hint %q; want %q", err, hint, cs.want)
 			}
 		})
@@ -485,7 +485,9 @@ func TestCollectTruncatedPodName(t *testing.T) {
 			Spec:       appsv1.DeploymentSpec{Replicas: ptr(int32(1)), Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "payments"}}},
 		}
 	}
-	objs := []runtime.Object{deploy("prod", longDeploy), deploy("prod", "payments-reconciliation-service-worker-eu-west-primary")}
+	// The ReplicaSet of the pod: its name starts with the part that the pod kept.
+	rs := &appsv1.ReplicaSet{ObjectMeta: metav1.ObjectMeta{Name: longPod[:58] + "8d6b5", Namespace: "prod"}}
+	objs := []runtime.Object{deploy("prod", longDeploy), deploy("prod", "payments-reconciliation-service-worker-eu-west-primary"), rs}
 	for _, req := range []Request{{Input: "prod/" + longPod}, {Input: longPod}, {Input: longPod, Kind: KindPod}} {
 		t.Run(req.Input+"/"+req.Kind, func(t *testing.T) {
 			c, _ := testCollector(objs...)
@@ -571,16 +573,24 @@ func TestCollectContextDerivedDeployment(t *testing.T) {
 		resolved string
 		gap      string // excerpt of the PodGone gap; empty: no gap
 		logsLost bool
+		otherRS  bool // the ReplicaSets of the Deployment have other hashes
 	}{
-		{"alive-in-another", Request{Input: pod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false},
-		{"alive-in-another-as-pod", Request{Input: pod, Kind: KindPod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false},
-		{"gone", Request{Input: pod, ContextNamespace: "hml"}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "no longer exists in the cluster", true},
-		{"search-denied", Request{Input: pod, ContextNamespace: "hml"}, true, true, "Deployment hml/api (derived from pod " + pod + ")", "may exist in another namespace", false},
-		{"explicit-namespace", Request{Input: "hml/" + pod}, true, false, "Deployment hml/api (derived from pod " + pod + ")", "", true},
+		{"alive-in-another", Request{Input: pod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false, false},
+		{"alive-in-another-as-pod", Request{Input: pod, Kind: KindPod, ContextNamespace: "hml"}, true, false, "Pod prod/" + pod, "", false, false},
+		{"gone", Request{Input: pod, ContextNamespace: "hml"}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "no longer exists in the cluster", true, false},
+		{"another-cluster", Request{Input: pod, ContextNamespace: "hml"}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "may be of another cluster or namespace", false, true},
+		{"explicit-another-cluster", Request{Input: "hml/" + pod}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "may be of another cluster or namespace", false, true},
+		{"explicit-gone", Request{Input: "hml/" + pod}, false, false, "Deployment hml/api (derived from pod " + pod + ")", "no longer exists in the cluster", true, false},
+		{"explicit-gone-search-denied", Request{Input: "hml/" + pod}, false, true, "Deployment hml/api (derived from pod " + pod + ")", "no longer exists in the cluster", true, false},
+		{"explicit-search-denied", Request{Input: "hml/" + pod}, true, true, "Deployment hml/api (derived from pod " + pod + ")", "may exist in another namespace", false, true},
+		{"search-denied", Request{Input: pod, ContextNamespace: "hml"}, true, true, "Deployment hml/api (derived from pod " + pod + ")", "may exist in another namespace", false, true},
 	}
 	for _, cs := range cases {
 		t.Run(cs.name, func(t *testing.T) {
 			objs := []runtime.Object{fixtureDeploy("hml")[0]}
+			if !cs.otherRS {
+				objs = append(objs, &appsv1.ReplicaSet{ObjectMeta: metav1.ObjectMeta{Name: "api-7c9f8d6b5", Namespace: "hml"}})
+			}
 			if cs.alive {
 				objs = append(objs, alive.DeepCopy())
 			}
@@ -620,7 +630,9 @@ func TestCollectContextDerivedDeployment(t *testing.T) {
 // context does not choose one. It still chooses for the name of a Deployment.
 func TestCollectContextDerivedAmbiguous(t *testing.T) {
 	const pod = "api-7c9f8d6b5-x2k4q"
-	objs := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0])
+	// The same template gives the same hash in both.
+	rs := &appsv1.ReplicaSet{ObjectMeta: metav1.ObjectMeta{Name: "api-7c9f8d6b5", Namespace: "hml"}}
+	objs := append(fixtureDeploy("prod"), fixtureDeploy("hml")[0], rs)
 	for _, kind := range []string{KindAuto, KindPod} {
 		c, _ := testCollector(objs...)
 		_, err := c.Collect(context.Background(), Request{Input: pod, Kind: kind, ContextNamespace: "hml"})
@@ -656,6 +668,77 @@ func TestCollectSearchRefusedByRancher(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), answer) || !apierrors.IsForbidden(err) || errors.As(err, &target) {
 				t.Errorf("%s, context namespace %q: %v", kind, contextNS, err)
 			}
+		}
+	}
+}
+
+// With the Deployment in two namespaces, the ReplicaSet in the name tells whose pod it was.
+func TestCollectDerivedByReplicaSet(t *testing.T) {
+	c, _ := testCollector(append(fixtureDeploy("prod"), fixtureDeploy("hml")[0])...)
+	p, err := c.Collect(context.Background(), Request{Input: "api-7c9f8d6b5-x2k4q", ContextNamespace: "hml", MaxPods: 1})
+	if err != nil || p.Deployment == nil || p.Deployment.Namespace != "prod" || !p.HasGap(evidence.GapLogsLostWithPod) {
+		t.Fatalf("expected the Deployment of prod: %v", err)
+	}
+}
+
+// A target that was not found, with what the cluster has of that name, and the command.
+func TestCollectFound(t *testing.T) {
+	const pod = "api-7c9f8d6b5-aaaaa"
+	for _, cs := range []struct {
+		req             Request
+		msg, hint, cmds string
+	}{
+		{Request{Input: "api", Kind: KindPod}, `"api" not found as a pod in any namespace`, "Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: "pod/api"}, "as a pod in any namespace", "Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: "pod/api", Namespace: "prod"}, "not found in namespace prod", "Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: pod, Kind: KindDeploy}, "as a deployment in any namespace", "Pod prod/" + pod, "triagem pod prod/" + pod + " --context k"},
+		{Request{Input: "api-7c9f8d6b5-x2k4q", Kind: KindDeploy}, "as a deployment in any namespace", "derived Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: "hml/" + pod}, "not found in namespace hml", "Pod prod/" + pod, "triagem pod prod/" + pod + " --context k"},
+		{Request{Input: "api", Namespace: "hml"}, "not found in namespace hml", "Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: "api-7c9f8d6b5"}, "not found as a pod or deployment", "derived Deployment prod/api", "triagem deploy prod/api --context k"},
+		{Request{Input: "worker-3", Namespace: "nope"}, "the cluster has no namespace nope", "for a StatefulSet", ""},
+	} {
+		c, _ := testCollector(fixtureDeploy("prod")...)
+		_, err := c.Collect(context.Background(), cs.req)
+		if err == nil || !strings.Contains(err.Error(), cs.msg) || !strings.Contains(TargetHint(err, c.Msg), cs.hint) {
+			t.Errorf("%+v: %v\nhint %q", cs.req, err, TargetHint(err, c.Msg))
+			continue
+		}
+		if got := FoundHint(err, " --context k", c.Msg); !strings.HasSuffix(got, cs.cmds) || (cs.cmds == "") != (got == "") || got != "" && NodeHint(err, "", c.Msg) != "" {
+			t.Errorf("%+v: commands %q", cs.req, got)
+		}
+	}
+}
+
+func TestTypeThatIsNotCollected(t *testing.T) {
+	c, _ := testCollector()
+	for _, input := range []string{"shop/statefulset/db", "sts/shop/db"} {
+		_, err := c.Collect(context.Background(), Request{Input: input, Kind: KindAuto})
+		if err == nil || !strings.Contains(err.Error(), "not a StatefulSet; pass the name of one of its pods") {
+			t.Errorf("%s: %v", input, err)
+		}
+	}
+}
+
+func TestParseTarget(t *testing.T) {
+	const pod = "api-7c9f8d6b5-x2k4q"
+	for input, want := range map[string]target{
+		pod: {name: pod}, " " + pod + "\n": {name: pod}, pod + ":": {name: pod}, pod + ",": {name: pod}, pod + ".": {name: pod},
+		`"` + pod + `"`: {name: pod}, "“shop/api”": {ns: "shop", name: "api"}, "`api`": {name: "api"}, "API": {name: "api"},
+		"shop/api": {ns: "shop", name: "api"}, "shop:api": {ns: "shop", name: "api"},
+		"pod/api": {kind: KindPod, name: "api"}, "Deployment/api": {kind: KindDeploy, name: "api"}, "node/n1": {kind: KindNode, name: "n1"},
+		"shop/pod/api": {kind: KindPod, ns: "shop", name: "api"}, "pod/shop/api": {kind: KindPod, ns: "shop", name: "api"},
+		"deployment.apps/shop/api":                          {kind: KindDeploy, ns: "shop", name: "api"},
+		pod + "_shop(0b1c2d3e-1111-2222-3333-444455556666)": {kind: KindPod, ns: "shop", name: pod}, pod + "_shop": {kind: KindPod, ns: "shop", name: pod},
+		"node-1.example.com": {name: "node-1.example.com"}, "shop/": {ns: "shop"}, "": {},
+	} {
+		if got, ok := parseTarget(input); !ok || got != want {
+			t.Errorf("parseTarget(%q) = %+v, %v; want %+v", input, got, ok, want)
+		}
+	}
+	for _, input := range []string{"a/b/c", "a/b/c/d", "shop/sts/db", "/pod/api"} {
+		if got, ok := parseTarget(input); ok {
+			t.Errorf("parseTarget(%q) = %+v", input, got)
 		}
 	}
 }

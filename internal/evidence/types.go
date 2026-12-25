@@ -432,6 +432,8 @@ type PodSummary struct {
 	Restarts      int32  `json:"restarts"`
 	LastReason    string `json:"lastReason,omitempty"`
 	MemoryRequest string `json:"memoryRequest,omitempty"`
+	// Deleting: the pod has a deletionTimestamp, which kubectl shows as Terminating.
+	Deleting bool `json:"deleting,omitempty"`
 }
 
 // networkAgent matches the pods of the DaemonSets that keep the network plugin (CNI)
