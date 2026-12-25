@@ -5,7 +5,9 @@
 package evidence
 
 import (
+	"path"
 	"regexp"
+	"slices"
 	"time"
 )
 
@@ -200,6 +202,32 @@ func NewPackage(kind, target string, collectedAt time.Time) *Package {
 // code is one of the Gap* constants in codes.go; text is already in the package language.
 func (p *Package) Gap(code, text string) {
 	p.Gaps = append(p.Gaps, Item{Code: code, Text: text})
+}
+
+// PodGap is a gap of the packages of the pods of a Deployment.
+type PodGap struct {
+	Item
+	Pods []string
+}
+
+// PodGaps returns the gaps of the subpackages, the same one of many pods only once. They are
+// not in Gaps, where a code is about the Deployment: PodsNotListed of a pod is about its node.
+func (p *Package) PodGaps() []PodGap {
+	var gaps []PodGap
+	for _, sp := range p.Subpackages {
+		pod := path.Base(sp.Dir)
+		for _, g := range sp.Package.Gaps {
+			i := slices.IndexFunc(gaps, func(other PodGap) bool { return other.Item == g })
+			if i < 0 {
+				i = len(gaps)
+				gaps = append(gaps, PodGap{Item: g})
+			}
+			if !slices.Contains(gaps[i].Pods, pod) {
+				gaps[i].Pods = append(gaps[i].Pods, pod)
+			}
+		}
+	}
+	return gaps
 }
 
 // HasGap reports whether there is already a gap with the code.

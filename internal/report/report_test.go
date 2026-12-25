@@ -251,6 +251,7 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 	sub.Pod = &evidence.Pod{Namespace: "lab", Name: "crashloop-79d86df4bc-q8w2e", Phase: "Running", Ready: "0/1", CreatedAt: t0,
 		Containers: []evidence.Container{{Name: "app", RestartCount: 6, LastTermination: &evidence.Termination{Reason: "Error", ExitCode: 1, FinishedAt: tp(t0.Add(5 * time.Minute))}}}}
 	sub.Logs = []evidence.Log{{Container: "app", Lines: 1, ErrorLineCount: 1, Excerpt: []string{}}, {Container: "app", Previous: true, Lines: 1, ErrorLineCount: 1, Excerpt: []string{}}}
+	sub.Gap(evidence.GapLogUnavailable, msg.T("logs of this pod unavailable: no permission to get pods/log"))
 	sub.AddFile("pod.yaml", []byte("kind: Pod\n"))
 	p.AddSubpackage("pods/crashloop-79d86df4bc-q8w2e", sub)
 	return p

@@ -15,6 +15,14 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
+const (
+	shopReplicaSet = `{"kind":"ReplicaSet","apiVersion":"apps/v1","metadata":{"name":"api-5d4","namespace":"shop","uid":"r2",
+		"ownerReferences":[{"apiVersion":"apps/v1","kind":"Deployment","name":"api","uid":"d2","controller":true}]}}`
+	shopPod = `{"kind":"Pod","apiVersion":"v1","metadata":{"name":"api-5d4-x2k4q","namespace":"shop","uid":"p2",
+		"ownerReferences":[{"apiVersion":"apps/v1","kind":"ReplicaSet","name":"api-5d4","uid":"r2","controller":true}]},
+		"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},"status":{"phase":"Pending"}}`
+)
+
 // fakeCluster serves a fake API that knows the pod lab/app, the pod and the
 // Deployment lab/web (same name), and the node n1, and
 // returns the kubeconfig that points to it. Anything else is not found, which
@@ -47,6 +55,21 @@ func fakeCluster(t *testing.T) string {
 				"metadata":{"name":"partial","namespace":"lab","uid":"u3","creationTimestamp":"2026-12-20T00:00:00Z"},
 				"spec":{"containers":[{"name":"app","image":"busybox:1.36"}]},
 				"status":{"phase":"Pending"}}`)
+		// A Deployment read whole, whose pod has no metrics.
+		case "/apis/apps/v1/namespaces/shop/deployments/api":
+			fmt.Fprint(w, `{"kind":"Deployment","apiVersion":"apps/v1",
+				"metadata":{"name":"api","namespace":"shop","uid":"d2","creationTimestamp":"2026-12-20T00:00:00Z"},
+				"spec":{"selector":{"matchLabels":{"app":"api"}}}}`)
+		case "/apis/apps/v1/namespaces/shop/replicasets":
+			fmt.Fprint(w, `{"kind":"ReplicaSetList","apiVersion":"apps/v1","items":[`+shopReplicaSet+`]}`)
+		case "/apis/apps/v1/namespaces/shop/replicasets/api-5d4":
+			fmt.Fprint(w, shopReplicaSet)
+		case "/api/v1/namespaces/shop/pods":
+			fmt.Fprint(w, `{"kind":"PodList","apiVersion":"v1","items":[`+shopPod+`]}`)
+		case "/api/v1/namespaces/shop/pods/api-5d4-x2k4q":
+			fmt.Fprint(w, shopPod)
+		case "/api/v1/namespaces/shop/events":
+			fmt.Fprint(w, `{"kind":"EventList","apiVersion":"v1","items":[]}`)
 		case "/api/v1/namespaces/lab/events": // the events of pod partial take too long
 			if strings.Contains(r.URL.Query().Get("fieldSelector"), "u3") {
 				<-r.Context().Done()
@@ -224,6 +247,24 @@ func TestSameNameNote(t *testing.T) {
 	_, stderr, err = triagem(t, append([]string{"pod", "lab/web"}, flags...)...)
 	if err != nil || strings.Contains(stderr, "note:") {
 		t.Errorf("triagem pod asks for the pod, no note expected: error %v, stderr %q", err, stderr)
+	}
+}
+
+// The Deployment has no gap of its own, and what is missing in its pod was only said in the
+// package of the pod.
+func TestGapsOfThePods(t *testing.T) {
+	kubeconfig, out := fakeCluster(t), t.TempDir()
+	_, stderr, err := triagem(t, "deploy", "shop/api", "--kubeconfig", kubeconfig, "--output-dir", out, "--timezone", "UTC")
+	if err != nil || !strings.Contains(stderr, `1 gap(s) recorded; see the "Collection gaps" section in summary.md`) {
+		t.Errorf("%v, stderr %q", err, stderr)
+	}
+	files, _ := filepath.Glob(filepath.Join(out, "*_deploy_shop_api", "summary.md"))
+	if len(files) != 1 {
+		t.Fatalf("package: %v", files)
+	}
+	b, err := os.ReadFile(files[0])
+	if err != nil || !strings.Contains(string(b), "## Collection gaps\n\n- pod api-5d4-x2k4q: real CPU and memory usage unavailable") {
+		t.Errorf("%v\n%s", err, b)
 	}
 }
 

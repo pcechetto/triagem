@@ -30,6 +30,12 @@ var credentialPatterns = []pattern{
 	{regexp.MustCompile(`(jdbc:oracle:[a-z0-9]+:[^/\s:@"']+/)(?:\\*"[^"\n]*"|[^@\s"']+(?:@[^@\s/?#"'<>(),:]+)*)@`), "$1" + Masked + "@", hasOracle | hasAt},
 	// AWS access key.
 	{regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{16}\b`), "[MASKED: aws key]", hasAWS},
+	// Tokens that their prefix gives away, anywhere in a text. An installation token of GitHub
+	// may have a JWT inside, with its dots.
+	{regexp.MustCompile(`\b(?:gh[oprsu]_[\w-]{20,}(?:\.[\w-]+)*|github_pat_\w{20,})`), "[MASKED: github token]", hasGitHub},
+	{regexp.MustCompile(`\bgl(?:pat|oas|dt|rtr?|cbt|ptt|ft|imt|agent|soat|ffct)-[\w-]{20,}(?:\.[\w-]+)*`), "[MASKED: gitlab token]", hasGitLab},
+	{regexp.MustCompile(`\b(?:xox[a-z](?:\.xox[a-z])?|xapp)-[\w-]{10,}`), "[MASKED: slack token]", hasSlack},
+	{regexp.MustCompile(`\b(?:AIza[\w-]{35}|ya29\.[\w-]{20,}|GOCSPX-[\w-]{20,})`), "[MASKED: google key]", hasGoogle},
 }
 
 // privateKey is a whole block, the only pattern of many lines.
@@ -56,6 +62,11 @@ const (
 	hasAWS
 	hasCookie
 	hasAuthorization // or a marker, which may be in its place
+	hasGitHub
+	hasGitLab
+	hasSlack
+	hasGoogle
+	hasSession
 )
 
 type word struct {
@@ -75,6 +86,11 @@ var wordsFrom = func() (from [256][]word) {
 		hasAWS:           {"akia", "asia"},
 		hasCookie:        {"cookie"},
 		hasAuthorization: {"authorization", "[masked"},
+		hasGitHub:        {"gho_", "ghp_", "ghr_", "ghs_", "ghu_", "github_pat_"},
+		hasGitLab:        {"glpat-", "gloas-", "gldt-", "glrt-", "glrtr-", "glcbt-", "glptt-", "glft-", "glimt-", "glagent-", "glsoat-", "glffct-"},
+		hasSlack:         {"xox", "xapp-"},
+		hasGoogle:        {"aiza", "ya29.", "gocspx-"},
+		hasSession:       {"session", "phpsessid"},
 		// For (?i), these are also an s and a k: any word may be there.
 		^words(0): {"\u017f", "\u212a"},
 	} {
@@ -122,7 +138,7 @@ func startsWith(b []byte, lower string) bool {
 // pass_rate and NoCredentialProviders would be names too. bypass and compass are in
 // otherPass. An annotation has only passName, where pass is a word: its whole value goes.
 const (
-	secretWord     = `[\w.-]*(?:password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key)[\w.-]*`
+	secretWord     = `[\w.-]*(?:password|passwd|pass[_-]?phrase|senha|secret|token|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key)[\w.-]*`
 	passName       = `(?:(?:[\w.-]*[_.-])?(?:pass|pwd)|[\w.-]*(?-i:[a-z0-9](?:Pass|Pwd)))`
 	credentialName = `(?:(?:[\w.-]*[_.-])?credentials?|[\w.-]*(?-i:[a-z0-9]Credentials?))`
 	joinedPass     = `[\w.-]*(?:pass|pwd)`
@@ -237,6 +253,7 @@ func MaskCredentials(b []byte) []byte { return mask(b, keyValue) }
 
 func mask(b []byte, pairs *regexp.Regexp) []byte {
 	b = privateKey.ReplaceAll(b, []byte("[MASKED: private key]"))
+	b = maskClients(b)
 	out := make([]byte, 0, len(b))
 	for len(b) > 0 {
 		size := textSize(b)
@@ -292,6 +309,9 @@ func maskText(b []byte, pairs *regexp.Regexp) []byte {
 		found = wordsIn(b)
 	}
 	replace(headers)
+	if found&hasSession != 0 {
+		b = maskSessions(b)
+	}
 	if found&hasName != 0 {
 		b = maskSentences(b)
 	}
@@ -395,6 +415,19 @@ func maskSentences(b []byte) []byte {
 		})
 	}
 	return b
+}
+
+// session is the id of a session, which is as good as the password while it lasts:
+// JSESSIONID=x, also in the path of a URL, and "session_id":"x".
+var session = regexp.MustCompile(`(?i)(?:session[_-]?id|phpsessid)` + inOutput + `([\w.~+/%!:-]+=*)`)
+
+// maskSessions leaves the short numbers, which are the sessions of a database: they are not a
+// credential, and they are what tells the lines of one from the others.
+func maskSessions(b []byte) []byte {
+	return replaceGroup(session, b, 1, func(m [][]byte) bool {
+		v := m[1]
+		return digit.Match(v) && (len(v) >= 16 || len(v) >= 8 && letter.Match(v))
+	})
 }
 
 // maskValues masks the value that follows each match of names[0]. Neither crosses a line.
@@ -530,4 +563,4 @@ func maskPodStatus(s *corev1.PodStatus) {
 	}
 }
 
-var sensitiveAnnotationKey = regexp.MustCompile(`(?i)(password|passwd|senha|secret|token|api[_-]?key|credential)|(?:^|/)` + passName + `$`)
+var sensitiveAnnotationKey = regexp.MustCompile(`(?i)(password|passwd|pass[_-]?phrase|senha|secret|token|api[_-]?key|credential)|(?:^|/)` + passName + `$`)

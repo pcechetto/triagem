@@ -1,6 +1,7 @@
 package evidence
 
 import (
+	"reflect"
 	"testing"
 	"time"
 )
@@ -47,5 +48,30 @@ func TestHasGap(t *testing.T) {
 	p.Gap(GapPodGone, "y")
 	if !p.HasGap(GapPodGone) || !p.HasGap(GapEventsExpired) || p.HasGap(GapLogUnavailable) {
 		t.Errorf("gaps %+v", p.Gaps)
+	}
+}
+
+// The same gap of many pods comes once, and the ones of the Deployment stay apart.
+func TestPodGaps(t *testing.T) {
+	p := &Package{}
+	p.Gap(GapEventsNotListed, "deployment events")
+	a, b := &Package{}, &Package{}
+	a.Gap(GapLogUnavailable, "no logs")
+	a.Gap(GapLogUnavailable, "no metrics")
+	p.AddSubpackage("pods/a", a)
+	b.Gap(GapLogUnavailable, "no metrics")
+	b.Gap(GapLogUnavailable, "no metrics")
+	p.AddSubpackage("pods/b", b)
+	p.AddSubpackage("pods/c", &Package{})
+
+	want := []PodGap{
+		{Item{GapLogUnavailable, "no logs"}, []string{"a"}},
+		{Item{GapLogUnavailable, "no metrics"}, []string{"a", "b"}},
+	}
+	if got := p.PodGaps(); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if len(p.Gaps) != 1 || (&Package{}).PodGaps() != nil {
+		t.Errorf("gaps of the deployment: %+v", p.Gaps)
 	}
 }
