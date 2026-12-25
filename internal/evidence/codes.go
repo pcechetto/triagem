@@ -51,6 +51,8 @@ const (
 	FindingPodCreationFailing        = "PodCreationFailing"
 	FindingContainerNotStarting      = "ContainerNotStarting"
 	FindingContainerExitedWithError  = "ContainerExitedWithError"
+	FindingSidecarNotStarted         = "SidecarNotStarted"
+	FindingReadinessGateNotMet       = "ReadinessGateNotMet"
 )
 
 // Fixed interpretation notes.
@@ -103,7 +105,7 @@ var Codes = map[string][]string{
 		FindingConfigMapOrSecretMissing, FindingInitContainerNotFinishing, FindingStartupProbeFailing,
 		FindingContainerCompletesInLoop, FindingNodeNotReady, FindingVolumeNotMounting,
 		FindingPodSandboxFailing, FindingPodCreationFailing, FindingContainerNotStarting,
-		FindingContainerExitedWithError,
+		FindingContainerExitedWithError, FindingSidecarNotStarted, FindingReadinessGateNotMet,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NotePodStatusStale,

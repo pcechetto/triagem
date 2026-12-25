@@ -296,24 +296,32 @@ func TestImagePullCauses(t *testing.T) {
 		otherArch = "but not for the architecture of the node"
 		refused   = "the registry refused to serve the image"
 		noWay     = "the node could not reach the registry"
+		limited   = "limited the pulls"
+		noName    = "the registry does not have the repository of the image"
 		unknown   = "cannot be pulled (ImagePullBackOff)"
 	)
 	for message, want := range map[string]string{
-		"failed to resolve reference \"r.example/app:1\": r.example/app:1: not found":                                     noImage,
-		"manifest unknown: manifest unknown":                                                                              noImage,
-		"failed to pull and unpack image \"r.example/app:1\": no match for platform in manifest: not found":               otherArch,
-		"no matching manifest for linux/arm64/v8 in the manifest list entries":                                            otherArch,
-		"choosing image instance: no image found in image index for architecture \"arm64\", variant \"v8\", OS \"linux\"": otherArch,
-		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":                           refused,
-		"pull access denied, repository does not exist or may require authorization":                                      refused,
-		"no basic auth credentials: authentication required":                                                              refused,
-		"unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 Forbidden":                      refused,
-		"dial tcp: lookup r.example on 10.0.0.2:53: no such host":                                                         noWay,
-		"Get \"https://r.example/v2/\": net/http: TLS handshake: read: i/o timeout":                                       noWay,
-		"proxyconnect tcp: connect: connection refused":                                                                   noWay,
-		"remote error: tls: handshake failure":                                                                            noWay,
-		"dial tcp 10.0.0.9:443: connect: no route to host":                                                                noWay,
-		"toomanyrequests: You have reached your pull rate limit":                                                          unknown,
+		"failed to resolve reference \"r.example/app:1\": r.example/app:1: not found":                                                                   noImage,
+		"manifest unknown: manifest unknown":                                                                                                            noImage,
+		"failed to pull and unpack image \"r.example/app:1\": no match for platform in manifest: not found":                                             otherArch,
+		"no matching manifest for linux/arm64/v8 in the manifest list entries":                                                                          otherArch,
+		"choosing image instance: no image found in image index for architecture \"arm64\", variant \"v8\", OS \"linux\"":                               otherArch,
+		"failed to authorize: failed to fetch oauth token: unexpected status: 401 Unauthorized":                                                         refused,
+		"pull access denied, repository does not exist or may require authorization":                                                                    refused,
+		"no basic auth credentials: authentication required":                                                                                            refused,
+		"unexpected status from HEAD request to https://r.example/v2/app/manifests/1: 403 Forbidden":                                                    refused,
+		"dial tcp: lookup r.example on 10.0.0.2:53: no such host":                                                                                       noWay,
+		"Get \"https://r.example/v2/\": net/http: TLS handshake: read: i/o timeout":                                                                     noWay,
+		"proxyconnect tcp: connect: connection refused":                                                                                                 noWay,
+		"remote error: tls: handshake failure":                                                                                                          noWay,
+		"dial tcp 10.0.0.9:443: connect: no route to host":                                                                                              noWay,
+		"toomanyrequests: You have reached your pull rate limit":                                                                                        limited,
+		"failed to copy: httpReadSeeker: failed open: unexpected status code https://r.example/v2/app/manifests/1: 429 Too Many Requests":               limited,
+		"failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://auth.example/token: 429 Too Many Requests": limited,
+		"{\"errors\":[{\"code\":\"TOOMANYREQUESTS\",\"message\":\"slow down\"}]}":                                                                       limited,
+		"name unknown: Repository \"app\" not found":                                                                                                    noName,
+		"reading manifest 1 in r.example/app: name unknown: repository name not known to registry":                                                      noName,
+		"failed to resolve reference \"r.example/app:1\": unexpected status: 404: {\"errors\":[{\"code\":\"NAME_UNKNOWN\"}]}: not found":                noName,
 		"": unknown,
 	} {
 		container := evidence.Container{Name: "app", Image: "r.example/app:1", State: evidence.State{Type: "waiting", Reason: "ImagePullBackOff"}}
@@ -359,13 +367,16 @@ func TestImagePullNamesAreNotCauses(t *testing.T) {
 		noWay   = "the node could not reach the registry"
 		unknown = "cannot be pulled (ImagePullBackOff)"
 	)
-	const slow = ": toomanyrequests: slow down"
+	const slow = ": received unexpected HTTP status: 500 Internal Server Error"
 	digest := "sha256:" + strings.Repeat("0403", 16)
 	for _, c := range []struct{ image, message, want string }{
 		{"r.example/auth-denied:1", `failed to resolve reference "r.example/auth-denied:1"` + slow, unknown},
 		{"r.example/denied:1", `r.example/denied:1` + slow, unknown},
 		{"r.example/denied", `failed to resolve reference "docker.io/r.example/denied:latest"` + slow, unknown},
 		{"denied-page:1", `Back-off pulling image "denied-page:1"` + slow, unknown},
+		{"toomanyrequests:1", `Back-off pulling image "toomanyrequests:1"` + slow, unknown},
+		{"r.example/toomanyrequests", `reading manifest latest in r.example/toomanyrequests` + slow, unknown},
+		{"r.example/name_unknown:1", `Back-off pulling image "r.example/name_unknown:1"` + slow, unknown},
 		{"denied:1", `Back-off pulling image "denied:1"` + slow, unknown},
 		{"r.example/app:denied", `r.example/app:denied` + slow, unknown},
 		{"r.example/unauthorized/app:1", `Get "https://r.example/v2/unauthorized/app/manifests/1"` + slow, unknown},

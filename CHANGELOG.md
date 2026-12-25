@@ -4,6 +4,15 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Added
+
+- Hypothesis `SidecarNotStarted`: the containers of the pod wait for a native sidecar that does not pass its startup probe. Before the first restart, nothing said it. The text gives how much is left of the time that the probe allows.
+- Hypothesis `ReadinessGateNotMet`: the containers are ready, and the pod is not, because of a condition of its `readinessGates` that another controller has to set.
+- `LivenessProbeFailing` is raised as soon as the kubelet starts to stop the container, and not only after the restart, which a long `terminationGracePeriodSeconds` delays.
+- The facts in `summary.md` say when the liveness probe of a container does not run, such as one that calls a program that the image does not have. The kubelet ignores that, and the pod looks healthy.
+- `ImagePullFailing` tells when the registry limited the pulls (`toomanyrequests`) and when it does not have the repository (`name unknown`).
+- `ContainerCrashing` and `ContainerExitedWithError` name the signal of exit codes 139 (SIGSEGV) and 134 (SIGABRT).
+
 ### Fixed
 
 - With only the name of a pod and a namespace in the context, a Deployment there with the name derived from the pod was collected, and the package said that the pod no longer existed, even with the pod alive in another namespace. The pod is now looked for in all namespaces first. If it is gone and more than one namespace has that Deployment, the CLI lists them and asks for the namespace, as it did without one in the context. Without permission to search, the package says that it could not check.

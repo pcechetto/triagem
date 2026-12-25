@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
 )
@@ -31,6 +32,12 @@ func (m *md) observed(p *evidence.Package) []string {
 	}
 	if p.Kind == "node" && p.Node != nil {
 		m.observedNode(p, add)
+	}
+	m.livenessNotRun(p, "", add)
+	for _, sp := range p.Subpackages {
+		if sp.Package.Pod != nil {
+			m.livenessNotRun(sp.Package, sp.Package.Pod.Name, add)
+		}
 	}
 	add(m.warnings(p))
 	if p.Pod != nil {
@@ -195,6 +202,19 @@ func (m *md) allConditions(cs []evidence.Condition) string {
 		all[i] = c.Type + "=" + c.Status
 	}
 	return strings.Join(all, ", ")
+}
+
+// livenessNotRun warns about a liveness probe that never runs: the container shows as healthy,
+// and nothing restarts it if it hangs.
+func (m *md) livenessNotRun(p *evidence.Package, pod string, add func(string)) {
+	containers, causes := diagnose.LivenessNotRun(p, m.msg)
+	for i, name := range containers {
+		of := inlineCode(name)
+		if pod != "" {
+			of = m.msg.Tf("%s, of pod %s,", of, inlineCode(pod))
+		}
+		add(visible(m.msg.Tf("The liveness probe of %s does not run: %s; the kubelet ignores that, and does not restart the container if the app hangs", of, causes[i])))
+	}
 }
 
 // warnings counts the Warning events by object and reason, those of the collected pods too.
