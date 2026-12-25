@@ -120,6 +120,8 @@ Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipót
 | `VolumeNotMounting` | um volume do pod não pode ser ligado ao nó dele ou montado ali, e o pod não inicia |
 | `PodSandboxFailing` | o nó não consegue criar o sandbox do pod, que guarda a rede dele (o plugin de rede falhou, por exemplo), e nenhum container inicia |
 | `InitContainerNotFinishing` | um init container está rodando há algum tempo sem terminar, e os containers do pod esperam por ele |
+| `SidecarNotStarted` | os containers do pod esperam um sidecar nativo que não passa na startup probe |
+| `ReadinessGateNotMet` | os containers estão prontos, mas o pod espera uma condição dos `readinessGates`, que outro controller marca |
 
 O critério de cada regra e o que ela cita: [`docs/evidence.md`](docs/evidence.md) (em inglês).
 

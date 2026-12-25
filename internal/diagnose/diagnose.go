@@ -38,10 +38,12 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.volumeNotMounting()
 		r.podSandboxFailing()
 		r.initContainerNotFinishing()
+		r.sidecarNotStarted()
 		r.memoryLimitExceeded()
 		r.livenessProbeFailing()
 		r.startupProbeFailing()
 		r.readinessProbeFailing()
+		r.readinessGateNotMet()
 		r.containerNotStarting()
 		// Last: OOM, liveness and startup already explain the restarts of their containers.
 		r.containerCrashing()
@@ -844,6 +846,10 @@ var (
 	pullNoImage = regexp.MustCompile(`manifest unknown|failed to resolve reference .*not found|manifest for \S+ not found|repository \S+ not found|code = notfound desc = .*failed to resolve`)
 	// The server that gives the token for the pull, and not the registry, is what did not find.
 	pullNoToken = regexp.MustCompile(`failed to (?:authorize|fetch (?:anonymous|oauth) token).*\b404 not found`)
+	// The registry, or its server of tokens, got too many requests.
+	pullLimit = regexp.MustCompile(`(?:^|[^a-z0-9._/:@"-])(?:toomanyrequests(?::|$|\s)|429 too many requests)|\bcode[\\" ]*:[\\" ]*toomanyrequests\b`)
+	// The registry does not have the repository, whatever the tag (NAME_UNKNOWN of the protocol).
+	pullNoName  = regexp.MustCompile(`(?:^|[^a-z0-9._/:@"-])name unknown(?::|$|\s)|\bcode[\\" ]*:[\\" ]*name_unknown\b`)
 	pullSecrets = regexp.MustCompile(`image pull secrets \(([^)]+)\)`)
 	pullPrefix  = regexp.MustCompile(`^Failed to pull image "[^"]*": `)
 )
@@ -853,8 +859,10 @@ const (
 	pullOfPlatform    = "platform" // before noImage, which containerd also writes
 	pullOfCertificate = "certificate"
 	pullOfHTTP        = "http"
-	pullOfProxy       = "proxy"    // before refused, which also asks for authentication
-	pullOfNoToken     = "no token" // before noImage, as it is also a not found
+	pullOfProxy       = "proxy" // before refused, which also asks for authentication
+	pullOfLimit       = "limit"
+	pullOfNoToken     = "no token"      // before noImage, as it is also a not found
+	pullOfNoName      = "no repository" // before noImage, which some registries also write
 	pullOfNoImage     = "no image"
 	pullOfRefusal     = "refused"
 	pullOfNetwork     = "network"
@@ -873,8 +881,12 @@ func pullCause(message, image string) string {
 		return pullOfHTTP
 	case strings.Contains(d, "proxy authentication required"):
 		return pullOfProxy
+	case pullLimit.MatchString(d):
+		return pullOfLimit
 	case pullNoToken.MatchString(d):
 		return pullOfNoToken
+	case pullNoName.MatchString(d):
+		return pullOfNoName
 	case pullNoImage.MatchString(d) || strings.Contains(d, strings.ToLower(image)+": not found"):
 		return pullOfNoImage
 	case pullRefused.MatchString(d) || pull403.MatchString(d) || strings.Contains(d, "authentication required"):
@@ -952,11 +964,22 @@ func (r *rules) imagePullFailing() {
 			next = append(next,
 				r.msg.T("check the proxy settings of the container runtime on the node (HTTP_PROXY, HTTPS_PROXY and NO_PROXY of its service): a registry that the node reaches directly goes in NO_PROXY"),
 				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
+		case cause == pullOfLimit:
+			text = r.msg.Tf("the registry of the image %s of container %s limited the pulls: it got too many from this address or account in a short time, so the image itself may be right", c.Image, c.Name)
+			next = append(next,
+				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)),
+				r.msg.Tf("see whether the pod has a pull Secret (names only), as the limit is usually lower without a credential: %s", r.kubectl("get pod %s -o jsonpath='{.spec.imagePullSecrets}'", r.pod.Name)),
+				r.msg.T("pull with a credential of the registry (imagePullSecrets), or from a mirror or a registry of your own; the kubelet keeps trying, so the pull may also work once the limit resets"))
 		case cause == pullOfNoToken:
 			text = r.msg.Tf("the token server of the registry answered not found for the image %s of container %s: the address of the registry or the name of the image is likely wrong", c.Image, c.Name)
 			next = append(next,
 				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)),
 				r.msg.Tf("check the name of the image, from a machine with access to the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
+		case cause == pullOfNoName:
+			text = r.msg.Tf("the registry does not have the repository of the image %s of container %s, whatever the tag: the name is likely wrong, or the repository was not created", c.Image, c.Name)
+			next = append(next,
+				r.msg.T("check the name and the path of the repository in the registry"),
+				r.msg.Tf("see the full pull error: %s", r.kubectl("describe pod %s", r.pod.Name)))
 		case cause == pullOfNoImage:
 			text = r.msg.Tf("the registry does not have the image %s of container %s: the tag or the name is likely wrong", c.Image, c.Name)
 			next = append(next, r.msg.Tf("check that the tag exists in the registry, e.g. %s", "`docker manifest inspect "+c.Image+"`"))
@@ -1740,6 +1763,76 @@ func (r *rules) initContainerNotFinishing() {
 	}
 }
 
+// sidecarNotStarted: the init containers run in order, and the next one, or the pod's
+// containers, only starts when a native sidecar has started, which takes its startup probe
+// to pass. Until the first restart nothing else tells that the app waits for it; after it,
+// StartupProbeFailing does. A check that errored has its own text (startupProbeNotRun).
+func (r *rules) sidecarNotStarted() {
+	if r.pod.Phase != "Pending" || r.pod.DeletionTimestamp != nil || r.p.Node.LostContact() {
+		return
+	}
+	for i, c := range r.pod.Containers {
+		if !c.Sidecar || c.Ready || c.RestartCount > 0 || c.State.Type != "running" || c.State.StartedAt == nil || i+1 == len(r.pod.Containers) {
+			continue
+		}
+		// Once the sidecar starts, the next one leaves this state.
+		if w := r.pod.Containers[i+1].State; w.Type != "waiting" || w.Reason != "PodInitializing" {
+			continue
+		}
+		j, k := r.failingProbe(c, "startup")
+		if k < 0 {
+			continue
+		}
+		p, e := c.Probes[j], r.p.Events[k]
+		ev := []evidence.Citation{
+			at(e.Message, "events", k, "message"),
+			at(itoa(e.Count), "events", k, "count"),
+			at(p.Action, "pod", "containers", i, "probes", j, "action"),
+			at(itoa(p.InitialDelay), "pod", "containers", i, "probes", j, "initialDelaySeconds"),
+			at(itoa(p.FailureThreshold), "pod", "containers", i, "probes", j, "failureThreshold"),
+			at(itoa(p.Period), "pod", "containers", i, "probes", j, "periodSeconds"),
+			at(c.State.StartedAt.Format(time.RFC3339Nano), "pod", "containers", i, "state", "startedAt"),
+			at(r.p.CollectedAt.Format(time.RFC3339Nano), "collectedAt"),
+			at("PodInitializing", "pod", "containers", i+1, "state", "reason"),
+		}
+		text := r.msg.Tf("container %s only starts after the native sidecar %s passes its startup probe, which fails (%s)", r.pod.Containers[i+1].Name, c.Name, r.probeMessage(e, "startup"))
+		program := probeLacks(e, "startup", p.Action)
+		if program != "" {
+			text += r.lacks(program, p.Action)
+		}
+		budget, running := startupBudget(p), r.p.CollectedAt.Sub(*c.State.StartedAt)
+		text += r.msg.Tf("; the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d)", p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
+		killed := r.probeKill(c, "startup")
+		left := budget - int64(running/time.Second)
+		switch {
+		case killed >= 0:
+			ev = append(ev, at(r.p.Events[killed].Message, "events", killed, "message"))
+			text += r.msg.T(", which are over: the kubelet is stopping it, to restart it")
+		case left > 0:
+			text += r.msg.Tf(", of which about %d s are left before the kubelet restarts it", left)
+			if program == "" {
+				text += r.msg.T("; a sidecar that is only slow also fails the first checks")
+			}
+		default:
+			text += r.msg.T(", which are over, so the kubelet is likely about to restart it")
+		}
+		if program != "" {
+			r.add(evidence.FindingSidecarNotStarted, c.Name, text, ev, r.probeNotRunSteps())
+			continue
+		}
+		r.add(evidence.FindingSidecarNotStarted, c.Name, text, ev, []string{
+			r.msg.Tf("see what the sidecar is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
+			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
+			r.msg.T("check that the probe's port and path exist in the sidecar, and that failureThreshold × periodSeconds covers its real start time"),
+		})
+	}
+}
+
+// startupBudget is how many seconds the startup probe gives the container to start.
+func startupBudget(p evidence.Probe) int64 {
+	return int64(p.InitialDelay) + int64(p.FailureThreshold)*int64(p.Period)
+}
+
 // minutes writes a duration as whole minutes ("1 min", "2 h 5 min", "3 d 1 h"), the
 // same in every language of the catalog.
 func minutes(d time.Duration) string {
@@ -2044,11 +2137,7 @@ var probeErrored = regexp.MustCompile(`^\S+ probe errored(?: and resulted in unk
 // probeNotRun words why the command of a probe that errored never ran, or is empty when the
 // message does not tell. The kubelet throws the result of such a check away.
 func (r *rules) probeNotRun(e evidence.Event) string {
-	m := eventMessage(e)
-	if !probeErrored.MatchString(m) {
-		return ""
-	}
-	switch f := readStartFailure(probeErrored.ReplaceAllString(m, "")); {
+	switch f := probeStartFailure(e); {
 	case f.notFound != "":
 		return r.msg.Tf("the program %s is not in the PATH of the container", f.notFound)
 	case f.missing != "":
@@ -2057,6 +2146,15 @@ func (r *rules) probeNotRun(e evidence.Event) string {
 		return r.msg.Tf("the program %s cannot be executed", f.refused)
 	}
 	return ""
+}
+
+// probeStartFailure reads the error of a probe that errored; it is empty for any other event.
+func probeStartFailure(e evidence.Event) startFailure {
+	m := eventMessage(e)
+	if !probeErrored.MatchString(m) {
+		return startFailure{}
+	}
+	return readStartFailure(probeErrored.ReplaceAllString(m, ""))
 }
 
 // probeShell matches what the shell of a probe writes when it does not find a command: "sh: 1:
@@ -2333,10 +2431,53 @@ func lastRun(c evidence.Container) *evidence.Termination {
 	return c.LastTermination
 }
 
+// stoppingForLiveness is the index of the event in which the kubelet says that it stops the
+// first run of the container for its liveness probe, while it still runs, or -1. The container
+// has up to the terminationGracePeriodSeconds to end, and is restarted only then.
+func (r *rules) stoppingForLiveness(c evidence.Container) int {
+	if c.RestartCount > 0 || c.State.Type != "running" || r.podEnded() || r.pod.DeletionTimestamp != nil || r.p.Node.LostContact() {
+		return -1
+	}
+	k := r.probeKill(c, "liveness")
+	if k < 0 || r.p.Events[k].At().IsZero() || beforeRun(r.p.Events[k], c) {
+		return -1
+	}
+	return k
+}
+
 func (r *rules) livenessProbeFailing() {
 	for i, c := range r.pod.Containers {
 		j, k := r.failingProbe(c, "liveness")
-		if k < 0 || !r.restartedByProbe(c, "liveness") {
+		if k < 0 {
+			continue
+		}
+		if killed := r.stoppingForLiveness(c); killed >= 0 {
+			e, kill, action := r.p.Events[k], r.p.Events[killed], c.Probes[j].Action
+			text := r.msg.Tf("the kubelet is stopping container %s because its liveness probe failed (%s): the request to stop was sent %s ago, and the container still runs, as it has up to the terminationGracePeriodSeconds to end",
+				c.Name, r.probeMessage(e, "liveness"), minutes(r.p.CollectedAt.Sub(kill.At())))
+			ev := []evidence.Citation{
+				at(kill.Message, "events", killed, "message"),
+				at(e.Message, "events", k, "message"),
+				at(itoa(e.Count), "events", k, "count"),
+				at(action, "pod", "containers", i, "probes", j, "action"),
+				at(c.State.Type, "pod", "containers", i, "state", "type"),
+			}
+			if kill.LastSeen != nil {
+				ev = append(ev, at(kill.LastSeen.Format(time.RFC3339Nano), "events", killed, "lastSeen"))
+			}
+			if program := probeLacks(e, "liveness", action); program != "" {
+				r.add(evidence.FindingLivenessProbeFailing, c.Name, text+r.lacks(program, action), ev, r.probeNotRunSteps())
+				continue
+			}
+			text += r.msg.Tf("; the probe (%s) likely does not match what the app serves, or the app does not answer in time", action)
+			r.add(evidence.FindingLivenessProbeFailing, c.Name, text, ev, []string{
+				r.msg.Tf("see what the app is logging before it is stopped: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
+				r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
+				r.msg.T("check that the probe's port and path exist in the app, and whether initialDelaySeconds and timeoutSeconds give it enough time"),
+			})
+			continue
+		}
+		if !r.restartedByProbe(c, "liveness") {
 			continue
 		}
 		if r.endedByProbe(c, "liveness", lastRun(c)) {
@@ -2399,7 +2540,7 @@ func (r *rules) startupProbeFailing() {
 		if r.endedByProbe(c, "startup", lastRun(c)) {
 			r.explained[c.Name] = true
 		}
-		budget := int64(p.InitialDelay) + int64(p.FailureThreshold)*int64(p.Period)
+		budget := startupBudget(p)
 		said := r.probeMessage(e, "startup")
 		text := r.msg.Tf("the kubelet restarts container %s because its startup probe fails (%s) before the app is up: the probe (%s) gives it %d s to start (initialDelaySeconds %d + failureThreshold %d × periodSeconds %d), so the app likely needs more time, or the probe's port or path is wrong",
 			c.Name, said, p.Action, budget, p.InitialDelay, p.FailureThreshold, p.Period)
@@ -2464,6 +2605,34 @@ func (r *rules) startupProbeNotRun(i int, c evidence.Container) {
 		}, r.probeNotRunSteps())
 }
 
+// LivenessNotRun tells why the liveness probe of a running container does not start, for each
+// container of the pod with one, as when the image does not have its program. The kubelet
+// throws the result away: the container looks healthy, and is never restarted for the probe.
+// That explains no failure, so it is a fact, and not a hypothesis.
+func LivenessNotRun(p *evidence.Package, msg i18n.Printer) (containers, causes []string) {
+	if p.Pod == nil || p.Pod.DeletionTimestamp != nil {
+		return nil, nil
+	}
+	r := &rules{p: p, pod: p.Pod, msg: msg}
+	for _, c := range p.Pod.Containers {
+		j := slices.IndexFunc(c.Probes, func(p evidence.Probe) bool { return p.Type == "liveness" })
+		k := r.latestOf("Pod/"+r.pod.Name, func(e evidence.Event) bool {
+			return r.checkOf(e, c, "liveness", "") && !beforeRun(e, c)
+		})
+		if j < 0 || k < 0 || c.State.Type != "running" {
+			continue
+		}
+		cause, f := r.probeNotRun(p.Events[k]), probeStartFailure(p.Events[k])
+		program := strings.Trim(f.notFound+f.missing+f.refused, "\"`")
+		// An event that combines others does not tell its container: the program has to be of this probe.
+		if cause == "" || p.Events[k].Container == "" && !strings.Contains(c.Probes[j].Action, program) {
+			continue
+		}
+		containers, causes = append(containers, c.Name), append(causes, cause)
+	}
+	return containers, causes
+}
+
 func (r *rules) probeNotRunSteps() []string {
 	return []string{
 		r.msg.Tf("see the whole message and the probe settings: %s", r.kubectl("describe pod %s", r.pod.Name)),
@@ -2521,6 +2690,68 @@ func (r *rules) readinessProbeFailing() {
 			r.msg.Tf("see the probe settings and the recent events: %s", r.kubectl("describe pod %s", r.pod.Name)),
 			r.msg.Tf("see what the container is logging: %s", r.kubectl("logs %s -c %s", r.pod.Name, c.Name)),
 			r.msg.Tf("check that the pod is out of its Services' endpoints: %s", r.kubectl("get endpointslices -o wide")),
+		})
+	}
+}
+
+// readinessGate finds the conditions that the kubelet says that are missing, or that are not
+// True, in the message of the condition Ready.
+var readinessGate = regexp.MustCompile(`readiness gate ("(?:[^"\\]|\\.)+")`)
+
+// readinessGateNotMet: the containers are ready, and a condition of spec.readinessGates, which
+// another controller sets, is not True. The pod is then not Ready, and no container tells why.
+func (r *rules) readinessGateNotMet() {
+	if r.pod.DeletionTimestamp != nil || r.podEnded() || r.p.Node.LostContact() {
+		return
+	}
+	for i, ready := range r.pod.Conditions {
+		if ready.Type != "Ready" || ready.Status != "False" || ready.Reason != "ReadinessGatesNotReady" {
+			continue
+		}
+		ev := []evidence.Citation{at(ready.Reason, "pod", "conditions", i, "reason")}
+		if ready.Message != "" {
+			ev = append(ev, at(ready.Message, "pod", "conditions", i, "message"))
+		}
+		var names, said []string
+		for _, m := range readinessGate.FindAllStringSubmatch(ready.Message, -1) {
+			name, err := strconv.Unquote(m[1])
+			if err != nil || slices.Contains(names, name) {
+				continue
+			}
+			names = append(names, name)
+			for k, cond := range r.pod.Conditions {
+				if cond.Type != name {
+					continue
+				}
+				ev = append(ev, at(cond.Status, "pod", "conditions", k, "status"))
+				if cond.Reason != "" {
+					ev = append(ev, at(cond.Reason, "pod", "conditions", k, "reason"))
+				}
+				if cond.Message != "" {
+					ev = append(ev, at(cond.Message, "pod", "conditions", k, "message"))
+				}
+				if why := strings.Trim(cond.Reason+": "+clip(cond.Message), ": "); why != "" {
+					said = append(said, r.msg.Tf("%s is %s (%s)", name, cond.Status, why))
+				}
+			}
+		}
+		text := r.msg.T("the containers are ready, but the pod is not: a condition of its readinessGates, which another controller sets, is not True")
+		if len(names) > 0 {
+			text = r.msg.Tf("the containers are ready, but the pod is not: it lacks the condition %s of its readinessGates, which another controller has to set to True", strings.Join(names, ", "))
+		}
+		for k, cond := range r.pod.Conditions {
+			if cond.Type == "ContainersReady" && cond.Status == "True" && cond.LastTransition != nil {
+				ev = append(ev, at(cond.LastTransition.Format(time.RFC3339Nano), "pod", "conditions", k, "lastTransition"))
+				text += r.msg.Tf("; the containers have been ready for %s", minutes(r.p.CollectedAt.Sub(*cond.LastTransition)))
+			}
+		}
+		if len(said) > 0 {
+			text += "; " + strings.Join(said, "; ")
+		}
+		text += r.msg.T("; until then, the Services that select the pod send it no traffic, unless they set publishNotReadyAddresses, and a rollout waits for it")
+		r.add(evidence.FindingReadinessGateNotMet, "", text, ev, []string{
+			r.msg.Tf("see the readinessGates and the conditions of the pod: %s", r.kubectl("get pod %s -o jsonpath='{.spec.readinessGates}{\"\\n\"}{.status.conditions}'", r.pod.Name)),
+			r.msg.T("find the controller that sets the condition, which the prefix of its name usually tells, and check that it is running and what it logs about this pod"),
 		})
 	}
 }
@@ -2818,7 +3049,11 @@ func (r *rules) containerCrashing() {
 			}
 			ev = append(ev, cited...)
 		default:
-			if !over {
+			signal := r.endedBySignal(t.ExitCode)
+			switch {
+			case over || signal != "":
+				text += signal
+			default:
 				text = r.msg.Tf("container %s exits on its own with code %d and is restarted in a loop", c.Name, t.ExitCode)
 			}
 			switch {
@@ -3490,6 +3725,18 @@ func (r *rules) containerExitedWithError() {
 	}
 }
 
+// endedBySignal words the exit codes of a program that a signal of its own fault ended, which
+// is 128 and the number of the signal, or is empty.
+func (r *rules) endedBySignal(code int32) string {
+	switch code {
+	case 139:
+		return r.msg.T(": it made an invalid memory access (SIGSEGV), an error of the program or of a native library that it uses")
+	case 134:
+		return r.msg.T(": it aborted (SIGABRT), which a program or its runtime does on an error that it cannot go on from")
+	}
+	return ""
+}
+
 // exitCause words what the exit code and the events tell of the end of a container that
 // was not restarted, with the steps, or fromLog, which cites lastLine, when only the log can tell.
 func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination, fromLog string, lastLine []evidence.Citation) (text string, ev []evidence.Citation, next []string) {
@@ -3580,7 +3827,7 @@ func (r *rules) exitCause(i int, c evidence.Container, run *evidence.Termination
 		}
 		ev = append(ev, cited...)
 	default:
-		text = fromLog
+		text = r.endedBySignal(run.ExitCode) + fromLog
 		ev = append(ev, lastLine...)
 	}
 	if check >= 0 {

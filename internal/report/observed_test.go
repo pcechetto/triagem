@@ -80,6 +80,13 @@ func TestObservedPod(t *testing.T) {
 		{"the events of the node of a static pod are read", func(p *evidence.Package) {
 			p.Pod.Owners = []evidence.Owner{{Kind: "Node", Name: "worker-1"}}
 		}, nil, nil},
+		{"a liveness probe that does not run", func(p *evidence.Package) {
+			p.Pod.Containers[0].Probes = []evidence.Probe{{Type: "liveness", Action: "exec curl localhost"}}
+			p.Events = []evidence.Event{{Object: "Pod/web", Container: "app", Type: "Warning", Reason: "Unhealthy", Count: 2, LastSeen: &end,
+				Message: `Liveness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: failed to start exec "a": OCI runtime exec failed: exec failed: unable to start container process: exec: "curl": executable file not found in $PATH`}}
+		}, map[int]string{5: "The liveness probe of `app` does not run: the program \"curl\" is not in the PATH of the container; the kubelet ignores that, and does not restart the container if the app hangs",
+			6: "Warning events: Unhealthy 2x on Pod/web, last at 2026-12-14 12:02:03"},
+			[]string{"Log of `app`: 2 line(s) collected, 0" + errorWords}},
 		{"empty log", func(p *evidence.Package) {
 			p.Logs, p.Pod.Containers[0].LogNote = nil, "current log empty"
 		}, map[int]string{6: "Log of `app`: empty"}, nil},

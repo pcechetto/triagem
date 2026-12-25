@@ -120,6 +120,8 @@ Fixed rules read the package, never the cluster, and no AI is involved. A hypoth
 | `VolumeNotMounting` | a volume of the pod cannot be attached to its node or mounted there, so the pod does not start |
 | `PodSandboxFailing` | the node cannot create the sandbox of the pod, which holds its network (the network plugin failed, for example), so no container starts |
 | `InitContainerNotFinishing` | an init container has been running for a while without finishing, and the pod's containers wait for it |
+| `SidecarNotStarted` | the pod's containers wait for a native sidecar that does not pass its startup probe |
+| `ReadinessGateNotMet` | the containers are ready, but the pod waits for a condition of its `readinessGates`, which another controller sets |
 
 The criterion of each rule and what it cites: [`docs/evidence.md`](docs/evidence.md).
 
