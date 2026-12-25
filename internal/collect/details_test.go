@@ -21,6 +21,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/kubernetes"
@@ -750,6 +751,63 @@ func TestOwners(t *testing.T) {
 		if !slices.Equal(got, c.details) {
 			t.Errorf("%s: %q, want %q", name, got, c.details)
 		}
+	}
+}
+
+// Of an owner that is not a ReplicaSet, only the events are read, by its UID, and never the
+// object. A static pod is owned by its node, whose events the package already has.
+func TestOwnerEvents(t *testing.T) {
+	collected := func(kind string, refuse bool) (*evidence.Package, map[string]int) {
+		pod := podOOM()
+		pod.OwnerReferences = controller(kind, "web", "owner-uid")
+		c, _ := testCollector(pod, testNode("worker-1"),
+			testEvent("e1", "lab", kind, "web", "owner-uid", "FailedCreate", "exceeded quota", t0),
+			testEvent("e2", "lab", kind, "web", "earlier-uid", "FailedDelete", "of an earlier one with the same name", t0))
+		asked := countRequests(c)
+		if refuse {
+			c.CS.(*fake.Clientset).PrependReactor("list", "events", func(k8stesting.Action) (bool, runtime.Object, error) {
+				return true, nil, errors.New("refused")
+			})
+		}
+		p, err := c.CollectPod(t.Context(), "lab", pod.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p, asked
+	}
+	for kind, want := range map[string]string{"StatefulSet": "FailedCreate", "DaemonSet": "FailedCreate", "Job": "FailedCreate", "Node": ""} {
+		p, asked := collected(kind, false)
+		var got []string
+		for _, e := range p.Events {
+			got = append(got, e.Reason)
+		}
+		if strings.Join(got, " ") != want || len(p.Pod.Owners) != 1 {
+			t.Errorf("%s: events %q, want %q; owners %+v", kind, got, want, p.Pod.Owners)
+		}
+		for request := range asked {
+			if strings.Contains(request, "statefulsets") || strings.Contains(request, "daemonsets") || strings.Contains(request, "jobs") {
+				t.Errorf("%s: the owner was read: %s", kind, request)
+			}
+		}
+	}
+	p, _ := collected("StatefulSet", true)
+	if !slices.ContainsFunc(p.Gaps, func(g evidence.Item) bool {
+		return g.Code == evidence.GapEventsNotListed && strings.Contains(g.Text, "events of StatefulSet web not listed: refused")
+	}) {
+		t.Errorf("gaps %+v", p.Gaps)
+	}
+}
+
+// The finalizers are in the package only while they matter.
+func TestFinalizers(t *testing.T) {
+	pod := podOOM()
+	pod.Finalizers = []string{"example.com/cleanup"}
+	if got := summarizePod(pod).Finalizers; got != nil {
+		t.Errorf("not being deleted: %q", got)
+	}
+	pod.DeletionTimestamp = &metav1.Time{Time: t0}
+	if got := summarizePod(pod).Finalizers; !slices.Equal(got, pod.Finalizers) {
+		t.Errorf("being deleted: %q", got)
 	}
 }
 

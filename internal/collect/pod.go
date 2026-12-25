@@ -128,8 +128,8 @@ func (c *Collector) collectClaims(ctx context.Context, pod *corev1.Pod, run *col
 }
 
 // collectOwners follows the controller chain Pod -> ReplicaSet -> Deployment.
-// For other owners (StatefulSet, DaemonSet, Job) it records only the reference,
-// since the RBAC does not grant reading them.
+// For other owners (StatefulSet, DaemonSet, Job) it records only the reference and
+// their events, since the RBAC does not grant reading them.
 func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *collectRun) {
 	ref := metav1.GetControllerOf(pod)
 	if ref == nil {
@@ -138,6 +138,14 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 	p := run.p
 	if ref.Kind != "ReplicaSet" {
 		p.Pod.Owners = append(p.Pod.Owners, evidence.Owner{Kind: ref.Kind, Name: ref.Name})
+		if ref.Kind == "Node" { // of a static pod: collectNode reads its events
+			return
+		}
+		if evs, err := c.eventsByUID(ctx, run.reads, pod.Namespace, ref.UID); err == nil {
+			run.addEvents(evs)
+		} else {
+			run.unread(evidence.GapEventsNotListed, err, c.Msg.Tf("events of %s %s not listed: %v", ref.Kind, ref.Name, err))
+		}
 		return
 	}
 
@@ -209,6 +217,7 @@ func summarizePod(pod *corev1.Pod) *evidence.Pod {
 	}
 	if d := pod.DeletionTimestamp; d != nil {
 		r.DeletionTimestamp = utc(d.Time)
+		r.Finalizers = pod.Finalizers
 	}
 	for _, cnd := range pod.Status.Conditions {
 		r.Conditions = append(r.Conditions, evidence.Condition{

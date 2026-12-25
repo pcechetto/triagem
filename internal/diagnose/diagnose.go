@@ -44,6 +44,7 @@ func Run(p *evidence.Package, msg i18n.Printer) []evidence.Finding {
 		r.startupProbeFailing()
 		r.readinessProbeFailing()
 		r.readinessGateNotMet()
+		r.removalHeldByFinalizer()
 		r.containerNotStarting()
 		// Last: OOM, liveness and startup already explain the restarts of their containers.
 		r.containerCrashing()
@@ -2754,6 +2755,47 @@ func (r *rules) readinessGateNotMet() {
 			r.msg.T("find the controller that sets the condition, which the prefix of its name usually tells, and check that it is running and what it logs about this pod"),
 		})
 	}
+}
+
+// --- RemovalHeldByFinalizer ------------------------------------------------
+
+// builtInFinalizers are the ones that the kube-controller-manager puts and takes out.
+var builtInFinalizers = map[string]bool{
+	"batch.kubernetes.io/job-tracking": true, // Job controller
+	"foregroundDeletion":               true, // garbage collector, as the next one
+	"orphan":                           true,
+}
+
+// removalHeldByFinalizer: a pod being deleted has nothing left to stop, and the API server
+// keeps it only because of its finalizers. While its containers may still be running, the
+// grace period or the node explains the wait.
+func (r *rules) removalHeldByFinalizer() {
+	d := r.pod.DeletionTimestamp
+	if d == nil || d.After(r.p.CollectedAt) || len(r.pod.Finalizers) == 0 || !r.podEnded() && r.pod.NodeName != "" {
+		return
+	}
+	ev := []evidence.Citation{at(d.Format(time.RFC3339Nano), "pod", "deletionTimestamp"), at(r.pod.Phase, "pod", "phase")}
+	var own []string
+	for i, f := range r.pod.Finalizers {
+		ev = append(ev, at(f, "pod", "finalizers", i))
+		if builtInFinalizers[f] {
+			own = append(own, f)
+		}
+	}
+	waited := r.p.CollectedAt.Sub(*d)
+	text := r.msg.Tf("the pod is being deleted and has no container left to stop, but the API server keeps it while it has finalizers (%s): each one is taken out by the controller that put it, after its own cleanup, and that has not happened for %s", strings.Join(r.pod.Finalizers, ", "), minutes(waited))
+	if waited < time.Minute {
+		text += r.msg.T("; the controller may still be doing it")
+	}
+	if len(own) > 0 {
+		text += r.msg.Tf("; %s belongs to the kube-controller-manager of the cluster", strings.Join(own, ", "))
+	}
+	next := []string{r.msg.Tf("see the finalizers that are left: %s", r.kubectl("get pod %s -o jsonpath='{.metadata.finalizers}'", r.pod.Name))}
+	if len(own) < len(r.pod.Finalizers) {
+		next = append(next, r.msg.T("find the controller of the finalizer, which the prefix of its name usually tells, and check that it is running and what it logs about this pod"))
+	}
+	next = append(next, r.msg.T("take the finalizer out by hand only if its controller no longer exists: that changes the pod, and the cleanup that it waits for is not done"))
+	r.add(evidence.FindingRemovalHeldByFinalizer, "", text, ev, next)
 }
 
 // --- ContainerNotStarting --------------------------------------------------

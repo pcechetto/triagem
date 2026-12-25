@@ -53,6 +53,7 @@ const (
 	FindingContainerExitedWithError  = "ContainerExitedWithError"
 	FindingSidecarNotStarted         = "SidecarNotStarted"
 	FindingReadinessGateNotMet       = "ReadinessGateNotMet"
+	FindingRemovalHeldByFinalizer    = "RemovalHeldByFinalizer"
 )
 
 // Fixed interpretation notes.
@@ -106,6 +107,7 @@ var Codes = map[string][]string{
 		FindingContainerCompletesInLoop, FindingNodeNotReady, FindingVolumeNotMounting,
 		FindingPodSandboxFailing, FindingPodCreationFailing, FindingContainerNotStarting,
 		FindingContainerExitedWithError, FindingSidecarNotStarted, FindingReadinessGateNotMet,
+		FindingRemovalHeldByFinalizer,
 	},
 	"notes": {
 		NoteTimestampsUTC, NoteEventsExpire, NoteLastTerminationOnly, NoteValuesRedacted, NotePodStatusStale,

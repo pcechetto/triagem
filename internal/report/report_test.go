@@ -160,8 +160,8 @@ func TestMarkdownStaleStatus(t *testing.T) {
 func TestMarkdownDeletion(t *testing.T) {
 	end := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 	p := oomPackage(i18n.New(i18n.English))
-	p.Pod.DeletionTimestamp = &end
-	if got := string(Markdown(p, time.UTC)); !strings.Contains(got, "- Being deleted (Terminating): grace period until 2026-12-14 12:00:00") {
+	p.Pod.DeletionTimestamp, p.Pod.Finalizers = &end, []string{"example.com/a", "example.com/b"}
+	if got := string(Markdown(p, time.UTC)); !strings.Contains(got, "- Being deleted (Terminating): grace period until 2026-12-14 12:00:00\n- Finalizers: `example.com/a`, `example.com/b`\n") {
 		t.Errorf("deletion missing:\n%s", got)
 	}
 }

@@ -74,11 +74,8 @@ func TestObservedPod(t *testing.T) {
 			p.Pod.Owners = []evidence.Owner{{Kind: "ReplicaSet", Name: "web-1"}, {Kind: "Deployment", Name: "web"}}
 			p.Gap(evidence.GapOwnerNotRead, "x")
 		}, nil, nil},
-		{"the events of an owner that is not a ReplicaSet are never read", func(p *evidence.Package) {
+		{"the events of a StatefulSet are read", func(p *evidence.Package) {
 			p.Pod.Owners = []evidence.Owner{{Kind: "StatefulSet", Name: "web"}}
-		}, map[int]string{5: "Warning events: none in the API at the time of the collection; the events of its owner, StatefulSet/web, are not read"}, nil},
-		{"the events of the node of a static pod are read", func(p *evidence.Package) {
-			p.Pod.Owners = []evidence.Owner{{Kind: "Node", Name: "worker-1"}}
 		}, nil, nil},
 		{"a liveness probe that does not run", func(p *evidence.Package) {
 			p.Pod.Containers[0].Probes = []evidence.Probe{{Type: "liveness", Action: "exec curl localhost"}}

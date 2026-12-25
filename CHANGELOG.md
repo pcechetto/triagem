@@ -12,6 +12,8 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - The facts in `summary.md` say when the liveness probe of a container does not run, such as one that calls a program that the image does not have. The kubelet ignores that, and the pod looks healthy.
 - `ImagePullFailing` tells when the registry limited the pulls (`toomanyrequests`) and when it does not have the repository (`name unknown`).
 - `ContainerCrashing` and `ContainerExitedWithError` name the signal of exit codes 139 (SIGSEGV) and 134 (SIGABRT).
+- Hypothesis `RemovalHeldByFinalizer`: a pod that is being deleted has no container left to stop, and stays in `Terminating` because of its finalizers, which the text names. New optional field `pod.finalizers` in `evidence.json`; `schemaVersion` stays 3.
+- The events of the StatefulSet, DaemonSet or Job that owns a pod are collected with it, such as a `FailedCreate` because of a quota or a `BackoffLimitExceeded`. They need only the permission to list events, which triagem already has: the owner itself is not read.
 
 ### Fixed
 
@@ -45,7 +47,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 - A program of another architecture (`exec format error`) is now explained.
 - `VolumeClaimNotBound` said that a pod that was running with a `Lost` claim was waiting for it, and named a PersistentVolume without a name.
 - A node condition that is good when `True`, such as the `NetworkingReady` of EKS, was a key fact as if it were bad.
-- `summary.md` says that the events of a StatefulSet, a DaemonSet or a Job are not read, shows the message of a container in waiting in the key facts, shows `<nil>`, `<none>` and other text in angle brackets when it is rendered, and cuts in the middle a line of log with more than 2000 characters, which the raw file keeps whole.
+- `summary.md` shows the message of a container in waiting in the key facts, shows `<nil>`, `<none>` and other text in angle brackets when it is rendered, and cuts in the middle a line of log with more than 2000 characters, which the raw file keeps whole.
 - The note of a container with a `postStart` hook that is still running said that it had never started.
 
 ## v0.14.0 (2026-12-24)

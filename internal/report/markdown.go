@@ -171,6 +171,9 @@ func (m *md) pod(pod *evidence.Pod) {
 	if pod.DeletionTimestamp != nil {
 		m.f("- %s\n", m.msg.Tf("Being deleted (Terminating): grace period until %s", m.fmtTime(pod.DeletionTimestamp)))
 	}
+	if len(pod.Finalizers) > 0 {
+		m.f("- Finalizers: `%s`\n", strings.Join(pod.Finalizers, "`, `"))
+	}
 	if len(pod.Owners) > 0 {
 		var chain []string
 		for i := len(pod.Owners) - 1; i >= 0; i-- {

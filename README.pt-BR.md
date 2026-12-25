@@ -122,6 +122,7 @@ Regras fixas leem o pacote, nunca o cluster, e não há IA envolvida. Uma hipót
 | `InitContainerNotFinishing` | um init container está rodando há algum tempo sem terminar, e os containers do pod esperam por ele |
 | `SidecarNotStarted` | os containers do pod esperam um sidecar nativo que não passa na startup probe |
 | `ReadinessGateNotMet` | os containers estão prontos, mas o pod espera uma condição dos `readinessGates`, que outro controller marca |
+| `RemovalHeldByFinalizer` | o pod está sendo removido e não tem mais nada para parar, mas os finalizers dele, que o texto cita, o mantêm em `Terminating` |
 
 O critério de cada regra e o que ela cita: [`docs/evidence.md`](docs/evidence.md) (em inglês).
 
