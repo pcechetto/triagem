@@ -287,7 +287,7 @@ func cmdDeploy(o *options) *cobra.Command {
 // namespace (target, -n, context, all) and records the resolution in the package.
 func collectTarget(cmd *cobra.Command, o *options, target, namespace, kind string) error {
 	contextNS := kube.ContextNamespace(o.kubeOptions(false))
-	return run(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
+	return run(cmd, o, collect.CleanName(target), func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
 		return c.Collect(ctx, collect.Request{Input: target, Namespace: namespace, ContextNamespace: contextNS, Kind: kind, MaxPods: o.maxPods})
 	})
 }
@@ -306,7 +306,7 @@ func cmdNode(o *options) *cobra.Command {
 				}
 				name = n
 			}
-			return run(cmd, o, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
+			return run(cmd, o, name, func(ctx context.Context, c *collect.Collector) (*evidence.Package, error) {
 				return c.CollectNode(ctx, name)
 			})
 		},
@@ -375,7 +375,8 @@ func (o *options) collector(cs kubernetes.Interface, impersonated bool) *collect
 	return c
 }
 
-func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collect.Collector) (*evidence.Package, error)) error {
+// run collects and writes the package. target is what the person asked for, to show while it runs.
+func run(cmd *cobra.Command, o *options, target string, collectFn func(context.Context, *collect.Collector) (*evidence.Package, error)) error {
 	loc, err := timezone(o.timezone)
 	if err != nil {
 		return fmt.Errorf(o.msg.T("invalid timezone %q: %w"), o.timezone, err)
@@ -389,6 +390,11 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	defer cancel()
 
 	c := o.collector(cs, o.impersonate)
+	// With a slow VPN, the collection may take the whole --timeout.
+	fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("collecting %s, context %s (up to %s)...", target, kubeContext, o.timeout))
+	c.Progress = func(n, total int, pod string) {
+		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("collecting pod %d of %d: %s", n, total, pod))
+	}
 	p, err := collectFn(ctx, c)
 	interrupted := errors.Is(ctx.Err(), context.Canceled) // Ctrl-C or SIGTERM
 	if err != nil {
@@ -422,6 +428,7 @@ func run(cmd *cobra.Command, o *options, collectFn func(context.Context, *collec
 	} else if p.Node != nil {
 		fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("collected: %s, context %s", "Node "+p.Node.Name, kubeContext))
 	}
+	fmt.Fprintf(cmd.ErrOrStderr(), "\n%s\n", report.Terminal(p, loc))
 	for _, g := range p.Gaps {
 		if g.Code == evidence.GapPodGone {
 			fmt.Fprintln(cmd.ErrOrStderr(), o.msg.Tf("note: %s", g.Text))

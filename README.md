@@ -72,6 +72,8 @@ triagem version
 
 The target may be pasted as it came: with quotes or punctuation around it, as `<namespace>:<name>`, as `<type>/<name>` or as the kubelet writes it, `<pod>_<namespace>(<uid>)`. If it is not there, the error says what the cluster has with that name, and the command to collect it. The terminal shows what was collected and the context: check both.
 
+While it collects, the terminal shows the progress and, at the end, what was observed and the hypotheses; without a hypothesis, the key facts. The evidence, the next steps and the rest are in `summary.md`. All of this goes to stderr: stdout has only the line with the path of the package.
+
 `pod` and `deploy` look only for that kind, like `collect --type pod|deploy`; `pod` still falls back to the derived deployment when the pod was replaced.
 
 Global flags: `--context`, `--kubeconfig`, `--output-dir` (default `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (default: the machine's), `--timeout 60s`, `--impersonate`, `--lang`. Ctrl-C keeps what was collected in a partial package and exits with an error. It also works as a kubectl plugin: `kubectl triagem collect ...`.

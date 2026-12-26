@@ -2,6 +2,13 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- The terminal shows the result of a collection: what was observed and the hypotheses or, when no rule matched, the key facts. Before, it only had the path of the package. It goes to stderr, without colors or control characters that came in a log; stdout still has only the line with the path.
+- The terminal shows the progress: the target, the context and the `--timeout` when the collection starts, and each pod of a Deployment.
+
 ## v0.15.1 (2026-12-25)
 
 ### Added
