@@ -15,6 +15,7 @@
 - Réplicas: desejadas 1, prontas 0, atualizadas 1, disponíveis 0, indisponíveis 1
 - Condições do Deployment: Available=False
 - Pods do Deployment: 1; coletados: 1
+- Pods não prontos, com restarts: 1, no nó worker-1, revisão 2
 - Pod `crashloop-79d86df4bc-q8w2e`: Running, 0/1 prontos, 6 restart(s); último término: `app` Error, exit 1, fim 2026-12-14 12:05:00
 - Eventos Warning: nenhum na API no momento da coleta
 - Log de `app` (Pod/crashloop-79d86df4bc-q8w2e): 1 linha(s) coletada(s), 1 reconhecida(s) como linha de erro
@@ -56,6 +57,12 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 |---|---|---|---|---|---|
 | crashloop-79d86df4bc | 2 | true | 0/1 | app=busybox:1.36 | 2026-12-14 12:05:00 |
 | crashloop-5c7d9f8b6a | 1 | false | 0/0 | app=busybox:1.35 | 2026-12-14 12:00:00 |
+
+### Todos os pods, por estado
+
+| Estado | Revisão | Nó | Pods |
+|---|---|---|---|
+| Não prontos, com restarts | 2 | worker-1 | 1 |
 
 ### Pods coletados
 

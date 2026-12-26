@@ -145,6 +145,7 @@ func (m *md) observedDeployment(p *evidence.Package, add func(string)) {
 		pods += "; " + m.msg.Tf("collected: %d", len(p.Subpackages))
 	}
 	add(m.msg.Tf("Pods of the Deployment: %s", pods))
+	m.observedPodGroups(d.PodGroups, add)
 
 	collected := map[string]*evidence.Pod{}
 	for _, sp := range p.Subpackages {

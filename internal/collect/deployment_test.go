@@ -276,6 +276,15 @@ func TestCollectDeploymentActivePods(t *testing.T) {
 	if d := p.Deployment; d.PodsTotal != 15 || d.PodsActive != 3 || len(p.Subpackages) != 5 {
 		t.Errorf("total %d, active %d, collected %v", d.PodsTotal, d.PodsActive, p.SubpackageDirs)
 	}
+	node := healthy.Spec.NodeName
+	if want := []evidence.PodGroup{
+		{State: evidence.PodStateDeletionStuck, Revision: "2", Node: node, Count: 1},
+		{State: evidence.PodStateEnded, Reason: "Evicted", Revision: "2", Node: node, Count: 10},
+		{State: evidence.PodStateEnded, Reason: "Succeeded", Revision: "2", Node: node, Count: 1},
+		{State: evidence.PodStateReady, Revision: "2", Node: node, Count: 3},
+	}; !slices.Equal(p.Deployment.PodGroups, want) {
+		t.Errorf("groups: %+v", p.Deployment.PodGroups)
+	}
 	if !slices.ContainsFunc(p.Findings, func(f evidence.Finding) bool { return f.Code == evidence.FindingPodCreationFailing }) {
 		t.Errorf("findings: %+v", p.Findings)
 	}

@@ -4,6 +4,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Added
+
+- The package of a Deployment counts all its pods, and not only the collected ones, by state, revision and node: 9 of 28 replicas not ready, all on the same node, now shows without opening each pod. It is a table in `summary.md`, one line for each state in the terminal and at the start of `summary.md`, and the new `deployment.podGroups` in `evidence.json`. `schemaVersion` stays 3, and the collection makes no other request.
+
 ### Changed
 
 - The same hypothesis about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods. Before, 5 replicas with the same crash repeated it 5 times. `evidence.json` does not change: it has one for each pod.

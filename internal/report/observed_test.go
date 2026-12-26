@@ -129,6 +129,7 @@ func TestObservedDeployment(t *testing.T) {
 		"Replicas: desired 1, ready 0, updated 1, available 0, unavailable 1",
 		"Deployment conditions: Available=False",
 		"Pods of the Deployment: 1; collected: 2",
+		"Pods not ready, with restarts: 1, on node worker-1, revision 2",
 		"Pod `" + name + "`: Running, 0/1 ready, 6 restart(s); last termination: `app` Error, exit 1, end 2026-12-14 15:00:00",
 		"Pod `gone`: Pending, 0/1 ready, 0 restart(s); the rest of the pod could not be read",
 		"Warning events: SystemOOM 2x on Node/worker-1, last at 2026-12-14 15:00:00",
