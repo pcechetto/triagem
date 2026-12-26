@@ -129,6 +129,17 @@ A triagem sai em inglês, a não ser que encontre português, nesta ordem: `--la
 
 Para conferir sem mudar nada: `triagem --help` [L] mostra a ajuda no idioma escolhido. Os instaladores seguem a mesma regra nas mensagens deles.
 
+### Completion
+
+Com ele, o Tab completa os comandos e as flags, os contextos do seu kubeconfig em `--context` e os valores de `--type` e `--lang`. Ele nunca chama o cluster, por isso não sugere pods nem namespaces.
+
+| Shell | Para ativar (vale em terminais novos) |
+|---|---|
+| bash | `echo 'source <(triagem completion bash)' >> ~/.bashrc` [M]. Precisa do pacote `bash-completion` e do bash 4 ou mais novo: o bash do macOS não serve |
+| zsh | `echo 'source <(triagem completion zsh)' >> ~/.zshrc` [M]. O `.zshrc` precisa ter `autoload -U compinit; compinit` antes dessa linha |
+| fish | `mkdir -p ~/.config/fish/completions; triagem completion fish > ~/.config/fish/completions/triagem.fish` [M] |
+| PowerShell | `if (!(Test-Path $PROFILE)) { New-Item -Force $PROFILE }; Add-Content $PROFILE 'triagem completion powershell \| Out-String \| Invoke-Expression'` [M] |
+
 ### Somente leitura
 
 Todo pedido ao kube-apiserver passa por uma trava no próprio cliente antes de sair da máquina. Ela só permite GET e HEAD e bloqueia secrets, configmaps, exec, attach, portforward e proxy, mesmo que a sua credencial permita. A única exceção é o POST de SelfSubjectAccessReview do `doctor`, que não grava nada. O audit log do cluster registra você como quem coletou.
