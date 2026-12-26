@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "pt-BR",
   "kind": "pod",
-  "target": "triagem-lab/readiness-855686655b-dx7k6",
-  "collectedAt": "2026-12-25T12:36:44Z",
+  "target": "triagem-lab/readiness-855686655b-wtvnw",
+  "collectedAt": "2026-12-26T16:07:59Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.15.1",
+  "cliVersion": "v0.16.0",
   "resolution": {
-    "input": "triagem-lab/readiness-855686655b-dx7k6",
-    "resolved": "Pod triagem-lab/readiness-855686655b-dx7k6",
+    "input": "triagem-lab/readiness-855686655b-wtvnw",
+    "resolved": "Pod triagem-lab/readiness-855686655b-wtvnw",
     "steps": [
-      "Pod triagem-lab/readiness-855686655b-dx7k6 existe"
+      "Pod triagem-lab/readiness-855686655b-wtvnw existe"
     ]
   },
   "parameters": {
@@ -46,34 +46,34 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condição Ready=False (ContainersNotReady)",
-      "at": "2026-12-25T12:33:50Z"
+      "at": "2026-12-26T16:05:08Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condição ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-25T12:33:50Z"
+      "at": "2026-12-26T16:05:08Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "reason": "Unhealthy",
-      "text": "Pod/readiness-855686655b-dx7k6: Unhealthy 25x; última mensagem: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory",
-      "at": "2026-12-25T12:35:59Z"
+      "text": "Pod/readiness-855686655b-wtvnw: Unhealthy 25x; última mensagem: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory",
+      "at": "2026-12-26T16:07:18Z"
     }
   ],
   "findings": [
     {
       "code": "ReadinessProbeFailing",
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "text": "o container sidecar não fica pronto porque a readiness probe falha (cat: can't open '/tmp/ready': No such file or directory), então os Services que selecionam o pod não mandam tráfego para ele, a menos que usem publishNotReadyAddresses: provavelmente a probe (exec cat /tmp/ready) verifica um estado que a aplicação não alcançou, ou a porta ou o caminho errado",
       "evidence": [
@@ -104,21 +104,21 @@
         }
       ],
       "nextSteps": [
-        "veja a configuração da probe e os eventos recentes: `kubectl -n triagem-lab describe pod readiness-855686655b-dx7k6`",
-        "veja o que o container está registrando no log: `kubectl -n triagem-lab logs readiness-855686655b-dx7k6 -c sidecar`",
+        "veja a configuração da probe e os eventos recentes: `kubectl -n triagem-lab describe pod readiness-855686655b-wtvnw`",
+        "veja o que o container está registrando no log: `kubectl -n triagem-lab logs readiness-855686655b-wtvnw -c sidecar`",
         "confira se o pod está fora dos endpoints dos Services: `kubectl -n triagem-lab get endpointslices -o wide`"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "readiness-855686655b-dx7k6",
-    "uid": "b4f96b92-7afd-4cd2-8a6d-08383e2c617f",
+    "name": "readiness-855686655b-wtvnw",
+    "uid": "eac7410f-4f9e-4638-832a-40a785b8fb33",
     "phase": "Running",
     "ready": "1/2",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-25T12:33:50Z",
+    "createdAt": "2026-12-26T16:05:08Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -129,7 +129,7 @@
           "web=nginx:1.27-alpine",
           "sidecar=busybox:1.36"
         ],
-        "createdAt": "2026-12-25T12:33:50Z"
+        "createdAt": "2026-12-26T16:05:08Z"
       },
       {
         "kind": "Deployment",
@@ -142,31 +142,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:09Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [sidecar]",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [sidecar]",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       }
     ],
     "containers": [
@@ -178,7 +178,7 @@
         "restartCount": 0,
         "state": {
           "type": "running",
-          "startedAt": "2026-12-25T12:34:01Z"
+          "startedAt": "2026-12-26T16:05:18Z"
         },
         "requests": {
           "cpu": "20m",
@@ -196,7 +196,7 @@
         "restartCount": 0,
         "state": {
           "type": "running",
-          "startedAt": "2026-12-25T12:34:08Z"
+          "startedAt": "2026-12-26T16:05:26Z"
         },
         "requests": {
           "cpu": "10m",
@@ -233,28 +233,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-25T12:33:34Z"
+        "lastTransition": "2026-12-26T16:04:55Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-25T12:33:34Z"
+        "lastTransition": "2026-12-26T16:04:55Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-25T12:33:34Z"
+        "lastTransition": "2026-12-26T16:04:55Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-25T12:33:45Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       }
     ],
     "capacity": {
@@ -264,7 +264,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053340Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -274,7 +274,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053340Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "info": {
@@ -294,7 +294,7 @@
       },
       {
         "resource": "memory",
-        "allocatable": "6053340Ki",
+        "allocatable": "6053344Ki",
         "requests": "162Mi",
         "pctRequests": 2.7,
         "limits": "352Mi",
@@ -317,7 +317,7 @@
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-fkv8x",
+        "name": "noprogram-595fddb85c-bkgtz",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 4,
@@ -326,7 +326,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-z6c5b",
+        "name": "oomkill-7df4bd888d-cspr4",
         "phase": "Running",
         "ready": "0/1",
         "restarts": 4,
@@ -335,7 +335,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-rvvnn",
+        "name": "kindnet-pc5q9",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -343,7 +343,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-q2cqx",
+        "name": "imagepull-949f7965b-hxbm9",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -352,7 +352,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-4g8l2",
+        "name": "initwait-8699d6c4b4-hsvvv",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -361,7 +361,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "migration-c965h",
+        "name": "migration-j7kqx",
         "phase": "Failed",
         "ready": "0/1",
         "restarts": 0,
@@ -369,7 +369,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "readiness-855686655b-dx7k6",
+        "name": "readiness-855686655b-wtvnw",
         "phase": "Running",
         "ready": "1/2",
         "restarts": 0,
@@ -377,7 +377,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-4xpcm",
+        "name": "sandbox-865b6874bf-8vhxs",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -386,7 +386,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "volume-585856555d-dwwwr",
+        "name": "volume-585856555d-hlps2",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -405,8 +405,28 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-25T12:33:35.810841Z",
-      "lastSeen": "2026-12-25T12:33:35.810841Z"
+      "firstSeen": "2026-12-26T16:04:58.194752Z",
+      "lastSeen": "2026-12-26T16:04:58.194752Z"
+    },
+    {
+      "object": "Pod/readiness-855686655b-wtvnw",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/readiness-855686655b-wtvnw to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-26T16:05:08Z",
+      "lastSeen": "2026-12-26T16:05:08Z"
+    },
+    {
+      "object": "ReplicaSet/readiness-855686655b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: readiness-855686655b-wtvnw",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-26T16:05:08Z",
+      "lastSeen": "2026-12-26T16:05:08Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -415,127 +435,107 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:33:45Z",
-      "lastSeen": "2026-12-25T12:33:45Z"
+      "firstSeen": "2026-12-26T16:05:08Z",
+      "lastSeen": "2026-12-26T16:05:08Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
-      "type": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/readiness-855686655b-dx7k6 to triagem-worker",
-      "source": "default-scheduler",
-      "count": 1,
-      "firstSeen": "2026-12-25T12:33:50Z",
-      "lastSeen": "2026-12-25T12:33:50Z"
-    },
-    {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "web",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"nginx:1.27-alpine\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:33:50Z",
-      "lastSeen": "2026-12-25T12:33:50Z"
+      "firstSeen": "2026-12-26T16:05:09Z",
+      "lastSeen": "2026-12-26T16:05:09Z"
     },
     {
-      "object": "ReplicaSet/readiness-855686655b",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: readiness-855686655b-dx7k6",
-      "source": "replicaset-controller",
-      "count": 1,
-      "firstSeen": "2026-12-25T12:33:50Z",
-      "lastSeen": "2026-12-25T12:33:50Z"
-    },
-    {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "web",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"nginx:1.27-alpine\" in 5.324s (10.901s including waiting). Image size: 21832241 bytes.",
+      "message": "Successfully pulled image \"nginx:1.27-alpine\" in 5.018s (9.659s including waiting). Image size: 21832241 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:01Z",
-      "lastSeen": "2026-12-25T12:34:01Z"
+      "firstSeen": "2026-12-26T16:05:18Z",
+      "lastSeen": "2026-12-26T16:05:18Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "web",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:01Z",
-      "lastSeen": "2026-12-25T12:34:01Z"
+      "firstSeen": "2026-12-26T16:05:18Z",
+      "lastSeen": "2026-12-26T16:05:18Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "web",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:01Z",
-      "lastSeen": "2026-12-25T12:34:01Z"
+      "firstSeen": "2026-12-26T16:05:18Z",
+      "lastSeen": "2026-12-26T16:05:18Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:01Z",
-      "lastSeen": "2026-12-25T12:34:01Z"
+      "firstSeen": "2026-12-26T16:05:18Z",
+      "lastSeen": "2026-12-26T16:05:18Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 985ms (6.414s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 1.043s (7.623s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:08Z",
-      "lastSeen": "2026-12-25T12:34:08Z"
+      "firstSeen": "2026-12-26T16:05:26Z",
+      "lastSeen": "2026-12-26T16:05:26Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:08Z",
-      "lastSeen": "2026-12-25T12:34:08Z"
+      "firstSeen": "2026-12-26T16:05:26Z",
+      "lastSeen": "2026-12-26T16:05:26Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-25T12:34:08Z",
-      "lastSeen": "2026-12-25T12:34:08Z"
+      "firstSeen": "2026-12-26T16:05:26Z",
+      "lastSeen": "2026-12-26T16:05:26Z"
     },
     {
-      "object": "Pod/readiness-855686655b-dx7k6",
+      "object": "Pod/readiness-855686655b-wtvnw",
       "container": "sidecar",
       "type": "Warning",
       "reason": "Unhealthy",
       "message": "Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory\n",
       "source": "kubelet",
       "count": 25,
-      "firstSeen": "2026-12-25T12:34:08Z",
-      "lastSeen": "2026-12-25T12:35:59Z"
+      "firstSeen": "2026-12-26T16:05:26Z",
+      "lastSeen": "2026-12-26T16:07:18Z"
     }
   ],
   "logs": [
@@ -546,25 +546,25 @@
       "bytes": 1960,
       "lines": 19,
       "excerpt": [
-        "2026-12-25T12:34:01.701774072Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration",
-        "2026-12-25T12:34:01.701784738Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/",
-        "2026-12-25T12:34:01.702136222Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh",
-        "2026-12-25T12:34:01.704660021Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf",
-        "2026-12-25T12:34:01.708455510Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf",
-        "2026-12-25T12:34:01.708519757Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh",
-        "2026-12-25T12:34:01.708568671Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh",
-        "2026-12-25T12:34:01.709285430Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh",
-        "2026-12-25T12:34:01.709641705Z /docker-entrypoint.sh: Configuration complete; ready for start up",
-        "2026-12-25T12:34:01.712793891Z 2026/12/25 12:34:01 [notice] 1#1: using the \"epoll\" event method",
-        "2026-12-25T12:34:01.712798640Z 2026/12/25 12:34:01 [notice] 1#1: nginx/1.27.5",
-        "2026-12-25T12:34:01.712799599Z 2026/12/25 12:34:01 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) ",
-        "2026-12-25T12:34:01.712800099Z 2026/12/25 12:34:01 [notice] 1#1: OS: Linux 6.8.0-117-generic",
-        "2026-12-25T12:34:01.712800682Z 2026/12/25 12:34:01 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816",
-        "2026-12-25T12:34:01.712950550Z 2026/12/25 12:34:01 [notice] 1#1: start worker processes",
-        "2026-12-25T12:34:01.712951758Z 2026/12/25 12:34:01 [notice] 1#1: start worker process 37",
-        "2026-12-25T12:34:01.712952300Z 2026/12/25 12:34:01 [notice] 1#1: start worker process 38",
-        "2026-12-25T12:34:01.712952758Z 2026/12/25 12:34:01 [notice] 1#1: start worker process 39",
-        "2026-12-25T12:34:01.712953175Z 2026/12/25 12:34:01 [notice] 1#1: start worker process 40"
+        "2026-12-26T16:05:18.995419242Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration",
+        "2026-12-26T16:05:18.995434199Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/",
+        "2026-12-26T16:05:18.995869073Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh",
+        "2026-12-26T16:05:18.999506389Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf",
+        "2026-12-26T16:05:19.003755534Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf",
+        "2026-12-26T16:05:19.003841110Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh",
+        "2026-12-26T16:05:19.003887147Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh",
+        "2026-12-26T16:05:19.004780733Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh",
+        "2026-12-26T16:05:19.005188613Z /docker-entrypoint.sh: Configuration complete; ready for start up",
+        "2026-12-26T16:05:19.009367818Z 2026/12/26 16:05:19 [notice] 1#1: using the \"epoll\" event method",
+        "2026-12-26T16:05:19.009376359Z 2026/12/26 16:05:19 [notice] 1#1: nginx/1.27.5",
+        "2026-12-26T16:05:19.009378026Z 2026/12/26 16:05:19 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) ",
+        "2026-12-26T16:05:19.009378692Z 2026/12/26 16:05:19 [notice] 1#1: OS: Linux 6.8.0-117-generic",
+        "2026-12-26T16:05:19.009379734Z 2026/12/26 16:05:19 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816",
+        "2026-12-26T16:05:19.009725744Z 2026/12/26 16:05:19 [notice] 1#1: start worker processes",
+        "2026-12-26T16:05:19.009728452Z 2026/12/26 16:05:19 [notice] 1#1: start worker process 37",
+        "2026-12-26T16:05:19.009728911Z 2026/12/26 16:05:19 [notice] 1#1: start worker process 38",
+        "2026-12-26T16:05:19.009729369Z 2026/12/26 16:05:19 [notice] 1#1: start worker process 39",
+        "2026-12-26T16:05:19.009729786Z 2026/12/26 16:05:19 [notice] 1#1: start worker process 40"
       ],
       "errorLineCount": 0
     },
@@ -575,7 +575,7 @@
       "bytes": 47,
       "lines": 1,
       "excerpt": [
-        "2026-12-25T12:34:08.159818567Z sidecar started"
+        "2026-12-26T16:05:26.652673810Z sidecar started"
       ],
       "errorLineCount": 0
     }
