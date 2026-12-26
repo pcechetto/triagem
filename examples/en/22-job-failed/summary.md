@@ -1,38 +1,38 @@
-# Evidence: pod triagem-lab/migration-j7kqx
+# Evidence: pod triagem-lab/migration-g8hq9
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-26 13:09:41
+- Collected at: 2026-12-26 15:38:48
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
-- triagem version: v0.16.0
-- Target received: `triagem-lab/migration-j7kqx`, resolved as Pod triagem-lab/migration-j7kqx
-  - Pod triagem-lab/migration-j7kqx exists
+- triagem version: v0.16.0-4-g66af68f
+- Target received: `triagem-lab/migration-g8hq9`, resolved as Pod triagem-lab/migration-g8hq9
+  - Pod triagem-lab/migration-g8hq9 exists
 
 ## What was observed
 
 - Phase: Failed, on node triagem-worker
-- Ready containers: 0/1 (`migrate` terminated: Error, exit 3, end 2026-12-26 13:05:23)
+- Ready containers: 0/1 (`migrate` terminated: Error, exit 3, end 2026-12-26 15:34:39)
 - Restarts: 0
 - Last termination: none recorded
 - Pod conditions in False: PodReadyToStartContainers (PodSandboxNotReady), Ready (PodFailed), ContainersReady (PodFailed)
-- Warning events: BackoffLimitExceeded 1x on Job/migration, last at 2026-12-26 13:05:26
+- Warning events: BackoffLimitExceeded 1x on Job/migration, last at 2026-12-26 15:34:41
 - Log of `migrate`: 2 line(s) collected, 1 recognized as error lines
 
 ### Key facts
 
-- 2026-12-26 13:05:23: container migrate terminated: Error, exit 3
-- 2026-12-26 13:05:25: condition PodReadyToStartContainers=False (PodSandboxNotReady)
-- 2026-12-26 13:05:24: condition Ready=False (PodFailed)
-- 2026-12-26 13:05:24: condition ContainersReady=False (PodFailed)
-- 2026-12-26 13:05:26: Job/migration: BackoffLimitExceeded 1x; last message: Job has reached the specified backoff limit
+- 2026-12-26 15:34:39: container migrate terminated: Error, exit 3
+- 2026-12-26 15:34:40: condition PodReadyToStartContainers=False (PodSandboxNotReady)
+- 2026-12-26 15:34:39: condition Ready=False (PodFailed)
+- 2026-12-26 15:34:39: condition ContainersReady=False (PodFailed)
+- 2026-12-26 15:34:41: Job/migration: BackoffLimitExceeded 1x; last message: Job has reached the specified backoff limit
 
 ## Hypotheses
 
 From fixed rules, not a confirmed root cause: check the cited evidence before acting.
 
-### ContainerExitedWithError: Pod/migration-j7kqx, container migrate
+### ContainerExitedWithError: Pod/migration-g8hq9, container migrate
 
 Container migrate of a pod of Job migration ended with code 3 and was not restarted, so the pod ended as Failed; the last error line of its log is: ERROR: relation orders does not exist.
 
@@ -42,13 +42,13 @@ Evidence:
 - `evidence.json` `/pod/containers/0/state/termination/exitCode`: `3`
 - `evidence.json` `/pod/containers/0/state/termination/reason`: `Error`
 - `evidence.json` `/pod/owners/0/name`: `migration`
-- `raw/logs/migrate.log` `L2`: `2026-12-26T16:05:23.514828960Z ERROR: relation orders does not exist`
+- `raw/logs/migrate.log` `L2`: `2026-12-26T18:34:39.455661577Z ERROR: relation orders does not exist`
 
 Next steps (the commands shown only read; any change is up to you):
 
-- read the whole log of the last run: `kubectl -n triagem-lab logs migration-j7kqx -c migrate`
+- read the whole log of the last run: `kubectl -n triagem-lab logs migration-g8hq9 -c migrate`
 - check the configuration the app expects: the pod's evidence.json lists 1 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`
-- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod migration-j7kqx`
+- see the command, arguments and recent events: `kubectl -n triagem-lab describe pod migration-g8hq9`
 - the Job creates another pod after a failure, up to its backoffLimit; see whether it still tries: `kubectl -n triagem-lab describe job migration`
 
 ## Pod
@@ -57,14 +57,14 @@ Next steps (the commands shown only read; any change is up to you):
 - Ready containers: 0/1
 - Node: triagem-worker
 - QoS: Burstable
-- Created at: 2026-12-26 13:05:08
+- Created at: 2026-12-26 15:34:24
 - Owner: Job/migration → Pod
 
 ### Containers
 
 | Container | State | Ready | Restarts | Last termination | Requests | Limits |
 |---|---|---|---|---|---|---|
-| migrate | terminated: Error, exit 3, end 2026-12-26 13:05:23 | false | 0 | - | cpu=10m, memory=8Mi | memory=32Mi |
+| migrate | terminated: Error, exit 3, end 2026-12-26 15:34:39 | false | 0 | - | cpu=10m, memory=8Mi | memory=32Mi |
 
 ### Container configuration
 
@@ -76,11 +76,11 @@ Next steps (the commands shown only read; any change is up to you):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-26 13:05:25 | pod sandbox is not ready |
-| Initialized | True |  | 2026-12-26 13:05:08 |  |
-| Ready | False | PodFailed | 2026-12-26 13:05:24 |  |
-| ContainersReady | False | PodFailed | 2026-12-26 13:05:24 |  |
-| PodScheduled | True |  | 2026-12-26 13:05:08 |  |
+| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-26 15:34:40 | pod sandbox is not ready |
+| Initialized | True |  | 2026-12-26 15:34:24 |  |
+| Ready | False | PodFailed | 2026-12-26 15:34:39 |  |
+| ContainersReady | False | PodFailed | 2026-12-26 15:34:39 |  |
+| PodScheduled | True |  | 2026-12-26 15:34:24 |  |
 
 ## Pod's node: triagem-worker
 
@@ -90,19 +90,19 @@ Next steps (the commands shown only read; any change is up to you):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 13:04:55 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 13:04:55 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 13:04:55 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-26 13:05:08 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 15:34:07 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 15:34:07 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 15:34:07 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-26 15:34:20 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
 | Resource | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 190m | 4.8% | 0 | 0.0% |
-| memory | 5.8 Gi | 130 Mi | 2.2% | 288 Mi | 4.9% |
+| cpu | 4 | 180m | 4.5% | 0 | 0.0% |
+| memory | 5.8 Gi | 122 Mi | 2.1% | 288 Mi | 4.9% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 8 | 7.3% | - | - |
+| pods | 110 | 7 | 6.4% | - | - |
 
 ### Node pods (by restarts)
 
@@ -110,30 +110,29 @@ Listed: pods in namespace triagem-lab, pods with restarts or not ready, those of
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| triagem-lab/noprogram-595fddb85c-bkgtz | Running | 0/1 | 5 | StartError | 8 Mi |
-| kube-system/kindnet-pc5q9 | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/imagepull-949f7965b-hxbm9 | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-hsvvv | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
-| triagem-lab/migration-j7kqx | Failed | 0/1 | 0 | - | 8 Mi |
-| triagem-lab/readiness-855686655b-wtvnw | Running | 1/2 | 0 | - | 24 Mi |
-| triagem-lab/sandbox-865b6874bf-8vhxs | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
-| triagem-lab/volume-585856555d-hlps2 | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/startup-ccfb9f6d9-qr62z | Running | 0/1 | 6 | Completed | 16 Mi |
+| kube-system/kindnet-dbj6v | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-c8lhr | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/migration-g8hq9 | Failed | 0/1 | 0 | - | 8 Mi |
+| triagem-lab/readiness-855686655b-w8sh8 | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/sandbox-865b6874bf-9w8gp | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-99n2w | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-26 13:04:58 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-26 13:05:08 | Pod/migration-j7kqx | pod created |
-| 2026-12-26 13:05:08 | Pod/migration-j7kqx | [Normal] Scheduled: Successfully assigned triagem-lab/migration-j7kqx to triagem-worker |
-| 2026-12-26 13:05:08 | Job/migration | [Normal] SuccessfulCreate: Created pod: migration-j7kqx |
-| 2026-12-26 13:05:08 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-26 13:05:09 | Pod/migration-j7kqx | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-26 13:05:23 | container/migrate | ended: Error, exit 3, end 2026-12-26 13:05:23 |
-| 2026-12-26 13:05:23 | Pod/migration-j7kqx | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 3.535s (14.129s including waiting). Image size: 1906887 bytes. |
-| 2026-12-26 13:05:23 | Pod/migration-j7kqx | [Normal] Created: Container created |
-| 2026-12-26 13:05:23 | Pod/migration-j7kqx | [Normal] Started: Container started |
-| 2026-12-26 13:05:26 | Job/migration | [Warning] BackoffLimitExceeded: Job has reached the specified backoff limit |
+| 2026-12-26 15:34:10 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-26 15:34:20 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-26 15:34:24 | Pod/migration-g8hq9 | pod created |
+| 2026-12-26 15:34:24 | Pod/migration-g8hq9 | [Normal] Scheduled: Successfully assigned triagem-lab/migration-g8hq9 to triagem-worker |
+| 2026-12-26 15:34:24 | Job/migration | [Normal] SuccessfulCreate: Created pod: migration-g8hq9 |
+| 2026-12-26 15:34:25 | Pod/migration-g8hq9 | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-26 15:34:39 | container/migrate | ended: Error, exit 3, end 2026-12-26 15:34:39 |
+| 2026-12-26 15:34:39 | Pod/migration-g8hq9 | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 3.261s (14.117s including waiting). Image size: 1906887 bytes. |
+| 2026-12-26 15:34:39 | Pod/migration-g8hq9 | [Normal] Created: Container created |
+| 2026-12-26 15:34:39 | Pod/migration-g8hq9 | [Normal] Started: Container started |
+| 2026-12-26 15:34:41 | Job/migration | [Warning] BackoffLimitExceeded: Job has reached the specified backoff limit |
 
 ## Logs
 
@@ -144,8 +143,8 @@ Lines carry the kubelet timestamp in UTC, unlike the timezone used in the rest o
 2 lines in total; below, the last 2 distinct ones (repeats condensed). Full log in `raw/logs/migrate.log` (124 bytes).
 
 ````
-2026-12-26T16:05:23.514809503Z applying 0042_add_price
-2026-12-26T16:05:23.514828960Z ERROR: relation orders does not exist
+2026-12-26T18:34:39.455640536Z applying 0042_add_price
+2026-12-26T18:34:39.455661577Z ERROR: relation orders does not exist
 ````
 
 ## Collection gaps

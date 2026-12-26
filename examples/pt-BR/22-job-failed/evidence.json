@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "pt-BR",
   "kind": "pod",
-  "target": "triagem-lab/migration-j7kqx",
-  "collectedAt": "2026-12-26T16:09:41Z",
+  "target": "triagem-lab/migration-g8hq9",
+  "collectedAt": "2026-12-26T18:38:48Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.16.0",
+  "cliVersion": "v0.16.0-4-g66af68f",
   "resolution": {
-    "input": "triagem-lab/migration-j7kqx",
-    "resolved": "Pod triagem-lab/migration-j7kqx",
+    "input": "triagem-lab/migration-g8hq9",
+    "resolved": "Pod triagem-lab/migration-g8hq9",
     "steps": [
-      "Pod triagem-lab/migration-j7kqx existe"
+      "Pod triagem-lab/migration-g8hq9 existe"
     ]
   },
   "parameters": {
@@ -46,38 +46,38 @@
     {
       "code": "ContainerTerminated",
       "category": "container",
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "reason": "Error",
       "text": "container migrate terminado: Error, exit 3",
-      "at": "2026-12-26T16:05:23Z"
+      "at": "2026-12-26T18:34:39Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "condition": "PodReadyToStartContainers",
       "reason": "PodSandboxNotReady",
       "text": "condição PodReadyToStartContainers=False (PodSandboxNotReady)",
-      "at": "2026-12-26T16:05:25Z"
+      "at": "2026-12-26T18:34:40Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "condition": "Ready",
       "reason": "PodFailed",
       "text": "condição Ready=False (PodFailed)",
-      "at": "2026-12-26T16:05:24Z"
+      "at": "2026-12-26T18:34:39Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "condition": "ContainersReady",
       "reason": "PodFailed",
       "text": "condição ContainersReady=False (PodFailed)",
-      "at": "2026-12-26T16:05:24Z"
+      "at": "2026-12-26T18:34:39Z"
     },
     {
       "code": "WarningEvent",
@@ -85,13 +85,13 @@
       "object": "Job/migration",
       "reason": "BackoffLimitExceeded",
       "text": "Job/migration: BackoffLimitExceeded 1x; última mensagem: Job has reached the specified backoff limit",
-      "at": "2026-12-26T16:05:26Z"
+      "at": "2026-12-26T18:34:41Z"
     }
   ],
   "findings": [
     {
       "code": "ContainerExitedWithError",
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "text": "o container migrate de um pod do Job migration terminou com código 3 e não foi reiniciado, então o pod terminou como Failed; a última linha de erro do log dele é: ERROR: relation orders does not exist",
       "evidence": [
@@ -118,26 +118,26 @@
         {
           "file": "raw/logs/migrate.log",
           "path": "L2",
-          "value": "2026-12-26T16:05:23.514828960Z ERROR: relation orders does not exist"
+          "value": "2026-12-26T18:34:39.455661577Z ERROR: relation orders does not exist"
         }
       ],
       "nextSteps": [
-        "leia o log inteiro da última execução: `kubectl -n triagem-lab logs migration-j7kqx -c migrate`",
+        "leia o log inteiro da última execução: `kubectl -n triagem-lab logs migration-g8hq9 -c migrate`",
         "confira a configuração que a aplicação espera: o evidence.json do pod lista 1 variável(is) de ambiente do container (nomes e origens, valores redigidos) em `/pod/containers/0/env`",
-        "veja o comando, os argumentos e os eventos recentes: `kubectl -n triagem-lab describe pod migration-j7kqx`",
+        "veja o comando, os argumentos e os eventos recentes: `kubectl -n triagem-lab describe pod migration-g8hq9`",
         "o Job cria outro pod depois de uma falha, até o backoffLimit; veja se ele ainda tenta: `kubectl -n triagem-lab describe job migration`"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "migration-j7kqx",
-    "uid": "51eec31e-d47d-4192-9164-d5d44f6a7406",
+    "name": "migration-g8hq9",
+    "uid": "9fe29d6c-6e04-4e0c-b52e-fb1625b968a7",
     "phase": "Failed",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-26T16:05:08Z",
+    "createdAt": "2026-12-26T18:34:24Z",
     "owners": [
       {
         "kind": "Job",
@@ -150,29 +150,29 @@
         "status": "False",
         "reason": "PodSandboxNotReady",
         "message": "pod sandbox is not ready",
-        "lastTransition": "2026-12-26T16:05:25Z"
+        "lastTransition": "2026-12-26T18:34:40Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-26T16:05:08Z"
+        "lastTransition": "2026-12-26T18:34:24Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "PodFailed",
-        "lastTransition": "2026-12-26T16:05:24Z"
+        "lastTransition": "2026-12-26T18:34:39Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "PodFailed",
-        "lastTransition": "2026-12-26T16:05:24Z"
+        "lastTransition": "2026-12-26T18:34:39Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-26T16:05:08Z"
+        "lastTransition": "2026-12-26T18:34:24Z"
       }
     ],
     "containers": [
@@ -188,8 +188,8 @@
           "termination": {
             "reason": "Error",
             "exitCode": 3,
-            "startedAt": "2026-12-26T16:05:23Z",
-            "finishedAt": "2026-12-26T16:05:23Z"
+            "startedAt": "2026-12-26T18:34:39Z",
+            "finishedAt": "2026-12-26T18:34:39Z"
           }
         },
         "requests": {
@@ -216,28 +216,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-26T16:05:08Z"
+        "lastTransition": "2026-12-26T18:34:20Z"
       }
     ],
     "capacity": {
@@ -247,7 +247,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053348Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -257,7 +257,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053348Ki",
       "pods": "110"
     },
     "info": {
@@ -271,15 +271,15 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "190m",
-        "pctRequests": 4.8,
+        "requests": "180m",
+        "pctRequests": 4.5,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053344Ki",
-        "requests": "130Mi",
-        "pctRequests": 2.2,
+        "allocatable": "6053348Ki",
+        "requests": "122Mi",
+        "pctRequests": 2.1,
         "limits": "288Mi",
         "pctLimits": 4.9
       },
@@ -293,23 +293,23 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "8",
-        "pctRequests": 7.3
+        "requests": "7",
+        "pctRequests": 6.4
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-bkgtz",
+        "name": "startup-ccfb9f6d9-qr62z",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
-        "lastReason": "StartError",
-        "memoryRequest": "8Mi"
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-pc5q9",
+        "name": "kindnet-dbj6v",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -317,7 +317,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-hxbm9",
+        "name": "imagepull-949f7965b-c8lhr",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -326,16 +326,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-hsvvv",
-        "phase": "Pending",
-        "ready": "0/1",
-        "restarts": 0,
-        "lastReason": "PodInitializing",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "migration-j7kqx",
+        "name": "migration-g8hq9",
         "phase": "Failed",
         "ready": "0/1",
         "restarts": 0,
@@ -343,7 +334,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "readiness-855686655b-wtvnw",
+        "name": "readiness-855686655b-w8sh8",
         "phase": "Running",
         "ready": "1/2",
         "restarts": 0,
@@ -351,7 +342,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-8vhxs",
+        "name": "sandbox-865b6874bf-9w8gp",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -360,7 +351,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "volume-585856555d-hlps2",
+        "name": "volume-585856555d-99n2w",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -379,28 +370,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-26T16:04:58.194752Z",
-      "lastSeen": "2026-12-26T16:04:58.194752Z"
-    },
-    {
-      "object": "Pod/migration-j7kqx",
-      "type": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/migration-j7kqx to triagem-worker",
-      "source": "default-scheduler",
-      "count": 1,
-      "firstSeen": "2026-12-26T16:05:08Z",
-      "lastSeen": "2026-12-26T16:05:08Z"
-    },
-    {
-      "object": "Job/migration",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: migration-j7kqx",
-      "source": "job-controller",
-      "count": 1,
-      "firstSeen": "2026-12-26T16:05:08Z",
-      "lastSeen": "2026-12-26T16:05:08Z"
+      "firstSeen": "2026-12-26T18:34:10.423488Z",
+      "lastSeen": "2026-12-26T18:34:10.423488Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -409,52 +380,72 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:08Z",
-      "lastSeen": "2026-12-26T16:05:08Z"
+      "firstSeen": "2026-12-26T18:34:20Z",
+      "lastSeen": "2026-12-26T18:34:20Z"
     },
     {
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/migration-g8hq9 to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2026-12-26T18:34:24Z",
+      "lastSeen": "2026-12-26T18:34:24Z"
+    },
+    {
+      "object": "Job/migration",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: migration-g8hq9",
+      "source": "job-controller",
+      "count": 1,
+      "firstSeen": "2026-12-26T18:34:24Z",
+      "lastSeen": "2026-12-26T18:34:24Z"
+    },
+    {
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:09Z",
-      "lastSeen": "2026-12-26T16:05:09Z"
+      "firstSeen": "2026-12-26T18:34:25Z",
+      "lastSeen": "2026-12-26T18:34:25Z"
     },
     {
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 3.535s (14.129s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 3.261s (14.117s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:23Z",
-      "lastSeen": "2026-12-26T16:05:23Z"
+      "firstSeen": "2026-12-26T18:34:39Z",
+      "lastSeen": "2026-12-26T18:34:39Z"
     },
     {
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:23Z",
-      "lastSeen": "2026-12-26T16:05:23Z"
+      "firstSeen": "2026-12-26T18:34:39Z",
+      "lastSeen": "2026-12-26T18:34:39Z"
     },
     {
-      "object": "Pod/migration-j7kqx",
+      "object": "Pod/migration-g8hq9",
       "container": "migrate",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:23Z",
-      "lastSeen": "2026-12-26T16:05:23Z"
+      "firstSeen": "2026-12-26T18:34:39Z",
+      "lastSeen": "2026-12-26T18:34:39Z"
     },
     {
       "object": "Job/migration",
@@ -463,8 +454,8 @@
       "message": "Job has reached the specified backoff limit",
       "source": "job-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:26Z",
-      "lastSeen": "2026-12-26T16:05:26Z"
+      "firstSeen": "2026-12-26T18:34:41Z",
+      "lastSeen": "2026-12-26T18:34:41Z"
     }
   ],
   "logs": [
@@ -475,8 +466,8 @@
       "bytes": 124,
       "lines": 2,
       "excerpt": [
-        "2026-12-26T16:05:23.514809503Z applying 0042_add_price",
-        "2026-12-26T16:05:23.514828960Z ERROR: relation orders does not exist"
+        "2026-12-26T18:34:39.455640536Z applying 0042_add_price",
+        "2026-12-26T18:34:39.455661577Z ERROR: relation orders does not exist"
       ],
       "errorLineCount": 1
     }

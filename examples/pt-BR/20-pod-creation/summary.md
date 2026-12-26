@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-26 13:09:11
+- Coletado em: 2026-12-26 15:38:48
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.16.0
+- Versão do triagem: v0.16.0-4-g66af68f
 - Alvo recebido: `triagem-lab/noaccount`, resolvido como Deployment triagem-lab/noaccount
   - Pod triagem-lab/noaccount não existe
   - Deployment triagem-lab/noaccount existe
@@ -16,14 +16,14 @@
 - Réplicas: desejadas 1, prontas 0, atualizadas 0, disponíveis 0, indisponíveis 1
 - Condições do Deployment: Progressing=True, Available=False, ReplicaFailure=True
 - Pods do Deployment: 0
-- Eventos Warning: FailedCreate 16x em ReplicaSet/noaccount-74fdd87986, último em 2026-12-26 13:07:54
+- Eventos Warning: FailedCreate 16x em ReplicaSet/noaccount-74fdd87986, último em 2026-12-26 15:37:10
 
 ### Fatos principais
 
 - deployment com 0 de 1 réplicas prontas
-- 2026-12-26 13:05:11: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-26 13:05:10: revisão atual 1 criada (app=busybox:1.36)
-- 2026-12-26 13:07:54: ReplicaSet/noaccount-74fdd87986: FailedCreate 16x; última mensagem: Error creating: pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found
+- 2026-12-26 15:34:26: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-26 15:34:25: revisão atual 1 criada (app=busybox:1.36)
+- 2026-12-26 15:37:10: ReplicaSet/noaccount-74fdd87986: FailedCreate 16x; última mensagem: Error creating: pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found
 
 ## Hipóteses
 
@@ -38,7 +38,7 @@ Evidências:
 - `evidence.json` `/deployment/conditions/2/reason`: `FailedCreate`
 - `evidence.json` `/events/1/message`: `Error creating: pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found`
 - `evidence.json` `/events/1/count`: `16`
-- `evidence.json` `/events/1/lastSeen`: `2026-12-26T16:07:54Z`
+- `evidence.json` `/events/1/lastSeen`: `2026-12-26T18:37:10Z`
 - `evidence.json` `/deployment/ready`: `0`
 - `evidence.json` `/deployment/desired`: `1`
 
@@ -52,21 +52,21 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 - Réplicas: desejadas 1, prontas 0, atualizadas 0, disponíveis 0, indisponíveis 1
 - Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-26 13:05:08
+- Criado em: 2026-12-26 15:34:24
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetCreated | 2026-12-26 13:05:10 | Created new replica set "noaccount-74fdd87986" |
-| Available | False | MinimumReplicasUnavailable | 2026-12-26 13:05:11 | Deployment does not have minimum availability. |
-| ReplicaFailure | True | FailedCreate | 2026-12-26 13:05:10 | pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found |
+| Progressing | True | NewReplicaSetCreated | 2026-12-26 15:34:25 | Created new replica set "noaccount-74fdd87986" |
+| Available | False | MinimumReplicasUnavailable | 2026-12-26 15:34:26 | Deployment does not have minimum availability. |
+| ReplicaFailure | True | FailedCreate | 2026-12-26 15:34:25 | pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| noaccount-74fdd87986 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-26 13:05:10 |
+| noaccount-74fdd87986 | 1 | true | 0/1 | app=busybox:1.36 | 2026-12-26 15:34:25 |
 
 ### Pods coletados
 
@@ -76,12 +76,12 @@ nenhum pod encontrado para o deployment.
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-26 13:05:10 | ReplicaSet/noaccount-74fdd87986 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
-| 2026-12-26 13:05:10 | Deployment/noaccount | condição Progressing=True (NewReplicaSetCreated) |
-| 2026-12-26 13:05:10 | Deployment/noaccount | condição ReplicaFailure=True (FailedCreate) |
-| 2026-12-26 13:05:10 | Deployment/noaccount | [Normal] ScalingReplicaSet: Scaled up replica set noaccount-74fdd87986 from 0 to 1 |
-| 2026-12-26 13:05:11 | Deployment/noaccount | condição Available=False (MinimumReplicasUnavailable) |
-| 2026-12-26 13:07:54 | ReplicaSet/noaccount-74fdd87986 | [Warning] FailedCreate: Error creating: pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found (16x, primeiro em 2026-12-26 13:05:10) |
+| 2026-12-26 15:34:25 | ReplicaSet/noaccount-74fdd87986 | ReplicaSet criado (revisão 1: app=busybox:1.36) |
+| 2026-12-26 15:34:25 | Deployment/noaccount | condição Progressing=True (NewReplicaSetCreated) |
+| 2026-12-26 15:34:25 | Deployment/noaccount | condição ReplicaFailure=True (FailedCreate) |
+| 2026-12-26 15:34:25 | Deployment/noaccount | [Normal] ScalingReplicaSet: Scaled up replica set noaccount-74fdd87986 from 0 to 1 |
+| 2026-12-26 15:34:26 | Deployment/noaccount | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-26 15:37:10 | ReplicaSet/noaccount-74fdd87986 | [Warning] FailedCreate: Error creating: pods "noaccount-74fdd87986-" is forbidden: error looking up service account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found (16x, primeiro em 2026-12-26 15:34:25) |
 
 ## Lacunas da coleta
 

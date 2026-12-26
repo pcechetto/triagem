@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/volume-585856555d-hlps2",
-  "collectedAt": "2026-12-26T16:09:11Z",
+  "target": "triagem-lab/volume-585856555d-99n2w",
+  "collectedAt": "2026-12-26T18:38:48Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.16.0",
+  "cliVersion": "v0.16.0-4-g66af68f",
   "resolution": {
-    "input": "triagem-lab/volume-585856555d-hlps2",
-    "resolved": "Pod triagem-lab/volume-585856555d-hlps2",
+    "input": "triagem-lab/volume-585856555d-99n2w",
+    "resolved": "Pod triagem-lab/volume-585856555d-99n2w",
     "steps": [
-      "Pod triagem-lab/volume-585856555d-hlps2 exists"
+      "Pod triagem-lab/volume-585856555d-99n2w exists"
     ]
   },
   "parameters": {
@@ -46,44 +46,44 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "condition": "PodReadyToStartContainers",
       "reason": "PodSandboxNotReady",
       "text": "condition PodReadyToStartContainers=False (PodSandboxNotReady)",
-      "at": "2026-12-26T16:05:09Z"
+      "at": "2026-12-26T18:34:25Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-26T16:05:09Z"
+      "at": "2026-12-26T18:34:25Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-26T16:05:09Z"
+      "at": "2026-12-26T18:34:25Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "reason": "FailedMount",
-      "text": "Pod/volume-585856555d-hlps2: FailedMount 9x; last message: MountVolume.SetUp failed for volume \"reports\" : hostPath type check failed, /srv … that-do-not-exist is not a directory, unable to determine its type: path \"/srv/reports-that-do-not-exist\" does not exist",
-      "at": "2026-12-26T16:07:17Z"
+      "text": "Pod/volume-585856555d-99n2w: FailedMount 10x; last message: MountVolume.SetUp failed for volume \"reports\" : hostPath type check failed, /srv … that-do-not-exist is not a directory, unable to determine its type: path \"/srv/reports-that-do-not-exist\" does not exist",
+      "at": "2026-12-26T18:38:36Z"
     }
   ],
   "findings": [
     {
       "code": "VolumeNotMounting",
-      "object": "Pod/volume-585856555d-hlps2",
-      "text": "the pod does not start, and has been waiting for volume reports for 4 min: path /srv/reports-that-do-not-exist does not exist on node triagem-worker (9 failed attempts)",
+      "object": "Pod/volume-585856555d-99n2w",
+      "text": "the pod does not start, and has been waiting for volume reports for 4 min: path /srv/reports-that-do-not-exist does not exist on node triagem-worker (10 failed attempts)",
       "evidence": [
         {
           "file": "evidence.json",
@@ -93,17 +93,17 @@
         {
           "file": "evidence.json",
           "path": "/events/4/count",
-          "value": "9"
+          "value": "10"
         },
         {
           "file": "evidence.json",
           "path": "/pod/conditions/4/lastTransition",
-          "value": "2026-12-26T16:05:09Z"
+          "value": "2026-12-26T18:34:25Z"
         },
         {
           "file": "evidence.json",
           "path": "/collectedAt",
-          "value": "2026-12-26T16:09:11Z"
+          "value": "2026-12-26T18:38:48Z"
         },
         {
           "file": "evidence.json",
@@ -113,19 +113,19 @@
       ],
       "nextSteps": [
         "on the node, check the path: it may be wrong in the spec, exist only on other nodes, or be on a disk that is not mounted",
-        "see the volumes and the events of the pod: `kubectl -n triagem-lab describe pod volume-585856555d-hlps2`"
+        "see the volumes and the events of the pod: `kubectl -n triagem-lab describe pod volume-585856555d-99n2w`"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "volume-585856555d-hlps2",
-    "uid": "945404fa-eb35-4b82-92e7-31c1e161b004",
+    "name": "volume-585856555d-99n2w",
+    "uid": "867e58ec-00d8-4fa3-bca0-ed909b9f94f4",
     "phase": "Pending",
     "ready": "0/1",
     "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-26T16:05:09Z",
+    "createdAt": "2026-12-26T18:34:25Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -135,7 +135,7 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-26T16:05:09Z"
+        "createdAt": "2026-12-26T18:34:25Z"
       },
       {
         "kind": "Deployment",
@@ -150,31 +150,31 @@
         "status": "False",
         "reason": "PodSandboxNotReady",
         "message": "no pod sandbox exists",
-        "lastTransition": "2026-12-26T16:05:09Z"
+        "lastTransition": "2026-12-26T18:34:25Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-26T16:05:09Z"
+        "lastTransition": "2026-12-26T18:34:25Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-26T16:05:09Z"
+        "lastTransition": "2026-12-26T18:34:25Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-26T16:05:09Z"
+        "lastTransition": "2026-12-26T18:34:25Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-26T16:05:09Z"
+        "lastTransition": "2026-12-26T18:34:25Z"
       }
     ],
     "containers": [
@@ -212,28 +212,28 @@
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-26T16:04:55Z"
+        "lastTransition": "2026-12-26T18:34:07Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-26T16:05:08Z"
+        "lastTransition": "2026-12-26T18:34:20Z"
       }
     ],
     "capacity": {
@@ -243,7 +243,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053348Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -253,7 +253,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053348Ki",
       "pods": "110"
     },
     "info": {
@@ -267,15 +267,15 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "190m",
-        "pctRequests": 4.8,
+        "requests": "180m",
+        "pctRequests": 4.5,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053344Ki",
-        "requests": "130Mi",
-        "pctRequests": 2.2,
+        "allocatable": "6053348Ki",
+        "requests": "122Mi",
+        "pctRequests": 2.1,
         "limits": "288Mi",
         "pctLimits": 4.9
       },
@@ -289,23 +289,23 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "8",
-        "pctRequests": 7.3
+        "requests": "7",
+        "pctRequests": 6.4
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-bkgtz",
+        "name": "startup-ccfb9f6d9-qr62z",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
-        "lastReason": "StartError",
-        "memoryRequest": "8Mi"
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-pc5q9",
+        "name": "kindnet-dbj6v",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -313,7 +313,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "imagepull-949f7965b-hxbm9",
+        "name": "imagepull-949f7965b-c8lhr",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -322,16 +322,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-hsvvv",
-        "phase": "Pending",
-        "ready": "0/1",
-        "restarts": 0,
-        "lastReason": "PodInitializing",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "migration-j7kqx",
+        "name": "migration-g8hq9",
         "phase": "Failed",
         "ready": "0/1",
         "restarts": 0,
@@ -339,7 +330,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "readiness-855686655b-wtvnw",
+        "name": "readiness-855686655b-w8sh8",
         "phase": "Running",
         "ready": "1/2",
         "restarts": 0,
@@ -347,7 +338,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-8vhxs",
+        "name": "sandbox-865b6874bf-9w8gp",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -356,7 +347,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "volume-585856555d-hlps2",
+        "name": "volume-585856555d-99n2w",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -375,8 +366,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-26T16:04:58.194752Z",
-      "lastSeen": "2026-12-26T16:04:58.194752Z"
+      "firstSeen": "2026-12-26T18:34:10.423488Z",
+      "lastSeen": "2026-12-26T18:34:10.423488Z"
     },
     {
       "object": "Node/triagem-worker",
@@ -385,38 +376,38 @@
       "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:08Z",
-      "lastSeen": "2026-12-26T16:05:08Z"
+      "firstSeen": "2026-12-26T18:34:20Z",
+      "lastSeen": "2026-12-26T18:34:20Z"
     },
     {
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/volume-585856555d-hlps2 to triagem-worker",
+      "message": "Successfully assigned triagem-lab/volume-585856555d-99n2w to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:09Z",
-      "lastSeen": "2026-12-26T16:05:09Z"
+      "firstSeen": "2026-12-26T18:34:25Z",
+      "lastSeen": "2026-12-26T18:34:25Z"
     },
     {
       "object": "ReplicaSet/volume-585856555d",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: volume-585856555d-hlps2",
+      "message": "Created pod: volume-585856555d-99n2w",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T16:05:09Z",
-      "lastSeen": "2026-12-26T16:05:09Z"
+      "firstSeen": "2026-12-26T18:34:25Z",
+      "lastSeen": "2026-12-26T18:34:25Z"
     },
     {
-      "object": "Pod/volume-585856555d-hlps2",
+      "object": "Pod/volume-585856555d-99n2w",
       "type": "Warning",
       "reason": "FailedMount",
       "message": "MountVolume.SetUp failed for volume \"reports\" : hostPath type check failed, /srv/reports-that-do-not-exist is not a directory, unable to determine its type: path \"/srv/reports-that-do-not-exist\" does not exist",
       "source": "kubelet",
-      "count": 9,
-      "firstSeen": "2026-12-26T16:05:10Z",
-      "lastSeen": "2026-12-26T16:07:17Z"
+      "count": 10,
+      "firstSeen": "2026-12-26T18:34:26Z",
+      "lastSeen": "2026-12-26T18:38:36Z"
     }
   ],
   "gaps": [

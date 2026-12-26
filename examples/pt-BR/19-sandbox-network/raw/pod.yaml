@@ -3,13 +3,13 @@ kind: Pod
 metadata:
   annotations:
     kubernetes.io/ingress-bandwidth: "1"
-  creationTimestamp: "2026-12-26T16:05:10Z"
+  creationTimestamp: "2026-12-26T18:34:25Z"
   generateName: sandbox-865b6874bf-
   generation: 1
   labels:
     app: sandbox
     pod-template-hash: 865b6874bf
-  name: sandbox-865b6874bf-8vhxs
+  name: sandbox-865b6874bf-9w8gp
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -17,9 +17,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: sandbox-865b6874bf
-    uid: 75f9a83c-4013-49af-993c-fd0fe91aed88
-  resourceVersion: "834"
-  uid: 884bb38d-a085-43ff-b721-41686406e268
+    uid: 3733f822-ab77-4452-b1fa-fa4caeb77744
+  resourceVersion: "851"
+  uid: affdd7f2-5c4a-47d0-a4db-204ad61da53d
 spec:
   containers:
   - command:
@@ -41,7 +41,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-jp76l
+      name: kube-api-access-zvkcw
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -64,7 +64,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-jp76l
+  - name: kube-api-access-zvkcw
     projected:
       defaultMode: 420
       sources:
@@ -88,33 +88,33 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:10Z"
+    lastTransitionTime: "2026-12-26T18:34:25Z"
     message: no pod sandbox exists
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:10Z"
+    lastTransitionTime: "2026-12-26T18:34:25Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:10Z"
+    lastTransitionTime: "2026-12-26T18:34:25Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:10Z"
+    lastTransitionTime: "2026-12-26T18:34:25Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:10Z"
+    lastTransitionTime: "2026-12-26T18:34:25Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -131,7 +131,7 @@ status:
         reason: ContainerCreating
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-jp76l
+      name: kube-api-access-zvkcw
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.4
@@ -146,4 +146,4 @@ status:
     requests:
       cpu: 10m
       memory: 8Mi
-  startTime: "2026-12-26T16:05:10Z"
+  startTime: "2026-12-26T18:34:25Z"
