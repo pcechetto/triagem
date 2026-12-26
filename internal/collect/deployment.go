@@ -156,7 +156,10 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 		}
 		r.PodSelection = criteria
 		r.SelectedPods = nodePods(chosen, 0)
-		for _, pod := range chosen {
+		for i, pod := range chosen {
+			if c.Progress != nil && ctx.Err() == nil {
+				c.Progress(i+1, len(chosen), pod.Name)
+			}
 			sp, err := c.collectPod(ctx, ns, pod.Name, run.reads)
 			if err != nil {
 				run.unread(evidence.GapPodNotCollected, err, c.Msg.Tf("pod %s not collected: %v", pod.Name, err))

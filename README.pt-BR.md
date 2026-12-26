@@ -72,6 +72,8 @@ triagem version
 
 O alvo pode ser colado como veio: com aspas ou pontuação em volta, como `<namespace>:<nome>`, como `<tipo>/<nome>` ou como o kubelet escreve, `<pod>_<namespace>(<uid>)`. Se ele não estiver lá, o erro diz o que o cluster tem com esse nome e o comando para coletar. O terminal mostra o que foi coletado e o contexto: confira os dois.
 
+Durante a coleta, o terminal mostra o andamento e, no fim, o que foi observado e as hipóteses; sem hipótese, os fatos principais. As evidências, os próximos passos e o resto ficam no `summary.md`. Tudo isso vai para o stderr: o stdout só tem a linha com o caminho do pacote.
+
 `pod` e `deploy` procuram só esse tipo, como `collect --type pod|deploy`; `pod` ainda cai no deployment derivado quando o pod foi substituído.
 
 Flags globais: `--context`, `--kubeconfig`, `--output-dir` (padrão `./triagem-out`), `--tail 500`, `--max-pods 5`, `--timezone` (padrão: o da máquina), `--timeout 60s`, `--impersonate`, `--lang`. Ctrl-C guarda o que já foi coletado num pacote parcial e sai com erro. Também funciona como plugin do kubectl: `kubectl triagem collect ...`.

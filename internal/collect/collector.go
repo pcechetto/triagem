@@ -37,6 +37,9 @@ type Collector struct {
 	Now          func() time.Time
 	Msg          i18n.Printer // language of the package text; the zero value is English
 
+	// Progress, when set, is called before each pod of a Deployment is collected.
+	Progress func(n, total int, pod string)
+
 	silentMu sync.Mutex
 	silent   map[string]time.Time // by node that lost contact: when its kubelet did not answer
 }

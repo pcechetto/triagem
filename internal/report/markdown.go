@@ -383,11 +383,7 @@ func (m *md) facts(p *evidence.Package) {
 	}
 	m.f("### %s\n\n", m.msg.T("Key facts"))
 	for _, f := range p.KeyFacts {
-		if f.At != nil {
-			m.f("- %s: %s\n", m.fmtTime(f.At), visible(f.Text))
-		} else {
-			m.f("- %s\n", visible(f.Text))
-		}
+		m.f("- %s\n", visible(m.fact(f)))
 	}
 	m.f("\n")
 }

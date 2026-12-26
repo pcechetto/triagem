@@ -221,8 +221,35 @@ func TestSaysWhatWasCollected(t *testing.T) {
 		t.Errorf("error %v, stderr %q", err, stderr)
 	}
 	stdout, stderr, err := triagem(t, append([]string{"node", "\"N1\""}, flags...)...)
-	if err != nil || !strings.HasPrefix(stdout, "package written: ") || !strings.HasPrefix(stderr, "collected: Node n1, context fake\n") {
+	if err != nil || !strings.HasPrefix(stdout, "package written: ") || !strings.HasPrefix(stderr, "collecting n1, context fake (up to 1m0s)...\ncollected: Node n1, context fake\n") {
 		t.Errorf("a pasted node name: %v, %q, %q", err, stdout, stderr)
+	}
+}
+
+// The result goes to the terminal, and stdout keeps only the line with the path.
+func TestShowsTheResult(t *testing.T) {
+	kubeconfig := fakeCluster(t)
+	stdout, stderr, err := triagem(t, "collect", "'shop/api'", "--kubeconfig", kubeconfig, "--output-dir", t.TempDir(), "--timezone", "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(stdout, "package written: ") || strings.Count(stdout, "\n") != 1 {
+		t.Errorf("stdout %q", stdout)
+	}
+	rest := stderr
+	for _, want := range []string{
+		"collecting shop/api, context fake (up to 1m0s)...\n",
+		"collecting pod 1 of 1: api-5d4-x2k4q\n",
+		"collected: Deployment shop/api, context fake\n",
+		"\nWhat was observed:\n- Replicas: desired 1, ready 0",
+		"\nNo rule matched the collected data.\nKey facts:\n- ",
+		"gap(s) recorded",
+	} {
+		_, after, ok := strings.Cut(rest, want)
+		if !ok {
+			t.Fatalf("without %q, or out of order:\n%s", want, stderr)
+		}
+		rest = after
 	}
 }
 
@@ -285,6 +312,9 @@ func TestTimeoutMessages(t *testing.T) {
 	_, stderr, err := triagem(t, append([]string{"collect", "lab/partial"}, flags...)...)
 	if err != nil {
 		t.Fatalf("collect lab/partial: %v", err)
+	}
+	if !strings.Contains(stderr, "What was observed:\n- Phase: Pending") {
+		t.Errorf("a partial package without its result: %q", stderr)
 	}
 	if !strings.Contains(stderr, "note: the collection reached --timeout (300ms) before finishing, and the package is partial") {
 		t.Errorf("stderr: %q", stderr)

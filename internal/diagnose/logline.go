@@ -17,8 +17,11 @@ var ansi = regexp.MustCompile(`\x1b\[[0-9;:?]*[ -/]*[@-~]`)
 
 // plain is a line of a raw log as the app wrote it, without colors.
 func plain(line string) string {
-	return ansi.ReplaceAllString(kubeletTimestamp.ReplaceAllString(line, ""), "")
+	return WithoutColors(kubeletTimestamp.ReplaceAllString(line, ""))
 }
+
+// WithoutColors takes the terminal sequences, such as colors, out of a text.
+func WithoutColors(s string) string { return ansi.ReplaceAllString(s, "") }
 
 // quote is plain for the text of a hypothesis. The citation keeps the raw line, which is what
 // Resolve reads.
