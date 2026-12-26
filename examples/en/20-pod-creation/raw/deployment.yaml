@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-26T19:03:30Z"
+  creationTimestamp: "2026-12-26T20:45:21Z"
   generation: 1
   labels:
     app: noaccount
     triagem-scenario: "15"
   name: noaccount
   namespace: triagem-lab
-  resourceVersion: "930"
-  uid: 181dee22-fd07-44bd-964e-be190402ac7e
+  resourceVersion: "984"
+  uid: 0081eaa0-48d8-4d35-89bc-7a1bb1e48ee8
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -56,20 +56,20 @@ spec:
       terminationGracePeriodSeconds: 30
 status:
   conditions:
-  - lastTransitionTime: "2026-12-26T19:03:32Z"
-    lastUpdateTime: "2026-12-26T19:03:32Z"
+  - lastTransitionTime: "2026-12-26T20:45:22Z"
+    lastUpdateTime: "2026-12-26T20:45:22Z"
     message: Created new replica set "noaccount-74fdd87986"
     reason: NewReplicaSetCreated
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-26T19:03:33Z"
-    lastUpdateTime: "2026-12-26T19:03:33Z"
+  - lastTransitionTime: "2026-12-26T20:45:23Z"
+    lastUpdateTime: "2026-12-26T20:45:23Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"
     type: Available
-  - lastTransitionTime: "2026-12-26T19:03:32Z"
-    lastUpdateTime: "2026-12-26T19:03:32Z"
+  - lastTransitionTime: "2026-12-26T20:45:22Z"
+    lastUpdateTime: "2026-12-26T20:45:22Z"
     message: 'pods "noaccount-74fdd87986-" is forbidden: error looking up service
       account triagem-lab/does-not-exist: serviceaccount "does-not-exist" not found'
     reason: FailedCreate

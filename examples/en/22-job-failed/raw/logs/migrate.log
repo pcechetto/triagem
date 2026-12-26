@@ -1,2 +1,2 @@
-2026-12-26T19:03:44.599283507Z applying 0042_add_price
-2026-12-26T19:03:44.599337715Z ERROR: relation orders does not exist
+2026-12-26T20:45:34.336443038Z applying 0042_add_price
+2026-12-26T20:45:34.336457453Z ERROR: relation orders does not exist

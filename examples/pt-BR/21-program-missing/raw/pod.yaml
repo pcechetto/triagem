@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-26T19:03:32Z"
+  creationTimestamp: "2026-12-26T20:45:22Z"
   generateName: noprogram-595fddb85c-
   generation: 1
   labels:
     app: noprogram
     pod-template-hash: 595fddb85c
-  name: noprogram-595fddb85c-kqldv
+  name: noprogram-595fddb85c-bvdr9
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: noprogram-595fddb85c
-    uid: 65d66d72-bdcb-4981-920a-440846ed1f76
-  resourceVersion: "3184"
-  uid: aa471468-c1f0-4342-a878-5ba5f9bff97a
+    uid: dcb7d83d-1d71-4d3e-a0ab-c0b267a4e00e
+  resourceVersion: "3316"
+  uid: bfa71353-8b61-4784-8b3b-379f1b3b62be
 spec:
   containers:
   - command:
@@ -38,7 +38,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-kkwbq
+      name: kube-api-access-jr6rr
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -61,7 +61,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-kkwbq
+  - name: kube-api-access-jr6rr
     projected:
       defaultMode: 420
       sources:
@@ -85,31 +85,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:22Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:22Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:22Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:22Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:22Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -117,14 +117,14 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://621e3ef94df469466498ce3c996b579d6674c10d48a6ee67bd120b536cfccaf9
+    containerID: containerd://465ea092e50e427b7fedd051b2e6b0e7d04bbd031e313c773106a4e03f82ff9b
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://621e3ef94df469466498ce3c996b579d6674c10d48a6ee67bd120b536cfccaf9
+        containerID: containerd://465ea092e50e427b7fedd051b2e6b0e7d04bbd031e313c773106a4e03f82ff9b
         exitCode: 128
-        finishedAt: "2026-12-26T19:06:35Z"
+        finishedAt: "2026-12-26T20:48:31Z"
         message: 'failed to create containerd task: failed to create shim task: OCI
           runtime create failed: runc create failed: unable to start container process:
           error during container init: exec: "/app/server": stat /app/server: no such
@@ -143,7 +143,7 @@ status:
     started: false
     state:
       waiting:
-        message: back-off 2m40s restarting failed container=app pod=noprogram-595fddb85c-kqldv_triagem-lab(aa471468-c1f0-4342-a878-5ba5f9bff97a)
+        message: back-off 2m40s restarting failed container=app pod=noprogram-595fddb85c-bvdr9_triagem-lab(bfa71353-8b61-4784-8b3b-379f1b3b62be)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -154,7 +154,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-kkwbq
+      name: kube-api-access-jr6rr
       readOnly: true
       recursiveReadOnly: Disabled
   hostIP: 172.18.0.3
@@ -162,13 +162,13 @@ status:
   - ip: 172.18.0.3
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.4.7
+  podIP: 10.244.2.7
   podIPs:
-  - ip: 10.244.4.7
+  - ip: 10.244.2.7
   qosClass: Burstable
   resources:
     limits:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-26T19:03:32Z"
+  startTime: "2026-12-26T20:45:22Z"

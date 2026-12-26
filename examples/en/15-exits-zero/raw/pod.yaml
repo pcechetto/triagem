@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-26T19:03:31Z"
+  creationTimestamp: "2026-12-26T20:45:21Z"
   generateName: exitszero-6765dbb7cb-
   generation: 1
   labels:
     app: exitszero
     pod-template-hash: 6765dbb7cb
-  name: exitszero-6765dbb7cb-2pgm5
+  name: exitszero-6765dbb7cb-9p7rh
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: exitszero-6765dbb7cb
-    uid: f1d5a6ce-0543-4b3d-b27e-51f684a04825
-  resourceVersion: "3212"
-  uid: 8a6d1df9-30e1-4cd1-823d-52ed3021441c
+    uid: 0ac33d45-fa4a-45e9-999a-bb6cea530f25
+  resourceVersion: "3339"
+  uid: 3be2a115-0b45-4602-8857-dd82baa4a6aa
 spec:
   containers:
   - command:
@@ -40,11 +40,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-p56xg
+      name: kube-api-access-zvzvs
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker
+  nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -63,7 +63,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-p56xg
+  - name: kube-api-access-zvzvs
     projected:
       defaultMode: 420
       sources:
@@ -87,31 +87,31 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:32Z"
+    lastTransitionTime: "2026-12-26T20:45:21Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:31Z"
+    lastTransitionTime: "2026-12-26T20:45:21Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:06:25Z"
+    lastTransitionTime: "2026-12-26T20:48:28Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:06:25Z"
+    lastTransitionTime: "2026-12-26T20:48:28Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T19:03:31Z"
+    lastTransitionTime: "2026-12-26T20:45:21Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -119,16 +119,16 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://1b668d7eb10b96b7f7479b098faa25f4e603e339bd5613098d6613cd41ba35e7
+    containerID: containerd://2a44ccf8d10ec6e112cf5d4b3b5dd6ef8b9c71b40e1be4d2dfb41638115909ad
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://1b668d7eb10b96b7f7479b098faa25f4e603e339bd5613098d6613cd41ba35e7
+        containerID: containerd://2a44ccf8d10ec6e112cf5d4b3b5dd6ef8b9c71b40e1be4d2dfb41638115909ad
         exitCode: 0
-        finishedAt: "2026-12-26T19:06:24Z"
+        finishedAt: "2026-12-26T20:48:27Z"
         reason: Completed
-        startedAt: "2026-12-26T19:06:24Z"
+        startedAt: "2026-12-26T20:48:27Z"
     name: app
     ready: false
     resources:
@@ -141,7 +141,7 @@ status:
     started: false
     state:
       waiting:
-        message: back-off 2m40s restarting failed container=app pod=exitszero-6765dbb7cb-2pgm5_triagem-lab(8a6d1df9-30e1-4cd1-823d-52ed3021441c)
+        message: back-off 2m40s restarting failed container=app pod=exitszero-6765dbb7cb-9p7rh_triagem-lab(3be2a115-0b45-4602-8857-dd82baa4a6aa)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -152,21 +152,21 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-p56xg
+      name: kube-api-access-zvzvs
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.3
+  hostIP: 172.18.0.5
   hostIPs:
-  - ip: 172.18.0.3
+  - ip: 172.18.0.5
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.4.6
+  podIP: 10.244.3.6
   podIPs:
-  - ip: 10.244.4.6
+  - ip: 10.244.3.6
   qosClass: Burstable
   resources:
     limits:
       memory: 32Mi
     requests:
       memory: 16Mi
-  startTime: "2026-12-26T19:03:31Z"
+  startTime: "2026-12-26T20:45:21Z"
