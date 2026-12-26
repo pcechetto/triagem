@@ -22,7 +22,7 @@ func Markdown(p *evidence.Package, loc *time.Location) []byte {
 	m := newMD(p, loc)
 	m.header(p)
 	m.facts(p)
-	m.findings(p.Findings)
+	m.findings(m.hypotheses(p))
 	if p.Pod != nil {
 		m.pod(p.Pod)
 	}
@@ -303,7 +303,7 @@ func (m *md) claims(cs []evidence.Claim) {
 	}
 }
 
-func (m *md) findings(fs []evidence.Finding) {
+func (m *md) findings(fs []hypothesis) {
 	if len(fs) == 0 {
 		m.f("%s\n\n", m.msg.T("No rule matched the collected data."))
 		return
@@ -312,10 +312,16 @@ func (m *md) findings(fs []evidence.Finding) {
 	m.f("%s\n\n", m.msg.T("From fixed rules, not a confirmed root cause: check the cited evidence before acting."))
 	for _, h := range fs {
 		title := h.Code + ": " + h.Object
+		if len(h.pods) > 0 {
+			title = h.Code + ": " + m.msg.Tf("%d pods", len(h.pods))
+		}
 		if h.Container != "" {
 			title += ", " + m.msg.Tf("container %s", h.Container)
 		}
 		m.f("### %s\n\n%s\n\n", title, visible(sentence(h.Text)))
+		if len(h.pods) > 0 {
+			m.f("%s\n\n", m.msg.Tf("The evidence and the next steps below are the ones of pod %s; the other pods have theirs in `pods/<pod>/%s`.", h.pods[0], evidence.SummaryFile))
+		}
 		m.f("%s\n\n", m.msg.T("Evidence:"))
 		for _, c := range h.Evidence {
 			where := "`" + c.File + "`"
