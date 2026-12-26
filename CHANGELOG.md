@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Added
+
+- The package of a Deployment counts all its pods, and not only the collected ones, by state, revision and node: 9 of 28 replicas not ready, all on the same node, now shows without opening each pod. It is a table in `summary.md`, one line for each state in the terminal and at the start of `summary.md`, and the new `deployment.podGroups` in `evidence.json`. `schemaVersion` stays 3, and the collection makes no other request.
+
 ## v0.16.0 (2026-12-26)
 
 ### Added

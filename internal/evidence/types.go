@@ -165,8 +165,19 @@ type Deployment struct {
 	ReplicaSets  []ReplicaSetSummary `json:"replicaSets"` // newest revision first
 	PodsTotal    int                 `json:"podsTotal"`
 	PodsActive   int                 `json:"podsActive"` // that did not end and are not being deleted
+	PodGroups    []PodGroup          `json:"podGroups,omitempty"`
 	PodSelection string              `json:"podSelection"`
 	SelectedPods []PodSummary        `json:"selectedPods"`
+}
+
+// PodGroup counts the pods of the Deployment, collected or not, that are in the same state, by
+// the same reason, in the same revision and on the same node.
+type PodGroup struct {
+	State    string `json:"state"`              // one of PodStates
+	Reason   string `json:"reason,omitempty"`   // from Kubernetes, e.g. CrashLoopBackOff, Unschedulable, Evicted
+	Revision string `json:"revision,omitempty"` // empty when the ReplicaSets were not listed
+	Node     string `json:"node,omitempty"`     // empty when the pod was not scheduled
+	Count    int    `json:"count"`
 }
 
 type ReplicaSetSummary struct {

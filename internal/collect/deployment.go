@@ -89,7 +89,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 
 	// ReplicaSets: filter by controller owner, not only by label (another
 	// controller could use the same labels).
-	owners := map[types.UID]bool{}
+	revisions := map[types.UID]string{}
 	list, rsErr := c.CS.AppsV1().ReplicaSets(ns).List(ctx, logOpts)
 	if rsErr == nil {
 		for i := range list.Items {
@@ -97,7 +97,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 			if !metav1.IsControlledBy(rs, d) {
 				continue
 			}
-			owners[rs.UID] = true
+			revisions[rs.UID] = rs.Annotations[revisionAnnotation]
 			r.ReplicaSets = append(r.ReplicaSets, summarizeRS(rs, r.Revision))
 			if evs, err := c.eventsByUID(ctx, run.reads, ns, rs.UID); err == nil {
 				run.addEvents(evs)
@@ -118,8 +118,10 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 	if err == nil {
 		for _, pod := range podList.Items {
 			if rsErr == nil {
-				if ref := metav1.GetControllerOf(&pod); ref != nil && owners[ref.UID] {
-					pods = append(pods, pod)
+				if ref := metav1.GetControllerOf(&pod); ref != nil {
+					if _, ok := revisions[ref.UID]; ok {
+						pods = append(pods, pod)
+					}
 				}
 				continue
 			}
@@ -150,6 +152,7 @@ func (c *Collector) collectDeployment(ctx context.Context, ns, name string, maxP
 				r.PodsActive++
 			}
 		}
+		r.PodGroups = podGroups(pods, revisions)
 		chosen, criteria := pickPods(pods, maxPods, c.Msg)
 		if len(pods) == 0 && unknown > 0 {
 			criteria = c.Msg.T("the pods of the deployment are not known, as its ReplicaSets were not listed")
@@ -277,14 +280,12 @@ func summarizeRS(rs *appsv1.ReplicaSet, currentRevision string) evidence.Replica
 // problem, held by a finalizer or by a node that does not answer.
 const stuckDeleting = 5 * time.Minute
 
-// severity ranks pods for collection: 4 Pending or container in waiting,
-// 3 not ready or stuck in its removal, 2 with restarts, 1 ended (Failed or Succeeded) or
-// being deleted, 0 healthy. An ended pod, such as an evicted one, was already replaced, and
-// may stay in the API for weeks; one being deleted is not ready because of that. The
-// native sidecars count as the regular containers; the other init containers do not, as
-// one that restarted and then finished is no longer a problem.
-func severity(pod corev1.Pod) (int, int32) {
-	var restarts int32
+// podState tells what a pod shows of its problem, the reason that Kubernetes gives for it, and
+// its restarts. An ended pod, such as an evicted one, was already replaced, and may stay in the
+// API for weeks; one being deleted is not ready because of that. The native sidecars count as
+// the regular containers; the other init containers do not, as one that restarted and then
+// finished is no longer a problem.
+func podState(pod corev1.Pod) (state, reason string, restarts int32) {
 	waiting := false
 	count := func(st corev1.ContainerStatus) {
 		restarts += st.RestartCount
@@ -299,19 +300,93 @@ func severity(pod corev1.Pod) (int, int32) {
 			count(st)
 		}
 	}
+	pending := pod.Status.Phase == corev1.PodPending
 	switch {
 	case pod.DeletionTimestamp != nil && time.Since(pod.DeletionTimestamp.Time) > stuckDeleting:
-		return 3, restarts
-	case terminated(pod), pod.DeletionTimestamp != nil:
-		return 1, restarts
-	case pod.Status.Phase == corev1.PodPending || waiting:
-		return 4, restarts
+		return evidence.PodStateDeletionStuck, "", restarts
+	case terminated(pod):
+		return evidence.PodStateEnded, cmp.Or(pod.Status.Reason, string(pod.Status.Phase)), restarts
+	case pod.DeletionTimestamp != nil:
+		return evidence.PodStateDeleting, "", restarts
+	case pending || waiting:
+		if reason := waitingReason(pod); reason != "" || !pending {
+			return evidence.PodStateWaiting, reason, restarts
+		}
+		return evidence.PodStatePending, unscheduledReason(pod), restarts
+	case !podReady(pod) && restarts > 0:
+		return evidence.PodStateNotReadyRestarted, "", restarts
 	case !podReady(pod):
-		return 3, restarts
+		return evidence.PodStateNotReady, "", restarts
 	case restarts > 0:
+		return evidence.PodStateRestarted, "", restarts
+	}
+	return evidence.PodStateReady, "", restarts
+}
+
+// waitingReason is why a container waits, apart from the ones that only wait for the init
+// containers.
+func waitingReason(pod corev1.Pod) string {
+	for _, st := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
+		if st.State.Waiting != nil && st.State.Waiting.Reason != "PodInitializing" {
+			return st.State.Waiting.Reason
+		}
+	}
+	return ""
+}
+
+// unscheduledReason is Unschedulable or SchedulingGated, for a pod without a node.
+func unscheduledReason(pod corev1.Pod) string {
+	for _, cnd := range pod.Status.Conditions {
+		if cnd.Type == corev1.PodScheduled && cnd.Status == corev1.ConditionFalse {
+			return cnd.Reason
+		}
+	}
+	return ""
+}
+
+// severity ranks pods for collection: 4 Pending or container in waiting,
+// 3 not ready or stuck in its removal, 2 with restarts, 1 ended (Failed or Succeeded) or
+// being deleted, 0 healthy.
+func severity(pod corev1.Pod) (int, int32) {
+	state, _, restarts := podState(pod)
+	switch state {
+	case evidence.PodStateWaiting, evidence.PodStatePending:
+		return 4, restarts
+	case evidence.PodStateNotReady, evidence.PodStateNotReadyRestarted, evidence.PodStateDeletionStuck:
+		return 3, restarts
+	case evidence.PodStateRestarted:
 		return 2, restarts
+	case evidence.PodStateEnded, evidence.PodStateDeleting:
+		return 1, restarts
 	}
 	return 0, restarts
+}
+
+// podGroups counts all the pods by state, revision and node: only a few of them are
+// collected, and what they have in common often tells the cause, such as one node.
+// revisions: the revision of each ReplicaSet of the Deployment.
+func podGroups(pods []corev1.Pod, revisions map[types.UID]string) []evidence.PodGroup {
+	count := map[evidence.PodGroup]int{}
+	for i := range pods {
+		g := evidence.PodGroup{Node: pods[i].Spec.NodeName}
+		g.State, g.Reason, _ = podState(pods[i])
+		if ref := metav1.GetControllerOf(&pods[i]); ref != nil {
+			g.Revision = revisions[ref.UID]
+		}
+		count[g]++
+	}
+	groups := make([]evidence.PodGroup, 0, len(count))
+	for g, n := range count {
+		g.Count = n
+		groups = append(groups, g)
+	}
+	slices.SortFunc(groups, func(a, b evidence.PodGroup) int {
+		return cmp.Or(
+			cmp.Compare(slices.Index(evidence.PodStates, a.State), slices.Index(evidence.PodStates, b.State)),
+			cmp.Compare(b.Count, a.Count), cmp.Compare(a.Reason, b.Reason),
+			cmp.Compare(a.Revision, b.Revision), cmp.Compare(a.Node, b.Node))
+	})
+	return groups
 }
 
 func podReady(pod corev1.Pod) bool {
@@ -329,12 +404,7 @@ func look(pod corev1.Pod, severity int) string {
 	if severity != 4 {
 		return strconv.Itoa(severity)
 	}
-	for _, st := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
-		if st.State.Waiting != nil && st.State.Waiting.Reason != "PodInitializing" {
-			return st.State.Waiting.Reason
-		}
-	}
-	return string(pod.Status.Phase)
+	return cmp.Or(waitingReason(pod), string(pod.Status.Phase))
 }
 
 // pickPods returns the problematic pods, up to max. When they do not fit, one of each
