@@ -3,10 +3,10 @@
   "language": "pt-BR",
   "kind": "deploy",
   "target": "triagem-lab/pending",
-  "collectedAt": "2026-12-25T12:38:28Z",
+  "collectedAt": "2026-12-26T16:08:11Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.15.1",
+  "cliVersion": "v0.16.0",
   "resolution": {
     "input": "triagem-lab/pending",
     "resolved": "Deployment triagem-lab/pending",
@@ -58,42 +58,42 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condição Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-25T12:33:51Z"
+      "at": "2026-12-26T16:05:10Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/pending-658cddc497",
       "text": "revisão atual 1 criada (app=busybox:1.36)",
-      "at": "2026-12-25T12:33:50Z"
+      "at": "2026-12-26T16:05:08Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/pending-658cddc497-wxznn",
+      "object": "Pod/pending-658cddc497-49fkz",
       "reason": "FailedScheduling",
-      "text": "Pod/pending-658cddc497-wxznn: FailedScheduling 3x; última mensagem: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
-      "at": "2026-12-25T12:34:07Z"
+      "text": "Pod/pending-658cddc497-49fkz: FailedScheduling 3x; última mensagem: 0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+      "at": "2026-12-26T16:05:25Z"
     }
   ],
   "findings": [
     {
       "code": "PodUnschedulable",
-      "object": "Pod/pending-658cddc497-wxznn",
-      "text": "pod pending-658cddc497-wxznn: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (2 Insufficient memory, 2 node(s) had untolerated taint(s)); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera, e o scheduler não diz quais",
+      "object": "Pod/pending-658cddc497-49fkz",
+      "text": "pod pending-658cddc497-49fkz: o pod não pode ser agendado: nenhum nó atende aos requisitos dele (2 Insufficient memory, 2 node(s) had untolerated taint(s)); o pod pede mais do recurso memory do que os nós têm livre (app=64Gi); alguns nós têm taints que o pod não tolera, e o scheduler não diz quais",
       "evidence": [
         {
-          "file": "pods/pending-658cddc497-wxznn/evidence.json",
+          "file": "pods/pending-658cddc497-49fkz/evidence.json",
           "path": "/pod/conditions/0/reason",
           "value": "Unschedulable"
         },
         {
-          "file": "pods/pending-658cddc497-wxznn/evidence.json",
+          "file": "pods/pending-658cddc497-49fkz/evidence.json",
           "path": "/pod/conditions/0/message",
           "value": "0/4 nodes are available: 2 Insufficient memory, 2 node(s) had untolerated taint(s). preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling."
         },
         {
-          "file": "pods/pending-658cddc497-wxznn/evidence.json",
+          "file": "pods/pending-658cddc497-49fkz/evidence.json",
           "path": "/pod/containers/0/requests/memory",
           "value": "64Gi"
         }
@@ -108,10 +108,10 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "pending",
-    "uid": "d7a42994-5389-4328-a880-5b1c1b369b1a",
+    "uid": "2ba12db8-7663-44f1-ad0b-0d468860ab31",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-25T12:33:50Z",
+    "createdAt": "2026-12-26T16:05:08Z",
     "desired": 1,
     "ready": 0,
     "updated": 1,
@@ -123,14 +123,14 @@
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-25T12:33:51Z"
+        "lastTransition": "2026-12-26T16:05:10Z"
       },
       {
         "type": "Progressing",
         "status": "True",
         "reason": "ReplicaSetUpdated",
         "message": "ReplicaSet \"pending-658cddc497\" is progressing.",
-        "lastTransition": "2026-12-25T12:33:50Z"
+        "lastTransition": "2026-12-26T16:05:08Z"
       }
     ],
     "replicaSets": [
@@ -143,7 +143,7 @@
         ],
         "desired": 1,
         "ready": 0,
-        "createdAt": "2026-12-25T12:33:50Z"
+        "createdAt": "2026-12-26T16:05:08Z"
       }
     ],
     "podsTotal": 1,
@@ -152,7 +152,7 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "pending-658cddc497-wxznn",
+        "name": "pending-658cddc497-49fkz",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -169,18 +169,18 @@
       "message": "Scaled up replica set pending-658cddc497 from 0 to 1",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-25T12:33:50Z",
-      "lastSeen": "2026-12-25T12:33:50Z"
+      "firstSeen": "2026-12-26T16:05:08Z",
+      "lastSeen": "2026-12-26T16:05:08Z"
     },
     {
       "object": "ReplicaSet/pending-658cddc497",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: pending-658cddc497-wxznn",
+      "message": "Created pod: pending-658cddc497-49fkz",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-25T12:33:50Z",
-      "lastSeen": "2026-12-25T12:33:50Z"
+      "firstSeen": "2026-12-26T16:05:08Z",
+      "lastSeen": "2026-12-26T16:05:08Z"
     }
   ],
   "gaps": [],
@@ -188,6 +188,6 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/pending-658cddc497-wxznn"
+    "pods/pending-658cddc497-49fkz"
   ]
 }
