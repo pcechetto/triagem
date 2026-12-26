@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-26T16:05:09Z"
+  creationTimestamp: "2026-12-26T19:03:31Z"
   generateName: initwait-8699d6c4b4-
   generation: 1
   labels:
     app: initwait
     pod-template-hash: 8699d6c4b4
-  name: initwait-8699d6c4b4-hsvvv
+  name: initwait-8699d6c4b4-h95fc
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: initwait-8699d6c4b4
-    uid: 2bdc503e-c9ea-4f5d-8f46-693448859ceb
-  resourceVersion: "1019"
-  uid: 7e2e493c-c987-4c5e-aef5-bcdcbee83e3c
+    uid: 4ea0d2b0-3441-4f9e-951f-df46b4cce8e2
+  resourceVersion: "1241"
+  uid: cd7a146f-2f48-4b29-b751-10a9508913b9
 spec:
   containers:
   - command:
@@ -37,7 +37,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-b4tlz
+      name: kube-api-access-292hj
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -63,9 +63,9 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-b4tlz
+      name: kube-api-access-292hj
       readOnly: true
-  nodeName: triagem-worker
+  nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -84,7 +84,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-b4tlz
+  - name: kube-api-access-292hj
     projected:
       defaultMode: 420
       sources:
@@ -108,33 +108,33 @@ status:
     memory: 16Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:09Z"
+    lastTransitionTime: "2026-12-26T19:03:31Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:09Z"
+    lastTransitionTime: "2026-12-26T19:03:31Z"
     message: 'containers with incomplete status: [wait-db]'
     observedGeneration: 1
     reason: ContainersNotInitialized
     status: "False"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:09Z"
+    lastTransitionTime: "2026-12-26T19:03:31Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:09Z"
+    lastTransitionTime: "2026-12-26T19:03:31Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-26T16:05:09Z"
+    lastTransitionTime: "2026-12-26T19:03:31Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -151,17 +151,17 @@ status:
         reason: PodInitializing
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-b4tlz
+      name: kube-api-access-292hj
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.4
+  hostIP: 172.18.0.2
   hostIPs:
-  - ip: 172.18.0.4
+  - ip: 172.18.0.2
   initContainerStatuses:
   - allocatedResources:
       cpu: 10m
       memory: 16Mi
-    containerID: containerd://995f1b154ba25fe5b0d998c0a10861447b2b1a94acbba718820448aabf6d523f
+    containerID: containerd://9f51931fc20e8c2a3f9e927899d637767289ffcd8f8808a81a85bb2d30d7ae80
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -177,7 +177,7 @@ status:
     started: true
     state:
       running:
-        startedAt: "2026-12-26T16:05:24Z"
+        startedAt: "2026-12-26T19:03:45Z"
     user:
       linux:
         gid: 0
@@ -187,7 +187,7 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-b4tlz
+      name: kube-api-access-292hj
       readOnly: true
       recursiveReadOnly: Disabled
   observedGeneration: 1
@@ -202,4 +202,4 @@ status:
     requests:
       cpu: 10m
       memory: 16Mi
-  startTime: "2026-12-26T16:05:09Z"
+  startTime: "2026-12-26T19:03:31Z"

@@ -22,7 +22,7 @@ Every user-facing phrase goes through `internal/i18n`: the English text is the k
 
 ## Local lab
 
-kind on Colima, with seventeen failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
+kind on Colima, with eighteen failure scenarios in the `triagem-lab` namespace (`scenarios/`). The cluster has a control plane and three workers; the third, `triagem-worker3`, always reports `MemoryPressure=True` for the eviction and node pressure scenarios: `make cluster` (`hack/cluster.sh`) sets its kubelet's eviction threshold to the VM memory minus 64Mi, and a taint keeps the other scenarios off it.
 
 ```sh
 brew install go colima docker kind kubectl helm            # [M]
@@ -41,7 +41,7 @@ make clean-cluster                                         # [C] deletes the who
 colima stop                                                # [M]
 ```
 
-`make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival. `KIND_IMAGE=kindest/node:v1.33.12@sha256:... make cluster` creates it with another version of Kubernetes; the images that CI uses are in `ci.yml`.
+`make cluster` waits for the nodes to be Ready and for `triagem-worker3` to report `MemoryPressure`: scenarios applied before that may show `FailedScheduling` caused by the not-ready taint, or a pod evicted seconds after it started instead of rejected on arrival. `KIND_IMAGE=kindest/node:v1.33.12@sha256:... make cluster` creates it with another version of Kubernetes; the images that CI uses are in `ci.yml`. It also raises `fs.inotify.max_user_instances` of the Docker machine to 1024 [M], which lasts until the machine restarts: below that, the `oomkill` scenario may report `Error` instead of `OOMKilled`. After a restart, create the cluster again.
 
 `deploy/lab-sa.yaml` is only for the lab: the ServiceAccount has no read access of its own, only impersonation, and the e2e proves that without impersonation it reads nothing. `make kubeconfig-sa` [M] writes its kubeconfig to `~/.kube/triagem-sa.config`, with a 1-hour token.
 

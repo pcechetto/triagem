@@ -101,6 +101,16 @@ collect 21-program-missing       "$NS/$(pod_of noprogram)"
 wait_for migration '^3$' state.terminated.exitCode
 collect 22-job-failed            "$NS/$(pod_of migration)"
 
+crashing=0
+for _ in $(seq 150); do   # the 14 pods of the new revision, past the first restarts
+  crashing="$(kubectl --context "$CTX" -n "$NS" get pod -l app=rollout -o jsonpath='{range .items[*]}{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].state.waiting.reason}{"\n"}{end}' |
+    grep -cE '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' || true)"
+  [[ "$crashing" == 14 ]] && break
+  sleep 2
+done
+[[ "$crashing" == 14 ]] || { echo "timeout: rollout has $crashing pods in CrashLoopBackOff, not 14" >&2; exit 1; }
+collect 23-rollout-many-replicas "$NS/rollout"              # ns + deployment
+
 # Last: the pods of the other scenarios on this node would lose contact too.
 export CTX
 trap 'rm -rf "$TMP"; hack/node-down.sh up >/dev/null' EXIT

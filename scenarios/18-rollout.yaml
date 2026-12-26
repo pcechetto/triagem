@@ -1,0 +1,44 @@
+# Scenario 18: a rollout that stops halfway, with many replicas. This file is the release
+# that works. "make scenarios" then sets RELEASE=2, and the pods of the new revision exit 1.
+# With the default RollingUpdate (25% of maxSurge and of maxUnavailable), 28 replicas stop
+# at 21 ready pods of the old revision and 14 pods of the new one in CrashLoopBackOff.
+#
+# RELEASE is not here on purpose: applying this file again does not undo the bad release.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollout
+  namespace: triagem-lab
+  labels: {app: rollout, triagem-scenario: "18"}
+spec:
+  replicas: 28
+  selector:
+    matchLabels: {app: rollout}
+  template:
+    metadata:
+      labels: {app: rollout}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "starting release ${RELEASE:-1}"
+              if [ "$RELEASE" = 2 ]; then
+                echo 'error: CACHE_URL variable is missing' >&2
+                exit 1
+              fi
+              touch /tmp/ready
+              while true; do sleep 5; done
+          env:
+            - name: FAKE_PASSWORD
+              value: value-that-must-not-leak
+          readinessProbe:
+            exec: {command: [cat, /tmp/ready]}
+            periodSeconds: 5
+          resources:
+            requests: {memory: 8Mi, cpu: 5m}
+            limits: {memory: 32Mi}

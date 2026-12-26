@@ -1,14 +1,14 @@
-# Evidências: pod triagem-lab/pvc-7d4775484d-hlgkz
+# Evidências: pod triagem-lab/pvc-7d4775484d-r52n2
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-26 13:08:17
+- Coletado em: 2026-12-26 16:08:08
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.16.0
-- Alvo recebido: `triagem-lab/pvc-7d4775484d-hlgkz`, resolvido como Pod triagem-lab/pvc-7d4775484d-hlgkz
-  - Pod triagem-lab/pvc-7d4775484d-hlgkz existe
+- Versão do triagem: v0.16.0-4-g66af68f
+- Alvo recebido: `triagem-lab/pvc-7d4775484d-r52n2`, resolvido como Pod triagem-lab/pvc-7d4775484d-r52n2
+  - Pod triagem-lab/pvc-7d4775484d-r52n2 existe
 
 ## O que foi observado
 
@@ -17,16 +17,16 @@
 - Restarts: 0
 - Último término: nenhum registrado
 - Condições do pod em False: PodScheduled (Unschedulable)
-- Eventos Warning: FailedScheduling 1x em Pod/pvc-7d4775484d-hlgkz, último em 2026-12-26 13:05:09; ProvisioningFailed 13x em PersistentVolumeClaim/pvc-data, último em 2026-12-26 13:08:04
+- Eventos Warning: FailedScheduling 1x em Pod/pvc-7d4775484d-r52n2, último em 2026-12-26 16:03:31; ProvisioningFailed 19x em PersistentVolumeClaim/pvc-data, último em 2026-12-26 16:08:00
 - Log de `app`: nunca iniciou (sem status); sem logs
 
 ### Fatos principais
 
 - pod sem nó atribuído (fase Pending)
 - PersistentVolumeClaim pvc-data (volume data) na fase Pending
-- 2026-12-26 13:05:09: condição PodScheduled=False (Unschedulable)
-- 2026-12-26 13:08:04: PersistentVolumeClaim/pvc-data: ProvisioningFailed 13x; última mensagem: storageclass.storage.k8s.io "does-not-exist" not found
-- 2026-12-26 13:05:09: Pod/pvc-7d4775484d-hlgkz: FailedScheduling 1x; última mensagem: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
+- 2026-12-26 16:03:31: condição PodScheduled=False (Unschedulable)
+- 2026-12-26 16:08:00: PersistentVolumeClaim/pvc-data: ProvisioningFailed 19x; última mensagem: storageclass.storage.k8s.io "does-not-exist" not found
+- 2026-12-26 16:03:31: Pod/pvc-7d4775484d-r52n2: FailedScheduling 1x; última mensagem: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
 
 ## Hipóteses
 
@@ -55,8 +55,8 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 - Containers prontos: 0/1
 - Nó: não agendado
 - QoS: Burstable
-- Criado em: 2026-12-26 13:05:09
-- Owner: Deployment/pvc (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/pvc-7d4775484d (revisão 1, criado em 2026-12-26 13:05:09, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-26 16:03:31
+- Owner: Deployment/pvc (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/pvc-7d4775484d (revisão 1, criado em 2026-12-26 16:03:31, réplicas prontas 0/1) → Pod
 
 ### Containers
 
@@ -81,16 +81,16 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodScheduled | False | Unschedulable | 2026-12-26 13:05:09 | 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
+| PodScheduled | False | Unschedulable | 2026-12-26 16:03:31 | 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-26 13:05:09 | Pod/pvc-7d4775484d-hlgkz | pod criado |
-| 2026-12-26 13:05:09 | Pod/pvc-7d4775484d-hlgkz | [Warning] FailedScheduling: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
-| 2026-12-26 13:05:09 | ReplicaSet/pvc-7d4775484d | [Normal] SuccessfulCreate: Created pod: pvc-7d4775484d-hlgkz |
-| 2026-12-26 13:08:04 | PersistentVolumeClaim/pvc-data | [Warning] ProvisioningFailed: storageclass.storage.k8s.io "does-not-exist" not found (13x, primeiro em 2026-12-26 13:05:08) |
+| 2026-12-26 16:03:31 | Pod/pvc-7d4775484d-r52n2 | pod criado |
+| 2026-12-26 16:03:31 | Pod/pvc-7d4775484d-r52n2 | [Warning] FailedScheduling: 0/4 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found |
+| 2026-12-26 16:03:31 | ReplicaSet/pvc-7d4775484d | [Normal] SuccessfulCreate: Created pod: pvc-7d4775484d-r52n2 |
+| 2026-12-26 16:08:00 | PersistentVolumeClaim/pvc-data | [Warning] ProvisioningFailed: storageclass.storage.k8s.io "does-not-exist" not found (19x, primeiro em 2026-12-26 16:03:30) |
 
 ## Lacunas da coleta
 
