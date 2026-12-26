@@ -414,11 +414,18 @@ func place(pod corev1.Pod) string {
 	return string(rs) + "/" + pod.Spec.NodeName
 }
 
+// newer orders the pods from the newest to the oldest. The API keeps the time in seconds, and
+// a ReplicaSet creates many pods in one: the name decides between them.
+func newer(a, b corev1.Pod) int {
+	return cmp.Or(b.CreationTimestamp.Compare(a.CreationTimestamp.Time), cmp.Compare(a.Name, b.Name))
+}
+
 // pickPods returns the problematic pods, up to max. When they do not fit, one of each look
 // comes first: 5 pods waiting for a node would leave out the one that crashes. Then one of
 // each look in each place, as the same look on another node or in another revision may have
 // another cause. When no pod has a problem now, only restarts or ended pods, a healthy one
-// goes along as reference, as the others do not tell how the app is.
+// goes along as reference, as the others do not tell how the app is: the newest, which in a
+// rollout is usually of the new revision.
 //
 // A pod in its normal removal, as in a scale-down, is not a problem: it only takes a slot
 // that nothing else needs.
@@ -441,7 +448,7 @@ func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, strin
 			deleting = append(deleting, item{pod, g, r})
 		case g > 0:
 			problematic = append(problematic, item{pod, g, r})
-		case ref == nil || pod.Name < ref.Name:
+		case ref == nil || newer(pod, *ref) < 0:
 			ref = &pods[i]
 		}
 	}

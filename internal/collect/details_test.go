@@ -290,6 +290,36 @@ func TestPickPodsVariety(t *testing.T) {
 	}
 }
 
+// The reference is the newest healthy pod, which in a rollout is usually of the new revision. The API
+// keeps the time in seconds, so pods created together are told apart by the name.
+func TestPickPodsReference(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	pod := func(name string, age time.Duration, restarts int32) corev1.Pod {
+		return corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.Add(-age))},
+			Status: corev1.PodStatus{Phase: corev1.PodRunning, Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
+				ContainerStatuses: []corev1.ContainerStatus{{RestartCount: restarts}}}}
+	}
+	a, b, c := pod("a", time.Hour, 0), pod("b", time.Minute, 0), pod("c", time.Minute, 0)
+	for _, tt := range []struct {
+		pods []corev1.Pod
+		want string
+	}{
+		{[]corev1.Pod{a, b, c}, "b"},
+		{[]corev1.Pod{c, b, a}, "b"},
+		{[]corev1.Pod{c, a}, "c"},
+		{[]corev1.Pod{a, pod("restarted", time.Second, 1), c}, "restarted c"}, // the newest, but not healthy
+	} {
+		got, _ := pickPods(tt.pods, 5, i18n.Printer{})
+		var names []string
+		for _, p := range got {
+			names = append(names, p.Name)
+		}
+		if strings.Join(names, " ") != tt.want {
+			t.Errorf("got %q, want %q", names, tt.want)
+		}
+	}
+}
+
 // The same look on another node or in another revision comes before a second one of the same
 // place, and never before another look.
 func TestPickPodsPlaces(t *testing.T) {

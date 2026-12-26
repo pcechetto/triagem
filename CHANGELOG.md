@@ -12,6 +12,7 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - The same hypothesis about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods. Before, 5 replicas with the same crash repeated it 5 times. `evidence.json` does not change: it has one for each pod.
 - When the problematic pods of a Deployment do not fit in `--max-pods`, the choice also tells apart the pods not ready with and without restarts, and then the revisions and the nodes. Before, all the pods not ready were one state, and a pod in a crash loop that was running at that moment could take the place of the ones that never get ready.
+- The healthy pod collected as a reference of a Deployment is now the newest, which in a rollout is usually of the new revision. Before, it was the first by name, and the end of the name is random.
 
 ### Fixed
 
