@@ -1,52 +1,52 @@
-# Evidências: pod triagem-lab/initwait-8699d6c4b4-kccdc
+# Evidências: pod triagem-lab/initwait-8699d6c4b4-h95fc
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-26 15:37:14
+- Coletado em: 2026-12-26 16:08:09
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
 - Versão do triagem: v0.16.0-4-g66af68f
-- Alvo recebido: `triagem-lab/initwait-8699d6c4b4-kccdc`, resolvido como Pod triagem-lab/initwait-8699d6c4b4-kccdc
-  - Pod triagem-lab/initwait-8699d6c4b4-kccdc existe
+- Alvo recebido: `triagem-lab/initwait-8699d6c4b4-h95fc`, resolvido como Pod triagem-lab/initwait-8699d6c4b4-h95fc
+  - Pod triagem-lab/initwait-8699d6c4b4-h95fc existe
 
 ## O que foi observado
 
 - Fase: Pending, no nó triagem-worker2
-- Containers prontos: 0/1 (`wait-db` running desde 2026-12-26 15:34:34; `app` waiting (PodInitializing))
+- Containers prontos: 0/1 (`wait-db` running desde 2026-12-26 16:03:45; `app` waiting (PodInitializing))
 - Restarts: 0
 - Último término: nenhum registrado
 - Condições do pod em False: Initialized (ContainersNotInitialized), Ready (ContainersNotReady), ContainersReady (ContainersNotReady)
 - Eventos Warning: nenhum na API no momento da coleta
-- Log de `wait-db`: 32 linha(s) coletada(s), 0 reconhecida(s) como linha de erro
+- Log de `wait-db`: 53 linha(s) coletada(s), 0 reconhecida(s) como linha de erro
 - Log de `app`: nunca iniciou (PodInitializing); sem logs
 
 ### Fatos principais
 
-- 2026-12-26 15:34:25: condição Initialized=False (ContainersNotInitialized)
-- 2026-12-26 15:34:25: condição Ready=False (ContainersNotReady)
-- 2026-12-26 15:34:25: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-26 16:03:31: condição Initialized=False (ContainersNotInitialized)
+- 2026-12-26 16:03:31: condição Ready=False (ContainersNotReady)
+- 2026-12-26 16:03:31: condição ContainersReady=False (ContainersNotReady)
 
 ## Hipóteses
 
 Vêm de regras fixas e não são causa raiz confirmada: confira a evidência citada antes de agir.
 
-### InitContainerNotFinishing: Pod/initwait-8699d6c4b4-kccdc, container wait-db
+### InitContainerNotFinishing: Pod/initwait-8699d6c4b4-h95fc, container wait-db
 
-O init container wait-db está rodando há 2 min sem terminar, e os containers do pod só iniciam depois que ele termina; a última linha do log dele é: waiting for db:5432.
+O init container wait-db está rodando há 4 min sem terminar, e os containers do pod só iniciam depois que ele termina; a última linha do log dele é: waiting for db:5432.
 
 Evidências:
 
-- `evidence.json` `/pod/containers/0/state/startedAt`: `2026-12-26T18:34:34Z`
-- `evidence.json` `/collectedAt`: `2026-12-26T18:37:14Z`
+- `evidence.json` `/pod/containers/0/state/startedAt`: `2026-12-26T19:03:45Z`
+- `evidence.json` `/collectedAt`: `2026-12-26T19:08:09Z`
 - `evidence.json` `/pod/conditions/1/message`: `containers with incomplete status: [wait-db]`
 - `evidence.json` `/pod/containers/1/state/reason`: `PodInitializing`
-- `raw/logs/wait-db.log` `L32`: `2026-12-26T18:37:10.098394465Z waiting for db:5432`
+- `raw/logs/wait-db.log` `L53`: `2026-12-26T19:08:06.049563417Z waiting for db:5432`
 
 Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta):
 
-- acompanhe o log dele para ver se ele está esperando ou avançando: `kubectl -n triagem-lab logs initwait-8699d6c4b4-kccdc -c wait-db -f --tail=20`
-- veja o comando e os argumentos dele, que dizem pelo que ele espera: `kubectl -n triagem-lab describe pod initwait-8699d6c4b4-kccdc`
+- acompanhe o log dele para ver se ele está esperando ou avançando: `kubectl -n triagem-lab logs initwait-8699d6c4b4-h95fc -c wait-db -f --tail=20`
+- veja o comando e os argumentos dele, que dizem pelo que ele espera: `kubectl -n triagem-lab describe pod initwait-8699d6c4b4-h95fc`
 - se ele espera uma dependência, como um banco de dados ou outro Service, confira se o Service dela existe e tem endpoints prontos: `kubectl -n triagem-lab get service,endpointslices`
 - veja se o init container veio com uma revisão nova: `kubectl -n triagem-lab rollout history deployment/initwait`
 
@@ -56,14 +56,14 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 - Containers prontos: 0/1
 - Nó: triagem-worker2
 - QoS: Burstable
-- Criado em: 2026-12-26 15:34:25
-- Owner: Deployment/initwait (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/initwait-8699d6c4b4 (revisão 1, criado em 2026-12-26 15:34:25, réplicas prontas 0/1) → Pod
+- Criado em: 2026-12-26 16:03:31
+- Owner: Deployment/initwait (revisão 1, réplicas prontas 0/1, atualizadas 1) → ReplicaSet/initwait-8699d6c4b4 (revisão 1, criado em 2026-12-26 16:03:31, réplicas prontas 0/1) → Pod
 
 ### Containers
 
 | Container | Estado | Ready | Restarts | Último término | Requests | Limits |
 |---|---|---|---|---|---|---|
-| wait-db (init) | running desde 2026-12-26 15:34:34 | false | 0 | - | cpu=10m, memory=16Mi | memory=32Mi |
+| wait-db (init) | running desde 2026-12-26 16:03:45 | false | 0 | - | cpu=10m, memory=16Mi | memory=32Mi |
 | app | waiting (PodInitializing) | false | 0 | - | cpu=10m, memory=16Mi | memory=32Mi |
 
 ### Configuração dos containers
@@ -78,11 +78,11 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | True |  | 2026-12-26 15:34:25 |  |
-| Initialized | False | ContainersNotInitialized | 2026-12-26 15:34:25 | containers with incomplete status: [wait-db] |
-| Ready | False | ContainersNotReady | 2026-12-26 15:34:25 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-26 15:34:25 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-26 15:34:25 |  |
+| PodReadyToStartContainers | True |  | 2026-12-26 16:03:31 |  |
+| Initialized | False | ContainersNotInitialized | 2026-12-26 16:03:31 | containers with incomplete status: [wait-db] |
+| Ready | False | ContainersNotReady | 2026-12-26 16:03:31 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-26 16:03:31 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-26 16:03:31 |  |
 
 ## Nó do pod: triagem-worker2
 
@@ -92,19 +92,19 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 15:34:07 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 15:34:07 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 15:34:07 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-26 15:34:19 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 16:03:16 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 16:03:16 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 16:03:16 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-26 16:03:29 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 220m | 5.5% | 0 | 0.0% |
-| memory | 5.8 Gi | 162 Mi | 2.7% | 288 Mi | 4.9% |
+| cpu | 4 | 310m | 7.8% | 0 | 0.0% |
+| memory | 5.8 Gi | 282 Mi | 4.8% | 832 Mi | 14.1% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 9 | 8.2% | - | - |
+| pods | 110 | 24 | 21.8% | - | - |
 
 ### Pods do nó (por restarts)
 
@@ -112,29 +112,45 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/liveness-7b94f5649c-x76wk | Running | 0/1 | 5 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-8l6ww | Running | 0/1 | 4 | Error | 8 Mi |
-| triagem-lab/exitszero-6765dbb7cb-hz8vk | Running | 0/1 | 4 | Completed | 16 Mi |
-| triagem-lab/noprogram-595fddb85c-l2dr6 | Running | 0/1 | 4 | StartError | 8 Mi |
-| triagem-lab/oomkill-7df4bd888d-f7trb | Running | 1/1 | 1 | OOMKilled | 32 Mi |
-| kube-system/kindnet-xs9h2 | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-5tzrj | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
-| triagem-lab/initwait-8699d6c4b4-kccdc | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/rollout-657959664b-8mddt | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-95kns | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-bjr4f | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-f7xrb | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-gsnqj | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-hl76r | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-tqzmb | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/oomkill-7df4bd888d-22blk | Running | 1/1 | 1 | OOMKilled | 32 Mi |
+| kube-system/kindnet-pvddz | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-9zt7k | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-h95fc | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/migration-d8qh7 | Failed | 0/1 | 0 | - | 8 Mi |
+| triagem-lab/readiness-855686655b-ghdrn | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/rollout-79b87db4b8-2xhjx | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-8p5hw | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-9qww9 | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-cdqtg | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-dbmg4 | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-g7mfh | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-r7v8p | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-vkzvq | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-vzncs | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/sandbox-865b6874bf-ld7m2 | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-fbrpq | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-26 15:34:09 | Node/triagem-worker2 | [Normal] Starting:  |
-| 2026-12-26 15:34:19 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
-| 2026-12-26 15:34:25 | Pod/initwait-8699d6c4b4-kccdc | pod criado |
-| 2026-12-26 15:34:25 | Pod/initwait-8699d6c4b4-kccdc | [Normal] Scheduled: Successfully assigned triagem-lab/initwait-8699d6c4b4-kccdc to triagem-worker2 |
-| 2026-12-26 15:34:25 | Pod/initwait-8699d6c4b4-kccdc | [Normal] Pulling: Pulling image "busybox:1.36" |
-| 2026-12-26 15:34:25 | ReplicaSet/initwait-8699d6c4b4 | [Normal] SuccessfulCreate: Created pod: initwait-8699d6c4b4-kccdc |
-| 2026-12-26 15:34:34 | container/wait-db | execução atual iniciou |
-| 2026-12-26 15:34:34 | Pod/initwait-8699d6c4b4-kccdc | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.049s (9.148s including waiting). Image size: 1906887 bytes. |
-| 2026-12-26 15:34:34 | Pod/initwait-8699d6c4b4-kccdc | [Normal] Created: Container created |
-| 2026-12-26 15:34:34 | Pod/initwait-8699d6c4b4-kccdc | [Normal] Started: Container started |
+| 2026-12-26 16:03:19 | Node/triagem-worker2 | [Normal] Starting:  |
+| 2026-12-26 16:03:29 | Node/triagem-worker2 | [Normal] NodeReady: Node triagem-worker2 status is now: NodeReady |
+| 2026-12-26 16:03:31 | Pod/initwait-8699d6c4b4-h95fc | pod criado |
+| 2026-12-26 16:03:31 | Pod/initwait-8699d6c4b4-h95fc | [Normal] Scheduled: Successfully assigned triagem-lab/initwait-8699d6c4b4-h95fc to triagem-worker2 |
+| 2026-12-26 16:03:31 | Pod/initwait-8699d6c4b4-h95fc | [Normal] Pulling: Pulling image "busybox:1.36" |
+| 2026-12-26 16:03:31 | ReplicaSet/initwait-8699d6c4b4 | [Normal] SuccessfulCreate: Created pod: initwait-8699d6c4b4-h95fc |
+| 2026-12-26 16:03:45 | container/wait-db | execução atual iniciou |
+| 2026-12-26 16:03:45 | Pod/initwait-8699d6c4b4-h95fc | [Normal] Pulled: Successfully pulled image "busybox:1.36" in 1.017s (14.021s including waiting). Image size: 1906887 bytes. |
+| 2026-12-26 16:03:45 | Pod/initwait-8699d6c4b4-h95fc | [Normal] Created: Container created |
+| 2026-12-26 16:03:45 | Pod/initwait-8699d6c4b4-h95fc | [Normal] Started: Container started |
 
 ## Logs
 
@@ -142,10 +158,10 @@ As linhas trazem o horário do kubelet em UTC, diferente do fuso usado no resto 
 
 ### wait-db, execução atual
 
-32 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `raw/logs/wait-db.log` (1632 bytes).
+53 linhas no total; abaixo as últimas 1 distintas (repetidas condensadas). Completo em `raw/logs/wait-db.log` (2703 bytes).
 
 ````
-2026-12-26T18:37:10.098394465Z waiting for db:5432  [repeated 32 times]
+2026-12-26T19:08:06.049563417Z waiting for db:5432  [repeated 53 times]
 ````
 
 ## Lacunas da coleta

@@ -2,7 +2,7 @@
 
 > Automated read-only collection: observed data, plus hypotheses from fixed rules that cite it.
 
-- Collected at: 2026-12-26 15:37:14
+- Collected at: 2026-12-26 16:08:08
 - Timezone: America/Sao_Paulo (UTC-03:00)
 - Context: `triagem-sa@kind-triagem`
 - Cluster version: v1.37.0
@@ -14,12 +14,12 @@
 - Unschedulable (cordon): false
 - Taints: triagem-lab/pressure=true:NoSchedule, node.kubernetes.io/memory-pressure:NoSchedule
 - Pods on the node: 3 (Failed 1, Running 2); with restarts: 0
-- Warning events: EvictionThresholdMet 18x on Node/triagem-worker3, last at 2026-12-26 15:37:07
+- Warning events: EvictionThresholdMet 25x on Node/triagem-worker3, last at 2026-12-26 16:07:26
 
 ### Key facts
 
-- 2026-12-26 15:34:18: node triagem-worker3: condition MemoryPressure=True (KubeletHasInsufficientMemory)
-- 2026-12-26 15:37:07: Node/triagem-worker3: EvictionThresholdMet 18x; last message: Attempting to reclaim memory
+- 2026-12-26 16:03:26: node triagem-worker3: condition MemoryPressure=True (KubeletHasInsufficientMemory)
+- 2026-12-26 16:07:26: Node/triagem-worker3: EvictionThresholdMet 25x; last message: Attempting to reclaim memory
 
 ## Hypotheses
 
@@ -54,10 +54,10 @@ Next steps (the commands shown only read; any change is up to you):
 
 | Condition | Status | Reason | Since | Message |
 |---|---|---|---|---|
-| MemoryPressure | True | KubeletHasInsufficientMemory | 2026-12-26 15:34:18 | kubelet has insufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 15:34:07 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 15:34:07 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-26 15:34:19 | kubelet is posting ready status |
+| MemoryPressure | True | KubeletHasInsufficientMemory | 2026-12-26 16:03:26 | kubelet has insufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 16:03:16 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 16:03:16 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-26 16:03:28 | kubelet is posting ready status |
 
 ### Allocation (sum of non-terminated pods against allocatable)
 
@@ -72,23 +72,23 @@ Next steps (the commands shown only read; any change is up to you):
 
 | Pod | Phase | Ready | Restarts | Last reason | Memory request |
 |---|---|---|---|---|---|
-| kube-system/kindnet-lskl6 | Running | 1/1 | 0 | - | 50 Mi |
-| kube-system/kube-proxy-f64jr | Running | 1/1 | 0 | - | 0 |
+| kube-system/kindnet-dzm59 | Running | 1/1 | 0 | - | 50 Mi |
+| kube-system/kube-proxy-dd4rx | Running | 1/1 | 0 | - | 0 |
 | triagem-lab/pressure | Failed | 0/1 | 0 | Evicted | 0 |
 
 ## Timeline
 
 | Time | Source | Fact |
 |---|---|---|
-| 2026-12-26 15:34:07 | Node/triagem-worker3 | [Normal] NodeHasSufficientMemory: Node triagem-worker3 status is now: NodeHasSufficientMemory (3x, first at 2026-12-26 15:34:07) |
-| 2026-12-26 15:34:07 | Node/triagem-worker3 | [Normal] NodeHasNoDiskPressure: Node triagem-worker3 status is now: NodeHasNoDiskPressure (3x, first at 2026-12-26 15:34:07) |
-| 2026-12-26 15:34:07 | Node/triagem-worker3 | [Normal] NodeHasSufficientPID: Node triagem-worker3 status is now: NodeHasSufficientPID (3x, first at 2026-12-26 15:34:07) |
-| 2026-12-26 15:34:07 | Node/triagem-worker3 | [Normal] NodeAllocatableEnforced: Updated Node Allocatable limit across pods |
-| 2026-12-26 15:34:09 | Node/triagem-worker3 | [Normal] Starting:  |
-| 2026-12-26 15:34:11 | Node/triagem-worker3 | [Normal] RegisteredNode: Node triagem-worker3 event: Registered Node triagem-worker3 in Controller |
-| 2026-12-26 15:34:18 | Node/triagem-worker3 | [Normal] NodeHasInsufficientMemory: Node triagem-worker3 status is now: NodeHasInsufficientMemory (4x, first at 2026-12-26 15:34:17) |
-| 2026-12-26 15:34:19 | Node/triagem-worker3 | [Normal] NodeReady: Node triagem-worker3 status is now: NodeReady |
-| 2026-12-26 15:37:07 | Node/triagem-worker3 | [Warning] EvictionThresholdMet: Attempting to reclaim memory (18x, first at 2026-12-26 15:34:17) |
+| 2026-12-26 16:03:16 | Node/triagem-worker3 | [Normal] NodeHasSufficientMemory: Node triagem-worker3 status is now: NodeHasSufficientMemory (3x, first at 2026-12-26 16:03:16) |
+| 2026-12-26 16:03:16 | Node/triagem-worker3 | [Normal] NodeHasNoDiskPressure: Node triagem-worker3 status is now: NodeHasNoDiskPressure (3x, first at 2026-12-26 16:03:16) |
+| 2026-12-26 16:03:16 | Node/triagem-worker3 | [Normal] NodeHasSufficientPID: Node triagem-worker3 status is now: NodeHasSufficientPID (3x, first at 2026-12-26 16:03:16) |
+| 2026-12-26 16:03:16 | Node/triagem-worker3 | [Normal] NodeAllocatableEnforced: Updated Node Allocatable limit across pods |
+| 2026-12-26 16:03:18 | Node/triagem-worker3 | [Normal] Starting:  |
+| 2026-12-26 16:03:20 | Node/triagem-worker3 | [Normal] RegisteredNode: Node triagem-worker3 event: Registered Node triagem-worker3 in Controller |
+| 2026-12-26 16:03:26 | Node/triagem-worker3 | [Normal] NodeHasInsufficientMemory: Node triagem-worker3 status is now: NodeHasInsufficientMemory (6x, first at 2026-12-26 16:03:26) |
+| 2026-12-26 16:03:28 | Node/triagem-worker3 | [Normal] NodeReady: Node triagem-worker3 status is now: NodeReady |
+| 2026-12-26 16:07:26 | Node/triagem-worker3 | [Warning] EvictionThresholdMet: Attempting to reclaim memory (25x, first at 2026-12-26 16:03:26) |
 
 ## Collection gaps
 

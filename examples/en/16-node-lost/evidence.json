@@ -3,7 +3,7 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/nodelost",
-  "collectedAt": "2026-12-26T18:39:37Z",
+  "collectedAt": "2026-12-26T19:09:05Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
   "cliVersion": "v0.16.0-4-g66af68f",
@@ -53,7 +53,7 @@
       "code": "DeploymentReplicasNotReady",
       "category": "deployment",
       "object": "Deployment/nodelost",
-      "text": "deployment with 0 of 2 replicas ready"
+      "text": "deployment with 1 of 2 replicas ready"
     },
     {
       "code": "DeploymentConditionFalse",
@@ -62,75 +62,70 @@
       "condition": "Available",
       "reason": "MinimumReplicasUnavailable",
       "text": "condition Available=False (MinimumReplicasUnavailable)",
-      "at": "2026-12-26T18:39:37Z"
+      "at": "2026-12-26T19:09:05Z"
     },
     {
       "code": "DeploymentCurrentRevision",
       "category": "deployment",
       "object": "ReplicaSet/nodelost-7c748d696c",
       "text": "current revision 1 created (app=busybox:1.36, agent=busybox:1.36)",
-      "at": "2026-12-26T18:38:49Z"
+      "at": "2026-12-26T19:08:10Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/nodelost-7c748d696c-sxdd7",
+      "object": "Pod/nodelost-7c748d696c-8wm8h",
       "reason": "NodeNotReady",
-      "text": "Pod/nodelost-7c748d696c-sxdd7: NodeNotReady 1x; last message: Node is not ready",
-      "at": "2026-12-26T18:39:37Z"
+      "text": "Pod/nodelost-7c748d696c-8wm8h: NodeNotReady 1x; last message: Node is not ready",
+      "at": "2026-12-26T19:09:05Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/nodelost-7c748d696c-zxqxf",
+      "object": "Pod/nodelost-7c748d696c-h84l5",
       "reason": "NodeNotReady",
-      "text": "Pod/nodelost-7c748d696c-zxqxf: NodeNotReady 1x; last message: Node is not ready",
-      "at": "2026-12-26T18:39:37Z"
+      "text": "Pod/nodelost-7c748d696c-h84l5: NodeNotReady 1x; last message: Node is not ready",
+      "at": "2026-12-26T19:09:05Z"
     }
   ],
   "findings": [
     {
       "code": "NodeNotReady",
       "object": "Node/triagem-worker2",
-      "text": "pods nodelost-7c748d696c-sxdd7, nodelost-7c748d696c-zxqxf: node triagem-worker2 lost contact with the control plane \u003c1 min ago (Kubelet stopped posting node status): likely the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported",
+      "text": "pods nodelost-7c748d696c-8wm8h, nodelost-7c748d696c-h84l5: node triagem-worker2 lost contact with the control plane \u003c1 min ago (Kubelet stopped posting node status): likely the machine is off, its kubelet stopped, or the network between them failed; the phase and the container states of its pods are the last ones reported",
       "evidence": [
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/node/conditions/3/status",
           "value": "Unknown"
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/node/conditions/3/reason",
           "value": "NodeStatusUnknown"
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/node/conditions/3/message",
           "value": "Kubelet stopped posting node status."
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/node/conditions/3/lastTransition",
-          "value": "2026-12-26T18:39:37Z"
+          "value": "2026-12-26T19:09:05Z"
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/collectedAt",
-          "value": "2026-12-26T18:39:37Z"
+          "value": "2026-12-26T19:09:05Z"
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/node/taints/0",
           "value": "node.kubernetes.io/unreachable:NoSchedule"
         },
         {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
-          "path": "/node/taints/1",
-          "value": "node.kubernetes.io/unreachable:NoExecute"
-        },
-        {
-          "file": "pods/nodelost-7c748d696c-sxdd7/evidence.json",
+          "file": "pods/nodelost-7c748d696c-8wm8h/evidence.json",
           "path": "/events/12/message",
           "value": "Node triagem-worker2 status is now: NodeNotReady"
         }
@@ -146,29 +141,29 @@
   "deployment": {
     "namespace": "triagem-lab",
     "name": "nodelost",
-    "uid": "4a8ecd4f-9afe-4c0a-9e9b-a40354f1256f",
+    "uid": "71277932-d630-4733-bafa-8c0a28711705",
     "revision": "1",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-26T18:38:49Z",
+    "createdAt": "2026-12-26T19:08:10Z",
     "desired": 2,
-    "ready": 0,
+    "ready": 1,
     "updated": 2,
-    "available": 0,
-    "unavailable": 2,
+    "available": 1,
+    "unavailable": 1,
     "conditions": [
       {
         "type": "Progressing",
         "status": "True",
         "reason": "NewReplicaSetAvailable",
         "message": "ReplicaSet \"nodelost-7c748d696c\" has successfully progressed.",
-        "lastTransition": "2026-12-26T18:38:49Z"
+        "lastTransition": "2026-12-26T19:08:10Z"
       },
       {
         "type": "Available",
         "status": "False",
         "reason": "MinimumReplicasUnavailable",
         "message": "Deployment does not have minimum availability.",
-        "lastTransition": "2026-12-26T18:39:37Z"
+        "lastTransition": "2026-12-26T19:09:05Z"
       }
     ],
     "replicaSets": [
@@ -182,7 +177,7 @@
         ],
         "desired": 2,
         "ready": 0,
-        "createdAt": "2026-12-26T18:38:49Z"
+        "createdAt": "2026-12-26T19:08:10Z"
       }
     ],
     "podsTotal": 2,
@@ -199,7 +194,7 @@
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "nodelost-7c748d696c-sxdd7",
+        "name": "nodelost-7c748d696c-8wm8h",
         "phase": "Running",
         "ready": "2/2",
         "restarts": 0,
@@ -207,7 +202,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "nodelost-7c748d696c-zxqxf",
+        "name": "nodelost-7c748d696c-h84l5",
         "phase": "Running",
         "ready": "2/2",
         "restarts": 0,
@@ -223,28 +218,28 @@
       "message": "Scaled up replica set nodelost-7c748d696c from 0 to 2",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T18:38:49Z",
-      "lastSeen": "2026-12-26T18:38:49Z"
+      "firstSeen": "2026-12-26T19:08:10Z",
+      "lastSeen": "2026-12-26T19:08:10Z"
     },
     {
       "object": "ReplicaSet/nodelost-7c748d696c",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: nodelost-7c748d696c-sxdd7",
+      "message": "Created pod: nodelost-7c748d696c-8wm8h",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T18:38:49Z",
-      "lastSeen": "2026-12-26T18:38:49Z"
+      "firstSeen": "2026-12-26T19:08:10Z",
+      "lastSeen": "2026-12-26T19:08:10Z"
     },
     {
       "object": "ReplicaSet/nodelost-7c748d696c",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: nodelost-7c748d696c-zxqxf",
+      "message": "Created pod: nodelost-7c748d696c-h84l5",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T18:38:49Z",
-      "lastSeen": "2026-12-26T18:38:49Z"
+      "firstSeen": "2026-12-26T19:08:10Z",
+      "lastSeen": "2026-12-26T19:08:10Z"
     }
   ],
   "gaps": [],
@@ -252,7 +247,7 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/nodelost-7c748d696c-sxdd7",
-    "pods/nodelost-7c748d696c-zxqxf"
+    "pods/nodelost-7c748d696c-8wm8h",
+    "pods/nodelost-7c748d696c-h84l5"
   ]
 }
