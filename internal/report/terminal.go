@@ -30,8 +30,9 @@ func Terminal(p *evidence.Package, loc *time.Location) string {
 	m.f("\n")
 
 	if len(p.Findings) > 0 {
-		lines := make([]string, len(p.Findings))
-		for i, h := range p.Findings {
+		hypotheses := m.hypotheses(p)
+		lines := make([]string, len(hypotheses))
+		for i, h := range hypotheses {
 			lines[i] = h.Code + ": " + sentence(h.Text)
 		}
 		list(m.msg.T("Hypotheses (fixed rules, not a confirmed root cause):"), lines)
