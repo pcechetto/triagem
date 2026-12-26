@@ -28,7 +28,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 | `raw/node.yaml` | node package only | Node object without `status.images`, annotations redacted or masked |
 | `raw/logs/<container>.log` and `.previous.log` | whoever needs the full log | The last `parameters.tailLines` lines or, when they take more than `parameters.logByteLimit` bytes, fewer of them, with the `LogStartOmitted` gap. Credentials masked. An empty log produces no file |
 | `alerts.json` | whoever looks for an app of a node that is down | Only from [`triagem serve`](webhook.md#a-node-that-goes-down), in the package of a node that lost contact: the alerts that this package answers, in `alerts[]` with `kind`, `target` (`<namespace>/<name>`), `source`, `alert`, `id`, `startsAt` and `receivedAt`. Alerts may be added after the collection, so it is a separate file |
-| `pods/<pod>/` | deployment package | One full subpackage per problematic pod or, if there is none, for one healthy pod as a reference |
+| `pods/<pod>/` | deployment package | One full subpackage per problematic pod, up to `parameters.maxPods`: one of each state and reason first, then one of each revision and node. If none has a problem now, also one healthy pod as a reference. The pods in their normal removal only take what is left |
 
 ## Main fields of `evidence.json`
 

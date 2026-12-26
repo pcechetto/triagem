@@ -66,7 +66,7 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 ### Pods coletados
 
-pods problemáticos (não prontos, com restarts, Pending, em remoção ou encerrados): 1 de 1.
+pods problemáticos (não prontos, com restarts, Pending, presos na remoção ou encerrados): 1 de 1.
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|

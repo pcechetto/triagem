@@ -400,17 +400,28 @@ func podReady(pod corev1.Pod) bool {
 
 // look is what a pod shows of its problem. The pods that look the same are, most of the
 // time, copies of one problem.
-func look(pod corev1.Pod, severity int) string {
-	if severity != 4 {
-		return strconv.Itoa(severity)
-	}
-	return cmp.Or(waitingReason(pod), string(pod.Status.Phase))
+func look(pod corev1.Pod) string {
+	state, reason, _ := podState(pod)
+	return state + "/" + reason
 }
 
-// pickPods returns the problematic pods, up to max. When they do not fit, one of each
-// look comes before a second of any: 5 pods waiting for a node would leave out the one that
-// crashes. When no pod has a problem now, only restarts, ended pods or pods being deleted, a
-// healthy one goes along as reference, as the others do not tell how the app is.
+// place is where the pod comes from: its ReplicaSet, which is a revision, and its node.
+func place(pod corev1.Pod) string {
+	var rs types.UID
+	if ref := metav1.GetControllerOf(&pod); ref != nil {
+		rs = ref.UID
+	}
+	return string(rs) + "/" + pod.Spec.NodeName
+}
+
+// pickPods returns the problematic pods, up to max. When they do not fit, one of each look
+// comes first: 5 pods waiting for a node would leave out the one that crashes. Then one of
+// each look in each place, as the same look on another node or in another revision may have
+// another cause. When no pod has a problem now, only restarts or ended pods, a healthy one
+// goes along as reference, as the others do not tell how the app is.
+//
+// A pod in its normal removal, as in a scale-down, is not a problem: it only takes a slot
+// that nothing else needs.
 func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, string) {
 	if len(pods) == 0 {
 		return nil, msg.T("no pods found for the deployment")
@@ -420,48 +431,82 @@ func pickPods(pods []corev1.Pod, max int, msg i18n.Printer) ([]corev1.Pod, strin
 		g        int
 		restarts int32
 	}
-	var problematic []item
+	var problematic, deleting []item
 	var ref *corev1.Pod
 	for i, pod := range pods {
-		if g, r := severity(pod); g > 0 {
+		state, _, _ := podState(pod)
+		g, r := severity(pod)
+		switch {
+		case state == evidence.PodStateDeleting:
+			deleting = append(deleting, item{pod, g, r})
+		case g > 0:
 			problematic = append(problematic, item{pod, g, r})
-		} else if ref == nil || pod.Name < ref.Name {
+		case ref == nil || pod.Name < ref.Name:
 			ref = &pods[i]
 		}
-	}
-	if len(problematic) == 0 {
-		return []corev1.Pod{*ref}, msg.Tf("no problematic pods among %d; 1 collected as reference", len(pods))
 	}
 	bySeverity := func(a, b item) int {
 		return cmp.Or(cmp.Compare(b.g, a.g), cmp.Compare(b.restarts, a.restarts), cmp.Compare(a.pod.Name, b.pod.Name))
 	}
 	slices.SortStableFunc(problematic, bySeverity)
-	criteria := msg.Tf("problematic pods (not ready, with restarts, Pending, being deleted or ended): %d of %d", len(problematic), len(pods))
+	slices.SortStableFunc(deleting, bySeverity)
+
+	var criteria string
+	switch {
+	case len(problematic) > 0:
+		criteria = msg.Tf("problematic pods (not ready, with restarts, Pending, stuck in their removal or ended): %d of %d", len(problematic), len(pods))
+	case ref != nil:
+		criteria = msg.Tf("no problematic pods among %d; 1 collected as reference", len(pods))
+	default:
+		criteria = msg.Tf("no problematic pods among %d", len(pods))
+	}
 	if max > 0 && len(problematic) > max {
-		criteria += msg.Tf("; collected %d, the most severe of each state first (--max-pods)", max)
-		var first, repeated []item
-		seen := map[string]bool{}
+		criteria += msg.Tf("; collected %d, the most severe of each state first, then of each revision and node (--max-pods)", max)
+		var first, second, repeated []item
+		looks, places := map[string]bool{}, map[string]bool{}
 		for _, it := range problematic {
-			if l := look(it.pod, it.g); !seen[l] {
-				seen[l] = true
+			if l := look(it.pod); !looks[l] {
+				looks[l], places[l+"/"+place(it.pod)] = true, true
 				first = append(first, it)
 			} else {
 				repeated = append(repeated, it)
 			}
 		}
-		problematic = append(first, repeated...)[:max]
+		repeated = slices.DeleteFunc(repeated, func(it item) bool {
+			k := look(it.pod) + "/" + place(it.pod)
+			if places[k] {
+				return false
+			}
+			places[k] = true
+			second = append(second, it)
+			return true
+		})
+		problematic = slices.Concat(first, second, repeated)[:max]
 		slices.SortStableFunc(problematic, bySeverity)
 	}
 	if n := len(problematic); ref != nil && max > 0 && n == max && n > 1 && problematic[0].g == 1 {
 		problematic = problematic[:n-1]
 	}
-	out := make([]corev1.Pod, len(problematic), len(problematic)+1)
-	for i, it := range problematic {
-		out[i] = it.pod
+	out := make([]corev1.Pod, 0, len(problematic)+1)
+	for _, it := range problematic {
+		out = append(out, it.pod)
 	}
-	if ref != nil && problematic[0].g <= 2 && (max <= 0 || len(out) < max) {
+	switch {
+	case ref == nil:
+	case len(problematic) == 0:
+		out = append(out, *ref)
+	case problematic[0].g <= 2 && (max <= 0 || len(out) < max):
 		out = append(out, *ref)
 		criteria += msg.T("; and 1 healthy pod as reference")
+	}
+	if n := len(deleting); n > 0 {
+		if max > 0 {
+			n = min(n, max-len(out))
+		}
+		for _, it := range deleting[:n] {
+			out = append(out, it.pod)
+		}
+		criteria += msg.Tf("; being deleted, which is not a problem in itself: %d, and %d of them collected", len(deleting), n)
 	}
 	return out, criteria
 }

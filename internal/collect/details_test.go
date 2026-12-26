@@ -208,7 +208,7 @@ func TestPickPods(t *testing.T) {
 	}{
 		{0, order, "9 of 10"},
 		{9, order, "9 of 10"},
-		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts, Pending, being deleted or ended): 9 of 10; collected 3, the most severe of each state first (--max-pods)"},
+		{3, "waiting pending unready-a", "problematic pods (not ready, with restarts, Pending, stuck in their removal or ended): 9 of 10; collected 3, the most severe of each state first, then of each revision and node (--max-pods)"},
 		{1, "waiting", "collected 1, the most severe"},
 	} {
 		for _, reversed := range []bool{false, true} {
@@ -267,6 +267,12 @@ func TestPickPodsVariety(t *testing.T) {
 	}{
 		{"one of each look first", append(pendings[:3:3], pod("unready", running, false, 0, "", nil), pod("image", pending, false, 0, "ImagePullBackOff", nil)), 3, "image p1 unready"},
 		{"the ones being deleted come last", append(leaving[:2:2], pod("unready", running, false, 0, "", nil)), 1, "unready"},
+		{"and only in the slots that are left", append(leaving[:2:2], pod("unready", running, false, 0, "", nil)), 2, "unready t1"},
+		{"a scale-down of a healthy app", append(leaving[:2:2], healthy), 5, "healthy t1 t2"},
+		{"the reference before the ones being deleted", append(leaving[:2:2], healthy), 1, "healthy"},
+		{"everything is being deleted", leaving, 5, "t1 t2"},
+		{"in a loop and running now, or never ready", []corev1.Pod{pod("loop-1", running, false, 5, "", nil), pod("loop-2", running, false, 4, "", nil), pod("never", running, false, 0, "", nil)},
+			2, "loop-1 never"},
 		{"stuck in its removal", append(evicted[:1:1], pod("stuck", running, false, 0, "", &old)), 1, "stuck"},
 		{"ended ones leave room for a healthy pod", append(evicted[:3:3], healthy), 3, "e1 e2 healthy"},
 		{"an old restart, with a reference", []corev1.Pod{pod("restarted", running, true, 1, "", nil), healthy}, 5, "restarted healthy"},
@@ -281,6 +287,48 @@ func TestPickPodsVariety(t *testing.T) {
 		if strings.Join(names, " ") != c.want || strings.Contains(criteria, "as reference") != slices.Contains(names, "healthy") {
 			t.Errorf("%s: %q (%s); want %q", c.name, names, criteria, c.want)
 		}
+	}
+}
+
+// The same look on another node or in another revision comes before a second one of the same
+// place, and never before another look.
+func TestPickPodsPlaces(t *testing.T) {
+	pod := func(name, rs, node, waiting string) corev1.Pod {
+		p := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: name, OwnerReferences: []metav1.OwnerReference{{UID: typesUID(rs), Controller: ptr(true)}}},
+			Spec: corev1.PodSpec{NodeName: node}, Status: corev1.PodStatus{Phase: corev1.PodRunning}}
+		if waiting != "" {
+			p.Status.ContainerStatuses = []corev1.ContainerStatus{{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: waiting}}}}
+		}
+		return p
+	}
+	const crash = "CrashLoopBackOff"
+	pods := []corev1.Pod{
+		pod("a1", "new", "n1", crash), pod("a2", "new", "n1", crash), pod("a3", "new", "n1", crash),
+		pod("b1", "new", "n2", crash), pod("c1", "new", "n3", crash), pod("d1", "old", "n1", crash),
+		pod("z1", "new", "n1", ""), pod("z2", "new", "n1", ""),
+	}
+	for max, want := range map[int]string{1: "a1", 2: "a1 z1", 3: "a1 b1 z1", 5: "a1 b1 c1 d1 z1", 6: "a1 a2 b1 c1 d1 z1", 8: "a1 a2 a3 b1 c1 d1 z1 z2"} {
+		got, _ := pickPods(pods, max, i18n.Printer{})
+		var names []string
+		for _, p := range got {
+			names = append(names, p.Name)
+		}
+		if strings.Join(names, " ") != want {
+			t.Errorf("max %d: %q, want %q", max, names, want)
+		}
+	}
+
+	// What the criterion says about the ones being deleted.
+	now := metav1.Now()
+	leaving := pod("t1", "new", "n1", "")
+	leaving.DeletionTimestamp = &now
+	healthy := pod("h1", "new", "n1", "")
+	healthy.Status.Conditions = []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}
+	if _, got := pickPods([]corev1.Pod{leaving, healthy}, 1, i18n.Printer{}); got != "no problematic pods among 2; 1 collected as reference; being deleted, which is not a problem in itself: 1, and 0 of them collected" {
+		t.Error(got)
+	}
+	if _, got := pickPods([]corev1.Pod{leaving}, 1, i18n.Printer{}); got != "no problematic pods among 1; being deleted, which is not a problem in itself: 1, and 1 of them collected" {
+		t.Error(got)
 	}
 }
 

@@ -11,6 +11,11 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 ### Changed
 
 - The same hypothesis about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods. Before, 5 replicas with the same crash repeated it 5 times. `evidence.json` does not change: it has one for each pod.
+- When the problematic pods of a Deployment do not fit in `--max-pods`, the choice also tells apart the pods not ready with and without restarts, and then the revisions and the nodes. Before, all the pods not ready were one state, and a pod in a crash loop that was running at that moment could take the place of the ones that never get ready.
+
+### Fixed
+
+- The pods that a scale-down removes were counted as problematic, and took the slots of `--max-pods`: a healthy app that went from 28 to 10 replicas had 18 of them. They are now apart in `deployment.podSelection`, and only go into the package when there is a slot left. The ones still there more than 5 minutes after their grace period are a problem, as before.
 
 ## v0.16.0 (2026-12-26)
 
