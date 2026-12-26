@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-26 16:09:15
+- Coletado em: 2026-12-26 17:50:53
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.16.0-4-g66af68f
+- Versão do triagem: v0.17.0
 - Alvo recebido: `triagem-lab/volume-waiting`, resolvido como Pod triagem-lab/volume-waiting
   - Pod triagem-lab/volume-waiting existe
 
@@ -17,15 +17,15 @@
 - Restarts: 0
 - Último término: nenhum registrado
 - Condições do pod em False: PodReadyToStartContainers (PodSandboxNotReady), Ready (ContainersNotReady), ContainersReady (ContainersNotReady)
-- Eventos Warning: FailedAttachVolume 1x em Pod/volume-waiting, último em 2026-12-26 16:08:11
+- Eventos Warning: FailedAttachVolume 1x em Pod/volume-waiting, último em 2026-12-26 17:49:57
 - Log de `app`: nunca iniciou (ContainerCreating); sem logs
 
 ### Fatos principais
 
-- 2026-12-26 16:08:11: condição PodReadyToStartContainers=False (PodSandboxNotReady)
-- 2026-12-26 16:08:11: condição Ready=False (ContainersNotReady)
-- 2026-12-26 16:08:11: condição ContainersReady=False (ContainersNotReady)
-- 2026-12-26 16:08:11: Pod/volume-waiting: FailedAttachVolume 1x; última mensagem: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder
+- 2026-12-26 17:49:57: condição PodReadyToStartContainers=False (PodSandboxNotReady)
+- 2026-12-26 17:49:57: condição Ready=False (ContainersNotReady)
+- 2026-12-26 17:49:57: condição ContainersReady=False (ContainersNotReady)
+- 2026-12-26 17:49:57: Pod/volume-waiting: FailedAttachVolume 1x; última mensagem: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder
 
 ## Hipóteses
 
@@ -33,14 +33,14 @@ Vêm de regras fixas e não são causa raiz confirmada: confira a evidência cit
 
 ### VolumeNotMounting: Pod/volume-waiting
 
-O pod não inicia e aguarda o volume triagem-held (PersistentVolumeClaim held) há 1 min: ele ainda está ligado ao nó triagem-worker2 pelo pod volume-holder, e esse nó perdeu contato com o control plane: o Kubernetes mantém o volume ali enquanto esse pod existir, porque não sabe se o nó ainda grava nele.
+O pod não inicia e aguarda o volume triagem-held (PersistentVolumeClaim held) há <1 min: ele ainda está ligado ao nó triagem-worker2 pelo pod volume-holder, e esse nó perdeu contato com o control plane: o Kubernetes mantém o volume ali enquanto esse pod existir, porque não sabe se o nó ainda grava nele.
 
 Evidências:
 
 - `evidence.json` `/events/3/message`: `Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder`
 - `evidence.json` `/events/3/count`: `1`
-- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-26T19:08:11Z`
-- `evidence.json` `/collectedAt`: `2026-12-26T19:09:15Z`
+- `evidence.json` `/pod/conditions/4/lastTransition`: `2026-12-26T20:49:57Z`
+- `evidence.json` `/collectedAt`: `2026-12-26T20:50:53Z`
 - `evidence.json` `/pod/containers/0/state/reason`: `ContainerCreating`
 - `evidence.json` `/pod/claims/0/volumeName`: `triagem-held`
 - `evidence.json` `/pod/claims/0/heldBy/0/pod`: `volume-holder`
@@ -62,7 +62,7 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 - Containers prontos: 0/1
 - Nó: triagem-worker
 - QoS: Burstable
-- Criado em: 2026-12-26 16:08:11
+- Criado em: 2026-12-26 17:49:57
 
 ### Containers
 
@@ -88,11 +88,11 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-26 16:08:11 | no pod sandbox exists |
-| Initialized | True |  | 2026-12-26 16:08:11 |  |
-| Ready | False | ContainersNotReady | 2026-12-26 16:08:11 | containers with unready status: [app] |
-| ContainersReady | False | ContainersNotReady | 2026-12-26 16:08:11 | containers with unready status: [app] |
-| PodScheduled | True |  | 2026-12-26 16:08:11 |  |
+| PodReadyToStartContainers | False | PodSandboxNotReady | 2026-12-26 17:49:57 | no pod sandbox exists |
+| Initialized | True |  | 2026-12-26 17:49:57 |  |
+| Ready | False | ContainersNotReady | 2026-12-26 17:49:57 | containers with unready status: [app] |
+| ContainersReady | False | ContainersNotReady | 2026-12-26 17:49:57 | containers with unready status: [app] |
+| PodScheduled | True |  | 2026-12-26 17:49:57 |  |
 
 ## Nó do pod: triagem-worker
 
@@ -102,19 +102,19 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 16:03:16 | kubelet has sufficient memory available |
-| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 16:03:16 | kubelet has no disk pressure |
-| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 16:03:16 | kubelet has sufficient PID available |
-| Ready | True | KubeletReady | 2026-12-26 16:03:29 | kubelet is posting ready status |
+| MemoryPressure | False | KubeletHasSufficientMemory | 2026-12-26 17:45:04 | kubelet has sufficient memory available |
+| DiskPressure | False | KubeletHasNoDiskPressure | 2026-12-26 17:45:04 | kubelet has no disk pressure |
+| PIDPressure | False | KubeletHasSufficientPID | 2026-12-26 17:45:04 | kubelet has sufficient PID available |
+| Ready | True | KubeletReady | 2026-12-26 17:45:17 | kubelet is posting ready status |
 
 ### Alocação (soma dos pods não terminados contra allocatable)
 
 | Recurso | Allocatable | Requests | % | Limits | % |
 |---|---|---|---|---|---|
-| cpu | 4 | 270m | 6.8% | 0 | 0.0% |
-| memory | 5.8 Gi | 290 Mi | 4.9% | 880 Mi | 14.9% |
+| cpu | 4 | 325m | 8.1% | 0 | 0.0% |
+| memory | 5.8 Gi | 298 Mi | 5.0% | 880 Mi | 14.9% |
 | ephemeral-storage | 39.1 Gi | 0 | 0.0% | 0 | 0.0% |
-| pods | 110 | 28 | 25.5% | - | - |
+| pods | 110 | 26 | 23.6% | - | - |
 
 ### Pods do nó (por restarts)
 
@@ -122,43 +122,42 @@ Listados: pods do namespace triagem-lab, pods com restarts ou não prontos, os d
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Request de memória |
 |---|---|---|---|---|---|
-| triagem-lab/exitszero-6765dbb7cb-2pgm5 | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/liveness-7b94f5649c-2w492 | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/startup-ccfb9f6d9-j2vtg | Running | 0/1 | 6 | Completed | 16 Mi |
-| triagem-lab/crashloop-7c6cd645cc-pxpbx | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/noprogram-595fddb85c-kqldv | Running | 0/1 | 5 | StartError | 8 Mi |
-| triagem-lab/rollout-657959664b-2b2kc | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-c2994 | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-d8bpn | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-jdldt | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-kgr4p | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-psd27 | Running | 0/1 | 5 | Error | 8 Mi |
-| triagem-lab/rollout-657959664b-s86r5 | Running | 0/1 | 5 | Error | 8 Mi |
-| kube-system/kindnet-qk9zw | Running | 1/1 | 0 | - | 50 Mi |
-| triagem-lab/configmap-7d9f8c569f-r5s7c | Pending | 0/1 | 0 | CreateContainerConfigError | 16 Mi |
-| triagem-lab/rollout-79b87db4b8-56qsh | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-6j5qq | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-6jq7f | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-c8zln | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-d5nx4 | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-dx296 | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-f7wvh | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-lkwjx | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-pkkm8 | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-q9bl5 | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-swz58 | Running | 1/1 | 0 | - | 8 Mi |
-| triagem-lab/rollout-79b87db4b8-xp5l2 | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/noprogram-595fddb85c-bvdr9 | Running | 0/1 | 5 | StartError | 8 Mi |
+| triagem-lab/rollout-657959664b-bjgs2 | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-bnsw4 | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-gtnp2 | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-ll45p | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-s8x5n | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-t24xx | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/rollout-657959664b-xglch | Running | 0/1 | 5 | Error | 8 Mi |
+| triagem-lab/oomkill-7df4bd888d-np86q | Running | 0/1 | 4 | OOMKilled | 32 Mi |
+| kube-system/kindnet-b88zv | Running | 1/1 | 0 | - | 50 Mi |
+| triagem-lab/imagepull-949f7965b-6sdhz | Pending | 0/1 | 0 | ImagePullBackOff | 16 Mi |
+| triagem-lab/initwait-8699d6c4b4-z6794 | Pending | 0/1 | 0 | PodInitializing | 16 Mi |
+| triagem-lab/migration-6gfvv | Failed | 0/1 | 0 | - | 8 Mi |
+| triagem-lab/readiness-855686655b-hxdjf | Running | 1/2 | 0 | - | 24 Mi |
+| triagem-lab/rollout-79b87db4b8-2xbbv | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-6zjlt | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-75hqh | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-8kf9c | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-n6dj4 | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-pgr2t | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-qmphg | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-qtjn6 | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/rollout-79b87db4b8-zh7bj | Running | 1/1 | 0 | - | 8 Mi |
+| triagem-lab/sandbox-865b6874bf-j5fbw | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
+| triagem-lab/volume-585856555d-gkhrr | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 | triagem-lab/volume-waiting | Pending | 0/1 | 0 | ContainerCreating | 8 Mi |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-26 16:03:19 | Node/triagem-worker | [Normal] Starting:  |
-| 2026-12-26 16:03:29 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
-| 2026-12-26 16:08:11 | Pod/volume-waiting | pod criado |
-| 2026-12-26 16:08:11 | Pod/volume-waiting | [Normal] Scheduled: Successfully assigned triagem-lab/volume-waiting to triagem-worker |
-| 2026-12-26 16:08:11 | Pod/volume-waiting | [Warning] FailedAttachVolume: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder |
+| 2026-12-26 17:45:07 | Node/triagem-worker | [Normal] Starting:  |
+| 2026-12-26 17:45:17 | Node/triagem-worker | [Normal] NodeReady: Node triagem-worker status is now: NodeReady |
+| 2026-12-26 17:49:57 | Pod/volume-waiting | pod criado |
+| 2026-12-26 17:49:57 | Pod/volume-waiting | [Normal] Scheduled: Successfully assigned triagem-lab/volume-waiting to triagem-worker |
+| 2026-12-26 17:49:57 | Pod/volume-waiting | [Warning] FailedAttachVolume: Waiting for detach for volume "triagem-held" Volume is already used by pod(s) volume-holder |
 
 ## Lacunas da coleta
 
