@@ -30,6 +30,8 @@ Then, in a new terminal:
 triagem doctor --context <cluster>      # checks access; changes nothing
 ```
 
+To complete commands, contexts and flags with Tab, see [Completion](docs/install.md#completion).
+
 Per-system details and common problems: [`docs/install.md`](docs/install.md) ([em português](docs/install.pt-BR.md)).
 
 ## Usage

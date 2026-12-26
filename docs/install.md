@@ -129,6 +129,17 @@ triagem speaks English unless it finds Portuguese, in this order: `--lang pt-BR`
 
 To check without changing anything: `triagem --help` [L] shows the help in the chosen language. The installers follow the same rule for their own messages.
 
+### Completion
+
+With it, Tab completes the commands and the flags, the contexts of your kubeconfig in `--context`, and the values of `--type` and `--lang`. It never calls the cluster, so it does not offer pods or namespaces.
+
+| Shell | To turn it on (new terminals) |
+|---|---|
+| bash | `echo 'source <(triagem completion bash)' >> ~/.bashrc` [M]. Needs the `bash-completion` package and bash 4 or later: not the bash of macOS |
+| zsh | `echo 'source <(triagem completion zsh)' >> ~/.zshrc` [M]. The `.zshrc` needs `autoload -U compinit; compinit` before this line |
+| fish | `mkdir -p ~/.config/fish/completions; triagem completion fish > ~/.config/fish/completions/triagem.fish` [M] |
+| PowerShell | `if (!(Test-Path $PROFILE)) { New-Item -Force $PROFILE }; Add-Content $PROFILE 'triagem completion powershell \| Out-String \| Invoke-Expression'` [M] |
+
 ### Read-only
 
 Every request to the kube-apiserver goes through a guard in the client itself before leaving the machine. It allows only GET and HEAD and blocks secrets, configmaps, exec, attach, portforward and proxy, even if your credential allows them. The only exception is the SelfSubjectAccessReview POST used by `doctor`, which writes nothing. The cluster audit log records you as the one who collected.

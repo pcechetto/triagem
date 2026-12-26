@@ -90,7 +90,7 @@ func main() {
 	// texts are already translated; that is why --lang is read here, before cobra.
 	lang, langErr := i18n.Detect(langFlag(os.Args[1:]), os.Getenv)
 	root := newRoot(i18n.New(lang))
-	if langErr != nil {
+	if langErr != nil && !completing(os.Args[1:]) { // --lang p<Tab> is not a wrong language yet
 		fmt.Fprintln(os.Stderr, "Error:", langErr)
 		os.Exit(1)
 	}
@@ -142,7 +142,7 @@ portforward and proxy.`),
 	}
 	root.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
 		if cmd == root { // triagem -n shop api
-			return fmt.Errorf("%w\n  -> %s", err, msg.Tf("the command comes first: %s", "triagem collect <target> -n <namespace>"))
+			return fmt.Errorf("%w\n  -> %s", err, msg.Tf("the command comes first: %s", msg.T("triagem collect <target> -n <namespace>")))
 		}
 		return fmt.Errorf("%w\n  -> %s", err, msg.Tf("for the flags, use: %s", cmd.CommandPath()+" --help"))
 	})
@@ -167,6 +167,7 @@ portforward and proxy.`),
 				fmt.Fprintln(cmd.OutOrStdout(), version)
 			},
 		})
+	completeFlags(root, o)
 	return root
 }
 

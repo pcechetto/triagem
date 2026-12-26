@@ -8,6 +8,12 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - The terminal shows the result of a collection: what was observed and the hypotheses or, when no rule matched, the key facts. Before, it only had the path of the package. It goes to stderr, without colors or control characters that came in a log; stdout still has only the line with the path.
 - The terminal shows the progress: the target, the context and the `--timeout` when the collection starts, and each pod of a Deployment.
+- Tab completes the contexts of the kubeconfig in `--context`, and the values of `--type` and `--lang`. It never calls the cluster. How to turn it on in each shell: [Completion](docs/install.md#completion).
+- The error for a `--kubeconfig` file that does not exist says what to do.
+
+### Fixed
+
+- Tab offered the files of the folder as the target of a collection.
 
 ## v0.15.1 (2026-12-25)
 

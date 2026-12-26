@@ -30,6 +30,8 @@ Depois, num terminal novo:
 triagem doctor --context <cluster>      # confere acesso; não altera nada
 ```
 
+Para completar comandos, contextos e flags com Tab, veja [Completion](docs/install.pt-BR.md#completion).
+
 Detalhes por sistema e problemas comuns: [`docs/install.pt-BR.md`](docs/install.pt-BR.md).
 
 ## Uso

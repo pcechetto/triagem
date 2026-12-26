@@ -4,6 +4,7 @@ package kube
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"net/http"
 	"slices"
@@ -74,10 +75,7 @@ const (
 // Config builds the rest.Config; exported for doctor, which needs one client
 // with and one without impersonation.
 func Config(o Options) (*rest.Config, string, error) {
-	rules := clientcmd.NewDefaultClientConfigLoadingRules()
-	if o.Kubeconfig != "" {
-		rules.ExplicitPath = o.Kubeconfig
-	}
+	rules := loadingRules(o)
 	overrides := &clientcmd.ConfigOverrides{CurrentContext: o.Context}
 	cc := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(rules, overrides)
 
@@ -87,7 +85,11 @@ func Config(o Options) (*rest.Config, string, error) {
 		return nil, "", errors.New(o.Msg.T("no kubeconfig found: pass --kubeconfig, set KUBECONFIG or create ~/.kube/config (EKS: aws eks update-kubeconfig; Rancher: download the cluster's kubeconfig)"))
 	}
 	if err != nil {
+		missing := o.Kubeconfig != "" && errors.Is(err, fs.ErrNotExist)
 		err = fmt.Errorf(o.Msg.T("loading cluster configuration: %w"), err)
+		if missing {
+			return nil, "", fmt.Errorf("%w\n  -> %s", err, o.Msg.T("check the path in --kubeconfig, or leave the flag out to use KUBECONFIG or ~/.kube/config"))
+		}
 		if raw, rawErr := cc.RawConfig(); rawErr == nil && o.Context != "" && raw.Contexts[o.Context] == nil && len(raw.Contexts) > 0 {
 			err = fmt.Errorf("%w\n  -> %s", err, o.Msg.Tf("contexts of the kubeconfig: %s", someContexts(slices.Sorted(maps.Keys(raw.Contexts)), o.Context)))
 		}
@@ -142,11 +144,7 @@ func someContexts(names []string, asked string) string {
 // the context sets none. It does not use ClientConfig.Namespace(), which returns
 // "default" in that case and would confuse "not set" with "default".
 func ContextNamespace(o Options) string {
-	rules := clientcmd.NewDefaultClientConfigLoadingRules()
-	if o.Kubeconfig != "" {
-		rules.ExplicitPath = o.Kubeconfig
-	}
-	raw, err := rules.Load()
+	raw, err := loadingRules(o).Load()
 	if err != nil {
 		return ""
 	}
@@ -158,6 +156,25 @@ func ContextNamespace(o Options) string {
 		return ctx.Namespace
 	}
 	return ""
+}
+
+// Contexts returns the names of the contexts of the kubeconfig, sorted, for shell completion.
+// It only reads the file. A kubeconfig that cannot be read has none.
+func Contexts(o Options) []string {
+	raw, err := loadingRules(o).Load()
+	if err != nil {
+		return nil
+	}
+	return slices.Sorted(maps.Keys(raw.Contexts))
+}
+
+// loadingRules tells where the kubeconfig is: --kubeconfig, KUBECONFIG or ~/.kube/config.
+func loadingRules(o Options) *clientcmd.ClientConfigLoadingRules {
+	rules := clientcmd.NewDefaultClientConfigLoadingRules()
+	if o.Kubeconfig != "" {
+		rules.ExplicitPath = o.Kubeconfig
+	}
+	return rules
 }
 
 // applyReadOnlyGuard puts the read-only guard (readonly.go) on every client
