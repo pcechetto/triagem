@@ -124,6 +124,7 @@ func (m *md) deployment(d *evidence.Deployment, subdirs []string) {
 	if d.PodSelection == "" { // the pods were not listed: it is in the gaps
 		return
 	}
+	m.podGroups(d.PodGroups)
 	m.f("### %s\n\n%s.\n\n", m.msg.T("Collected pods"), d.PodSelection)
 	if len(d.SelectedPods) == 0 {
 		return
@@ -334,15 +335,22 @@ func (m *md) findings(fs []evidence.Finding) {
 
 // sentence starts the text with a capital letter and ends it with a period.
 func sentence(s string) string {
-	r := []rune(s)
-	if len(r) == 0 {
+	if s == "" {
 		return s
 	}
-	s = strings.ToUpper(string(r[0])) + string(r[1:])
+	s = upperFirst(s)
 	if !strings.HasSuffix(s, ".") {
 		s += "."
 	}
 	return s
+}
+
+func upperFirst(s string) string {
+	r := []rune(s)
+	if len(r) == 0 {
+		return s
+	}
+	return strings.ToUpper(string(r[0])) + string(r[1:])
 }
 
 // tag is what Markdown takes for the start of an HTML tag, and does not show.

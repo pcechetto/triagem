@@ -91,8 +91,29 @@ const (
 	GapClusterVersionUnavailable = "ClusterVersionUnavailable"
 )
 
+// States of the pods of a Deployment, in deployment.podGroups. A pod has only one: the first
+// that applies, in the order of severity() in internal/collect.
+const (
+	PodStateWaiting           = "Waiting"
+	PodStatePending           = "Pending"
+	PodStateNotReady          = "NotReady"
+	PodStateNotReadyRestarted = "NotReadyRestarted"
+	PodStateDeletionStuck     = "DeletionStuck"
+	PodStateRestarted         = "Restarted"
+	PodStateEnded             = "Ended"
+	PodStateDeleting          = "Deleting"
+	PodStateReady             = "Ready"
+)
+
+// PodStates is the order of the states in deployment.podGroups: the problems of now first.
+var PodStates = []string{
+	PodStateWaiting, PodStatePending, PodStateNotReady, PodStateNotReadyRestarted, PodStateDeletionStuck,
+	PodStateRestarted, PodStateEnded, PodStateDeleting, PodStateReady,
+}
+
 // Codes lists all codes by group (facts, findings, notes, gaps).
 var Codes = map[string][]string{
+	"podStates": PodStates,
 	"facts": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,
 		FactPodConditionFalse, FactPodStatusReason, FactClaimNotBound, FactDeploymentReplicasNotReady,

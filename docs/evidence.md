@@ -49,7 +49,8 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `pod.finalizers`: only in a pod being deleted, when it has any. The API server keeps the pod until the controller that put each one takes it out.
 - `pod.reason` and `pod.message`: set by the kubelet when it ends the pod, e.g. `Evicted` with the eviction message.
 - `pod.claims[]`: the PersistentVolumeClaims of the pod's volumes (`persistentVolumeClaim` and `ephemeral`): `name`, `volume` (the volume in the pod spec), `missing` (the claim does not exist), `phase` (`Pending`, `Bound` or `Lost`), `storageClass`, `accessModes`, `requested`, `capacity` and `volumeName` (the bound PersistentVolume). Their events go into `events[]` with `object` `PersistentVolumeClaim/<name>`. A claim that cannot be read keeps only `name` and `volume`, plus the `ClaimNotRead` gap. `heldBy[]` appears only when an event says that the volume is still in use by pods of the namespace on another node (`FailedAttachVolume`): up to 3 of them, with `pod`, `phase`, `owner` (`Kind/name`), `node`, `nodeReady` (`True`, `False` or `Unknown`, for a node that lost contact) and `deletionTimestamp`. A pod that no longer exists is left out.
-- `deployment`: replicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` by revision (`current` marks the current one), `podsTotal` (all the pods), `podsActive` (without the ones that ended or are being deleted, as the ReplicaSets count them; not in packages of v0.13.0 or earlier) and `podSelection` (criterion for the pods in `selectedPods`).
+- `deployment`: replicas (`desired`, `ready`, `updated`, `available`, `unavailable`), `conditions`, `replicaSets[]` by revision (`current` marks the current one), `podsTotal` (all the pods), `podsActive` (without the ones that ended or are being deleted, as the ReplicaSets count them; not in packages of v0.13.0 or earlier), `podGroups[]` and `podSelection` (criterion for the pods in `selectedPods`).
+- `deployment.podGroups[]`: how many of **all** the pods, collected or not, are in the same situation: `state` (see [States of the pods](#states-of-the-pods-deploymentpodgroupsstate)), `reason`, `revision`, `node` and `count`. The counts add up to `podsTotal`. `revision` is absent when the ReplicaSets were not listed, and `node` when the pod was not scheduled. Not in packages of v0.16.0 or earlier. `summary.md` has them in a table, with the `Ready` ones in one line for each revision.
 - `node`: `conditions`, `info` (kernel, os, kubelet, runtime, architecture), `allocation[]` (sum of requests and limits against allocatable, as in `kubectl describe node` 1.38: a pod with a container without a CPU or memory limit adds nothing to the sum of that limit, because it can use more than the others allow), `pods[]` and `podSelection`. In a pod package, `pods[]` holds only the same namespace, pods with restarts or not ready (`Pending` included, but not the ones that ended), the agent of the network plugin (recognized by the names of the common ones, such as `aws-node`, `calico-node`, `canal`, `cilium` and `kube-flannel`), and the largest by memory request; `podsOmitted` counts the rest.
 - `pod.metrics` and `node.metrics`: current usage from metrics-server (`timestamp`, `window`, and `containers` by name or `usage`), in the units it reports: CPU in nanocores (`24905430n`), memory in Ki. `summary.md` shows them as `25m` and `148 Mi`.
 - `events[]`: `object`, `container`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` and `lastSeen`. `container` appears only when the event is about one container of the pod. It is left out of an event that Kubernetes made from many similar ones (its message starts with `(combined from similar events): `), as they may be of more than one container. In a pod package, routine node events are left out.
@@ -198,6 +199,22 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `PodGone` | the requested pod was not found, and the Deployment derived from the name was collected. The text says what is known: the ReplicaSet in the name exists, so the pod was of this Deployment and is gone; no ReplicaSet has that hash, so the pod may be of another cluster or namespace; or the ReplicaSet or the other namespaces could not be read. Only in the first case the package has `LogsLostWithPod` |
 | `LogsLostWithPod` | logs lost with the pod's removal |
 | `ClusterVersionUnavailable` | cluster version not obtained |
+
+### States of the pods (`deployment.podGroups[].state`)
+
+Each pod has only one, and they come in this order: the problems of now, then what is not one. They come from the status of the pod at the time of the collection: a container in a crash loop is `Waiting` between two runs and `NotReadyRestarted` during one, so the same problem may be in both.
+
+| State | Meaning |
+|---|---|
+| `Waiting` | a container is in waiting. `reason` is why, such as `CrashLoopBackOff`, `ImagePullBackOff` or `ContainerCreating` |
+| `Pending` | phase `Pending`, without a container in waiting other than for the init containers. `reason` is `Unschedulable` or `SchedulingGated` when the pod has no node because of that |
+| `NotReady` | not ready, and no container restarted |
+| `NotReadyRestarted` | not ready, and a container restarted |
+| `DeletionStuck` | still there more than 5 minutes after the end of its grace period |
+| `Restarted` | ready, and a container restarted |
+| `Ended` | phase `Failed` or `Succeeded`. `reason` is the one of the pod, such as `Evicted`, or else the phase |
+| `Deleting` | being deleted, still within the time above, as in a scale-down |
+| `Ready` | ready, and no container restarted |
 
 ## How to read what is missing
 
