@@ -233,7 +233,7 @@ func deployPackage(msg i18n.Printer) *evidence.Package {
 		PodsTotal:    1,
 		PodsActive:   1,
 		PodGroups:    []evidence.PodGroup{{State: evidence.PodStateNotReadyRestarted, Revision: "2", Node: "worker-1", Count: 1}},
-		PodSelection: msg.Tf("problematic pods (not ready, with restarts, Pending, being deleted or ended): %d of %d", 1, 1),
+		PodSelection: msg.Tf("problematic pods (not ready, with restarts, Pending, stuck in their removal or ended): %d of %d", 1, 1),
 		SelectedPods: []evidence.PodSummary{{Namespace: "lab", Name: "crashloop-79d86df4bc-q8w2e", Phase: "Running", Ready: "0/1", Restarts: 6, LastReason: "Error"}},
 	}
 	p.Gap(evidence.GapPodGone, msg.Tf("pod %s/%s no longer exists in the cluster; collected Deployment %s, derived from the name", "lab", "crashloop-79d86df4bc-zzzzz", "crashloop"))

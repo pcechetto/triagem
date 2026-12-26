@@ -66,7 +66,7 @@ Next steps (the commands shown only read; any change is up to you):
 
 ### Collected pods
 
-problematic pods (not ready, with restarts, Pending, being deleted or ended): 1 of 1.
+problematic pods (not ready, with restarts, Pending, stuck in their removal or ended): 1 of 1.
 
 | Pod | Phase | Ready | Restarts | Last reason | Package |
 |---|---|---|---|---|---|
