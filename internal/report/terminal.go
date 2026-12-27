@@ -40,11 +40,7 @@ func Terminal(p *evidence.Package, loc *time.Location) string {
 	}
 	m.f("%s\n", m.msg.T("No rule matched the collected data."))
 	if len(p.KeyFacts) > 0 {
-		lines := make([]string, len(p.KeyFacts))
-		for i, f := range p.KeyFacts {
-			lines[i] = m.fact(f)
-		}
-		list(m.msg.T("Key facts")+":", lines)
+		list(m.msg.T("Key facts")+":", m.keyFacts(p))
 	}
 	return m.b.String()
 }

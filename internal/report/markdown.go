@@ -396,8 +396,8 @@ func (m *md) facts(p *evidence.Package) {
 		return
 	}
 	m.f("### %s\n\n", m.msg.T("Key facts"))
-	for _, f := range p.KeyFacts {
-		m.f("- %s\n", visible(m.fact(f)))
+	for _, line := range m.keyFacts(p) {
+		m.f("- %s\n", visible(line))
 	}
 	m.f("\n")
 }
