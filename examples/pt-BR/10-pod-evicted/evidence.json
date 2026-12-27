@@ -3,10 +3,10 @@
   "language": "pt-BR",
   "kind": "pod",
   "target": "triagem-lab/pressure",
-  "collectedAt": "2026-12-26T20:48:25Z",
+  "collectedAt": "2026-12-27T02:32:13Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.17.0",
+  "cliVersion": "v0.18.0",
   "resolution": {
     "input": "triagem-lab/pressure",
     "resolved": "Pod triagem-lab/pressure",
@@ -57,15 +57,15 @@
       "condition": "MemoryPressure",
       "reason": "KubeletHasInsufficientMemory",
       "text": "nó triagem-worker3: condição MemoryPressure=True (KubeletHasInsufficientMemory)",
-      "at": "2026-12-26T20:45:14Z"
+      "at": "2026-12-27T02:23:16Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
       "object": "Node/triagem-worker3",
       "reason": "EvictionThresholdMet",
-      "text": "Node/triagem-worker3: EvictionThresholdMet 20x; última mensagem: Attempting to reclaim memory",
-      "at": "2026-12-26T20:48:24Z"
+      "text": "Node/triagem-worker3: EvictionThresholdMet 31x; última mensagem: Attempting to reclaim memory",
+      "at": "2026-12-27T02:28:16Z"
     },
     {
       "code": "WarningEvent",
@@ -73,7 +73,7 @@
       "object": "Pod/pressure",
       "reason": "Evicted",
       "text": "Pod/pressure: Evicted 1x; última mensagem: The node had condition: [MemoryPressure].",
-      "at": "2026-12-26T20:45:21Z"
+      "at": "2026-12-27T02:23:22Z"
     }
   ],
   "findings": [
@@ -119,14 +119,14 @@
   "pod": {
     "namespace": "triagem-lab",
     "name": "pressure",
-    "uid": "565664fa-da48-42cc-9f3f-61ac26ea3c61",
+    "uid": "f60c78d1-bb23-480f-b2f4-068f776f2f71",
     "phase": "Failed",
     "reason": "Evicted",
     "message": "Pod was rejected: The node had condition: [MemoryPressure]. ",
     "ready": "0/1",
     "nodeName": "triagem-worker3",
     "qos": "BestEffort",
-    "createdAt": "2026-12-26T20:45:21Z",
+    "createdAt": "2026-12-27T02:23:22Z",
     "conditions": null,
     "containers": [
       {
@@ -143,7 +143,10 @@
             "source": "literal, redacted"
           }
         ],
-        "logNote": "nunca iniciou (sem status); sem logs"
+        "logNote": "nunca iniciou (sem status); sem logs",
+        "logNoteCodes": [
+          "ContainerNeverStarted"
+        ]
       }
     ]
   },
@@ -155,28 +158,28 @@
         "status": "True",
         "reason": "KubeletHasInsufficientMemory",
         "message": "kubelet has insufficient memory available",
-        "lastTransition": "2026-12-26T20:45:14Z"
+        "lastTransition": "2026-12-27T02:23:16Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-26T20:45:04Z"
+        "lastTransition": "2026-12-27T02:23:06Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-26T20:45:04Z"
+        "lastTransition": "2026-12-27T02:23:06Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-26T20:45:15Z"
+        "lastTransition": "2026-12-27T02:23:18Z"
       }
     ],
     "capacity": {
@@ -186,7 +189,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053352Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -242,7 +245,7 @@
     "pods": [
       {
         "namespace": "kube-system",
-        "name": "kindnet-vl8zs",
+        "name": "kindnet-525hc",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -250,7 +253,7 @@
       },
       {
         "namespace": "kube-system",
-        "name": "kube-proxy-p8d2m",
+        "name": "kube-proxy-5rhcz",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0
@@ -274,8 +277,8 @@
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:05.998052Z",
-      "lastSeen": "2026-12-26T20:45:05.998052Z"
+      "firstSeen": "2026-12-27T02:23:08.231686Z",
+      "lastSeen": "2026-12-27T02:23:08.231686Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -283,9 +286,9 @@
       "reason": "NodeHasInsufficientMemory",
       "message": "Node triagem-worker3 status is now: NodeHasInsufficientMemory",
       "source": "kubelet",
-      "count": 5,
-      "firstSeen": "2026-12-26T20:45:14Z",
-      "lastSeen": "2026-12-26T20:45:14Z"
+      "count": 2,
+      "firstSeen": "2026-12-27T02:23:16Z",
+      "lastSeen": "2026-12-27T02:23:16Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -294,8 +297,8 @@
       "message": "Node triagem-worker3 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:15Z",
-      "lastSeen": "2026-12-26T20:45:15Z"
+      "firstSeen": "2026-12-27T02:23:18Z",
+      "lastSeen": "2026-12-27T02:23:18Z"
     },
     {
       "object": "Pod/pressure",
@@ -304,8 +307,8 @@
       "message": "The node had condition: [MemoryPressure]. ",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:21Z",
-      "lastSeen": "2026-12-26T20:45:21Z"
+      "firstSeen": "2026-12-27T02:23:22Z",
+      "lastSeen": "2026-12-27T02:23:22Z"
     },
     {
       "object": "Node/triagem-worker3",
@@ -313,9 +316,9 @@
       "reason": "EvictionThresholdMet",
       "message": "Attempting to reclaim memory",
       "source": "kubelet",
-      "count": 20,
-      "firstSeen": "2026-12-26T20:45:14Z",
-      "lastSeen": "2026-12-26T20:48:24Z"
+      "count": 31,
+      "firstSeen": "2026-12-27T02:23:16Z",
+      "lastSeen": "2026-12-27T02:28:16Z"
     }
   ],
   "gaps": [
