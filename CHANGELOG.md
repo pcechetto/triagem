@@ -4,6 +4,14 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Added
+
+- `evidence.json` now has, in codes and fields, what only the texts told. `schemaVersion` stays 3, and the collection makes no other request:
+  - `podGaps[]`, in the package of a Deployment: what could not be collected of its pods, with their names. Before, `gaps` could be empty while the log of a pod was missing, and whoever read only that file did not know.
+  - the key fact `LivenessProbeNotRun`: a liveness probe that cannot start, which the kubelet ignores. It was only in `summary.md`, in the terminal and in the page of the Rancher extension.
+  - `pod.containers[].logNoteCodes[]`: why a container has no log.
+  - `pod.owners[].desired`, `ready` and `updated`: the replicas of the ReplicaSet and of the Deployment of the pod.
+
 ### Changed
 
 - The same key fact about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods and the range of the times, restarts and occurrences: `5 to 6x`. Before, 5 replicas in the same crash loop took 15 lines. `evidence.json` does not change: it has one for each pod.

@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,7 +96,7 @@ func TestEmptyAndMaskedLogInPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	ct := p.Pod.Containers[0]
-	if !strings.Contains(ct.LogNote, "current log empty") || len(p.Logs) != 1 || !p.Logs[0].Previous {
+	if !strings.Contains(ct.LogNote, "current log empty") || !slices.Equal(ct.LogNoteCodes, []string{evidence.LogNoteCurrentEmpty}) || len(p.Logs) != 1 || !p.Logs[0].Previous {
 		t.Errorf("empty log should become a note, without a file: note=%q logs=%+v", ct.LogNote, p.Logs)
 	}
 	for _, a := range p.Files {

@@ -79,14 +79,14 @@ func (c *Collector) collectLogs(ctx context.Context, pod *corev1.Pod, run *colle
 			if st != nil && st.State.Waiting != nil {
 				cause = st.State.Waiting.Reason
 			}
-			note := run.msg.Tf("never started (%s); no logs", cause)
+			code, note := evidence.LogNoteNeverStarted, run.msg.Tf("never started (%s); no logs", cause)
 			// The kubelet shows the container as waiting until its postStart hook ends.
 			if slices.ContainsFunc(run.p.Events, func(e evidence.Event) bool {
 				return e.Object == "Pod/"+pod.Name && e.Container == name && e.Reason == "Started"
 			}) {
-				note = run.msg.T("started, but the kubelet only gives its log after its postStart hook ends")
+				code, note = evidence.LogNotePostStartRunning, run.msg.T("started, but the kubelet only gives its log after its postStart hook ends")
 			}
-			run.addLogNote(name, note)
+			run.addLogNote(name, code, note)
 			continue
 		}
 		fetch(name, false)
@@ -310,11 +310,11 @@ func addLog(container string, previous bool, data []byte, err error, run *collec
 		return
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
-		note := run.msg.T("current log empty")
+		code, note := evidence.LogNoteCurrentEmpty, run.msg.T("current log empty")
 		if previous {
-			note = run.msg.T("previous log empty")
+			code, note = evidence.LogNotePreviousEmpty, run.msg.T("previous log empty")
 		}
-		run.addLogNote(container, note)
+		run.addLogNote(container, code, note)
 		return
 	}
 	data = MaskCredentials(data)

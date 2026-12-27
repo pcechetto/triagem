@@ -522,7 +522,8 @@ func TestNeverStarted(t *testing.T) {
 	pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: pod.Spec.Containers[0].Name, State: waiting}}
 	c, requests := testCollector(pod, testNode("worker-1"))
 	p, err := c.CollectPod(t.Context(), "lab", "oomkill-abc")
-	if err != nil || len(*requests) != 0 || !strings.Contains(p.Pod.Containers[0].LogNote, "never started (ErrImagePull)") {
+	if err != nil || len(*requests) != 0 || !strings.Contains(p.Pod.Containers[0].LogNote, "never started (ErrImagePull)") ||
+		!slices.Equal(p.Pod.Containers[0].LogNoteCodes, []string{evidence.LogNoteNeverStarted}) {
 		t.Errorf("%v, %d requests, note %q", err, len(*requests), p.Pod.Containers[0].LogNote)
 	}
 	// Until its postStart hook ends, the kubelet shows as waiting a container that runs.
@@ -530,7 +531,8 @@ func TestNeverStarted(t *testing.T) {
 		InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: pod.Name, Namespace: "lab", UID: pod.UID, FieldPath: "spec.containers{" + pod.Spec.Containers[0].Name + "}"}}
 	c, _ = testCollector(pod, testNode("worker-1"), started)
 	p, err = c.CollectPod(t.Context(), "lab", "oomkill-abc")
-	if err != nil || !strings.Contains(p.Pod.Containers[0].LogNote, "postStart hook") {
+	if err != nil || !strings.Contains(p.Pod.Containers[0].LogNote, "postStart hook") ||
+		!slices.Equal(p.Pod.Containers[0].LogNoteCodes, []string{evidence.LogNotePostStartRunning}) {
 		t.Errorf("%v, note %q", err, p.Pod.Containers[0].LogNote)
 	}
 }
@@ -780,12 +782,15 @@ func TestParametersAndNotes(t *testing.T) {
 		t.Errorf("access: %q", got)
 	}
 	run := c.newRun("pod", "a/b")
-	run.addLogNote("app", "no pod yet")
+	run.addLogNote("app", evidence.LogNoteNeverStarted, "no pod yet")
 	run.p.Pod = &evidence.Pod{Containers: []evidence.Container{{Name: "app"}, {Name: "agent"}}}
-	run.addLogNote("app", "current log empty")
-	run.addLogNote("app", "previous log empty")
+	run.addLogNote("app", evidence.LogNoteCurrentEmpty, "current log empty")
+	run.addLogNote("app", evidence.LogNotePreviousEmpty, "previous log empty")
 	if a, b := run.p.Pod.Containers[0].LogNote, run.p.Pod.Containers[1].LogNote; a != "current log empty; previous log empty" || b != "" {
 		t.Errorf("notes %q and %q", a, b)
+	}
+	if got := run.p.Pod.Containers[0].LogNoteCodes; !slices.Equal(got, []string{evidence.LogNoteCurrentEmpty, evidence.LogNotePreviousEmpty}) {
+		t.Errorf("codes %q", got)
 	}
 }
 
@@ -825,6 +830,17 @@ func TestOwners(t *testing.T) {
 		var got []string
 		for _, o := range collectOwners(c.change, objects()) {
 			got = append(got, o.Kind+"/"+o.Name+" "+o.Detail)
+			// The same numbers, for who does not read the text.
+			numbers := ""
+			if o.Ready != nil && o.Desired != nil {
+				numbers = fmt.Sprintf("replicas ready %d/%d", *o.Ready, *o.Desired)
+			}
+			if o.Updated != nil {
+				numbers += fmt.Sprintf(", updated %d", *o.Updated)
+			}
+			if numbers != o.Detail {
+				t.Errorf("%s: %s/%s has %q in the fields and %q in the text", name, o.Kind, o.Name, numbers, o.Detail)
+			}
 		}
 		if !slices.Equal(got, c.details) {
 			t.Errorf("%s: %q, want %q", name, got, c.details)
