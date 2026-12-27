@@ -44,6 +44,9 @@ var (
 		"DB_PASS=%s", `"pwd":"%s"`, "credential=%s", "--pass %s", `{"name":"DB_PASSWORD","value":"%s"}`,
 		"mysql --password %s", `"--password", "%s"`, "/health?token=%s",
 		"<password>%s</password>", "jdbc:oracle:thin:app/%s@h", "AccountKey=%s", "with password %s",
+		"redis-cli -a %s", "ldapsearch -w %s", "sshpass -p %s ssh", "pwd %s", "encryption_key=%s",
+		"https://hooks.slack.com/services/T0/B0/%s", "https://x.example/c?sv=1&sig=abcdefghijklmnop%s",
+		"npm" + "_abcdefghijklmnopqrstuvwxyz%s", "hf" + "_abcdefghijklmnopqrstuvwxyz%s", "sk" + "_live_abcdefghijklmnop%s",
 	}
 	programFormats = append([]string{"password: %s", "token: '%s'"}, messageFormats...)
 )
