@@ -36,7 +36,8 @@ func TestMaskFilterChangesNothing(t *testing.T) {
 		"eyJhbGciOi.eyJzdWIiOi.abcdefghi", "AKIAABCDEFGHIJKLMNOP", "ASIAABCDEFGHIJKLMNOP", "[MASKED]", "[MASKED: jwt]", "[masked] ",
 		"ghp" + "_abcdefghij0123456789", "github" + "_pat_abcdefghij0123456789", "GHP_", "glpat" + "-abcdefghij0123456789", "glagent" + "-abcdefghij0123456789", "xoxb" + "-0123456789a", "xapp" + "-0123456789a",
 		"AIza" + "abcdefghijklmnopqrstuvwxyz012345678", "ya29" + ".abcdefghij0123456789", "GOCSPX" + "-abcdefghij0123456789",
-		"session_id=", "JSESSIONID: ", "PHPSESSID=", "\u017fessionid=", "passphrase=", "curl ", "-u ", "-u app:", "mysql ", "-p", "\\\n",
+		"session_id=", "JSESSIONID: ", "PHPSESSID=", "\u017fessionid=", "passphrase=", "npm" + "_abcdefghijklmnopqrstuvwxyz0123456789", "hf" + "_abcdefghijklmnopqrstuvwxyz0123456789", "sk" + "_live_abcdefghij0123456789",
+		"https://hooks.slack.com/services/T0/", "HOOKS.\u017flack.com/services/", "&sig=", "&\u017fig=", "?SIG=", "SharedAccessSignature ", "encryption_key=", "pwd ", "redis-cli ", "-a ", "ldapsearch ", "-w ", "sshpass ", "curl ", "-u ", "-u app:", "mysql ", "-p", "\\\n",
 		"-----BEGIN RSA PRIVATE KEY-----", "-----END RSA PRIVATE KEY-----",
 		"leak12345", "abcdefghijklmnop0123", "true", "/etc/x", "\xff", "é", "\n", "\n", "\n\n", " ", " ", ",", ";", `"`, "'", `\"`,
 	}

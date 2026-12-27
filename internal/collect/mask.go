@@ -36,6 +36,13 @@ var credentialPatterns = []pattern{
 	{regexp.MustCompile(`\bgl(?:pat|oas|dt|rtr?|cbt|ptt|ft|imt|agent|soat|ffct)-[\w-]{20,}(?:\.[\w-]+)*`), "[MASKED: gitlab token]", hasGitLab},
 	{regexp.MustCompile(`\b(?:xox[a-z](?:\.xox[a-z])?|xapp)-[\w-]{10,}`), "[MASKED: slack token]", hasSlack},
 	{regexp.MustCompile(`\b(?:AIza[\w-]{35}|ya29\.[\w-]{20,}|GOCSPX-[\w-]{20,})`), "[MASKED: google key]", hasGoogle},
+	// npm, Hugging Face and the live keys of Stripe. npm_config_registry is a variable.
+	{regexp.MustCompile(`\b(?:npm_[A-Za-z0-9]{36,}|hf_[A-Za-z0-9]{30,}|[sr]k_live_[A-Za-z0-9]{16,})`), Masked, hasPrefix},
+	// The path of a Slack webhook is its credential. PHP writes / as \/ in JSON.
+	{regexp.MustCompile(`(?i)(hooks\.slack\.com\\*/(?:services|workflows|triggers)\\*/)\w+(?:\\*/\w+)*`), "$1" + Masked, hasSlackHook},
+	// The signature of an Azure SAS. The rest of it, as the expiry, tells the cause of a 403.
+	// In JSON, & may be \u0026, and in XML &amp;.
+	{regexp.MustCompile(`(?i)((?:[?&;]|\\u0026|SharedAccessSignature[ =])sig=)[\w%+/-]{20,}=*`), "$1" + Masked, hasSignature},
 }
 
 // privateKey is a whole block, the only pattern of many lines.
@@ -50,7 +57,7 @@ type pattern struct {
 }
 
 // words tells which words a text has, one bit for each group of them.
-type words uint16
+type words uint32
 
 const (
 	hasName words = 1 << iota // in every secretName
@@ -67,6 +74,9 @@ const (
 	hasSlack
 	hasGoogle
 	hasSession
+	hasPrefix
+	hasSlackHook
+	hasSignature
 )
 
 type word struct {
@@ -74,40 +84,52 @@ type word struct {
 	is   words
 }
 
-// wordsFrom has the words by their first byte, in both cases.
-var wordsFrom = func() (from [256][]word) {
-	for is, texts := range map[words][]string{
-		hasName:          {"pass", "pwd", "senha", "secret", "token", "key", "credential"},
-		hasJWT:           {"eyj"},
-		hasScheme:        {"bearer", "basic"},
-		hasURL:           {"://"},
-		hasAt:            {"@"},
-		hasOracle:        {"jdbc:oracle:"},
-		hasAWS:           {"akia", "asia"},
-		hasCookie:        {"cookie"},
-		hasAuthorization: {"authorization", "[masked"},
-		hasGitHub:        {"gho_", "ghp_", "ghr_", "ghs_", "ghu_", "github_pat_"},
-		hasGitLab:        {"glpat-", "gloas-", "gldt-", "glrt-", "glrtr-", "glcbt-", "glptt-", "glft-", "glimt-", "glagent-", "glsoat-", "glffct-"},
-		hasSlack:         {"xox", "xapp-"},
-		hasGoogle:        {"aiza", "ya29.", "gocspx-"},
-		hasSession:       {"session", "phpsessid"},
-		// For (?i), these are also an s and a k: any word may be there.
-		^words(0): {"\u017f", "\u212a"},
-	} {
+// wordSet finds many words in one pass over a text, ignoring the case.
+type wordSet struct {
+	from [256][]word // by the first byte, in both cases
+	// first and second have a bit for each word, by its first two bytes: most of the places of
+	// a text have no bit in common, and need no other look.
+	first, second [256]uint64
+}
+
+func newWordSet(all map[words][]string) *wordSet {
+	s, n := &wordSet{}, 0
+	for is, texts := range all {
 		for _, text := range texts {
-			first := text[0]
-			from[first] = append(from[first], word{text, is})
-			if 'a' <= first && first <= 'z' {
-				from[first-'a'+'A'] = append(from[first-'a'+'A'], word{text, is})
+			bit := uint64(1) << (n % 64)
+			n++
+			for _, c := range bothCases(text[0]) {
+				s.from[c] = append(s.from[c], word{text, is})
+				s.first[c] |= bit
+			}
+			if len(text) == 1 {
+				for c := range s.second {
+					s.second[c] |= bit
+				}
+				continue
+			}
+			for _, c := range bothCases(text[1]) {
+				s.second[c] |= bit
 			}
 		}
 	}
-	return from
-}()
+	return s
+}
 
-func wordsIn(b []byte) (found words) {
+func bothCases(c byte) []byte {
+	if 'a' <= c && c <= 'z' {
+		return []byte{c, c - 'a' + 'A'}
+	}
+	return []byte{c}
+}
+
+func (s *wordSet) in(b []byte) (found words) {
 	for i, c := range b {
-		for _, w := range wordsFrom[c] {
+		first := s.first[c]
+		if first == 0 || i+1 < len(b) && first&s.second[b[i+1]] == 0 {
+			continue
+		}
+		for _, w := range s.from[c] {
 			if found&w.is != w.is && startsWith(b[i:], w.text) {
 				found |= w.is
 			}
@@ -115,6 +137,30 @@ func wordsIn(b []byte) (found words) {
 	}
 	return found
 }
+
+var credentialWords = newWordSet(map[words][]string{
+	hasName:          {"pass", "pwd", "senha", "secret", "token", "key", "credential"},
+	hasJWT:           {"eyj"},
+	hasScheme:        {"bearer", "basic"},
+	hasURL:           {"://"},
+	hasAt:            {"@"},
+	hasOracle:        {"jdbc:oracle:"},
+	hasAWS:           {"akia", "asia"},
+	hasCookie:        {"cookie"},
+	hasAuthorization: {"authorization", "[masked"},
+	hasGitHub:        {"gho_", "ghp_", "ghr_", "ghs_", "ghu_", "github_pat_"},
+	hasGitLab:        {"glpat-", "gloas-", "gldt-", "glrt-", "glrtr-", "glcbt-", "glptt-", "glft-", "glimt-", "glagent-", "glsoat-", "glffct-"},
+	hasSlack:         {"xox", "xapp-"},
+	hasGoogle:        {"aiza", "ya29.", "gocspx-"},
+	hasSession:       {"session", "phpsessid"},
+	hasPrefix:        {"pm_", "f_", "k_live_"},
+	hasSlackHook:     {"ks.slack.com"},
+	hasSignature:     {"sig="},
+	// For (?i), these are also an s and a k: any word may be there.
+	^words(0): {"\u017f", "\u212a"},
+})
+
+func wordsIn(b []byte) words { return credentialWords.in(b) }
 
 // startsWith ignores the case of b.
 func startsWith(b []byte, lower string) bool {
@@ -138,7 +184,7 @@ func startsWith(b []byte, lower string) bool {
 // pass_rate and NoCredentialProviders would be names too. bypass and compass are in
 // otherPass. An annotation has only passName, where pass is a word: its whole value goes.
 const (
-	secretWord     = `[\w.-]*(?:password|passwd|pass[_-]?phrase|senha|secret|token|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key)[\w.-]*`
+	secretWord     = `[\w.-]*(?:password|passwd|pass[_-]?phrase|senha|secret|token|(?:api|access|account|private|encryption)[_-]?key)[\w.-]*`
 	passName       = `(?:(?:[\w.-]*[_.-])?(?:pass|pwd)|[\w.-]*(?-i:[a-z0-9](?:Pass|Pwd)))`
 	credentialName = `(?:(?:[\w.-]*[_.-])?credentials?|[\w.-]*(?-i:[a-z0-9]Credentials?))`
 	joinedPass     = `[\w.-]*(?:pass|pwd)`
@@ -321,7 +367,8 @@ func maskText(b []byte, pairs *regexp.Regexp) []byte {
 // hasPassWord is a quick check, as most of the texts have none of the words of sentences.
 func hasPassWord(b []byte) bool {
 	for i := 0; i+5 <= len(b); i++ {
-		if c := b[i] | 0x20; c == 'p' && bytes.EqualFold(b[i:i+5], []byte("passw")) || c == 's' && bytes.EqualFold(b[i:i+5], []byte("senha")) {
+		if c := b[i] | 0x20; c == 'p' && (bytes.EqualFold(b[i:i+5], []byte("passw")) || bytes.EqualFold(b[i:i+3], []byte("pwd"))) ||
+			c == 's' && bytes.EqualFold(b[i:i+5], []byte("senha")) {
 			return true
 		}
 	}
@@ -383,8 +430,11 @@ func maskElements(b []byte) []byte {
 	return replaceGroup(element, b, 3, func(m [][]byte) bool { return bytes.HasPrefix(m[2], m[4]) && !ordinary(m[2], m[3]) })
 }
 
-// spoken is a value in a sentence, without the punctuation after it.
-const spoken = quoted + `([^\s"'\\<>,;&]*[^\s"'\\<>,;&.:)\]}])`
+const (
+	// spoken is a value in a sentence, without the punctuation after it.
+	spoken       = quoted + `([^\s"'\\<>,;&]*[^\s"'\\<>,;&.:)\]}])`
+	passwordWord = `(?:passw(?:or)?d|senha|pwd)`
+)
 
 // sentences are a password in a text for people: "with password x", "the password is x",
 // "senha do usuario app = x". Between the name and = or : there are at least two words,
@@ -392,8 +442,8 @@ const spoken = quoted + `([^\s"'\\<>,;&]*[^\s"'\\<>,;&.:)\]}])`
 // would jump over its value in "password x db_pass = y".
 var (
 	sentences = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)(?:password|passwd|senha)(?:[ \t]+(?:is|was|é))?[ \t]+` + spoken),
-		regexp.MustCompile(`(?i)(?:password|passwd|senha)(?:[ \t]+[\w.-]+){2,4}(?:[ \t]+=|[ \t]*:)[ \t]+` + spoken),
+		regexp.MustCompile(`(?i)` + passwordWord + `(?:[ \t]+(?:is|was|é))?[ \t]+` + spoken),
+		regexp.MustCompile(`(?i)` + passwordWord + `(?:[ \t]+[\w.-]+){2,4}(?:[ \t]+=|[ \t]*:)[ \t]+` + spoken),
 	}
 	letter = regexp.MustCompile(`[A-Za-z]`)
 	digit  = regexp.MustCompile(`[0-9]`)

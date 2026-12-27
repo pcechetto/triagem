@@ -16,6 +16,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 - The same key fact about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods and the range of the times, restarts and occurrences: `5 to 6x`. Before, 5 replicas in the same crash loop took 15 lines. `evidence.json` does not change: it has one for each pod.
 
+### Fixed
+
+- More credentials are masked in logs, messages, `command` and `args`: the password of `redis-cli -a`, `ldapsearch -w` (and the other `ldap*` commands) and `sshpass -p`, `encryption_key=`, `pwd <value>` in a sentence, the tokens of npm, Hugging Face and Stripe, the path of a Slack webhook and the signature of an Azure SAS. The marker is `[MASKED]`, and the package format does not change.
+
 ## v0.17.0 (2026-12-26)
 
 ### Added
