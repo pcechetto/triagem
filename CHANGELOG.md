@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Changed
+
+- The same key fact about many pods of a Deployment comes once in `summary.md` and in the terminal, with the names of the pods and the range of the times, restarts and occurrences: `5 to 6x`. Before, 5 replicas in the same crash loop took 15 lines. `evidence.json` does not change: it has one for each pod.
+
 ## v0.17.0 (2026-12-26)
 
 ### Added
