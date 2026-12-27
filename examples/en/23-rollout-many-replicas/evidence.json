@@ -3,10 +3,10 @@
   "language": "en",
   "kind": "deploy",
   "target": "triagem-lab/rollout",
-  "collectedAt": "2026-12-26T20:49:55Z",
+  "collectedAt": "2026-12-27T02:32:15Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.17.0",
+  "cliVersion": "v0.18.0",
   "resolution": {
     "input": "triagem-lab/rollout",
     "resolved": "Deployment triagem-lab/rollout",
@@ -56,333 +56,333 @@
       "category": "deployment",
       "object": "ReplicaSet/rollout-657959664b",
       "text": "current revision 2 created (app=busybox:1.36)",
-      "at": "2026-12-26T20:45:45Z"
+      "at": "2026-12-27T02:23:47Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/rollout-657959664b-52rhm",
+      "object": "Pod/rollout-657959664b-2k9m8",
       "container": "app",
       "reason": "Error",
-      "text": "pod rollout-657959664b-52rhm: container app: last termination Error, exit 1; 5 restart(s)",
-      "at": "2026-12-26T20:48:42Z"
+      "text": "pod rollout-657959664b-2k9m8: container app: last termination Error, exit 1; 6 restart(s)",
+      "at": "2026-12-27T02:29:28Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/rollout-657959664b-52rhm",
+      "object": "Pod/rollout-657959664b-2k9m8",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod rollout-657959664b-52rhm: container app in waiting: CrashLoopBackOff"
+      "text": "pod rollout-657959664b-2k9m8: container app in waiting: CrashLoopBackOff"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/rollout-657959664b-52rhm",
+      "object": "Pod/rollout-657959664b-2k9m8",
       "reason": "Unhealthy",
-      "text": "Pod/rollout-657959664b-52rhm: Unhealthy 5x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
-      "at": "2026-12-26T20:48:42Z"
+      "text": "Pod/rollout-657959664b-2k9m8: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "at": "2026-12-27T02:29:28Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/rollout-657959664b-6d25p",
+      "object": "Pod/rollout-657959664b-2x6xg",
       "container": "app",
       "reason": "Error",
-      "text": "pod rollout-657959664b-6d25p: container app: last termination Error, exit 1; 5 restart(s)",
-      "at": "2026-12-26T20:48:38Z"
+      "text": "pod rollout-657959664b-2x6xg: container app: last termination Error, exit 1; 6 restart(s)",
+      "at": "2026-12-27T02:29:37Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/rollout-657959664b-6d25p",
+      "object": "Pod/rollout-657959664b-2x6xg",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod rollout-657959664b-6d25p: container app in waiting: CrashLoopBackOff"
+      "text": "pod rollout-657959664b-2x6xg: container app in waiting: CrashLoopBackOff"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/rollout-657959664b-6d25p",
+      "object": "Pod/rollout-657959664b-2x6xg",
       "reason": "Unhealthy",
-      "text": "Pod/rollout-657959664b-6d25p: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
-      "at": "2026-12-26T20:48:38Z"
+      "text": "Pod/rollout-657959664b-2x6xg: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = NotFoun … led to load task: no running task found: task 1a7eb075ef7066b09ae33d62323a70bd5c92e4971baf4aecc8f863ae838b5878 not found",
+      "at": "2026-12-27T02:29:37Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/rollout-657959664b-6rqnl",
+      "object": "Pod/rollout-657959664b-67hh9",
       "container": "app",
       "reason": "Error",
-      "text": "pod rollout-657959664b-6rqnl: container app: last termination Error, exit 1; 5 restart(s)",
-      "at": "2026-12-26T20:48:49Z"
+      "text": "pod rollout-657959664b-67hh9: container app: last termination Error, exit 1; 6 restart(s)",
+      "at": "2026-12-27T02:29:54Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/rollout-657959664b-6rqnl",
+      "object": "Pod/rollout-657959664b-67hh9",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod rollout-657959664b-6rqnl: container app in waiting: CrashLoopBackOff"
+      "text": "pod rollout-657959664b-67hh9: container app in waiting: CrashLoopBackOff"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/rollout-657959664b-6rqnl",
+      "object": "Pod/rollout-657959664b-67hh9",
       "reason": "Unhealthy",
-      "text": "Pod/rollout-657959664b-6rqnl: Unhealthy 5x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
-      "at": "2026-12-26T20:48:49Z"
+      "text": "Pod/rollout-657959664b-67hh9: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "at": "2026-12-27T02:29:54Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/rollout-657959664b-77mvc",
+      "object": "Pod/rollout-657959664b-6d85t",
       "container": "app",
       "reason": "Error",
-      "text": "pod rollout-657959664b-77mvc: container app: last termination Error, exit 1; 5 restart(s)",
-      "at": "2026-12-26T20:48:43Z"
+      "text": "pod rollout-657959664b-6d85t: container app: last termination Error, exit 1; 6 restart(s)",
+      "at": "2026-12-27T02:29:17Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/rollout-657959664b-77mvc",
+      "object": "Pod/rollout-657959664b-6d85t",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod rollout-657959664b-77mvc: container app in waiting: CrashLoopBackOff"
+      "text": "pod rollout-657959664b-6d85t: container app in waiting: CrashLoopBackOff"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/rollout-657959664b-77mvc",
+      "object": "Pod/rollout-657959664b-6d85t",
       "reason": "Unhealthy",
-      "text": "Pod/rollout-657959664b-77mvc: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
-      "at": "2026-12-26T20:48:43Z"
+      "text": "Pod/rollout-657959664b-6d85t: Unhealthy 7x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = NotFoun … led to load task: no running task found: task e48f690ab966ff238ae66da4a3266913e4741c05d277dafeaba819fb995f2170 not found",
+      "at": "2026-12-27T02:29:17Z"
     },
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/rollout-657959664b-bjgs2",
+      "object": "Pod/rollout-657959664b-7h82b",
       "container": "app",
       "reason": "Error",
-      "text": "pod rollout-657959664b-bjgs2: container app: last termination Error, exit 1; 5 restart(s)",
-      "at": "2026-12-26T20:48:45Z"
+      "text": "pod rollout-657959664b-7h82b: container app: last termination Error, exit 1; 6 restart(s)",
+      "at": "2026-12-27T02:29:24Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/rollout-657959664b-bjgs2",
+      "object": "Pod/rollout-657959664b-7h82b",
       "container": "app",
       "reason": "CrashLoopBackOff",
-      "text": "pod rollout-657959664b-bjgs2: container app in waiting: CrashLoopBackOff"
+      "text": "pod rollout-657959664b-7h82b: container app in waiting: CrashLoopBackOff"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/rollout-657959664b-bjgs2",
+      "object": "Pod/rollout-657959664b-7h82b",
       "reason": "Unhealthy",
-      "text": "Pod/rollout-657959664b-bjgs2: Unhealthy 6x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
-      "at": "2026-12-26T20:48:45Z"
+      "text": "Pod/rollout-657959664b-7h82b: Unhealthy 7x; last message: Readiness probe errored and resulted in unknown state: rpc error: code = NotFoun … led to load task: no running task found: task be26c9ad34e9bcbbef690a248d2f0df16d035e9b80bc956243b241c9803b90d5 not found",
+      "at": "2026-12-27T02:29:24Z"
     }
   ],
   "findings": [
     {
       "code": "ContainerCrashing",
-      "object": "Pod/rollout-657959664b-52rhm",
+      "object": "Pod/rollout-657959664b-2k9m8",
       "container": "app",
-      "text": "pod rollout-657959664b-52rhm: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
+      "text": "pod rollout-657959664b-2k9m8: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/rollout-657959664b-52rhm/evidence.json",
+          "file": "pods/rollout-657959664b-2k9m8/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/rollout-657959664b-52rhm/evidence.json",
+          "file": "pods/rollout-657959664b-2k9m8/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/rollout-657959664b-52rhm/evidence.json",
+          "file": "pods/rollout-657959664b-2k9m8/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/rollout-657959664b-52rhm/evidence.json",
+          "file": "pods/rollout-657959664b-2k9m8/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "6"
         },
         {
-          "file": "pods/rollout-657959664b-52rhm/raw/logs/app.previous.log",
+          "file": "pods/rollout-657959664b-2k9m8/raw/logs/app.previous.log",
           "path": "L2",
-          "value": "2026-12-26T20:48:42.462944064Z error: CACHE_URL variable is missing"
+          "value": "2026-12-27T02:29:28.219869960Z error: CACHE_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-52rhm -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-2k9m8 -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-52rhm`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-2k9m8`"
       ]
     },
     {
       "code": "ContainerCrashing",
-      "object": "Pod/rollout-657959664b-6d25p",
+      "object": "Pod/rollout-657959664b-2x6xg",
       "container": "app",
-      "text": "pod rollout-657959664b-6d25p: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
+      "text": "pod rollout-657959664b-2x6xg: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/rollout-657959664b-6d25p/evidence.json",
+          "file": "pods/rollout-657959664b-2x6xg/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/rollout-657959664b-6d25p/evidence.json",
+          "file": "pods/rollout-657959664b-2x6xg/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/rollout-657959664b-6d25p/evidence.json",
+          "file": "pods/rollout-657959664b-2x6xg/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/rollout-657959664b-6d25p/evidence.json",
+          "file": "pods/rollout-657959664b-2x6xg/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "6"
         },
         {
-          "file": "pods/rollout-657959664b-6d25p/raw/logs/app.previous.log",
+          "file": "pods/rollout-657959664b-2x6xg/raw/logs/app.previous.log",
           "path": "L2",
-          "value": "2026-12-26T20:48:38.461505811Z error: CACHE_URL variable is missing"
+          "value": "2026-12-27T02:29:37.208116443Z error: CACHE_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-6d25p -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-2x6xg -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-6d25p`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-2x6xg`"
       ]
     },
     {
       "code": "ContainerCrashing",
-      "object": "Pod/rollout-657959664b-6rqnl",
+      "object": "Pod/rollout-657959664b-67hh9",
       "container": "app",
-      "text": "pod rollout-657959664b-6rqnl: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
+      "text": "pod rollout-657959664b-67hh9: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/rollout-657959664b-6rqnl/evidence.json",
+          "file": "pods/rollout-657959664b-67hh9/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/rollout-657959664b-6rqnl/evidence.json",
+          "file": "pods/rollout-657959664b-67hh9/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/rollout-657959664b-6rqnl/evidence.json",
+          "file": "pods/rollout-657959664b-67hh9/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/rollout-657959664b-6rqnl/evidence.json",
+          "file": "pods/rollout-657959664b-67hh9/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "6"
         },
         {
-          "file": "pods/rollout-657959664b-6rqnl/raw/logs/app.previous.log",
+          "file": "pods/rollout-657959664b-67hh9/raw/logs/app.previous.log",
           "path": "L2",
-          "value": "2026-12-26T20:48:49.457860219Z error: CACHE_URL variable is missing"
+          "value": "2026-12-27T02:29:54.212467718Z error: CACHE_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-6rqnl -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-67hh9 -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-6rqnl`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-67hh9`"
       ]
     },
     {
       "code": "ContainerCrashing",
-      "object": "Pod/rollout-657959664b-77mvc",
+      "object": "Pod/rollout-657959664b-6d85t",
       "container": "app",
-      "text": "pod rollout-657959664b-77mvc: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
+      "text": "pod rollout-657959664b-6d85t: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
       "evidence": [
         {
-          "file": "pods/rollout-657959664b-77mvc/evidence.json",
+          "file": "pods/rollout-657959664b-6d85t/evidence.json",
           "path": "/pod/containers/0/state/reason",
           "value": "CrashLoopBackOff"
         },
         {
-          "file": "pods/rollout-657959664b-77mvc/evidence.json",
+          "file": "pods/rollout-657959664b-6d85t/evidence.json",
           "path": "/pod/containers/0/lastTermination/exitCode",
           "value": "1"
         },
         {
-          "file": "pods/rollout-657959664b-77mvc/evidence.json",
+          "file": "pods/rollout-657959664b-6d85t/evidence.json",
           "path": "/pod/containers/0/lastTermination/reason",
           "value": "Error"
         },
         {
-          "file": "pods/rollout-657959664b-77mvc/evidence.json",
+          "file": "pods/rollout-657959664b-6d85t/evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "6"
         },
         {
-          "file": "pods/rollout-657959664b-77mvc/raw/logs/app.previous.log",
+          "file": "pods/rollout-657959664b-6d85t/raw/logs/app.previous.log",
+          "path": "L2",
+          "value": "2026-12-27T02:29:17.163003218Z error: CACHE_URL variable is missing"
+        }
+      ],
+      "nextSteps": [
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-6d85t -c app --previous`",
+        "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-6d85t`"
+      ]
+    },
+    {
+      "code": "ContainerCrashing",
+      "object": "Pod/rollout-657959664b-7h82b",
+      "container": "app",
+      "text": "pod rollout-657959664b-7h82b: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
+      "evidence": [
+        {
+          "file": "pods/rollout-657959664b-7h82b/evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "CrashLoopBackOff"
+        },
+        {
+          "file": "pods/rollout-657959664b-7h82b/evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "1"
+        },
+        {
+          "file": "pods/rollout-657959664b-7h82b/evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Error"
+        },
+        {
+          "file": "pods/rollout-657959664b-7h82b/evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "6"
+        },
+        {
+          "file": "pods/rollout-657959664b-7h82b/raw/logs/app.previous.log",
           "path": "L1",
-          "value": "2026-12-26T20:48:43.465899873Z error: CACHE_URL variable is missing"
+          "value": "2026-12-27T02:29:24.173905797Z error: CACHE_URL variable is missing"
         }
       ],
       "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-77mvc -c app --previous`",
+        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-7h82b -c app --previous`",
         "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-77mvc`"
-      ]
-    },
-    {
-      "code": "ContainerCrashing",
-      "object": "Pod/rollout-657959664b-bjgs2",
-      "container": "app",
-      "text": "pod rollout-657959664b-bjgs2: container app exits on its own with code 1 and is restarted in a loop; the last error line of the previous run is: error: CACHE_URL variable is missing",
-      "evidence": [
-        {
-          "file": "pods/rollout-657959664b-bjgs2/evidence.json",
-          "path": "/pod/containers/0/state/reason",
-          "value": "CrashLoopBackOff"
-        },
-        {
-          "file": "pods/rollout-657959664b-bjgs2/evidence.json",
-          "path": "/pod/containers/0/lastTermination/exitCode",
-          "value": "1"
-        },
-        {
-          "file": "pods/rollout-657959664b-bjgs2/evidence.json",
-          "path": "/pod/containers/0/lastTermination/reason",
-          "value": "Error"
-        },
-        {
-          "file": "pods/rollout-657959664b-bjgs2/evidence.json",
-          "path": "/pod/containers/0/restartCount",
-          "value": "5"
-        },
-        {
-          "file": "pods/rollout-657959664b-bjgs2/raw/logs/app.previous.log",
-          "path": "L2",
-          "value": "2026-12-26T20:48:45.466929872Z error: CACHE_URL variable is missing"
-        }
-      ],
-      "nextSteps": [
-        "read the whole log of the previous run: `kubectl -n triagem-lab logs rollout-657959664b-bjgs2 -c app --previous`",
-        "check the configuration the app expects: the pod's evidence.json lists 2 environment variable(s) of the container (names and sources, values redacted) under `/pod/containers/0/env`",
-        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-bjgs2`"
+        "see the command, arguments and recent events: `kubectl -n triagem-lab describe pod rollout-657959664b-7h82b`"
       ]
     }
   ],
   "deployment": {
     "namespace": "triagem-lab",
     "name": "rollout",
-    "uid": "13178c46-8bb2-437e-8c8a-00decfe9b5e4",
+    "uid": "380729b2-9f7e-4b72-a1b0-f4c1919291f3",
     "revision": "2",
     "strategy": "RollingUpdate",
-    "createdAt": "2026-12-26T20:45:21Z",
+    "createdAt": "2026-12-27T02:23:22Z",
     "desired": 28,
     "ready": 21,
     "updated": 14,
@@ -394,14 +394,14 @@
         "status": "True",
         "reason": "MinimumReplicasAvailable",
         "message": "Deployment has minimum availability.",
-        "lastTransition": "2026-12-26T20:45:45Z"
+        "lastTransition": "2026-12-27T02:29:16Z"
       },
       {
         "type": "Progressing",
         "status": "True",
         "reason": "ReplicaSetUpdated",
         "message": "ReplicaSet \"rollout-657959664b\" is progressing.",
-        "lastTransition": "2026-12-26T20:45:22Z"
+        "lastTransition": "2026-12-27T02:23:24Z"
       }
     ],
     "replicaSets": [
@@ -414,7 +414,7 @@
         ],
         "desired": 14,
         "ready": 0,
-        "createdAt": "2026-12-26T20:45:45Z"
+        "createdAt": "2026-12-27T02:23:47Z"
       },
       {
         "name": "rollout-79b87db4b8",
@@ -425,7 +425,7 @@
         ],
         "desired": 21,
         "ready": 21,
-        "createdAt": "2026-12-26T20:45:22Z"
+        "createdAt": "2026-12-27T02:23:24Z"
       }
     ],
     "podsTotal": 35,
@@ -448,60 +448,60 @@
       {
         "state": "Ready",
         "revision": "1",
-        "node": "triagem-worker2",
-        "count": 12
+        "node": "triagem-worker",
+        "count": 11
       },
       {
         "state": "Ready",
         "revision": "1",
-        "node": "triagem-worker",
-        "count": 9
+        "node": "triagem-worker2",
+        "count": 10
       }
     ],
     "podSelection": "problematic pods (not ready, with restarts, Pending, stuck in their removal or ended): 14 of 35; collected 5, the most severe of each state first, then of each revision and node (--max-pods)",
     "selectedPods": [
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-52rhm",
+        "name": "rollout-657959664b-2k9m8",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-6d25p",
+        "name": "rollout-657959664b-2x6xg",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-6rqnl",
+        "name": "rollout-657959664b-67hh9",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-77mvc",
+        "name": "rollout-657959664b-6d85t",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-bjgs2",
+        "name": "rollout-657959664b-7h82b",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       }
@@ -515,108 +515,108 @@
       "message": "Scaled up replica set rollout-79b87db4b8 from 0 to 28",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:24Z",
+      "lastSeen": "2026-12-27T02:23:24Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-ftl6n",
+      "message": "Created pod: rollout-79b87db4b8-vmw72",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:24Z",
+      "lastSeen": "2026-12-27T02:23:24Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-n6dj4",
+      "message": "Created pod: rollout-79b87db4b8-6fq77",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:24Z",
+      "lastSeen": "2026-12-27T02:23:24Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-d6tlp",
+      "message": "Created pod: rollout-79b87db4b8-5w9p2",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:24Z",
+      "lastSeen": "2026-12-27T02:23:24Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-2xbbv",
+      "message": "Created pod: rollout-79b87db4b8-5vvv8",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:24Z",
+      "lastSeen": "2026-12-27T02:23:24Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-fmlwv",
+      "message": "Created pod: rollout-79b87db4b8-9s4rh",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:25Z",
+      "lastSeen": "2026-12-27T02:23:25Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-qmphg",
+      "message": "Created pod: rollout-79b87db4b8-ftld6",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:22Z",
-      "lastSeen": "2026-12-26T20:45:22Z"
+      "firstSeen": "2026-12-27T02:23:25Z",
+      "lastSeen": "2026-12-27T02:23:25Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-5qxbd",
+      "message": "Created pod: rollout-79b87db4b8-n8twb",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:23Z",
-      "lastSeen": "2026-12-26T20:45:23Z"
+      "firstSeen": "2026-12-27T02:23:25Z",
+      "lastSeen": "2026-12-27T02:23:25Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-pgr2t",
+      "message": "Created pod: rollout-79b87db4b8-9swpp",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:23Z",
-      "lastSeen": "2026-12-26T20:45:23Z"
+      "firstSeen": "2026-12-27T02:23:25Z",
+      "lastSeen": "2026-12-27T02:23:25Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-79b87db4b8-hgq4g",
+      "message": "Created pod: rollout-79b87db4b8-v65qp",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:23Z",
-      "lastSeen": "2026-12-26T20:45:23Z"
+      "firstSeen": "2026-12-27T02:23:25Z",
+      "lastSeen": "2026-12-27T02:23:25Z"
     },
     {
       "object": "ReplicaSet/rollout-79b87db4b8",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "(combined from similar events): Created pod: rollout-79b87db4b8-7mq4p",
+      "message": "(combined from similar events): Created pod: rollout-79b87db4b8-gqp7f",
       "source": "replicaset-controller",
       "count": 16,
-      "firstSeen": "2026-12-26T20:45:25Z",
-      "lastSeen": "2026-12-26T20:45:25Z"
+      "firstSeen": "2026-12-27T02:23:26Z",
+      "lastSeen": "2026-12-27T02:23:27Z"
     },
     {
       "object": "Deployment/rollout",
@@ -625,18 +625,28 @@
       "message": "Scaled up replica set rollout-657959664b from 0 to 7",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "Deployment/rollout",
       "type": "Normal",
       "reason": "ScalingReplicaSet",
-      "message": "Scaled down replica set rollout-79b87db4b8 from 28 to 21",
+      "message": "Scaled down replica set rollout-79b87db4b8 from 28 to 22",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
+    },
+    {
+      "object": "Deployment/rollout",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "message": "Scaled down replica set rollout-79b87db4b8 from 22 to 21",
+      "source": "deployment-controller",
+      "count": 1,
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "Deployment/rollout",
@@ -645,108 +655,108 @@
       "message": "Scaled up replica set rollout-657959664b from 7 to 14",
       "source": "deployment-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-jf4vb",
+      "message": "Created pod: rollout-657959664b-7h82b",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-ll45p",
+      "message": "Created pod: rollout-657959664b-sg9zv",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-dmpcg",
+      "message": "Created pod: rollout-657959664b-7k2gg",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-52rhm",
+      "message": "Created pod: rollout-657959664b-mh65h",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-xglch",
+      "message": "Created pod: rollout-657959664b-cqpwr",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-bnsw4",
+      "message": "Created pod: rollout-657959664b-fbh2k",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-77mvc",
+      "message": "Created pod: rollout-657959664b-tzdkv",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-bjgs2",
+      "message": "Created pod: rollout-657959664b-h7k56",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: rollout-657959664b-t24xx",
+      "message": "Created pod: rollout-657959664b-2k9m8",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:45Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     },
     {
       "object": "ReplicaSet/rollout-657959664b",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "(combined from similar events): Created pod: rollout-657959664b-s8x5n",
+      "message": "(combined from similar events): Created pod: rollout-657959664b-67hh9",
       "source": "replicaset-controller",
       "count": 5,
-      "firstSeen": "2026-12-26T20:45:45Z",
-      "lastSeen": "2026-12-26T20:45:46Z"
+      "firstSeen": "2026-12-27T02:23:47Z",
+      "lastSeen": "2026-12-27T02:23:47Z"
     }
   ],
   "gaps": [],
@@ -754,10 +764,23 @@
     "raw/deployment.yaml"
   ],
   "subpackages": [
-    "pods/rollout-657959664b-52rhm",
-    "pods/rollout-657959664b-6d25p",
-    "pods/rollout-657959664b-6rqnl",
-    "pods/rollout-657959664b-77mvc",
-    "pods/rollout-657959664b-bjgs2"
+    "pods/rollout-657959664b-2k9m8",
+    "pods/rollout-657959664b-2x6xg",
+    "pods/rollout-657959664b-67hh9",
+    "pods/rollout-657959664b-6d85t",
+    "pods/rollout-657959664b-7h82b"
+  ],
+  "podGaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "real CPU and memory usage unavailable (metrics-server missing or without data); only configured requests and limits",
+      "pods": [
+        "rollout-657959664b-2k9m8",
+        "rollout-657959664b-2x6xg",
+        "rollout-657959664b-67hh9",
+        "rollout-657959664b-6d85t",
+        "rollout-657959664b-7h82b"
+      ]
+    }
   ]
 }

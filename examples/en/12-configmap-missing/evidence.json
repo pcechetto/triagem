@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/configmap-7d9f8c569f-5nh9p",
-  "collectedAt": "2026-12-26T20:48:25Z",
+  "target": "triagem-lab/configmap-7d9f8c569f-k7d24",
+  "collectedAt": "2026-12-27T02:32:14Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.17.0",
+  "cliVersion": "v0.18.0",
   "resolution": {
-    "input": "triagem-lab/configmap-7d9f8c569f-5nh9p",
-    "resolved": "Pod triagem-lab/configmap-7d9f8c569f-5nh9p",
+    "input": "triagem-lab/configmap-7d9f8c569f-k7d24",
+    "resolved": "Pod triagem-lab/configmap-7d9f8c569f-k7d24",
     "steps": [
-      "Pod triagem-lab/configmap-7d9f8c569f-5nh9p exists"
+      "Pod triagem-lab/configmap-7d9f8c569f-k7d24 exists"
     ]
   },
   "parameters": {
@@ -46,7 +46,7 @@
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "container": "app",
       "reason": "CreateContainerConfigError",
       "text": "container app in waiting: CreateContainerConfigError: configmap \"app-settings\" not found"
@@ -54,34 +54,34 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-26T20:45:21Z"
+      "at": "2026-12-27T02:23:22Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-26T20:45:21Z"
+      "at": "2026-12-27T02:23:22Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "reason": "Failed",
-      "text": "Pod/configmap-7d9f8c569f-5nh9p: Failed 15x; last message: Error: configmap \"app-settings\" not found",
-      "at": "2026-12-26T20:48:15Z"
+      "text": "Pod/configmap-7d9f8c569f-k7d24: Failed 26x; last message: Error: configmap \"app-settings\" not found",
+      "at": "2026-12-27T02:28:39Z"
     }
   ],
   "findings": [
     {
       "code": "ConfigMapOrSecretMissing",
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "container": "app",
       "text": "container app does not start: it references ConfigMap app-settings, not found in namespace triagem-lab",
       "evidence": [
@@ -97,7 +97,7 @@
         },
         {
           "file": "evidence.json",
-          "path": "/events/6/message",
+          "path": "/events/8/message",
           "value": "Error: configmap \"app-settings\" not found"
         },
         {
@@ -115,13 +115,13 @@
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "configmap-7d9f8c569f-5nh9p",
-    "uid": "a181f74c-654c-420a-b94c-b1021c2c561d",
+    "name": "configmap-7d9f8c569f-k7d24",
+    "uid": "47f78f92-c7a4-430c-8582-e883a12fe60f",
     "phase": "Pending",
     "ready": "0/1",
-    "nodeName": "triagem-worker2",
+    "nodeName": "triagem-worker",
     "qos": "Burstable",
-    "createdAt": "2026-12-26T20:45:21Z",
+    "createdAt": "2026-12-27T02:23:22Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -131,44 +131,49 @@
         "images": [
           "app=busybox:1.36"
         ],
-        "createdAt": "2026-12-26T20:45:21Z"
+        "createdAt": "2026-12-27T02:23:22Z",
+        "desired": 1,
+        "ready": 0
       },
       {
         "kind": "Deployment",
         "name": "configmap",
         "detail": "replicas ready 0/1, updated 1",
-        "revision": "1"
+        "revision": "1",
+        "desired": 1,
+        "ready": 0,
+        "updated": 1
       }
     ],
     "conditions": [
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-26T20:45:21Z"
+        "lastTransition": "2026-12-27T02:23:23Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-26T20:45:21Z"
+        "lastTransition": "2026-12-27T02:23:22Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-26T20:45:21Z"
+        "lastTransition": "2026-12-27T02:23:22Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-26T20:45:21Z"
+        "lastTransition": "2026-12-27T02:23:22Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-26T20:45:21Z"
+        "lastTransition": "2026-12-27T02:23:22Z"
       }
     ],
     "containers": [
@@ -199,40 +204,43 @@
             "source": "configMap app-settings/db-host"
           }
         ],
-        "logNote": "never started (CreateContainerConfigError); no logs"
+        "logNote": "never started (CreateContainerConfigError); no logs",
+        "logNoteCodes": [
+          "ContainerNeverStarted"
+        ]
       }
     ]
   },
   "node": {
-    "name": "triagem-worker2",
+    "name": "triagem-worker",
     "conditions": [
       {
         "type": "MemoryPressure",
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-26T20:45:04Z"
+        "lastTransition": "2026-12-27T02:23:06Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-26T20:45:04Z"
+        "lastTransition": "2026-12-27T02:23:06Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-26T20:45:04Z"
+        "lastTransition": "2026-12-27T02:23:06Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-26T20:45:17Z"
+        "lastTransition": "2026-12-27T02:23:18Z"
       }
     ],
     "capacity": {
@@ -242,7 +250,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053352Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -252,7 +260,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053352Ki",
+      "memory": "6053344Ki",
       "pods": "110"
     },
     "info": {
@@ -266,15 +274,15 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "255m",
-        "pctRequests": 6.4,
+        "requests": "270m",
+        "pctRequests": 6.8,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053352Ki",
-        "requests": "274Mi",
-        "pctRequests": 4.6,
+        "allocatable": "6053344Ki",
+        "requests": "282Mi",
+        "pctRequests": 4.8,
         "limits": "832Mi",
         "pctLimits": 14.1
       },
@@ -288,113 +296,113 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "26",
-        "pctRequests": 23.6
+        "requests": "27",
+        "pctRequests": 24.5
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-ssths",
+        "name": "liveness-7b94f5649c-rqpkc",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 7,
         "lastReason": "Completed",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "startup-ccfb9f6d9-kxtsp",
+        "name": "crashloop-7c6cd645cc-rxrr7",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 5,
+        "restarts": 6,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "exitszero-6765dbb7cb-8qdcj",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
         "lastReason": "Completed",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-p8fr8",
+        "name": "noprogram-595fddb85c-glxnz",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
+        "lastReason": "StartError",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-2k9m8",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-9p7rh",
+        "name": "rollout-657959664b-2x6xg",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
-        "lastReason": "Completed",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-52rhm",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-6d25p",
+        "name": "rollout-657959664b-67hh9",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-6rqnl",
+        "name": "rollout-657959664b-7k2gg",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-77mvc",
+        "name": "rollout-657959664b-fbh2k",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-dmpcg",
+        "name": "rollout-657959664b-h7k56",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-jf4vb",
+        "name": "rollout-657959664b-sg9zv",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 4,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-xlrhp",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 4,
+        "restarts": 6,
         "lastReason": "Error",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "kube-system",
-        "name": "kindnet-4k5vt",
+        "name": "kindnet-jhkqx",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -402,7 +410,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "configmap-7d9f8c569f-5nh9p",
+        "name": "configmap-7d9f8c569f-k7d24",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -411,7 +419,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-5qxbd",
+        "name": "initwait-8699d6c4b4-mv7th",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "PodInitializing",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-5w9p2",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -419,7 +436,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-9dnf7",
+        "name": "rollout-79b87db4b8-9s4rh",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -427,7 +444,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-bcbzn",
+        "name": "rollout-79b87db4b8-9swpp",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -435,7 +452,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-cxts7",
+        "name": "rollout-79b87db4b8-bw2bd",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -443,7 +460,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-d6tlp",
+        "name": "rollout-79b87db4b8-cgp2x",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -451,7 +468,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-fmlwv",
+        "name": "rollout-79b87db4b8-j8kqs",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -459,7 +476,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-ftl6n",
+        "name": "rollout-79b87db4b8-kw27p",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -467,7 +484,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-gwrs4",
+        "name": "rollout-79b87db4b8-pc4x4",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -475,7 +492,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-hgq4g",
+        "name": "rollout-79b87db4b8-phq5b",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -483,7 +500,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-jcxs5",
+        "name": "rollout-79b87db4b8-vfwtx",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -491,7 +508,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-s8hn7",
+        "name": "rollout-79b87db4b8-vmw72",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -499,10 +516,11 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-trd7j",
-        "phase": "Running",
-        "ready": "1/1",
+        "name": "sandbox-865b6874bf-8f4jk",
+        "phase": "Pending",
+        "ready": "0/1",
         "restarts": 0,
+        "lastReason": "ContainerCreating",
         "memoryRequest": "8Mi"
       }
     ],
@@ -511,88 +529,98 @@
   },
   "events": [
     {
-      "object": "Node/triagem-worker2",
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "Starting kubelet.",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2026-12-27T02:23:06Z",
+      "lastSeen": "2026-12-27T02:23:06Z"
+    },
+    {
+      "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:07.214412Z",
-      "lastSeen": "2026-12-26T20:45:07.214412Z"
+      "firstSeen": "2026-12-27T02:23:08.247424Z",
+      "lastSeen": "2026-12-27T02:23:08.247424Z"
     },
     {
-      "object": "Node/triagem-worker2",
+      "object": "Node/triagem-worker",
       "type": "Normal",
       "reason": "NodeReady",
-      "message": "Node triagem-worker2 status is now: NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:17Z",
-      "lastSeen": "2026-12-26T20:45:17Z"
+      "firstSeen": "2026-12-27T02:23:18Z",
+      "lastSeen": "2026-12-27T02:23:18Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "type": "Normal",
       "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/configmap-7d9f8c569f-5nh9p to triagem-worker2",
+      "message": "Successfully assigned triagem-lab/configmap-7d9f8c569f-k7d24 to triagem-worker",
       "source": "default-scheduler",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:21Z",
-      "lastSeen": "2026-12-26T20:45:21Z"
+      "firstSeen": "2026-12-27T02:23:22Z",
+      "lastSeen": "2026-12-27T02:23:22Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "ReplicaSet/configmap-7d9f8c569f",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: configmap-7d9f8c569f-k7d24",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2026-12-27T02:23:22Z",
+      "lastSeen": "2026-12-27T02:23:22Z"
+    },
+    {
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "container": "app",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"busybox:1.36\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:21Z",
-      "lastSeen": "2026-12-26T20:45:21Z"
+      "firstSeen": "2026-12-27T02:23:23Z",
+      "lastSeen": "2026-12-27T02:23:23Z"
     },
     {
-      "object": "ReplicaSet/configmap-7d9f8c569f",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: configmap-7d9f8c569f-5nh9p",
-      "source": "replicaset-controller",
-      "count": 1,
-      "firstSeen": "2026-12-26T20:45:21Z",
-      "lastSeen": "2026-12-26T20:45:21Z"
-    },
-    {
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"busybox:1.36\" in 1.125s (9.55s including waiting). Image size: 1906887 bytes.",
+      "message": "Successfully pulled image \"busybox:1.36\" in 1.021s (8.666s including waiting). Image size: 1906887 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-26T20:45:31Z",
-      "lastSeen": "2026-12-26T20:45:31Z"
+      "firstSeen": "2026-12-27T02:23:31Z",
+      "lastSeen": "2026-12-27T02:23:31Z"
     },
     {
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
-      "container": "app",
-      "type": "Warning",
-      "reason": "Failed",
-      "message": "Error: configmap \"app-settings\" not found",
-      "source": "kubelet",
-      "count": 15,
-      "firstSeen": "2026-12-26T20:45:31Z",
-      "lastSeen": "2026-12-26T20:48:15Z"
-    },
-    {
-      "object": "Pod/configmap-7d9f8c569f-5nh9p",
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
       "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
       "source": "kubelet",
-      "count": 14,
-      "firstSeen": "2026-12-26T20:45:31Z",
-      "lastSeen": "2026-12-26T20:48:15Z"
+      "count": 24,
+      "firstSeen": "2026-12-27T02:23:32Z",
+      "lastSeen": "2026-12-27T02:28:25Z"
+    },
+    {
+      "object": "Pod/configmap-7d9f8c569f-k7d24",
+      "container": "app",
+      "type": "Warning",
+      "reason": "Failed",
+      "message": "Error: configmap \"app-settings\" not found",
+      "source": "kubelet",
+      "count": 26,
+      "firstSeen": "2026-12-27T02:23:31Z",
+      "lastSeen": "2026-12-27T02:28:39Z"
     }
   ],
   "gaps": [

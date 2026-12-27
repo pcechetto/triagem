@@ -2,11 +2,11 @@
 
 > Coleta automática somente leitura: dados observados, mais hipóteses de regras fixas que citam esses dados.
 
-- Coletado em: 2026-12-26 17:50:48
+- Coletado em: 2026-12-26 23:34:51
 - Fuso dos horários: America/Sao_Paulo (UTC-03:00)
 - Contexto: `triagem-sa@kind-triagem`
 - Versão do cluster: v1.37.0
-- Versão do triagem: v0.17.0
+- Versão do triagem: v0.18.0
 - Alvo recebido: `triagem-lab/nodelost`, resolvido como Deployment triagem-lab/nodelost
   - Pod triagem-lab/nodelost não existe
   - Deployment triagem-lab/nodelost existe
@@ -18,21 +18,20 @@
 - Condições do Deployment: Progressing=True, Available=False
 - Pods do Deployment: 2; coletados: 2
 - Pods não prontos: 2, todos no nó triagem-worker2, revisão 1
-- Pod `nodelost-7c748d696c-56h24`: Running, 2/2 prontos, 0 restart(s); último término: nenhum registrado
-- Pod `nodelost-7c748d696c-grd4l`: Running, 2/2 prontos, 0 restart(s); último término: nenhum registrado
-- Eventos Warning: NodeNotReady 1x em Pod/nodelost-7c748d696c-56h24, último em 2026-12-26 17:50:43; NodeNotReady 1x em Pod/nodelost-7c748d696c-grd4l, último em 2026-12-26 17:50:43
-- Log de `app` (Pod/nodelost-7c748d696c-56h24): não foi possível ler
-- Log de `agent` (Pod/nodelost-7c748d696c-56h24): não foi possível ler
-- Log de `app` (Pod/nodelost-7c748d696c-grd4l): não foi possível ler
-- Log de `agent` (Pod/nodelost-7c748d696c-grd4l): não foi possível ler
+- Pod `nodelost-7c748d696c-dcbv6`: Running, 2/2 prontos, 0 restart(s); último término: nenhum registrado
+- Pod `nodelost-7c748d696c-lcj9k`: Running, 2/2 prontos, 0 restart(s); último término: nenhum registrado
+- Eventos Warning: NodeNotReady 1x em Pod/nodelost-7c748d696c-dcbv6, último em 2026-12-26 23:34:46; NodeNotReady 1x em Pod/nodelost-7c748d696c-lcj9k, último em 2026-12-26 23:34:46
+- Log de `app` (Pod/nodelost-7c748d696c-dcbv6): não foi possível ler
+- Log de `agent` (Pod/nodelost-7c748d696c-dcbv6): não foi possível ler
+- Log de `app` (Pod/nodelost-7c748d696c-lcj9k): não foi possível ler
+- Log de `agent` (Pod/nodelost-7c748d696c-lcj9k): não foi possível ler
 
 ### Fatos principais
 
 - deployment com 0 de 2 réplicas prontas
-- 2026-12-26 17:50:43: condição Available=False (MinimumReplicasUnavailable)
-- 2026-12-26 17:49:56: revisão atual 1 criada (app=busybox:1.36, agent=busybox:1.36)
-- 2026-12-26 17:50:43: Pod/nodelost-7c748d696c-56h24: NodeNotReady 1x; última mensagem: Node is not ready
-- 2026-12-26 17:50:43: Pod/nodelost-7c748d696c-grd4l: NodeNotReady 1x; última mensagem: Node is not ready
+- 2026-12-26 23:34:46: condição Available=False (MinimumReplicasUnavailable)
+- 2026-12-26 23:33:55: revisão atual 1 criada (app=busybox:1.36, agent=busybox:1.36)
+- 2026-12-26 23:34:46: pods nodelost-7c748d696c-dcbv6, nodelost-7c748d696c-lcj9k: NodeNotReady 1x; última mensagem: Node is not ready
 
 ## Hipóteses
 
@@ -40,18 +39,18 @@ Vêm de regras fixas e não são causa raiz confirmada: confira a evidência cit
 
 ### NodeNotReady: Node/triagem-worker2
 
-Pods nodelost-7c748d696c-56h24, nodelost-7c748d696c-grd4l: o nó triagem-worker2 perdeu contato com o control plane há <1 min (Kubelet stopped posting node status): provavelmente a máquina está desligada, o kubelet dela parou ou a rede entre os dois caiu; a fase e o estado dos containers dos pods dele são os últimos informados.
+Pods nodelost-7c748d696c-dcbv6, nodelost-7c748d696c-lcj9k: o nó triagem-worker2 perdeu contato com o control plane há <1 min (Kubelet stopped posting node status): provavelmente a máquina está desligada, o kubelet dela parou ou a rede entre os dois caiu; a fase e o estado dos containers dos pods dele são os últimos informados.
 
 Evidências:
 
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/conditions/3/status`: `Unknown`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/conditions/3/reason`: `NodeStatusUnknown`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/conditions/3/message`: `Kubelet stopped posting node status.`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/conditions/3/lastTransition`: `2026-12-26T20:50:43Z`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/collectedAt`: `2026-12-26T20:50:48Z`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/taints/0`: `node.kubernetes.io/unreachable:NoSchedule`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/node/taints/1`: `node.kubernetes.io/unreachable:NoExecute`
-- `pods/nodelost-7c748d696c-56h24/evidence.json` `/events/12/message`: `Node triagem-worker2 status is now: NodeNotReady`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/conditions/3/status`: `Unknown`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/conditions/3/reason`: `NodeStatusUnknown`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/conditions/3/message`: `Kubelet stopped posting node status.`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/conditions/3/lastTransition`: `2026-12-27T02:34:46Z`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/collectedAt`: `2026-12-27T02:34:51Z`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/taints/0`: `node.kubernetes.io/unreachable:NoSchedule`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/node/taints/1`: `node.kubernetes.io/unreachable:NoExecute`
+- `pods/nodelost-7c748d696c-dcbv6/evidence.json` `/events/14/message`: `Node triagem-worker2 status is now: NodeNotReady`
 
 Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta):
 
@@ -65,20 +64,20 @@ Próximos passos (os comandos citados só leem; as mudanças ficam por sua conta
 - Réplicas: desejadas 2, prontas 0, atualizadas 2, disponíveis 0, indisponíveis 2
 - Revisão atual: 1
 - Estratégia: RollingUpdate
-- Criado em: 2026-12-26 17:49:56
+- Criado em: 2026-12-26 23:33:55
 
 ### Condições do deployment
 
 | Condição | Status | Reason | Desde | Mensagem |
 |---|---|---|---|---|
-| Progressing | True | NewReplicaSetAvailable | 2026-12-26 17:49:56 | ReplicaSet "nodelost-7c748d696c" has successfully progressed. |
-| Available | False | MinimumReplicasUnavailable | 2026-12-26 17:50:43 | Deployment does not have minimum availability. |
+| Progressing | True | NewReplicaSetAvailable | 2026-12-26 23:33:55 | ReplicaSet "nodelost-7c748d696c" has successfully progressed. |
+| Available | False | MinimumReplicasUnavailable | 2026-12-26 23:34:46 | Deployment does not have minimum availability. |
 
 ### ReplicaSets (revisão mais recente primeiro)
 
 | ReplicaSet | Revisão | Atual | Prontas | Imagens | Criado em |
 |---|---|---|---|---|---|
-| nodelost-7c748d696c | 1 | true | 0/2 | app=busybox:1.36, agent=busybox:1.36 | 2026-12-26 17:49:56 |
+| nodelost-7c748d696c | 1 | true | 0/2 | app=busybox:1.36, agent=busybox:1.36 | 2026-12-26 23:33:55 |
 
 ### Todos os pods, por estado
 
@@ -96,24 +95,24 @@ pods problemáticos (não prontos, com restarts, Pending, presos na remoção ou
 
 | Pod | Fase | Prontos | Restarts | Reason recente | Pacote |
 |---|---|---|---|---|---|
-| nodelost-7c748d696c-56h24 | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-56h24/summary.md](pods/nodelost-7c748d696c-56h24/summary.md) |
-| nodelost-7c748d696c-grd4l | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-grd4l/summary.md](pods/nodelost-7c748d696c-grd4l/summary.md) |
+| nodelost-7c748d696c-dcbv6 | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-dcbv6/summary.md](pods/nodelost-7c748d696c-dcbv6/summary.md) |
+| nodelost-7c748d696c-lcj9k | Running | 2/2 | 0 | - | [pods/nodelost-7c748d696c-lcj9k/summary.md](pods/nodelost-7c748d696c-lcj9k/summary.md) |
 
 ## Linha do tempo
 
 | Horário | Origem | Fato |
 |---|---|---|
-| 2026-12-26 17:49:56 | ReplicaSet/nodelost-7c748d696c | ReplicaSet criado (revisão 1: app=busybox:1.36, agent=busybox:1.36) |
-| 2026-12-26 17:49:56 | Deployment/nodelost | condição Progressing=True (NewReplicaSetAvailable) |
-| 2026-12-26 17:49:56 | Deployment/nodelost | [Normal] ScalingReplicaSet: Scaled up replica set nodelost-7c748d696c from 0 to 2 |
-| 2026-12-26 17:49:56 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-56h24 |
-| 2026-12-26 17:49:56 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-grd4l |
-| 2026-12-26 17:50:43 | Deployment/nodelost | condição Available=False (MinimumReplicasUnavailable) |
+| 2026-12-26 23:33:55 | ReplicaSet/nodelost-7c748d696c | ReplicaSet criado (revisão 1: app=busybox:1.36, agent=busybox:1.36) |
+| 2026-12-26 23:33:55 | Deployment/nodelost | condição Progressing=True (NewReplicaSetAvailable) |
+| 2026-12-26 23:33:55 | Deployment/nodelost | [Normal] ScalingReplicaSet: Scaled up replica set nodelost-7c748d696c from 0 to 2 |
+| 2026-12-26 23:33:55 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-lcj9k |
+| 2026-12-26 23:33:55 | ReplicaSet/nodelost-7c748d696c | [Normal] SuccessfulCreate: Created pod: nodelost-7c748d696c-dcbv6 |
+| 2026-12-26 23:34:46 | Deployment/nodelost | condição Available=False (MinimumReplicasUnavailable) |
 
 ## Lacunas da coleta
 
-- pods nodelost-7c748d696c-56h24, nodelost-7c748d696c-grd4l: uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados
-- pods nodelost-7c748d696c-56h24, nodelost-7c748d696c-grd4l: logs deste pod indisponíveis: o nó triagem-worker2 perdeu contato com o control plane, e o kubelet dele não respondeu
+- pods nodelost-7c748d696c-dcbv6, nodelost-7c748d696c-lcj9k: uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados
+- pods nodelost-7c748d696c-dcbv6, nodelost-7c748d696c-lcj9k: logs deste pod indisponíveis: o nó triagem-worker2 perdeu contato com o control plane, e o kubelet dele não respondeu
 
 ## Notas
 
