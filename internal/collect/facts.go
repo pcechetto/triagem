@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pcechetto/triagem/internal/diagnose"
 	"github.com/pcechetto/triagem/internal/evidence"
 	"github.com/pcechetto/triagem/internal/i18n"
 )
@@ -64,6 +65,12 @@ func keyFacts(p *evidence.Package, msg i18n.Printer) []evidence.Fact {
 					Container: c.Name, Reason: t.Reason, At: t.FinishedAt},
 					msg.Tf("container %s terminated: %s, exit %d", c.Name, orDefault(t.Reason, noReason), t.ExitCode))
 			}
+		}
+		// The container shows as healthy, so no other fact tells it.
+		names, causes := diagnose.LivenessNotRun(p, msg)
+		for i, name := range names {
+			add(evidence.Fact{Code: evidence.FactLivenessProbeNotRun, Category: "container", Object: obj, Container: name},
+				msg.Tf("container %s: its liveness probe does not run: %s; the kubelet ignores that, and does not restart the container if the app hangs", name, causes[i]))
 		}
 		for _, cnd := range pod.Conditions {
 			if cnd.Status == "False" {

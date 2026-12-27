@@ -865,4 +865,5 @@ baixar pacotes. Endpoints e exemplos: docs/webhook.md.`,
 	": it aborted (SIGABRT), which a program or its runtime does on an error that it cannot go on from":                                                     ": ele abortou (SIGABRT), o que um programa ou o runtime dele faz diante de um erro do qual não consegue continuar",
 	"The liveness probe of %s does not run: %s; the kubelet ignores that, and does not restart the container if the app hangs":                              "A liveness probe de %s não consegue rodar: %s; o kubelet ignora isso e não reinicia o container se a aplicação travar",
 	"%s, of pod %s,": "%s, do pod %s,",
+	"container %s: its liveness probe does not run: %s; the kubelet ignores that, and does not restart the container if the app hangs": "container %s: a liveness probe dele não consegue rodar: %s; o kubelet ignora isso e não reinicia o container se a aplicação travar",
 }

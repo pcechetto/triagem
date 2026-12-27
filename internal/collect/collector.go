@@ -115,8 +115,8 @@ func (e *collectRun) unread(code string, err error, text string) {
 	e.p.Interrupted = e.p.Interrupted || Temporary(err)
 }
 
-// addLogNote records on the container a fact about its logs (empty, never started).
-func (e *collectRun) addLogNote(container, note string) {
+// addLogNote records on the container a fact about its logs (empty, never started), with its code.
+func (e *collectRun) addLogNote(container, code, note string) {
 	if e.p.Pod == nil {
 		return
 	}
@@ -126,6 +126,7 @@ func (e *collectRun) addLogNote(container, note string) {
 				note = e.p.Pod.Containers[i].LogNote + "; " + note
 			}
 			e.p.Pod.Containers[i].LogNote = note
+			e.p.Pod.Containers[i].LogNoteCodes = append(e.p.Pod.Containers[i].LogNoteCodes, code)
 		}
 	}
 }

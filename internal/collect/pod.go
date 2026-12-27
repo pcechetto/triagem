@@ -167,6 +167,8 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		Revision:  summary.Revision,
 		Images:    summary.Images,
 		CreatedAt: utc(rs.CreationTimestamp.Time),
+		Desired:   ptr(desired),
+		Ready:     ptr(rs.Status.ReadyReplicas),
 	})
 	// ReplicaSet events show, for example, FailedCreate due to quota.
 	if evs, err := c.eventsByUID(ctx, run.reads, pod.Namespace, rs.UID); err == nil {
@@ -197,6 +199,9 @@ func (c *Collector) collectOwners(ctx context.Context, pod *corev1.Pod, run *col
 		Kind: "Deployment", Name: d.Name,
 		Detail:   c.Msg.Tf("replicas ready %d/%d, updated %d", d.Status.ReadyReplicas, desired, d.Status.UpdatedReplicas),
 		Revision: d.Annotations[revisionAnnotation],
+		Desired:  ptr(desired),
+		Ready:    ptr(d.Status.ReadyReplicas),
+		Updated:  ptr(d.Status.UpdatedReplicas),
 	})
 }
 

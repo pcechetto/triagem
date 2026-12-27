@@ -28,6 +28,7 @@ const (
 	FactNodeUnschedulable            = "NodeUnschedulable"
 	FactWarningEvent                 = "WarningEvent"
 	FactLogErrorLines                = "LogErrorLines"
+	FactLivenessProbeNotRun          = "LivenessProbeNotRun"
 )
 
 // Hypotheses of the rules in internal/diagnose.
@@ -91,6 +92,15 @@ const (
 	GapClusterVersionUnavailable = "ClusterVersionUnavailable"
 )
 
+// Why a container has no log, in pod.containers[].logNoteCodes. It is not a gap: there was
+// nothing to collect.
+const (
+	LogNoteNeverStarted     = "ContainerNeverStarted"
+	LogNotePostStartRunning = "PostStartHookRunning"
+	LogNoteCurrentEmpty     = "CurrentLogEmpty"
+	LogNotePreviousEmpty    = "PreviousLogEmpty"
+)
+
 // States of the pods of a Deployment, in deployment.podGroups. A pod has only one: the first
 // that applies, in the order of severity() in internal/collect.
 const (
@@ -111,14 +121,15 @@ var PodStates = []string{
 	PodStateRestarted, PodStateEnded, PodStateDeleting, PodStateReady,
 }
 
-// Codes lists all codes by group (facts, findings, notes, gaps).
+// Codes lists all codes by group.
 var Codes = map[string][]string{
 	"podStates": PodStates,
+	"logNotes":  {LogNoteNeverStarted, LogNotePostStartRunning, LogNoteCurrentEmpty, LogNotePreviousEmpty},
 	"facts": {
 		FactPodUnscheduled, FactContainerAbnormalTermination, FactContainerWaiting, FactContainerTerminated,
 		FactPodConditionFalse, FactPodStatusReason, FactClaimNotBound, FactDeploymentReplicasNotReady,
 		FactDeploymentConditionFalse, FactDeploymentCurrentRevision, FactNodeConditionAbnormal, FactNodeUnschedulable,
-		FactWarningEvent, FactLogErrorLines,
+		FactWarningEvent, FactLogErrorLines, FactLivenessProbeNotRun,
 	},
 	"findings": {
 		FindingMemoryLimitExceeded, FindingLivenessProbeFailing, FindingReadinessProbeFailing,

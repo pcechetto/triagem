@@ -215,10 +215,10 @@ func (p *Package) Gap(code, text string) {
 	p.Gaps = append(p.Gaps, Item{Code: code, Text: text})
 }
 
-// PodGap is a gap of the packages of the pods of a Deployment.
+// PodGap is a gap of the packages of the pods of a Deployment, in podGaps[] of evidence.json.
 type PodGap struct {
 	Item
-	Pods []string
+	Pods []string `json:"pods"`
 }
 
 // PodGaps returns the gaps of the subpackages, the same one of many pods only once. They are
@@ -312,6 +312,10 @@ type Owner struct {
 	Revision  string     `json:"revision,omitempty"`
 	Images    []string   `json:"images,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	// Replicas of a ReplicaSet or Deployment that was read; Updated only of a Deployment.
+	Desired *int32 `json:"desired,omitempty"`
+	Ready   *int32 `json:"ready,omitempty"`
+	Updated *int32 `json:"updated,omitempty"`
 }
 
 type Condition struct {
@@ -335,8 +339,9 @@ type Container struct {
 	Requests        map[string]string `json:"requests,omitempty"`
 	Limits          map[string]string `json:"limits,omitempty"`
 	Probes          []Probe           `json:"probes,omitempty"`
-	Env             []EnvRef          `json:"env,omitempty"`     // names and sources; never values
-	LogNote         string            `json:"logNote,omitempty"` // e.g. never started, log empty
+	Env             []EnvRef          `json:"env,omitempty"`          // names and sources; never values
+	LogNote         string            `json:"logNote,omitempty"`      // e.g. never started, log empty
+	LogNoteCodes    []string          `json:"logNoteCodes,omitempty"` // the LogNote* codes of logNote
 }
 
 type Probe struct {

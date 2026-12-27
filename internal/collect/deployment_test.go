@@ -328,3 +328,45 @@ func TestDeploymentLiftsPodEvent(t *testing.T) {
 		}
 	}
 }
+
+// A liveness probe that does not run leaves the container looking healthy: the fact goes into
+// the package of the pod and, with the pod, into the one of the Deployment.
+func TestLivenessNotRunIsAFact(t *testing.T) {
+	const name = "api-7c9f8d6b5-ccccc"
+	objs := fixtureDeploy("prod")
+	for _, o := range objs {
+		if pod, ok := o.(*corev1.Pod); ok && pod.Name == name {
+			pod.Spec.Containers = []corev1.Container{{Name: "app", LivenessProbe: &corev1.Probe{
+				ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"curl", "localhost"}}}}}}
+			pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "app", Ready: true,
+				State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.NewTime(t0)}}}}
+		}
+	}
+	e := testEvent("probe", "prod", "Pod", name, "prod-"+name, "Unhealthy",
+		`Liveness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: failed to start exec "a": OCI runtime exec failed: exec failed: unable to start container process: exec: "curl": executable file not found in $PATH`, t0.Add(9*time.Minute))
+	e.Type, e.InvolvedObject.FieldPath = "Warning", "spec.containers{app}"
+	c, _ := testCollector(append(objs, e)...)
+
+	facts := func(p *evidence.Package) (found []evidence.Fact) {
+		for _, f := range p.KeyFacts {
+			if f.Code == evidence.FactLivenessProbeNotRun {
+				found = append(found, f)
+			}
+		}
+		return found
+	}
+	pod, err := c.CollectPod(t.Context(), "prod", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep, err := c.CollectDeployment(t.Context(), "prod", "api", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for where, p := range map[string]*evidence.Package{"pod": pod, "deployment": dep} {
+		got := facts(p)
+		if len(got) != 1 || got[0].Object != "Pod/"+name || got[0].Container != "app" || got[0].Category != "container" || !strings.Contains(got[0].Text, "curl") {
+			t.Errorf("%s: %+v", where, got)
+		}
+	}
+}

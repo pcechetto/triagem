@@ -33,7 +33,7 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 ## Main fields of `evidence.json`
 
 - `kind` (`pod`, `deploy` or `node`), `language`, `target`, `collectedAt`, `context`, `clusterVersion`, `cliVersion`.
-- `keyFacts[]`: a selection of what is already in the package: abnormal container termination, container in waiting, `False` condition, pod status reason (e.g. `Evicted`), claim not bound, incomplete rollout, node under pressure, `Warning` events aggregated by object and reason, logs with error lines. Each item has `code` (table below), `category` (`container`, `pod`, `volume`, `deployment`, `node`, `event`, `log`), `text` and, when they apply, `object` (`Kind/name`, e.g. `Pod/api-1`), `container`, `condition` (condition type, e.g. `Ready`), `reason` (from Kubernetes, e.g. `OOMKilled`) and `at`. In a deployment package, the container and log facts of the collected pods are lifted here too, with `object` pointing to the pod, and so is each pod's own `Warning` event with the most occurrences, apart from `BackOff`, which often holds a cause no rule reads, such as `configmap "x" not found` or `FailedMount`: one for each pod, while `summary.md` and the terminal join the ones that differ only in the pod, the time and the number of restarts or occurrences.
+- `keyFacts[]`: a selection of what is already in the package: abnormal container termination, container in waiting, `False` condition, pod status reason (e.g. `Evicted`), claim not bound, incomplete rollout, node under pressure, `Warning` events aggregated by object and reason, logs with error lines, a liveness probe that does not run. Each item has `code` (table below), `category` (`container`, `pod`, `volume`, `deployment`, `node`, `event`, `log`), `text` and, when they apply, `object` (`Kind/name`, e.g. `Pod/api-1`), `container`, `condition` (condition type, e.g. `Ready`), `reason` (from Kubernetes, e.g. `OOMKilled`) and `at`. In a deployment package, the container and log facts of the collected pods are lifted here too, with `object` pointing to the pod, and so is each pod's own `Warning` event with the most occurrences, apart from `BackOff`, which often holds a cause no rule reads, such as `configmap "x" not found` or `FailedMount`: one for each pod, while `summary.md` and the terminal join the ones that differ only in the pod, the time and the number of restarts or occurrences.
 - `findings[]`: hypotheses of the rules (see [Hypotheses](#hypotheses)). Each has `code`, `object`, `container` (when the rule is about one), `text`, `evidence[]` and `nextSteps[]` (read-only checks, such as `kubectl describe` or `kubectl logs`). In a deployment package, the hypotheses of the collected pods are lifted here, after the one of the Deployment itself (`PodCreationFailing`), with `evidence[].file` pointing into `pods/<pod>/`: one for each pod, while `summary.md` and the terminal join the ones that say the same about many pods, with their names.
 - `resolution`: `input` (e.g. the name from the alert), `resolved`, `steps` (the path to the collected target) and, when a pod and a Deployment share the name in the namespace, `notCollected` (e.g. `["Deployment shop/web"]`): the pod comes first, and the Deployment is collected with `--type deploy`.
 - `context`: the kubeconfig context. In packages collected by `triagem serve`, the name given in `--cluster-name`, or `in-cluster`.
@@ -42,9 +42,9 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `deleting`, in `node.pods[]` and `deployment.selectedPods[]`: `true` when the pod is being deleted (`Terminating` in kubectl, which is not a phase); absent otherwise.
 - `lastReason`, in the same places: why the last container ended or waits. When no container tells, the reason of the pod (`Evicted`) or of its scheduling (`Unschedulable`, `SchedulingGated`).
 - `restarts`, in `node.pods[]` and `deployment.selectedPods[]`: the restarts of all the containers of the pod, without the ones of a regular init container that finished with code 0.
-- `pod.containers[]`: `init` (init container), `sidecar` (native sidecar: an init container with `restartPolicy: Always`, which keeps running beside the others), `state` (`type`: `running`, `waiting`, `terminated` or `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` and `imageId` (digest actually running), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` and `source`, e.g. `secret <name>/<key>`, `fieldRef <path>` or `fileKeyRef <volume>/<path>/<key>`; never the value) and `logNote` (e.g. never started, log empty).
+- `pod.containers[]`: `init` (init container), `sidecar` (native sidecar: an init container with `restartPolicy: Always`, which keeps running beside the others), `state` (`type`: `running`, `waiting`, `terminated` or `unknown`), `lastTermination` (reason, exitCode, signal, `startedAt`, `finishedAt`), `restartCount`, `requests`, `limits`, `image` and `imageId` (digest actually running), `probes[]` (type, action, initialDelay, period, timeout, thresholds), `env[]` (`name` and `source`, e.g. `secret <name>/<key>`, `fieldRef <path>` or `fileKeyRef <volume>/<path>/<key>`; never the value), `logNote` (e.g. never started, log empty) and `logNoteCodes[]`, the same in codes (see [Containers without a log](#containers-without-a-log-podcontainerslognotecodes)). A container without an entry in `logs[]` and without these codes has a log that could not be read: the reason is in `gaps[]`.
 - `pod.limits`: only when the pod has limits of its own for all its containers (`spec.resources`, Kubernetes 1.34 or later), e.g. `memory`. The ones of each container are in `pod.containers[].limits`.
-- `pod.owners[]`: ReplicaSet (revision, images, createdAt) and Deployment. Tells whether the pod comes from a recent rollout.
+- `pod.owners[]`: ReplicaSet (revision, images, createdAt) and Deployment. Tells whether the pod comes from a recent rollout. Of a ReplicaSet or Deployment that was read, also the replicas: `desired`, `ready` and, of the Deployment, `updated`.
 - `pod.deletionTimestamp`: only in a pod being deleted (`Terminating` in kubectl, while `phase` stays the same): when its grace period ends. A pod stays so on a node that lost contact, as only its kubelet can confirm that it ended.
 - `pod.finalizers`: only in a pod being deleted, when it has any. The API server keeps the pod until the controller that put each one takes it out.
 - `pod.reason` and `pod.message`: set by the kubelet when it ends the pod, e.g. `Evicted` with the eviction message.
@@ -55,7 +55,8 @@ Everything else (keys, codes, enums, values coming from Kubernetes, logs and raw
 - `pod.metrics` and `node.metrics`: current usage from metrics-server (`timestamp`, `window`, and `containers` by name or `usage`), in the units it reports: CPU in nanocores (`24905430n`), memory in Ki. `summary.md` shows them as `25m` and `148 Mi`.
 - `events[]`: `object`, `container`, `type`, `reason`, `message`, `source`, `count`, `firstSeen` and `lastSeen`. `container` appears only when the event is about one container of the pod. It is left out of an event that Kubernetes made from many similar ones (its message starts with `(combined from similar events): `), as they may be of more than one container. In a pod package, routine node events are left out.
 - `logs[]`: `file`, `lines` (total), `excerpt` (last distinct lines; repeats become `[repeated N times]`, ignoring timestamps), `errorLines` (distinct [lines of error](#lines-of-error) before the excerpt, as `L<n>: text`), `errorLineCount` (number of those lines in the whole collected log, also in the excerpt and when `sameAsPrevious`; absent in packages of v0.13.1 or older) and `sameAsPrevious`: `excerpt` and `errorLines` are the ones of the previous run, ignoring timestamps, and were left out.
-- `gaps[]`: what could **not** be collected and why, each with `code` and `text`. In a deployment package it has only the ones of the Deployment: the ones of each pod are in `pods/<pod>/evidence.json`. `summary.md` and the count in the terminal have both, and the same gap of many pods is one line, with their names.
+- `gaps[]`: what could **not** be collected and why, each with `code` and `text`. In a deployment package it has only the ones of the Deployment: the ones of its pods are in `podGaps[]`, and in the `gaps[]` of each `pods/<pod>/evidence.json`.
+- `podGaps[]`: only in a deployment package, what could not be collected of its pods: `code` and `text`, as in `gaps[]`, and `pods[]`, the names of the ones with that same gap. Absent when there is none, and in packages of v0.17.0 or earlier. Check it together with `gaps[]` before taking the package as complete. `summary.md` and the count in the terminal have both.
 - `parameters`: collection limits (`tailLines`, `logByteLimit`, `excerptLines`, `maxPods`) and the access used (`access`).
 - `notes[]`: rules for interpreting what is missing, with `code` and `text`.
 - `rawFiles[]` and `subpackages[]`: relative paths of the raw files and the subpackages.
@@ -136,6 +137,7 @@ A code never changes meaning. New codes may appear without a new `schemaVersion`
 | `NodeUnschedulable` | node cordoned |
 | `WarningEvent` | Warning events aggregated by object and reason |
 | `LogErrorLines` | log with [lines of error](#lines-of-error) before the final excerpt |
+| `LivenessProbeNotRun` | running container whose liveness probe cannot start, e.g. its program is not in the image. The kubelet ignores that: the container looks healthy, and is not restarted if the app hangs |
 
 ### Hypotheses (`findings[].code`)
 
@@ -215,6 +217,17 @@ Each pod has only one, and they come in this order: the problems of now, then wh
 | `Ended` | phase `Failed` or `Succeeded`. `reason` is the one of the pod, such as `Evicted`, or else the phase |
 | `Deleting` | being deleted, still within the time above, as in a scale-down |
 | `Ready` | ready, and no container restarted |
+
+### Containers without a log (`pod.containers[].logNoteCodes`)
+
+Not a gap: there was nothing to collect. Not in packages of v0.17.0 or earlier, which have only the text in `logNote`.
+
+| Code | Meaning |
+|---|---|
+| `ContainerNeverStarted` | the container never started, so it has no log |
+| `PostStartHookRunning` | the container started, but the kubelet only gives its log after its `postStart` hook ends |
+| `CurrentLogEmpty` | the log of the current run is empty |
+| `PreviousLogEmpty` | the log of the previous run is empty |
 
 ## How to read what is missing
 
