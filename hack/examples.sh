@@ -38,17 +38,33 @@ wait_for() {
   exit 1
 }
 
-# collect <example name> <target as it would come from the alert>: one package per language.
+# Conditions for collect: jq over the evidence.json of the package and of its pods, as an array.
+CRASHING='[.[].pod | values | .containers[0].state.reason] | length > 0 and all(. == "CrashLoopBackOff")'
+NOT_RUNNING='[.[].pod | values | .containers[0].state.type] | length > 0 and all(. != "running")'
+NODE_LOST='.[0].deployment.unavailable == 2'
+
+# collect <example name> <target as it would come from the alert> [condition]: one package per language.
+# The cluster can change between wait_for and the collection (a container restarts, only
+# one of the pods of a lost node is marked), so the condition is checked in the package:
+# without it, the package is dropped and collected again, for about 5 min.
 # A node/<name> target uses "triagem node <name>".
 # The lab SA only has impersonation, hence --impersonate. --timezone is fixed so the
 # versioned examples do not change with the machine that regenerates them. The only
 # stdout line is "<translated label>: <directory>"; sed strips the label.
 collect() {
-  local name="$1" target="$2" lang dir cmd=(collect "$2")
+  local name="$1" target="$2" expect="${3:-true}" lang dir ok try cmd=(collect "$2")
   [[ "$target" == node/* ]] && cmd=(node "${target#node/}")
   for lang in en pt-BR; do
-    dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --timezone America/Sao_Paulo --output-dir "$TMP" "${cmd[@]}" 2>/dev/null | sed -n 's/^[^:]*: //p')"
-    [[ -n "$dir" ]] || { echo "failed to collect $target ($lang)" >&2; exit 1; }
+    ok=""
+    for try in $(seq 60); do
+      dir="$("$BIN" --lang "$lang" --kubeconfig "$KC" --impersonate --timezone America/Sao_Paulo --output-dir "$TMP" "${cmd[@]}" 2>/dev/null | sed -n 's/^[^:]*: //p')"
+      [[ -n "$dir" ]] || { echo "failed to collect $target ($lang)" >&2; exit 1; }
+      if find "$dir" -name evidence.json | sort | xargs jq -es "$expect" >/dev/null; then ok=1; break; fi
+      [[ "$try" != 1 ]] || echo "$name ($lang): not in the expected state yet, collecting again until it is" >&2
+      rm -rf "$dir"
+      sleep 5
+    done
+    [[ -n "$ok" ]] || { echo "timeout: $name ($lang) did not reach the expected state" >&2; exit 1; }
     mv "$dir" "$OUT/$lang/$name"
   done
   printf '%-26s <- triagem %s\n' "$name" "${cmd[*]}"
@@ -57,22 +73,22 @@ collect() {
 rm -rf "$OUT" && mkdir -p "$OUT/en" "$OUT/pt-BR"
 
 wait_for oomkill   '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
-collect 01-oomkill               "$NS/$(pod_of oomkill)"
+collect 01-oomkill               "$NS/$(pod_of oomkill)" "$CRASHING"
 wait_for liveness  '^[1-9]' restartCount
 collect 02-liveness              "$NS/$(pod_of liveness)"
 collect 03-readiness             "$NS/$(pod_of readiness)"
 wait_for imagepull '^ImagePullBackOff$' state.waiting.reason
 collect 04-imagepull             "$NS/$(pod_of imagepull)"
 wait_for crashloop '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
-collect 05-crashloop             "$(pod_of crashloop)"      # pod name only
+collect 05-crashloop             "$(pod_of crashloop)" "$CRASHING"   # pod name only
 collect 06-pending               "$NS/pending"              # ns + deployment
 wait_for crashloop '^([3-9]|[1-9][0-9]+) CrashLoopBackOff$' restartCount state.waiting.reason
-collect 07-deployment-crashloop  "crashloop"                # deployment only
+collect 07-deployment-crashloop  "crashloop" "$CRASHING"    # deployment only
 
 old="$(pod_of oomkill)"
 kubectl --context "$CTX" -n "$NS" delete pod "$old" --wait=true >/dev/null
 wait_for oomkill '^[1-9][0-9]* OOMKilled$' restartCount lastState.terminated.reason
-collect 08-pod-replaced          "$NS/$old"
+collect 08-pod-replaced          "$NS/$old" "$NOT_RUNNING"
 
 collect 09-pvc-pending           "$NS/$(pod_of pvc)"
 reason=""
@@ -109,13 +125,13 @@ for _ in $(seq 150); do   # the 14 pods of the new revision, past the first rest
   sleep 2
 done
 [[ "$crashing" == 14 ]] || { echo "timeout: rollout has $crashing pods in CrashLoopBackOff, not 14" >&2; exit 1; }
-collect 23-rollout-many-replicas "$NS/rollout"              # ns + deployment
+collect 23-rollout-many-replicas "$NS/rollout" "$CRASHING"  # ns + deployment
 
 # Last: the pods of the other scenarios on this node would lose contact too.
 export CTX
 trap 'rm -rf "$TMP"; hack/node-down.sh up >/dev/null' EXIT
 hack/node-down.sh down >/dev/null
-collect 16-node-lost             "$NS/nodelost"             # ns + deployment
+collect 16-node-lost             "$NS/nodelost" "$NODE_LOST"   # ns + deployment
 collect 18-volume-held           "$NS/volume-waiting"
 
 chmod -R u+rwX,go+rX "$OUT"   # packages are created 0700/0600; examples are synthetic and versioned
