@@ -62,7 +62,9 @@ export async function open(t, user, locale = 'pt-BR') {
   t.after(() => context.close());
   const requests = [];
 
-  page.setDefaultTimeout(20000);
+  // The runner of CI has Rancher, K3s and all these pages in 4 CPUs: there Firefox alone took
+  // 9 seconds to start the collector.
+  page.setDefaultTimeout(process.env.CI ? 60000 : 20000);
   // On the first login of a user, the news of the Rancher version open over the page at any moment.
   const news = page.locator('#modals').getByRole('button', { name: 'Close', exact: true });
 
