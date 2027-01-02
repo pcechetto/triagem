@@ -85,6 +85,9 @@ jobs:
       - name: make rancher-lab
         run: |
           sudo sysctl -w fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+          # The iptables inside Rancher 2.10 is the legacy one, and the runner only loads nf_tables:
+          # without these modules its kube-proxy ends, and Rancher with it.
+          sudo modprobe -a iptable_filter iptable_nat iptable_mangle
           make rancher-lab
       - run: make rancher-e2e VERSION=v0.0.0-ci E2E_BROWSERS="chromium firefox"
       - name: what the lab looked like
