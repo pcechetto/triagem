@@ -1,44 +1,45 @@
-2026-12-27T02:30:01.213575730Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
-2026-12-27T02:30:01.213707012Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
-2026-12-27T02:30:01.213937079Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
-2026-12-27T02:30:01.216224333Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
-2026-12-27T02:30:01.220564066Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
-2026-12-27T02:30:01.220572732Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
-2026-12-27T02:30:01.220576648Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
-2026-12-27T02:30:01.221213269Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
-2026-12-27T02:30:01.221705359Z /docker-entrypoint.sh: Configuration complete; ready for start up
-2026-12-27T02:30:01.225522462Z 2026/12/27 02:30:01 [notice] 1#1: using the "epoll" event method
-2026-12-27T02:30:01.225561793Z 2026/12/27 02:30:01 [notice] 1#1: nginx/1.27.5
-2026-12-27T02:30:01.225563626Z 2026/12/27 02:30:01 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
-2026-12-27T02:30:01.225564334Z 2026/12/27 02:30:01 [notice] 1#1: OS: Linux 6.8.0-117-generic
-2026-12-27T02:30:01.225565668Z 2026/12/27 02:30:01 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
-2026-12-27T02:30:01.225567251Z 2026/12/27 02:30:01 [notice] 1#1: start worker processes
-2026-12-27T02:30:01.225649912Z 2026/12/27 02:30:01 [notice] 1#1: start worker process 37
-2026-12-27T02:30:01.225692992Z 2026/12/27 02:30:01 [notice] 1#1: start worker process 38
-2026-12-27T02:30:01.225770403Z 2026/12/27 02:30:01 [notice] 1#1: start worker process 39
-2026-12-27T02:30:01.226031010Z 2026/12/27 02:30:01 [notice] 1#1: start worker process 40
-2026-12-27T02:30:07.934994967Z 2026/12/27 02:30:07 [error] 37#37: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.2.2:80"
-2026-12-27T02:30:07.935044505Z 10.244.2.1 - - [27/Dec/2026:02:30:07 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
-2026-12-27T02:30:12.937485900Z 2026/12/27 02:30:12 [error] 38#38: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.2.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.2.2:80"
-2026-12-27T02:30:12.937485900Z 10.244.2.1 - - [27/Dec/2026:02:30:12 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
-2026-12-27T02:30:12.946854899Z 2026/12/27 02:30:12 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
-2026-12-27T02:30:12.946907270Z 2026/12/27 02:30:12 [notice] 37#37: gracefully shutting down
-2026-12-27T02:30:12.946909604Z 2026/12/27 02:30:12 [notice] 38#38: gracefully shutting down
-2026-12-27T02:30:12.948253716Z 2026/12/27 02:30:12 [notice] 38#38: exiting
-2026-12-27T02:30:12.948277381Z 2026/12/27 02:30:12 [notice] 40#40: gracefully shutting down
-2026-12-27T02:30:12.948279006Z 2026/12/27 02:30:12 [notice] 37#37: exiting
-2026-12-27T02:30:12.948280256Z 2026/12/27 02:30:12 [notice] 40#40: exiting
-2026-12-27T02:30:12.948281214Z 2026/12/27 02:30:12 [notice] 38#38: exit
-2026-12-27T02:30:12.948282381Z 2026/12/27 02:30:12 [notice] 40#40: exit
-2026-12-27T02:30:12.948283797Z 2026/12/27 02:30:12 [notice] 37#37: exit
-2026-12-27T02:30:12.948284714Z 2026/12/27 02:30:12 [notice] 39#39: gracefully shutting down
-2026-12-27T02:30:12.948285631Z 2026/12/27 02:30:12 [notice] 39#39: exiting
-2026-12-27T02:30:12.948286547Z 2026/12/27 02:30:12 [notice] 39#39: exit
-2026-12-27T02:30:12.958162844Z 2026/12/27 02:30:12 [notice] 1#1: signal 17 (SIGCHLD) received from 38
-2026-12-27T02:30:12.958202633Z 2026/12/27 02:30:12 [notice] 1#1: worker process 37 exited with code 0
-2026-12-27T02:30:12.958211424Z 2026/12/27 02:30:12 [notice] 1#1: worker process 38 exited with code 0
-2026-12-27T02:30:12.958305667Z 2026/12/27 02:30:12 [notice] 1#1: signal 29 (SIGIO) received
-2026-12-27T02:30:12.959914636Z 2026/12/27 02:30:12 [notice] 1#1: signal 17 (SIGCHLD) received from 40
-2026-12-27T02:30:12.959931385Z 2026/12/27 02:30:12 [notice] 1#1: worker process 40 exited with code 0
-2026-12-27T02:30:12.960030961Z 2026/12/27 02:30:12 [notice] 1#1: worker process 39 exited with code 0
-2026-12-27T02:30:12.960182283Z 2026/12/27 02:30:12 [notice] 1#1: exit
+2027-01-02T01:40:04.392971451Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+2027-01-02T01:40:04.392983078Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2027-01-02T01:40:04.393196317Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2027-01-02T01:40:04.395982263Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+2027-01-02T01:40:04.402553383Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
+2027-01-02T01:40:04.402692654Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2027-01-02T01:40:04.402694862Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2027-01-02T01:40:04.403477101Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2027-01-02T01:40:04.403861532Z /docker-entrypoint.sh: Configuration complete; ready for start up
+2027-01-02T01:40:04.407072789Z 2027/01/02 01:40:04 [notice] 1#1: using the "epoll" event method
+2027-01-02T01:40:04.407262483Z 2027/01/02 01:40:04 [notice] 1#1: nginx/1.27.5
+2027-01-02T01:40:04.407264484Z 2027/01/02 01:40:04 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
+2027-01-02T01:40:04.407265734Z 2027/01/02 01:40:04 [notice] 1#1: OS: Linux 6.8.0-117-generic
+2027-01-02T01:40:04.407266401Z 2027/01/02 01:40:04 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2027-01-02T01:40:04.407266859Z 2027/01/02 01:40:04 [notice] 1#1: start worker processes
+2027-01-02T01:40:04.407267317Z 2027/01/02 01:40:04 [notice] 1#1: start worker process 37
+2027-01-02T01:40:04.407267776Z 2027/01/02 01:40:04 [notice] 1#1: start worker process 38
+2027-01-02T01:40:04.407268234Z 2027/01/02 01:40:04 [notice] 1#1: start worker process 39
+2027-01-02T01:40:04.407268693Z 2027/01/02 01:40:04 [notice] 1#1: start worker process 40
+2027-01-02T01:40:09.279596181Z 2027/01/02 01:40:09 [error] 37#37: *1 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
+2027-01-02T01:40:09.279727489Z 10.244.3.1 - - [02/Jan/2027:01:40:09 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
+2027-01-02T01:40:14.279885386Z 2027/01/02 01:40:14 [error] 38#38: *2 open() "/usr/share/nginx/html/does-not-exist" failed (2: No such file or directory), client: 10.244.3.1, server: localhost, request: "GET /does-not-exist HTTP/1.1", host: "10.244.3.2:80"
+2027-01-02T01:40:14.279885428Z 10.244.3.1 - - [02/Jan/2027:01:40:14 +0000] "GET /does-not-exist HTTP/1.1" 404 153 "-" "kube-probe/1.37" "-"
+2027-01-02T01:40:14.289875765Z 2027/01/02 01:40:14 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
+2027-01-02T01:40:14.291499073Z 2027/01/02 01:40:14 [notice] 37#37: gracefully shutting down
+2027-01-02T01:40:14.291521367Z 2027/01/02 01:40:14 [notice] 37#37: exiting
+2027-01-02T01:40:14.291523284Z 2027/01/02 01:40:14 [notice] 38#38: gracefully shutting down
+2027-01-02T01:40:14.291524951Z 2027/01/02 01:40:14 [notice] 38#38: exiting
+2027-01-02T01:40:14.291526576Z 2027/01/02 01:40:14 [notice] 38#38: exit
+2027-01-02T01:40:14.291769854Z 2027/01/02 01:40:14 [notice] 37#37: exit
+2027-01-02T01:40:14.291959375Z 2027/01/02 01:40:14 [notice] 39#39: gracefully shutting down
+2027-01-02T01:40:14.291963417Z 2027/01/02 01:40:14 [notice] 39#39: exiting
+2027-01-02T01:40:14.291977377Z 2027/01/02 01:40:14 [notice] 39#39: exit
+2027-01-02T01:40:14.292632576Z 2027/01/02 01:40:14 [notice] 40#40: gracefully shutting down
+2027-01-02T01:40:14.292681957Z 2027/01/02 01:40:14 [notice] 40#40: exiting
+2027-01-02T01:40:14.292796095Z 2027/01/02 01:40:14 [notice] 40#40: exit
+2027-01-02T01:40:14.305125613Z 2027/01/02 01:40:14 [notice] 1#1: signal 17 (SIGCHLD) received from 37
+2027-01-02T01:40:14.305137114Z 2027/01/02 01:40:14 [notice] 1#1: worker process 37 exited with code 0
+2027-01-02T01:40:14.305138281Z 2027/01/02 01:40:14 [notice] 1#1: worker process 40 exited with code 0
+2027-01-02T01:40:14.305143073Z 2027/01/02 01:40:14 [notice] 1#1: signal 29 (SIGIO) received
+2027-01-02T01:40:14.305144156Z 2027/01/02 01:40:14 [notice] 1#1: signal 17 (SIGCHLD) received from 40
+2027-01-02T01:40:14.307141299Z 2027/01/02 01:40:14 [notice] 1#1: signal 17 (SIGCHLD) received from 39
+2027-01-02T01:40:14.307147591Z 2027/01/02 01:40:14 [notice] 1#1: worker process 38 exited with code 0
+2027-01-02T01:40:14.307148925Z 2027/01/02 01:40:14 [notice] 1#1: worker process 39 exited with code 0
+2027-01-02T01:40:14.307197888Z 2027/01/02 01:40:14 [notice] 1#1: exit

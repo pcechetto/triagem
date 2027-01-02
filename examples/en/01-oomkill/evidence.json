@@ -2,16 +2,16 @@
   "schemaVersion": 3,
   "language": "en",
   "kind": "pod",
-  "target": "triagem-lab/oomkill-7df4bd888d-ntdtc",
-  "collectedAt": "2026-12-27T02:32:10Z",
+  "target": "triagem-lab/oomkill-7df4bd888d-7hdfv",
+  "collectedAt": "2027-01-02T01:41:20Z",
   "context": "triagem-sa@kind-triagem",
   "clusterVersion": "v1.37.0",
-  "cliVersion": "v0.18.0",
+  "cliVersion": "v0.18.1",
   "resolution": {
-    "input": "triagem-lab/oomkill-7df4bd888d-ntdtc",
-    "resolved": "Pod triagem-lab/oomkill-7df4bd888d-ntdtc",
+    "input": "triagem-lab/oomkill-7df4bd888d-7hdfv",
+    "resolved": "Pod triagem-lab/oomkill-7df4bd888d-7hdfv",
     "steps": [
-      "Pod triagem-lab/oomkill-7df4bd888d-ntdtc exists"
+      "Pod triagem-lab/oomkill-7df4bd888d-7hdfv exists"
     ]
   },
   "parameters": {
@@ -46,16 +46,16 @@
     {
       "code": "ContainerAbnormalTermination",
       "category": "container",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "reason": "OOMKilled",
-      "text": "container app: last termination OOMKilled, exit 137; 5 restart(s)",
-      "at": "2026-12-27T02:30:53Z"
+      "text": "container app: last termination OOMKilled, exit 137; 4 restart(s)",
+      "at": "2027-01-02T01:40:10Z"
     },
     {
       "code": "ContainerWaiting",
       "category": "container",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "reason": "CrashLoopBackOff",
       "text": "container app in waiting: CrashLoopBackOff"
@@ -63,34 +63,34 @@
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "condition": "Ready",
       "reason": "ContainersNotReady",
       "text": "condition Ready=False (ContainersNotReady)",
-      "at": "2026-12-27T02:30:53Z"
+      "at": "2027-01-02T01:40:11Z"
     },
     {
       "code": "PodConditionFalse",
       "category": "pod",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "condition": "ContainersReady",
       "reason": "ContainersNotReady",
       "text": "condition ContainersReady=False (ContainersNotReady)",
-      "at": "2026-12-27T02:30:53Z"
+      "at": "2027-01-02T01:40:11Z"
     },
     {
       "code": "WarningEvent",
       "category": "event",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "reason": "BackOff",
-      "text": "Pod/oomkill-7df4bd888d-ntdtc: BackOff 8x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-ntdtc_triagem-lab(d5e79377-ca19-408c-bb7b-a6e89ab9702d)",
-      "at": "2026-12-27T02:32:08Z"
+      "text": "Pod/oomkill-7df4bd888d-7hdfv: BackOff 6x; last message: Back-off restarting failed container app in pod oomkill-7df4bd888d-7hdfv_triagem-lab(d14e5e3b-46c2-434c-ad0d-4ae552b3c007)",
+      "at": "2027-01-02T01:41:17Z"
     }
   ],
   "findings": [
     {
       "code": "MemoryLimitExceeded",
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "text": "container app was killed for using more memory than its limit (64Mi), 1 min ago: the process likely needs more memory than that, or it leaks",
       "evidence": [
@@ -107,7 +107,7 @@
         {
           "file": "evidence.json",
           "path": "/pod/containers/0/lastTermination/finishedAt",
-          "value": "2026-12-27T02:30:53Z"
+          "value": "2027-01-02T01:40:10Z"
         },
         {
           "file": "evidence.json",
@@ -117,25 +117,25 @@
         {
           "file": "evidence.json",
           "path": "/pod/containers/0/restartCount",
-          "value": "5"
+          "value": "4"
         }
       ],
       "nextSteps": [
-        "compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-ntdtc --containers`",
-        "see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-ntdtc -c app --previous`",
+        "compare the current usage with the limit: `kubectl -n triagem-lab top pod oomkill-7df4bd888d-7hdfv --containers`",
+        "see what the container did before it was killed: `kubectl -n triagem-lab logs oomkill-7df4bd888d-7hdfv -c app --previous`",
         "then raise the limit, or find what grows (usage history in your monitoring, heap or cache settings of the app)"
       ]
     }
   ],
   "pod": {
     "namespace": "triagem-lab",
-    "name": "oomkill-7df4bd888d-ntdtc",
-    "uid": "d5e79377-ca19-408c-bb7b-a6e89ab9702d",
+    "name": "oomkill-7df4bd888d-7hdfv",
+    "uid": "d14e5e3b-46c2-434c-ad0d-4ae552b3c007",
     "phase": "Running",
     "ready": "0/1",
-    "nodeName": "triagem-worker",
+    "nodeName": "triagem-worker2",
     "qos": "Burstable",
-    "createdAt": "2026-12-27T02:27:54Z",
+    "createdAt": "2027-01-02T01:38:38Z",
     "owners": [
       {
         "kind": "ReplicaSet",
@@ -145,7 +145,7 @@
         "images": [
           "app=python:3.12-alpine"
         ],
-        "createdAt": "2026-12-27T02:23:22Z",
+        "createdAt": "2027-01-02T01:38:38Z",
         "desired": 1,
         "ready": 0
       },
@@ -163,31 +163,31 @@
       {
         "type": "PodReadyToStartContainers",
         "status": "True",
-        "lastTransition": "2026-12-27T02:27:54Z"
+        "lastTransition": "2027-01-02T01:38:39Z"
       },
       {
         "type": "Initialized",
         "status": "True",
-        "lastTransition": "2026-12-27T02:27:54Z"
+        "lastTransition": "2027-01-02T01:38:38Z"
       },
       {
         "type": "Ready",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-27T02:30:53Z"
+        "lastTransition": "2027-01-02T01:40:11Z"
       },
       {
         "type": "ContainersReady",
         "status": "False",
         "reason": "ContainersNotReady",
         "message": "containers with unready status: [app]",
-        "lastTransition": "2026-12-27T02:30:53Z"
+        "lastTransition": "2027-01-02T01:40:11Z"
       },
       {
         "type": "PodScheduled",
         "status": "True",
-        "lastTransition": "2026-12-27T02:27:54Z"
+        "lastTransition": "2027-01-02T01:38:38Z"
       }
     ],
     "containers": [
@@ -196,17 +196,17 @@
         "image": "python:3.12-alpine",
         "imageId": "docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc",
         "ready": false,
-        "restartCount": 5,
+        "restartCount": 4,
         "state": {
           "type": "waiting",
           "reason": "CrashLoopBackOff",
-          "message": "back-off 2m40s restarting failed container=app pod=oomkill-7df4bd888d-ntdtc_triagem-lab(d5e79377-ca19-408c-bb7b-a6e89ab9702d)"
+          "message": "back-off 1m20s restarting failed container=app pod=oomkill-7df4bd888d-7hdfv_triagem-lab(d14e5e3b-46c2-434c-ad0d-4ae552b3c007)"
         },
         "lastTermination": {
           "reason": "OOMKilled",
           "exitCode": 137,
-          "startedAt": "2026-12-27T02:30:53Z",
-          "finishedAt": "2026-12-27T02:30:53Z"
+          "startedAt": "2027-01-02T01:40:10Z",
+          "finishedAt": "2027-01-02T01:40:10Z"
         },
         "requests": {
           "cpu": "50m",
@@ -230,35 +230,35 @@
     ]
   },
   "node": {
-    "name": "triagem-worker",
+    "name": "triagem-worker2",
     "conditions": [
       {
         "type": "MemoryPressure",
         "status": "False",
         "reason": "KubeletHasSufficientMemory",
         "message": "kubelet has sufficient memory available",
-        "lastTransition": "2026-12-27T02:23:06Z"
+        "lastTransition": "2027-01-02T01:38:25Z"
       },
       {
         "type": "DiskPressure",
         "status": "False",
         "reason": "KubeletHasNoDiskPressure",
         "message": "kubelet has no disk pressure",
-        "lastTransition": "2026-12-27T02:23:06Z"
+        "lastTransition": "2027-01-02T01:38:25Z"
       },
       {
         "type": "PIDPressure",
         "status": "False",
         "reason": "KubeletHasSufficientPID",
         "message": "kubelet has sufficient PID available",
-        "lastTransition": "2026-12-27T02:23:06Z"
+        "lastTransition": "2027-01-02T01:38:25Z"
       },
       {
         "type": "Ready",
         "status": "True",
         "reason": "KubeletReady",
         "message": "kubelet is posting ready status",
-        "lastTransition": "2026-12-27T02:23:18Z"
+        "lastTransition": "2027-01-02T01:38:37Z"
       }
     ],
     "capacity": {
@@ -268,7 +268,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053352Ki",
       "pods": "110"
     },
     "allocatable": {
@@ -278,7 +278,7 @@
       "hugepages-2Mi": "0",
       "hugepages-32Mi": "0",
       "hugepages-64Ki": "0",
-      "memory": "6053344Ki",
+      "memory": "6053352Ki",
       "pods": "110"
     },
     "info": {
@@ -292,17 +292,17 @@
       {
         "resource": "cpu",
         "allocatable": "4",
-        "requests": "320m",
-        "pctRequests": 8,
+        "requests": "315m",
+        "pctRequests": 7.9,
         "limits": "0"
       },
       {
         "resource": "memory",
-        "allocatable": "6053344Ki",
-        "requests": "314Mi",
-        "pctRequests": 5.3,
-        "limits": "896Mi",
-        "pctLimits": 15.2
+        "allocatable": "6053352Ki",
+        "requests": "282Mi",
+        "pctRequests": 4.8,
+        "limits": "832Mi",
+        "pctLimits": 14.1
       },
       {
         "resource": "ephemeral-storage",
@@ -314,122 +314,95 @@
       {
         "resource": "pods",
         "allocatable": "110",
-        "requests": "28",
-        "pctRequests": 25.5
+        "requests": "24",
+        "pctRequests": 21.8
       }
     ],
     "pods": [
       {
         "namespace": "triagem-lab",
-        "name": "liveness-7b94f5649c-rqpkc",
+        "name": "noprogram-595fddb85c-qkd54",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 7,
-        "lastReason": "Completed",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "crashloop-7c6cd645cc-rxrr7",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "exitszero-6765dbb7cb-8qdcj",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Completed",
-        "memoryRequest": "16Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "noprogram-595fddb85c-glxnz",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
+        "restarts": 4,
         "lastReason": "StartError",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-657959664b-2k9m8",
+        "name": "oomkill-7df4bd888d-7hdfv",
         "phase": "Running",
         "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-2x6xg",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-67hh9",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-7k2gg",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-fbh2k",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-h7k56",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-657959664b-sg9zv",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 6,
-        "lastReason": "Error",
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "oomkill-7df4bd888d-ntdtc",
-        "phase": "Running",
-        "ready": "0/1",
-        "restarts": 5,
+        "restarts": 4,
         "lastReason": "OOMKilled",
         "memoryRequest": "32Mi"
       },
       {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-7bn9d",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-7crb8",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-7wnw6",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-7xsn7",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-gvbxp",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-kcgbf",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-w7pgf",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 4,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
         "namespace": "kube-system",
-        "name": "kindnet-jhkqx",
+        "name": "kindnet-2qqpf",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -437,16 +410,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "configmap-7d9f8c569f-k7d24",
+        "name": "imagepull-949f7965b-nwr2p",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
-        "lastReason": "CreateContainerConfigError",
+        "lastReason": "ImagePullBackOff",
         "memoryRequest": "16Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "initwait-8699d6c4b4-mv7th",
+        "name": "initwait-8699d6c4b4-fjxpq",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -455,7 +428,23 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-5w9p2",
+        "name": "migration-jlmk4",
+        "phase": "Failed",
+        "ready": "0/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "readiness-855686655b-d2g65",
+        "phase": "Running",
+        "ready": "1/2",
+        "restarts": 0,
+        "memoryRequest": "24Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-442xf",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -463,7 +452,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-9s4rh",
+        "name": "rollout-79b87db4b8-6dbnq",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -471,7 +460,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-9swpp",
+        "name": "rollout-79b87db4b8-bzrtm",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -479,7 +468,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-bw2bd",
+        "name": "rollout-79b87db4b8-cflcq",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -487,7 +476,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-cgp2x",
+        "name": "rollout-79b87db4b8-kn5mc",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -495,7 +484,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-j8kqs",
+        "name": "rollout-79b87db4b8-qjrwq",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -503,7 +492,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-kw27p",
+        "name": "rollout-79b87db4b8-xl6k4",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -511,7 +500,7 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-pc4x4",
+        "name": "rollout-79b87db4b8-zf66v",
         "phase": "Running",
         "ready": "1/1",
         "restarts": 0,
@@ -519,31 +508,16 @@
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-phq5b",
-        "phase": "Running",
-        "ready": "1/1",
+        "name": "sandbox-865b6874bf-gfcfn",
+        "phase": "Pending",
+        "ready": "0/1",
         "restarts": 0,
+        "lastReason": "ContainerCreating",
         "memoryRequest": "8Mi"
       },
       {
         "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-vfwtx",
-        "phase": "Running",
-        "ready": "1/1",
-        "restarts": 0,
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "rollout-79b87db4b8-vmw72",
-        "phase": "Running",
-        "ready": "1/1",
-        "restarts": 0,
-        "memoryRequest": "8Mi"
-      },
-      {
-        "namespace": "triagem-lab",
-        "name": "sandbox-865b6874bf-8f4jk",
+        "name": "volume-585856555d-6mvzp",
         "phase": "Pending",
         "ready": "0/1",
         "restarts": 0,
@@ -556,130 +530,110 @@
   },
   "events": [
     {
-      "object": "Node/triagem-worker",
-      "type": "Normal",
-      "reason": "Starting",
-      "message": "Starting kubelet.",
-      "source": "kubelet",
-      "count": 1,
-      "firstSeen": "2026-12-27T02:23:06Z",
-      "lastSeen": "2026-12-27T02:23:06Z"
-    },
-    {
-      "object": "Node/triagem-worker",
+      "object": "Node/triagem-worker2",
       "type": "Normal",
       "reason": "Starting",
       "message": "",
       "source": "kube-proxy",
       "count": 1,
-      "firstSeen": "2026-12-27T02:23:08.247424Z",
-      "lastSeen": "2026-12-27T02:23:08.247424Z"
+      "firstSeen": "2027-01-02T01:38:27.536497Z",
+      "lastSeen": "2027-01-02T01:38:27.536497Z"
     },
     {
-      "object": "Node/triagem-worker",
+      "object": "Node/triagem-worker2",
       "type": "Normal",
       "reason": "NodeReady",
-      "message": "Node triagem-worker status is now: NodeReady",
+      "message": "Node triagem-worker2 status is now: NodeReady",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-27T02:23:18Z",
-      "lastSeen": "2026-12-27T02:23:18Z"
+      "firstSeen": "2027-01-02T01:38:37Z",
+      "lastSeen": "2027-01-02T01:38:37Z"
+    },
+    {
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/oomkill-7df4bd888d-7hdfv to triagem-worker2",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:38:38Z",
+      "lastSeen": "2027-01-02T01:38:38Z"
     },
     {
       "object": "ReplicaSet/oomkill-7df4bd888d",
       "type": "Normal",
       "reason": "SuccessfulCreate",
-      "message": "Created pod: oomkill-7df4bd888d-6h5dw",
+      "message": "Created pod: oomkill-7df4bd888d-7hdfv",
       "source": "replicaset-controller",
       "count": 1,
-      "firstSeen": "2026-12-27T02:23:22Z",
-      "lastSeen": "2026-12-27T02:23:22Z"
+      "firstSeen": "2027-01-02T01:38:38Z",
+      "lastSeen": "2027-01-02T01:38:38Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
-      "type": "Normal",
-      "reason": "Scheduled",
-      "message": "Successfully assigned triagem-lab/oomkill-7df4bd888d-ntdtc to triagem-worker",
-      "source": "default-scheduler",
-      "count": 1,
-      "firstSeen": "2026-12-27T02:27:54Z",
-      "lastSeen": "2026-12-27T02:27:54Z"
-    },
-    {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Normal",
       "reason": "Pulling",
       "message": "Pulling image \"python:3.12-alpine\"",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-27T02:27:54Z",
-      "lastSeen": "2026-12-27T02:27:54Z"
+      "firstSeen": "2027-01-02T01:38:39Z",
+      "lastSeen": "2027-01-02T01:38:39Z"
     },
     {
-      "object": "ReplicaSet/oomkill-7df4bd888d",
-      "type": "Normal",
-      "reason": "SuccessfulCreate",
-      "message": "Created pod: oomkill-7df4bd888d-ntdtc",
-      "source": "replicaset-controller",
-      "count": 1,
-      "firstSeen": "2026-12-27T02:27:54Z",
-      "lastSeen": "2026-12-27T02:27:54Z"
-    },
-    {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
-      "message": "Successfully pulled image \"python:3.12-alpine\" in 4.38s (4.38s including waiting). Image size: 18585591 bytes.",
+      "message": "Successfully pulled image \"python:3.12-alpine\" in 4.578s (4.578s including waiting). Image size: 18585591 bytes.",
       "source": "kubelet",
       "count": 1,
-      "firstSeen": "2026-12-27T02:27:59Z",
-      "lastSeen": "2026-12-27T02:27:59Z"
+      "firstSeen": "2027-01-02T01:38:43Z",
+      "lastSeen": "2027-01-02T01:38:43Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Normal",
       "reason": "Created",
       "message": "Container created",
       "source": "kubelet",
-      "count": 6,
-      "firstSeen": "2026-12-27T02:27:59Z",
-      "lastSeen": "2026-12-27T02:30:53Z"
+      "count": 5,
+      "firstSeen": "2027-01-02T01:38:43Z",
+      "lastSeen": "2027-01-02T01:40:10Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Normal",
       "reason": "Started",
       "message": "Container started",
       "source": "kubelet",
-      "count": 6,
-      "firstSeen": "2026-12-27T02:27:59Z",
-      "lastSeen": "2026-12-27T02:30:53Z"
+      "count": 5,
+      "firstSeen": "2027-01-02T01:38:43Z",
+      "lastSeen": "2027-01-02T01:40:10Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Normal",
       "reason": "Pulled",
       "message": "Container image \"python:3.12-alpine\" already present on machine and can be accessed by the pod",
       "source": "kubelet",
-      "count": 5,
-      "firstSeen": "2026-12-27T02:28:00Z",
-      "lastSeen": "2026-12-27T02:30:53Z"
+      "count": 4,
+      "firstSeen": "2027-01-02T01:38:44Z",
+      "lastSeen": "2027-01-02T01:40:10Z"
     },
     {
-      "object": "Pod/oomkill-7df4bd888d-ntdtc",
+      "object": "Pod/oomkill-7df4bd888d-7hdfv",
       "container": "app",
       "type": "Warning",
       "reason": "BackOff",
-      "message": "Back-off restarting failed container app in pod oomkill-7df4bd888d-ntdtc_triagem-lab(d5e79377-ca19-408c-bb7b-a6e89ab9702d)",
+      "message": "Back-off restarting failed container app in pod oomkill-7df4bd888d-7hdfv_triagem-lab(d14e5e3b-46c2-434c-ad0d-4ae552b3c007)",
       "source": "kubelet",
-      "count": 8,
-      "firstSeen": "2026-12-27T02:28:01Z",
-      "lastSeen": "2026-12-27T02:32:08Z"
+      "count": 6,
+      "firstSeen": "2027-01-02T01:38:45Z",
+      "lastSeen": "2027-01-02T01:41:17Z"
     }
   ],
   "gaps": [

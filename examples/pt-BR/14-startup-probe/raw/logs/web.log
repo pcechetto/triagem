@@ -1,41 +1,42 @@
-2026-12-27T02:29:47.165764152Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
-2026-12-27T02:29:47.165777693Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
-2026-12-27T02:29:47.166075255Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
-2026-12-27T02:29:47.168209853Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
-2026-12-27T02:29:47.172885895Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
-2026-12-27T02:29:47.172892394Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
-2026-12-27T02:29:47.172893186Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
-2026-12-27T02:29:47.173670964Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
-2026-12-27T02:29:47.174008190Z /docker-entrypoint.sh: Configuration complete; ready for start up
-2026-12-27T02:29:47.177017684Z 2026/12/27 02:29:47 [notice] 1#1: using the "epoll" event method
-2026-12-27T02:29:47.177023933Z 2026/12/27 02:29:47 [notice] 1#1: nginx/1.27.5
-2026-12-27T02:29:47.177025058Z 2026/12/27 02:29:47 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
-2026-12-27T02:29:47.177025558Z 2026/12/27 02:29:47 [notice] 1#1: OS: Linux 6.8.0-117-generic
-2026-12-27T02:29:47.177026100Z 2026/12/27 02:29:47 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
-2026-12-27T02:29:47.177046223Z 2026/12/27 02:29:47 [notice] 1#1: start worker processes
-2026-12-27T02:29:47.177082179Z 2026/12/27 02:29:47 [notice] 1#1: start worker process 37
-2026-12-27T02:29:47.177116218Z 2026/12/27 02:29:47 [notice] 1#1: start worker process 38
-2026-12-27T02:29:47.177192421Z 2026/12/27 02:29:47 [notice] 1#1: start worker process 39
-2026-12-27T02:29:47.177193213Z 2026/12/27 02:29:47 [notice] 1#1: start worker process 40
-2026-12-27T02:29:53.429205469Z 2026/12/27 02:29:53 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
-2026-12-27T02:29:53.429220009Z 2026/12/27 02:29:53 [notice] 37#37: gracefully shutting down
-2026-12-27T02:29:53.429221801Z 2026/12/27 02:29:53 [notice] 37#37: exiting
-2026-12-27T02:29:53.429222676Z 2026/12/27 02:29:53 [notice] 37#37: exit
-2026-12-27T02:29:53.429223426Z 2026/12/27 02:29:53 [notice] 38#38: gracefully shutting down
-2026-12-27T02:29:53.429224218Z 2026/12/27 02:29:53 [notice] 38#38: exiting
-2026-12-27T02:29:53.429225051Z 2026/12/27 02:29:53 [notice] 38#38: exit
-2026-12-27T02:29:53.429232259Z 2026/12/27 02:29:53 [notice] 39#39: gracefully shutting down
-2026-12-27T02:29:53.429233883Z 2026/12/27 02:29:53 [notice] 39#39: exiting
-2026-12-27T02:29:53.429234633Z 2026/12/27 02:29:53 [notice] 39#39: exit
-2026-12-27T02:29:53.429303129Z 2026/12/27 02:29:53 [notice] 40#40: gracefully shutting down
-2026-12-27T02:29:53.429308212Z 2026/12/27 02:29:53 [notice] 40#40: exiting
-2026-12-27T02:29:53.429359000Z 2026/12/27 02:29:53 [notice] 40#40: exit
-2026-12-27T02:29:53.443726518Z 2026/12/27 02:29:53 [notice] 1#1: signal 17 (SIGCHLD) received from 40
-2026-12-27T02:29:53.443732934Z 2026/12/27 02:29:53 [notice] 1#1: worker process 39 exited with code 0
-2026-12-27T02:29:53.443734017Z 2026/12/27 02:29:53 [notice] 1#1: worker process 40 exited with code 0
-2026-12-27T02:29:53.443735601Z 2026/12/27 02:29:53 [notice] 1#1: signal 29 (SIGIO) received
-2026-12-27T02:29:53.443736642Z 2026/12/27 02:29:53 [notice] 1#1: signal 17 (SIGCHLD) received from 39
-2026-12-27T02:29:53.446025187Z 2026/12/27 02:29:53 [notice] 1#1: signal 17 (SIGCHLD) received from 37
-2026-12-27T02:29:53.446032770Z 2026/12/27 02:29:53 [notice] 1#1: worker process 37 exited with code 0
-2026-12-27T02:29:53.446034062Z 2026/12/27 02:29:53 [notice] 1#1: worker process 38 exited with code 0
-2026-12-27T02:29:53.446043644Z 2026/12/27 02:29:53 [notice] 1#1: exit
+2027-01-02T01:40:37.876884131Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+2027-01-02T01:40:37.876894256Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2027-01-02T01:40:37.877205236Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2027-01-02T01:40:37.879822332Z 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+2027-01-02T01:40:37.883900444Z 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
+2027-01-02T01:40:37.883941239Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2027-01-02T01:40:37.883990034Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2027-01-02T01:40:37.884843175Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2027-01-02T01:40:37.885264329Z /docker-entrypoint.sh: Configuration complete; ready for start up
+2027-01-02T01:40:37.888734942Z 2027/01/02 01:40:37 [notice] 1#1: using the "epoll" event method
+2027-01-02T01:40:37.888740650Z 2027/01/02 01:40:37 [notice] 1#1: nginx/1.27.5
+2027-01-02T01:40:37.888741817Z 2027/01/02 01:40:37 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
+2027-01-02T01:40:37.888742400Z 2027/01/02 01:40:37 [notice] 1#1: OS: Linux 6.8.0-117-generic
+2027-01-02T01:40:37.888743317Z 2027/01/02 01:40:37 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1073741816:1073741816
+2027-01-02T01:40:37.888743776Z 2027/01/02 01:40:37 [notice] 1#1: start worker processes
+2027-01-02T01:40:37.888744276Z 2027/01/02 01:40:37 [notice] 1#1: start worker process 37
+2027-01-02T01:40:37.888744734Z 2027/01/02 01:40:37 [notice] 1#1: start worker process 38
+2027-01-02T01:40:37.888745192Z 2027/01/02 01:40:37 [notice] 1#1: start worker process 39
+2027-01-02T01:40:37.888747901Z 2027/01/02 01:40:37 [notice] 1#1: start worker process 40
+2027-01-02T01:40:45.698676593Z 2027/01/02 01:40:45 [notice] 1#1: signal 3 (SIGQUIT) received, shutting down
+2027-01-02T01:40:45.700151847Z 2027/01/02 01:40:45 [notice] 37#37: gracefully shutting down
+2027-01-02T01:40:45.700182141Z 2027/01/02 01:40:45 [notice] 37#37: exiting
+2027-01-02T01:40:45.700184933Z 2027/01/02 01:40:45 [notice] 40#40: gracefully shutting down
+2027-01-02T01:40:45.700187141Z 2027/01/02 01:40:45 [notice] 40#40: exiting
+2027-01-02T01:40:45.700189475Z 2027/01/02 01:40:45 [notice] 37#37: exit
+2027-01-02T01:40:45.700190891Z 2027/01/02 01:40:45 [notice] 40#40: exit
+2027-01-02T01:40:45.700192475Z 2027/01/02 01:40:45 [notice] 38#38: gracefully shutting down
+2027-01-02T01:40:45.700194308Z 2027/01/02 01:40:45 [notice] 38#38: exiting
+2027-01-02T01:40:45.700195933Z 2027/01/02 01:40:45 [notice] 38#38: exit
+2027-01-02T01:40:45.700845430Z 2027/01/02 01:40:45 [notice] 39#39: gracefully shutting down
+2027-01-02T01:40:45.700924393Z 2027/01/02 01:40:45 [notice] 39#39: exiting
+2027-01-02T01:40:45.701049442Z 2027/01/02 01:40:45 [notice] 39#39: exit
+2027-01-02T01:40:45.713450675Z 2027/01/02 01:40:45 [notice] 1#1: signal 17 (SIGCHLD) received from 40
+2027-01-02T01:40:45.713486011Z 2027/01/02 01:40:45 [notice] 1#1: worker process 40 exited with code 0
+2027-01-02T01:40:45.713495053Z 2027/01/02 01:40:45 [notice] 1#1: signal 29 (SIGIO) received
+2027-01-02T01:40:45.713993749Z 2027/01/02 01:40:45 [notice] 1#1: signal 17 (SIGCHLD) received from 37
+2027-01-02T01:40:45.714008375Z 2027/01/02 01:40:45 [notice] 1#1: worker process 37 exited with code 0
+2027-01-02T01:40:45.714059503Z 2027/01/02 01:40:45 [notice] 1#1: signal 29 (SIGIO) received
+2027-01-02T01:40:45.718380842Z 2027/01/02 01:40:45 [notice] 1#1: signal 17 (SIGCHLD) received from 39
+2027-01-02T01:40:45.718417386Z 2027/01/02 01:40:45 [notice] 1#1: worker process 38 exited with code 0
+2027-01-02T01:40:45.718572395Z 2027/01/02 01:40:45 [notice] 1#1: worker process 39 exited with code 0
+2027-01-02T01:40:45.718588854Z 2027/01/02 01:40:45 [notice] 1#1: exit

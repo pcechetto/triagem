@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-27T02:23:24Z"
+  creationTimestamp: "2027-01-02T01:38:40Z"
   generateName: noprogram-595fddb85c-
   generation: 1
   labels:
     app: noprogram
     pod-template-hash: 595fddb85c
-  name: noprogram-595fddb85c-glxnz
+  name: noprogram-595fddb85c-qkd54
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: apps/v1
@@ -15,9 +15,9 @@ metadata:
     controller: true
     kind: ReplicaSet
     name: noprogram-595fddb85c
-    uid: ecd2f73f-77c9-44b5-a7f9-b4a1daa9cb5b
-  resourceVersion: "4022"
-  uid: ede6ba47-65ae-4f52-b763-2da3db2ffb9d
+    uid: f4fc72b2-0f0e-4e66-a21b-769be512ea66
+  resourceVersion: "3284"
+  uid: 540c5fa2-07cc-45e8-976b-06137a867191
 spec:
   containers:
   - command:
@@ -38,11 +38,11 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pglj6
+      name: kube-api-access-vz5mn
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
-  nodeName: triagem-worker
+  nodeName: triagem-worker2
   preemptionPolicy: PreemptLowerPriority
   priority: 0
   restartPolicy: Always
@@ -61,7 +61,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-pglj6
+  - name: kube-api-access-vz5mn
     projected:
       defaultMode: 420
       sources:
@@ -85,31 +85,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:24Z"
+    lastTransitionTime: "2027-01-02T01:38:40Z"
     observedGeneration: 1
     status: "True"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:24Z"
+    lastTransitionTime: "2027-01-02T01:38:40Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:24Z"
+    lastTransitionTime: "2027-01-02T01:38:40Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:24Z"
+    lastTransitionTime: "2027-01-02T01:38:40Z"
     message: 'containers with unready status: [app]'
     observedGeneration: 1
     reason: ContainersNotReady
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:24Z"
+    lastTransitionTime: "2027-01-02T01:38:40Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -117,14 +117,14 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://3e8c620db17df292846924a173bb1c88f76a7ca10a2da5e4bd87db9233df92d4
+    containerID: containerd://18159e0c905a524b8878f4a5acf33a357c75af281de579f907308d9461d6f7a4
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState:
       terminated:
-        containerID: containerd://3e8c620db17df292846924a173bb1c88f76a7ca10a2da5e4bd87db9233df92d4
+        containerID: containerd://18159e0c905a524b8878f4a5acf33a357c75af281de579f907308d9461d6f7a4
         exitCode: 128
-        finishedAt: "2026-12-27T02:29:13Z"
+        finishedAt: "2027-01-02T01:41:58Z"
         message: 'failed to create containerd task: failed to create shim task: OCI
           runtime create failed: runc create failed: unable to start container process:
           error during container init: exec: "/app/server": stat /app/server: no such
@@ -139,11 +139,11 @@ status:
       requests:
         cpu: 10m
         memory: 8Mi
-    restartCount: 6
+    restartCount: 5
     started: false
     state:
       waiting:
-        message: back-off 5m0s restarting failed container=app pod=noprogram-595fddb85c-glxnz_triagem-lab(ede6ba47-65ae-4f52-b763-2da3db2ffb9d)
+        message: back-off 2m40s restarting failed container=app pod=noprogram-595fddb85c-qkd54_triagem-lab(540c5fa2-07cc-45e8-976b-06137a867191)
         reason: CrashLoopBackOff
     user:
       linux:
@@ -154,21 +154,21 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-pglj6
+      name: kube-api-access-vz5mn
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.5
+  hostIP: 172.18.0.3
   hostIPs:
-  - ip: 172.18.0.5
+  - ip: 172.18.0.3
   observedGeneration: 1
   phase: Running
-  podIP: 10.244.2.7
+  podIP: 10.244.1.7
   podIPs:
-  - ip: 10.244.2.7
+  - ip: 10.244.1.7
   qosClass: Burstable
   resources:
     limits:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-27T02:23:24Z"
+  startTime: "2027-01-02T01:38:40Z"

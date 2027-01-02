@@ -3,12 +3,12 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "1"
-  creationTimestamp: "2026-12-27T02:33:55Z"
+  creationTimestamp: "2027-01-02T01:43:10Z"
   generation: 1
   name: nodelost
   namespace: triagem-lab
-  resourceVersion: "5046"
-  uid: f7b1fc24-cd49-4a50-8bb6-f6fb3fda520b
+  resourceVersion: "3528"
+  uid: 70b297b9-249e-4660-a2be-6a3303c47b9c
 spec:
   progressDeadlineSeconds: 600
   replicas: 2
@@ -66,14 +66,14 @@ spec:
       terminationGracePeriodSeconds: 1
 status:
   conditions:
-  - lastTransitionTime: "2026-12-27T02:33:55Z"
-    lastUpdateTime: "2026-12-27T02:33:55Z"
+  - lastTransitionTime: "2027-01-02T01:43:10Z"
+    lastUpdateTime: "2027-01-02T01:43:10Z"
     message: ReplicaSet "nodelost-7c748d696c" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-12-27T02:34:46Z"
-    lastUpdateTime: "2026-12-27T02:34:46Z"
+  - lastTransitionTime: "2027-01-02T01:44:05Z"
+    lastUpdateTime: "2027-01-02T01:44:05Z"
     message: Deployment does not have minimum availability.
     reason: MinimumReplicasUnavailable
     status: "False"

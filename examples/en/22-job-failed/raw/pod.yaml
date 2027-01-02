@@ -1,16 +1,16 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  creationTimestamp: "2026-12-27T02:23:22Z"
+  creationTimestamp: "2027-01-02T01:38:39Z"
   generateName: migration-
   generation: 1
   labels:
     app: migration
-    batch.kubernetes.io/controller-uid: c00d3a48-364d-479f-8936-ce7e0336d587
+    batch.kubernetes.io/controller-uid: f7d42a59-8f1e-4bdc-b132-7df0d090ed92
     batch.kubernetes.io/job-name: migration
-    controller-uid: c00d3a48-364d-479f-8936-ce7e0336d587
+    controller-uid: f7d42a59-8f1e-4bdc-b132-7df0d090ed92
     job-name: migration
-  name: migration-vdc7r
+  name: migration-jlmk4
   namespace: triagem-lab
   ownerReferences:
   - apiVersion: batch/v1
@@ -18,9 +18,9 @@ metadata:
     controller: true
     kind: Job
     name: migration
-    uid: c00d3a48-364d-479f-8936-ce7e0336d587
-  resourceVersion: "1301"
-  uid: c790f44f-9209-43af-b039-3240ff0ae2ee
+    uid: f7d42a59-8f1e-4bdc-b132-7df0d090ed92
+  resourceVersion: "1276"
+  uid: f3e6eb67-75c4-49c0-bbab-a6ae377a6b11
 spec:
   containers:
   - command:
@@ -46,7 +46,7 @@ spec:
     terminationMessagePolicy: File
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-fntld
+      name: kube-api-access-6dc9s
       readOnly: true
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
@@ -69,7 +69,7 @@ spec:
     operator: Exists
     tolerationSeconds: 300
   volumes:
-  - name: kube-api-access-fntld
+  - name: kube-api-access-6dc9s
     projected:
       defaultMode: 420
       sources:
@@ -93,31 +93,31 @@ status:
     memory: 8Mi
   conditions:
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:38Z"
+    lastTransitionTime: "2027-01-02T01:38:53Z"
     message: pod sandbox is not ready
     observedGeneration: 1
     reason: PodSandboxNotReady
     status: "False"
     type: PodReadyToStartContainers
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:22Z"
+    lastTransitionTime: "2027-01-02T01:38:39Z"
     observedGeneration: 1
     status: "True"
     type: Initialized
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:37Z"
+    lastTransitionTime: "2027-01-02T01:38:52Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: Ready
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:37Z"
+    lastTransitionTime: "2027-01-02T01:38:52Z"
     observedGeneration: 1
     reason: PodFailed
     status: "False"
     type: ContainersReady
   - lastProbeTime: null
-    lastTransitionTime: "2026-12-27T02:23:22Z"
+    lastTransitionTime: "2027-01-02T01:38:39Z"
     observedGeneration: 1
     status: "True"
     type: PodScheduled
@@ -125,7 +125,7 @@ status:
   - allocatedResources:
       cpu: 10m
       memory: 8Mi
-    containerID: containerd://77b7854e510e07d83ba786ab2ef172a0929cb325120b8f1549d5defd57ef61e2
+    containerID: containerd://4a496decafbf930eb4f97f663bb83d67f700ea21925d80c5974525f2c612ebff
     image: docker.io/library/busybox:1.36
     imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
     lastState: {}
@@ -141,11 +141,11 @@ status:
     started: false
     state:
       terminated:
-        containerID: containerd://77b7854e510e07d83ba786ab2ef172a0929cb325120b8f1549d5defd57ef61e2
+        containerID: containerd://4a496decafbf930eb4f97f663bb83d67f700ea21925d80c5974525f2c612ebff
         exitCode: 3
-        finishedAt: "2026-12-27T02:23:36Z"
+        finishedAt: "2027-01-02T01:38:52Z"
         reason: Error
-        startedAt: "2026-12-27T02:23:36Z"
+        startedAt: "2027-01-02T01:38:52Z"
     user:
       linux:
         gid: 0
@@ -155,12 +155,12 @@ status:
         uid: 0
     volumeMounts:
     - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      name: kube-api-access-fntld
+      name: kube-api-access-6dc9s
       readOnly: true
       recursiveReadOnly: Disabled
-  hostIP: 172.18.0.2
+  hostIP: 172.18.0.3
   hostIPs:
-  - ip: 172.18.0.2
+  - ip: 172.18.0.3
   observedGeneration: 1
   phase: Failed
   podIP: 10.244.1.5
@@ -172,4 +172,4 @@ status:
       memory: 32Mi
     requests:
       memory: 8Mi
-  startTime: "2026-12-27T02:23:22Z"
+  startTime: "2027-01-02T01:38:39Z"
