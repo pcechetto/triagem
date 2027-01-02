@@ -1,0 +1,787 @@
+{
+  "schemaVersion": 3,
+  "language": "pt-BR",
+  "kind": "pod",
+  "target": "triagem-lab/rollout-657959664b-4k4ts",
+  "collectedAt": "2027-01-02T01:43:09Z",
+  "parameters": {
+    "tailLines": 500,
+    "logByteLimit": 5242880,
+    "excerptLines": 30,
+    "access": "impersonando triagem (grupo triagem:read, --impersonate): RBAC de get, list e watch em pods, pods/log, events, nodes, persistentvolumeclaims, replicasets e deployments, mais a trava do cliente"
+  },
+  "notes": [
+    {
+      "code": "TimestampsUTC",
+      "text": "Horários do JSON em UTC."
+    },
+    {
+      "code": "EventsExpire",
+      "text": "Eventos do Kubernetes expiram (padrão de 1h no kube-apiserver); a ausência de um evento não prova que o fato não ocorreu."
+    },
+    {
+      "code": "LastTerminationOnly",
+      "text": "O Kubernetes guarda só o último término de cada container; términos anteriores aparecem apenas em restartCount."
+    },
+    {
+      "code": "ValuesRedacted",
+      "text": "Valores de variáveis de ambiente foram redigidos e credenciais conhecidas foram mascaradas nos logs."
+    },
+    {
+      "code": "FindingsAreHypotheses",
+      "text": "As hipóteses vêm de regras fixas sobre os dados coletados; cada uma cita a evidência, e nenhuma é causa raiz confirmada."
+    }
+  ],
+  "keyFacts": [
+    {
+      "code": "ContainerAbnormalTermination",
+      "category": "container",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "reason": "Error",
+      "text": "container app: último término Error, exit 1; 5 restart(s)",
+      "at": "2027-01-02T01:41:54Z"
+    },
+    {
+      "code": "ContainerWaiting",
+      "category": "container",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "reason": "CrashLoopBackOff",
+      "text": "container app em waiting: CrashLoopBackOff"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "condition": "Ready",
+      "reason": "ContainersNotReady",
+      "text": "condição Ready=False (ContainersNotReady)",
+      "at": "2027-01-02T01:39:02Z"
+    },
+    {
+      "code": "PodConditionFalse",
+      "category": "pod",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "condition": "ContainersReady",
+      "reason": "ContainersNotReady",
+      "text": "condição ContainersReady=False (ContainersNotReady)",
+      "at": "2027-01-02T01:39:02Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "reason": "BackOff",
+      "text": "Pod/rollout-657959664b-4k4ts: BackOff 13x; última mensagem: Back-off restarting failed container app in pod rollout-657959664b-4k4ts_triagem-lab(35a3da5b-025d-49e4-a981-8f019d9246e1)",
+      "at": "2027-01-02T01:43:01Z"
+    },
+    {
+      "code": "WarningEvent",
+      "category": "event",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "reason": "Unhealthy",
+      "text": "Pod/rollout-657959664b-4k4ts: Unhealthy 5x; última mensagem: Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "at": "2027-01-02T01:41:54Z"
+    }
+  ],
+  "findings": [
+    {
+      "code": "ContainerCrashing",
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "text": "o container app sai sozinho com código 1 e é reiniciado em loop; a última linha de erro da execução anterior é: error: CACHE_URL variable is missing",
+      "evidence": [
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/state/reason",
+          "value": "CrashLoopBackOff"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/exitCode",
+          "value": "1"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/lastTermination/reason",
+          "value": "Error"
+        },
+        {
+          "file": "evidence.json",
+          "path": "/pod/containers/0/restartCount",
+          "value": "5"
+        },
+        {
+          "file": "raw/logs/app.previous.log",
+          "path": "L2",
+          "value": "2027-01-02T01:41:54.860864765Z error: CACHE_URL variable is missing"
+        }
+      ],
+      "nextSteps": [
+        "leia o log inteiro da execução anterior: `kubectl -n triagem-lab logs rollout-657959664b-4k4ts -c app --previous`",
+        "confira a configuração que a aplicação espera: o evidence.json do pod lista 2 variável(is) de ambiente do container (nomes e origens, valores redigidos) em `/pod/containers/0/env`",
+        "veja o comando, os argumentos e os eventos recentes: `kubectl -n triagem-lab describe pod rollout-657959664b-4k4ts`"
+      ]
+    }
+  ],
+  "pod": {
+    "namespace": "triagem-lab",
+    "name": "rollout-657959664b-4k4ts",
+    "uid": "35a3da5b-025d-49e4-a981-8f019d9246e1",
+    "phase": "Running",
+    "ready": "0/1",
+    "nodeName": "triagem-worker",
+    "qos": "Burstable",
+    "createdAt": "2027-01-02T01:39:02Z",
+    "owners": [
+      {
+        "kind": "ReplicaSet",
+        "name": "rollout-657959664b",
+        "detail": "réplicas prontas 0/14",
+        "revision": "2",
+        "images": [
+          "app=busybox:1.36"
+        ],
+        "createdAt": "2027-01-02T01:39:02Z",
+        "desired": 14,
+        "ready": 0
+      },
+      {
+        "kind": "Deployment",
+        "name": "rollout",
+        "detail": "réplicas prontas 21/28, atualizadas 14",
+        "revision": "2",
+        "desired": 28,
+        "ready": 21,
+        "updated": 14
+      }
+    ],
+    "conditions": [
+      {
+        "type": "PodReadyToStartContainers",
+        "status": "True",
+        "lastTransition": "2027-01-02T01:39:03Z"
+      },
+      {
+        "type": "Initialized",
+        "status": "True",
+        "lastTransition": "2027-01-02T01:39:02Z"
+      },
+      {
+        "type": "Ready",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2027-01-02T01:39:02Z"
+      },
+      {
+        "type": "ContainersReady",
+        "status": "False",
+        "reason": "ContainersNotReady",
+        "message": "containers with unready status: [app]",
+        "lastTransition": "2027-01-02T01:39:02Z"
+      },
+      {
+        "type": "PodScheduled",
+        "status": "True",
+        "lastTransition": "2027-01-02T01:39:02Z"
+      }
+    ],
+    "containers": [
+      {
+        "name": "app",
+        "image": "busybox:1.36",
+        "imageId": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "ready": false,
+        "restartCount": 5,
+        "state": {
+          "type": "waiting",
+          "reason": "CrashLoopBackOff",
+          "message": "back-off 2m40s restarting failed container=app pod=rollout-657959664b-4k4ts_triagem-lab(35a3da5b-025d-49e4-a981-8f019d9246e1)"
+        },
+        "lastTermination": {
+          "reason": "Error",
+          "exitCode": 1,
+          "startedAt": "2027-01-02T01:41:54Z",
+          "finishedAt": "2027-01-02T01:41:54Z"
+        },
+        "requests": {
+          "cpu": "5m",
+          "memory": "8Mi"
+        },
+        "limits": {
+          "memory": "32Mi"
+        },
+        "probes": [
+          {
+            "type": "readiness",
+            "action": "exec cat /tmp/ready",
+            "initialDelaySeconds": 0,
+            "periodSeconds": 5,
+            "timeoutSeconds": 1,
+            "successThreshold": 1,
+            "failureThreshold": 3
+          }
+        ],
+        "env": [
+          {
+            "name": "FAKE_PASSWORD",
+            "source": "literal, redacted"
+          },
+          {
+            "name": "RELEASE",
+            "source": "literal, redacted"
+          }
+        ]
+      }
+    ]
+  },
+  "node": {
+    "name": "triagem-worker",
+    "conditions": [
+      {
+        "type": "MemoryPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientMemory",
+        "message": "kubelet has sufficient memory available",
+        "lastTransition": "2027-01-02T01:38:25Z"
+      },
+      {
+        "type": "DiskPressure",
+        "status": "False",
+        "reason": "KubeletHasNoDiskPressure",
+        "message": "kubelet has no disk pressure",
+        "lastTransition": "2027-01-02T01:38:25Z"
+      },
+      {
+        "type": "PIDPressure",
+        "status": "False",
+        "reason": "KubeletHasSufficientPID",
+        "message": "kubelet has sufficient PID available",
+        "lastTransition": "2027-01-02T01:38:25Z"
+      },
+      {
+        "type": "Ready",
+        "status": "True",
+        "reason": "KubeletReady",
+        "message": "kubelet is posting ready status",
+        "lastTransition": "2027-01-02T01:38:37Z"
+      }
+    ],
+    "capacity": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "allocatable": {
+      "cpu": "4",
+      "ephemeral-storage": "41954803712",
+      "hugepages-1Gi": "0",
+      "hugepages-2Mi": "0",
+      "hugepages-32Mi": "0",
+      "hugepages-64Ki": "0",
+      "memory": "6053352Ki",
+      "pods": "110"
+    },
+    "info": {
+      "kernel": "6.8.0-117-generic",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "kubelet": "v1.37.0",
+      "runtime": "containerd://2.3.4",
+      "architecture": "arm64"
+    },
+    "allocation": [
+      {
+        "resource": "cpu",
+        "allocatable": "4",
+        "requests": "260m",
+        "pctRequests": 6.5,
+        "limits": "0"
+      },
+      {
+        "resource": "memory",
+        "allocatable": "6053352Ki",
+        "requests": "282Mi",
+        "pctRequests": 4.8,
+        "limits": "864Mi",
+        "pctLimits": 14.6
+      },
+      {
+        "resource": "ephemeral-storage",
+        "allocatable": "41954803712",
+        "requests": "0",
+        "pctRequests": 0,
+        "limits": "0"
+      },
+      {
+        "resource": "pods",
+        "allocatable": "110",
+        "requests": "27",
+        "pctRequests": 24.5
+      }
+    ],
+    "pods": [
+      {
+        "namespace": "triagem-lab",
+        "name": "liveness-7b94f5649c-lqs8q",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "startup-ccfb9f6d9-8cz5m",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 6,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "crashloop-7c6cd645cc-bvtsv",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "exitszero-6765dbb7cb-5cc5m",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Completed",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-4k4ts",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-fhbnv",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-fm882",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-j66jn",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-twmr8",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-x7np4",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-657959664b-zttfq",
+        "phase": "Running",
+        "ready": "0/1",
+        "restarts": 5,
+        "lastReason": "Error",
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "kube-system",
+        "name": "kindnet-6nx9p",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "50Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "configmap-7d9f8c569f-bpm4q",
+        "phase": "Pending",
+        "ready": "0/1",
+        "restarts": 0,
+        "lastReason": "CreateContainerConfigError",
+        "memoryRequest": "16Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-4b8rk",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-9v48h",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-f465l",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-gsbmb",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-h4k75",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-lfgc7",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-lwlns",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-rbhcq",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-rk6wc",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-rpqc4",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-rzfdg",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-sl2w4",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      },
+      {
+        "namespace": "triagem-lab",
+        "name": "rollout-79b87db4b8-wbb8t",
+        "phase": "Running",
+        "ready": "1/1",
+        "restarts": 0,
+        "memoryRequest": "8Mi"
+      }
+    ],
+    "podSelection": "pods do namespace triagem-lab, pods com restarts ou não prontos, os do plugin de rede e os 5 maiores em request de memória",
+    "podsOmitted": 1
+  },
+  "events": [
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "Starting",
+      "message": "",
+      "source": "kube-proxy",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:38:27.639011Z",
+      "lastSeen": "2027-01-02T01:38:27.639011Z"
+    },
+    {
+      "object": "Node/triagem-worker",
+      "type": "Normal",
+      "reason": "NodeReady",
+      "message": "Node triagem-worker status is now: NodeReady",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:38:37Z",
+      "lastSeen": "2027-01-02T01:38:37Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned triagem-lab/rollout-657959664b-4k4ts to triagem-worker",
+      "source": "default-scheduler",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-4k4ts",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-zttfq",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-w7pgf",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-7xsn7",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-7bn9d",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-x7np4",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-j66jn",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-gvbxp",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "Created pod: rollout-657959664b-twmr8",
+      "source": "replicaset-controller",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:02Z"
+    },
+    {
+      "object": "ReplicaSet/rollout-657959664b",
+      "type": "Normal",
+      "reason": "SuccessfulCreate",
+      "message": "(combined from similar events): Created pod: rollout-657959664b-7wnw6",
+      "source": "replicaset-controller",
+      "count": 5,
+      "firstSeen": "2027-01-02T01:39:02Z",
+      "lastSeen": "2027-01-02T01:39:03Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Warning",
+      "reason": "Unhealthy",
+      "message": "Readiness probe errored and resulted in unknown state: rpc error: code = NotFound desc = failed to exec in container: failed to load task: no running task found: task 14004e5e19da276466b8e124e5c29f60076d36ee24b60bee3de6654aa8b8785d not found",
+      "source": "kubelet",
+      "count": 1,
+      "firstSeen": "2027-01-02T01:40:33Z",
+      "lastSeen": "2027-01-02T01:40:33Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"busybox:1.36\" already present on machine and can be accessed by the pod",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2027-01-02T01:39:03Z",
+      "lastSeen": "2027-01-02T01:41:54Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Created",
+      "message": "Container created",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2027-01-02T01:39:03Z",
+      "lastSeen": "2027-01-02T01:41:54Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Normal",
+      "reason": "Started",
+      "message": "Container started",
+      "source": "kubelet",
+      "count": 6,
+      "firstSeen": "2027-01-02T01:39:04Z",
+      "lastSeen": "2027-01-02T01:41:54Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Warning",
+      "reason": "Unhealthy",
+      "message": "Readiness probe errored and resulted in unknown state: rpc error: code = Unknown desc = failed to exec in container: container is in CONTAINER_EXITED state",
+      "source": "kubelet",
+      "count": 4,
+      "firstSeen": "2027-01-02T01:39:04Z",
+      "lastSeen": "2027-01-02T01:41:54Z"
+    },
+    {
+      "object": "Pod/rollout-657959664b-4k4ts",
+      "container": "app",
+      "type": "Warning",
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container app in pod rollout-657959664b-4k4ts_triagem-lab(35a3da5b-025d-49e4-a981-8f019d9246e1)",
+      "source": "kubelet",
+      "count": 13,
+      "firstSeen": "2027-01-02T01:39:06Z",
+      "lastSeen": "2027-01-02T01:43:01Z"
+    }
+  ],
+  "logs": [
+    {
+      "container": "app",
+      "previous": false,
+      "file": "raw/logs/app.log",
+      "bytes": 118,
+      "lines": 2,
+      "excerpt": [],
+      "errorLineCount": 1,
+      "sameAsPrevious": true
+    },
+    {
+      "container": "app",
+      "previous": true,
+      "file": "raw/logs/app.previous.log",
+      "bytes": 118,
+      "lines": 2,
+      "excerpt": [
+        "2027-01-02T01:41:54.860853315Z starting release 2",
+        "2027-01-02T01:41:54.860864765Z error: CACHE_URL variable is missing"
+      ],
+      "errorLineCount": 1
+    }
+  ],
+  "gaps": [
+    {
+      "code": "MetricsUnavailable",
+      "text": "uso real de CPU e memória indisponível (metrics-server ausente ou sem dados); só há requests e limits configurados"
+    }
+  ],
+  "rawFiles": [
+    "raw/pod.yaml",
+    "raw/logs/app.log",
+    "raw/logs/app.previous.log"
+  ]
+}

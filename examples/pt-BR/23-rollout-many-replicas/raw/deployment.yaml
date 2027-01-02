@@ -3,15 +3,15 @@ kind: Deployment
 metadata:
   annotations:
     deployment.kubernetes.io/revision: "2"
-  creationTimestamp: "2026-12-27T02:23:22Z"
+  creationTimestamp: "2027-01-02T01:38:39Z"
   generation: 2
   labels:
     app: rollout
     triagem-scenario: "18"
   name: rollout
   namespace: triagem-lab
-  resourceVersion: "3699"
-  uid: 380729b2-9f7e-4b72-a1b0-f4c1919291f3
+  resourceVersion: "1926"
+  uid: 7ca17c6d-0424-4371-bff4-52f76ef7d1db
 spec:
   progressDeadlineSeconds: 600
   replicas: 28
@@ -74,14 +74,14 @@ spec:
 status:
   availableReplicas: 21
   conditions:
-  - lastTransitionTime: "2026-12-27T02:29:16Z"
-    lastUpdateTime: "2026-12-27T02:29:16Z"
+  - lastTransitionTime: "2027-01-02T01:39:02Z"
+    lastUpdateTime: "2027-01-02T01:39:02Z"
     message: Deployment has minimum availability.
     reason: MinimumReplicasAvailable
     status: "True"
     type: Available
-  - lastTransitionTime: "2026-12-27T02:23:24Z"
-    lastUpdateTime: "2026-12-27T02:29:16Z"
+  - lastTransitionTime: "2027-01-02T01:38:40Z"
+    lastUpdateTime: "2027-01-02T01:39:03Z"
     message: ReplicaSet "rollout-657959664b" is progressing.
     reason: ReplicaSetUpdated
     status: "True"

@@ -1,0 +1,190 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  creationTimestamp: "2027-01-02T01:39:02Z"
+  generateName: rollout-657959664b-
+  generation: 1
+  labels:
+    app: rollout
+    pod-template-hash: 657959664b
+  name: rollout-657959664b-4k4ts
+  namespace: triagem-lab
+  ownerReferences:
+  - apiVersion: apps/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ReplicaSet
+    name: rollout-657959664b
+    uid: 4e097b00-f59b-47ba-8bdf-2a1fc8d60d40
+  resourceVersion: "3040"
+  uid: 35a3da5b-025d-49e4-a981-8f019d9246e1
+spec:
+  containers:
+  - command:
+    - sh
+    - -c
+    - |
+      echo "starting release ${RELEASE:-1}"
+      if [ "$RELEASE" = 2 ]; then
+        echo 'error: CACHE_URL variable is missing' >&2
+        exit 1
+      fi
+      touch /tmp/ready
+      while true; do sleep 5; done
+    env:
+    - name: FAKE_PASSWORD
+      value: '[REDACTED]'
+    - name: RELEASE
+      value: '[REDACTED]'
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: app
+    readinessProbe:
+      exec:
+        command:
+        - cat
+        - /tmp/ready
+      failureThreshold: 3
+      periodSeconds: 5
+      successThreshold: 1
+      timeoutSeconds: 1
+    resources:
+      limits:
+        memory: 32Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-hmcxs
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: triagem-worker
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Always
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 1
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-hmcxs
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  allocatedResources:
+    cpu: 5m
+    memory: 8Mi
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2027-01-02T01:39:03Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2027-01-02T01:39:02Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2027-01-02T01:39:02Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2027-01-02T01:39:02Z"
+    message: 'containers with unready status: [app]'
+    observedGeneration: 1
+    reason: ContainersNotReady
+    status: "False"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2027-01-02T01:39:02Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - allocatedResources:
+      cpu: 5m
+      memory: 8Mi
+    containerID: containerd://37eaf6f0178e9418c8f5cd0242e26a45d829e6b8c85d45033324734f6fc3a53b
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState:
+      terminated:
+        containerID: containerd://37eaf6f0178e9418c8f5cd0242e26a45d829e6b8c85d45033324734f6fc3a53b
+        exitCode: 1
+        finishedAt: "2027-01-02T01:41:54Z"
+        reason: Error
+        startedAt: "2027-01-02T01:41:54Z"
+    name: app
+    ready: false
+    resources:
+      limits:
+        memory: 32Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    restartCount: 5
+    started: false
+    state:
+      waiting:
+        message: back-off 2m40s restarting failed container=app pod=rollout-657959664b-4k4ts_triagem-lab(35a3da5b-025d-49e4-a981-8f019d9246e1)
+        reason: CrashLoopBackOff
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-hmcxs
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.18.0.4
+  hostIPs:
+  - ip: 172.18.0.4
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.3.27
+  podIPs:
+  - ip: 10.244.3.27
+  qosClass: Burstable
+  resources:
+    limits:
+      memory: 32Mi
+    requests:
+      memory: 8Mi
+  startTime: "2027-01-02T01:39:02Z"
