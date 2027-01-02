@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rancher lab: a real Rancher and a K3s cluster registered in it, in two containers, to
-# check how triagem reaches a cluster through Rancher. Apart from the kind lab, and not in
-# CI: it downloads about 1 GB and needs about 4 GB of memory.
+# check how triagem reaches a cluster through Rancher. Apart from the kind lab: it downloads
+# about 1 GB and needs about 4 GB of memory. CI: .github/workflows/rancher-e2e.yml.
 #
 #   hack/rancher-lab.sh up           creates both, registers the cluster and writes the kubeconfigs
 #   hack/rancher-lab.sh extension    installs bin/rancher-extension (make rancher-extension) in that Rancher

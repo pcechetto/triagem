@@ -10,7 +10,7 @@ Only Go is needed. The tests use the client-go fake clientset and golden files:
 make test          # [L] go test ./...
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the images and the chart. The Rancher extension is compiled and tested there too, without a Rancher.
+CI (`.github/workflows/ci.yml`) also runs `go vet` and `staticcheck` (with and without the `e2e` tag), `govulncheck`, a build for Linux, macOS and Windows, `helm lint` and a rehearsal of the publication of the images and the chart. The Rancher extension is compiled and tested there too, without a Rancher; the browser tests are in a workflow of their own, [below](#rancher-extension).
 
 When a change touches what they test (the collector, the scenarios, the RBAC, `go.mod`), CI also runs `make cluster` and `make e2e` in two kind clusters: Kubernetes 1.33, the oldest version supported, and 1.37, the one of the lab. The job `changes` has the list of files. `make e2e-node` and `make webhook-e2e` only run on the workstation.
 
@@ -65,7 +65,9 @@ make rancher-e2e              # [C] installs it in the Rancher lab (make rancher
 make rancher-catalog          # [M] the image that an admin imports, for this architecture
 ```
 
-The browser tests need the browser once: `cd rancher-extension && npx playwright install chromium-headless-shell` [M]. With `SHOTS=<folder>` they save screenshots. When one fails, what its page showed and requested is in `bin/rancher-e2e`.
+The browser tests need the browser once: `cd rancher-extension && npx playwright install chromium-headless-shell firefox` [M]. They use Chromium; `E2E_BROWSERS="chromium firefox"` runs them in both. The Firefox of Playwright 1.66.1 does not start on macOS 27: there, leave it to CI. With `SHOTS=<folder>` they save screenshots. When one fails, what its page showed and requested is in `bin/rancher-e2e`.
+
+`.github/workflows/rancher-e2e.yml` runs `make rancher-lab` and `make rancher-e2e` in both browsers, in Rancher 2.10.3 (the oldest version supported) and 2.16.0 (the one of the lab), in the pull requests that change the page, the collector or the lab. The merge does not require it, and a release does. For another version: `gh workflow run rancher-e2e.yml -f rancher=v2.x.y -f k3s=v1.x.y-k3s1`, with a K3s that this Rancher accepts.
 
 - The npm packages only compile the page: of about 1,800, a few helper files of the compiler end up in it. `.npmrc` stops them from running scripts when installed.
 - `overrides` in `package.json` forces the fixed version of packages with a security advisory, because `@rancher/shell` pins older ones. After updating `@rancher/shell`, remove the ones it no longer needs. To check a change there, build the same version before and after: if `plugin/*.js` is the same, so is what the user gets. `elliptic` has no fixed version; it is only a polyfill the page does not use.
@@ -98,7 +100,7 @@ make web              # [M] bin/web/triagem.wasm.gz (about 11 MB) and the loader
 
 ### Rancher lab
 
-A real Rancher and a K3s cluster registered in it, in two containers, for what depends on the address of Rancher. Apart from the kind cluster, and not in CI: it downloads about 1 GB and uses about 4 GB of memory, so delete the kind cluster first on a small VM.
+A real Rancher and a K3s cluster registered in it, in two containers, for what depends on the address of Rancher. Apart from the kind cluster: it downloads about 1 GB and uses about 4 GB of memory, so delete the kind cluster first on a small VM.
 
 ```sh
 make rancher-lab              # [C] about 2 minutes after the download; kubeconfigs in ~/.kube/triagem-rancher
@@ -175,7 +177,9 @@ git push -u origin <short-name>               # then open the pull request
 
 ## Release
 
-A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address), in `docs/webhook.md` and in `docs/rancher-extension.md` and its Portuguese version and regenerates `examples/` with `make examples VERSION=v0.x.y`. After the merge, with the CI of `main` green:
+A pull request (`release-v0.x.y`) dates the CHANGELOG, updates the pinned version in the install guides (the installer example and the RBAC address), in `docs/webhook.md` and in `docs/rancher-extension.md` and its Portuguese version and regenerates `examples/` with `make examples VERSION=v0.x.y`. Before the merge, when the extension, the collector or `internal/` changed since the last release, `rancher-e2e` must be green for that code: `gh workflow run rancher-e2e.yml --ref release-v0.x.y`. If GitHub cannot run it, run `make rancher-lab` and `make rancher-e2e` on the workstation, in both versions.
+
+After the merge, with the CI of `main` green:
 
 ```sh
 git switch main && git pull --ff-only

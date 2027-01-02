@@ -102,11 +102,13 @@ clean-cluster: ## [C] deletes the whole kind cluster
 rancher-lab: ## [C] creates a Rancher and a K3s cluster registered in it, apart from kind
 	./hack/rancher-lab.sh up
 
-# The browser is the one of Playwright: npx --prefix rancher-extension playwright install chromium-headless-shell
+# The browsers are the ones of Playwright: npx --prefix rancher-extension playwright install chromium-headless-shell firefox
+# All of them run, even if one fails: E2E_BROWSERS="chromium firefox".
+E2E_BROWSERS ?= chromium
 rancher-e2e: rancher-extension ## [C] installs the extension in the Rancher lab and uses it in a real browser
 	./hack/rancher-lab.sh extension
 	kubectl --kubeconfig $(HOME)/.kube/triagem-rancher/direct.config apply -f scenarios/01-oomkill.yaml -f rancher-extension/e2e/hostile.yaml -f rancher-extension/e2e/observed.yaml
-	cd rancher-extension && node --test --test-timeout=120000 e2e/extension.test.mjs e2e/observed.test.mjs
+	cd rancher-extension && failed=0; for b in $(E2E_BROWSERS); do echo "browser: $$b"; E2E_BROWSER=$$b node --test --test-timeout=120000 e2e/extension.test.mjs e2e/observed.test.mjs || failed=1; done; exit $$failed
 
 clean-rancher-lab: ## [C] deletes the Rancher lab
 	./hack/rancher-lab.sh down
