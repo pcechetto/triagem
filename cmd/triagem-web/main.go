@@ -4,10 +4,10 @@
 // WebAssembly. It adds one object to the page:
 //
 //	triagemCollector.version
-//	triagemCollector.collect(request) -> Promise<{name, evidence, summary, observed, zip}>
+//	triagemCollector.collect(request) -> Promise<{name, evidence, summary, hypotheses, observed, gaps, zip}>
 //
-// request is a JSON text (web.Request). evidence and summary are texts, observed is a list
-// of texts, and zip is a Uint8Array. The promise is rejected with a JSON text (web.Error).
+// request is a JSON text (web.Request). evidence and hypotheses are JSON texts, summary is a
+// text, observed and gaps are lists of texts, and zip is a Uint8Array. The promise is rejected with a JSON text (web.Error).
 package main
 
 import (
@@ -52,7 +52,8 @@ func collect(request string) (any, error) {
 	}
 	zip := js.Global().Get("Uint8Array").New(len(res.Zip))
 	js.CopyBytesToJS(zip, res.Zip)
-	return map[string]any{"name": res.Name, "observed": list(res.Observed), "gaps": list(res.Gaps), "evidence": string(res.Evidence), "summary": string(res.Summary), "zip": zip}, nil
+	return map[string]any{"name": res.Name, "observed": list(res.Observed), "gaps": list(res.Gaps), "evidence": string(res.Evidence),
+		"summary": string(res.Summary), "hypotheses": string(res.Hypotheses), "zip": zip}, nil
 }
 
 // list is lines for js.ValueOf, which takes no []string.

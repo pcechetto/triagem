@@ -38,7 +38,7 @@ export default defineComponent({
     },
 
     findings(): ReturnType<typeof findingView>[] {
-      return (this.evidence?.findings || []).map(findingView);
+      return (this.result ? JSON.parse(this.result.hypotheses) : []).map(findingView);
     },
 
     collectedAt(): string {
@@ -294,6 +294,13 @@ export default defineComponent({
           <h4>{{ f.title }} <small class="text-muted">{{ f.code }}</small></h4>
           <p class="hypothesis">
             <Parts :parts="f.text" />
+          </p>
+          <p
+            v-if="f.note.length"
+            class="text-muted"
+            data-testid="triagem-note"
+          >
+            <Parts :parts="f.note" />
           </p>
 
           <template v-if="f.steps.length">

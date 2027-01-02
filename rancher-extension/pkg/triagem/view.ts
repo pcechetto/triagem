@@ -10,6 +10,8 @@ export interface Finding {
   text: string;
   evidence: { file: string; path?: string; value: string }[];
   nextSteps: string[];
+  pods?: string[]; // the ones that share it, if more than one
+  note?: string; // whose evidence and next steps these are
 }
 
 export interface Evidence {
@@ -29,6 +31,7 @@ export interface FindingView {
   code: string;
   title: string;
   text: Part[];
+  note: Part[];
   evidence: { label: string; where: string; value: string }[];
   steps: Part[][]; // every step, in order, without its command
   terminal: Part[][]; // the steps that have a command, with it
@@ -48,10 +51,13 @@ export function sentence(text: string): string {
 }
 
 export function findingView(f: Finding): FindingView {
+  const object = f.pods?.length ? `${ f.pods.length } pods` : f.object; // the same word in both languages
+
   return {
     code:     f.code,
-    title:    f.container ? `${ f.object } · ${ f.container }` : f.object,
+    title:    f.container ? `${ object } · ${ f.container }` : object,
     text:     parts(sentence(f.text)),
+    note:     parts(f.note || ''),
     evidence: f.evidence.map((c) => ({
       label: label(c.file, c.path),
       where: [c.file, c.path].filter((x) => x).join(' '),

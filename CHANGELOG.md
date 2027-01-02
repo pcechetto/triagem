@@ -4,6 +4,10 @@ Changes to the evidence package format (`evidence.json`, file names) and other u
 
 ## Unreleased
 
+### Changed
+
+- In the page of the Rancher extension, the same hypothesis about many pods of a Deployment comes once, with the names of the pods, as in `summary.md` since v0.17.0. Before, 5 replicas with the same crash were 5 equal cards.
+
 ### Fixed
 
 - The page of the Rancher extension did not show what could not be read of the pods of a Deployment: for a member of one project, it did not say that the node and the metrics were missing. It was only in `summary.md` and in `podGaps[]` of `evidence.json`. The page now has the same list as `summary.md`. The package format does not change.

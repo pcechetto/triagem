@@ -62,6 +62,16 @@ test('a step without its command', () => {
   assert.equal(view('see the names in `/pod/containers/0/env`').terminal.length, 0);
 });
 
+test('a hypothesis of many pods says whose evidence it has', () => {
+  const one = { code: 'X', object: 'Pod/a', container: 'app', text: 'a', nextSteps: [], evidence: [] };
+  const many = findingView({ ...one, pods: ['a', 'b', 'c'], note: 'the ones of pod a; see `pods/<pod>/summary.md`.' });
+
+  assert.equal(many.title, '3 pods · app');
+  assert.deepEqual(many.note, [{ code: false, text: 'the ones of pod a; see ' }, { code: true, text: 'pods/<pod>/summary.md' }, { code: false, text: '.' }]);
+  assert.equal(findingView(one).title, 'Pod/a · app');
+  assert.deepEqual(findingView(one).note, []);
+});
+
 test('short name of an evidence', () => {
   const label = (c: object) => findingView({ code: 'X', object: 'Pod/a', text: '', nextSteps: [], evidence: [{ file: 'evidence.json', value: 'v', ...c }] }).evidence[0].label;
 

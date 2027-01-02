@@ -6,6 +6,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -45,6 +46,8 @@ type Result struct {
 	Zip      []byte
 	Observed []string // what the page shows first; `code` marks as in summary.md
 	Gaps     []string // what could not be collected, as in summary.md
+	// Hypotheses has the ones of summary.md, in JSON: one for the pods that share it.
+	Hypotheses []byte
 }
 
 // Codes of Error, for the page to choose what to show.
@@ -111,6 +114,9 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 
 	res := &Result{Name: report.DirName(p), Summary: report.Markdown(p, loc), Observed: report.Observed(p, loc), Gaps: report.Gaps(p)}
 	if res.Evidence, err = report.JSON(p); err != nil {
+		return nil, explain(err, r, msg)
+	}
+	if res.Hypotheses, err = json.Marshal(report.Hypotheses(p)); err != nil {
 		return nil, explain(err, r, msg)
 	}
 	if res.Zip, err = report.Zip(p, loc); err != nil {
