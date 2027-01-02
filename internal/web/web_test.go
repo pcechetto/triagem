@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -117,6 +118,56 @@ func TestCollect(t *testing.T) {
 	for _, r := range requests() {
 		if !strings.HasPrefix(r, "GET "+prefix+"/") {
 			t.Errorf("request that is not a read in the address of the cluster: %s", r)
+		}
+	}
+}
+
+// A member of one project cannot read the node of a pod. The Deployment itself has no gap, and
+// the page must still say it.
+func TestCollectDeploymentWithGapsOfThePod(t *testing.T) {
+	const meta = `"namespace":"lab","creationTimestamp":"2026-12-20T00:00:00Z","labels":{"app":"web"}`
+	host, _ := rancher(t, func(w http.ResponseWriter, path string) bool {
+		switch path {
+		case "/apis/apps/v1/namespaces/lab/deployments/web":
+			fmt.Fprint(w, `{"kind":"Deployment","apiVersion":"apps/v1","metadata":{"name":"web","uid":"d1",`+meta+`},
+				"spec":{"replicas":1,"selector":{"matchLabels":{"app":"web"}}},"status":{"replicas":1,"updatedReplicas":1}}`)
+		case "/apis/apps/v1/namespaces/lab/replicasets":
+			fmt.Fprint(w, `{"kind":"ReplicaSetList","apiVersion":"apps/v1","items":[{"metadata":{"name":"web-1","uid":"r1",`+meta+`,
+				"ownerReferences":[{"apiVersion":"apps/v1","kind":"Deployment","name":"web","uid":"d1","controller":true}]},"spec":{"replicas":1},"status":{"replicas":1}}]}`)
+		case "/api/v1/namespaces/lab/pods", "/api/v1/namespaces/lab/pods/web-1-a":
+			pod := `{"kind":"Pod","apiVersion":"v1","metadata":{"name":"web-1-a","uid":"p1",` + meta + `,
+				"ownerReferences":[{"apiVersion":"apps/v1","kind":"ReplicaSet","name":"web-1","uid":"r1","controller":true}]},
+				"spec":{"nodeName":"n1","containers":[{"name":"app","image":"busybox:1.36"}]},"status":{"phase":"Running"}}`
+			if strings.HasSuffix(path, "/pods") {
+				pod = `{"kind":"PodList","apiVersion":"v1","items":[` + pod + `]}`
+			}
+			fmt.Fprint(w, pod)
+		case "/api/v1/nodes/n1":
+			status(w, http.StatusForbidden, "Forbidden", `nodes "n1" is forbidden`)
+		case "/api/v1/namespaces/lab/events", "/api/v1/events":
+			fmt.Fprint(w, `{"kind":"EventList","apiVersion":"v1","items":[]}`)
+		default:
+			return false
+		}
+		return true
+	})
+	res, err := Collect(t.Context(), Request{Host: host, Target: "web", Namespace: "lab", Kind: "deploy", Language: "pt-BR"}, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p evidence.Package
+	if err := json.Unmarshal(res.Evidence, &p); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Gaps) != 0 {
+		t.Errorf("gaps of the Deployment itself: %+v", p.Gaps)
+	}
+	if !slices.ContainsFunc(res.Gaps, func(g string) bool { return strings.HasPrefix(g, "pod web-1-a: nó n1 não lido") }) {
+		t.Errorf("the page does not say that the node was not read: %q", res.Gaps)
+	}
+	for _, g := range res.Gaps {
+		if !bytes.Contains(res.Summary, []byte("- "+g+"\n")) {
+			t.Errorf("the page shows %q, which the summary does not have", g)
 		}
 	}
 }

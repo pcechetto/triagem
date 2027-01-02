@@ -18,7 +18,6 @@ export interface Evidence {
   target: string;
   resolution?: { resolved?: string; notCollected?: string[] };
   findings: Finding[];
-  gaps: { code: string; text: string }[];
 }
 
 // parts splits a text at the `code` marks of Markdown.

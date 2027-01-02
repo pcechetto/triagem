@@ -114,5 +114,6 @@ Nesta ordem, não sobra nada.
 | O catálogo não fica Active | O cluster `local` não consegue baixar a imagem. Veja os eventos do pod em `cattle-ui-plugin-system` |
 | triagem não aparece em **Available** | **Refresh** no repositório, como acima |
 | Está instalada, mas não aparece no menu dos clusters | Recarregue a página do navegador |
+| "Não foi possível baixar o coletor", e o **Detalhe** tem `Content Security Policy` | A configuração `ui-csp-policy` do Rancher, que existe desde a 2.16, foi alterada para restringir `script-src`. O coletor é WebAssembly: acrescente `'wasm-unsafe-eval'` ao `script-src`. A política padrão não o bloqueia |
 
 Conferido em laboratório com o Rancher v2.16.0, em Docker e instalado por Helm, e v2.10.3, em Docker, com usuários locais. Não conferido: usuários de um diretório externo (AD, LDAP, SSO). A extensão não participa do login, então não deve haver diferença.

@@ -52,11 +52,16 @@ func collect(request string) (any, error) {
 	}
 	zip := js.Global().Get("Uint8Array").New(len(res.Zip))
 	js.CopyBytesToJS(zip, res.Zip)
-	observed := make([]any, len(res.Observed)) // js.ValueOf takes no []string
-	for i, line := range res.Observed {
-		observed[i] = line
+	return map[string]any{"name": res.Name, "observed": list(res.Observed), "gaps": list(res.Gaps), "evidence": string(res.Evidence), "summary": string(res.Summary), "zip": zip}, nil
+}
+
+// list is lines for js.ValueOf, which takes no []string.
+func list(lines []string) []any {
+	out := make([]any, len(lines))
+	for i, line := range lines {
+		out[i] = line
 	}
-	return map[string]any{"name": res.Name, "observed": observed, "evidence": string(res.Evidence), "summary": string(res.Summary), "zip": zip}, nil
+	return out
 }
 
 // promise runs f outside the event loop of the page, which the requests of f need.

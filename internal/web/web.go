@@ -44,6 +44,7 @@ type Result struct {
 	Summary  []byte // summary.md
 	Zip      []byte
 	Observed []string // what the page shows first; `code` marks as in summary.md
+	Gaps     []string // what could not be collected, as in summary.md
 }
 
 // Codes of Error, for the page to choose what to show.
@@ -108,7 +109,7 @@ func Collect(ctx context.Context, r Request, version string) (*Result, error) {
 	c.MarkTimeout(ctx, p)
 	c.Stamp(ctx, p, r.Cluster, version)
 
-	res := &Result{Name: report.DirName(p), Summary: report.Markdown(p, loc), Observed: report.Observed(p, loc)}
+	res := &Result{Name: report.DirName(p), Summary: report.Markdown(p, loc), Observed: report.Observed(p, loc), Gaps: report.Gaps(p)}
 	if res.Evidence, err = report.JSON(p); err != nil {
 		return nil, explain(err, r, msg)
 	}

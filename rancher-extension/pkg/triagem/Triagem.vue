@@ -333,14 +333,14 @@ export default defineComponent({
         </article>
       </section>
 
-      <section v-if="evidence.gaps.length">
+      <section v-if="result.gaps.length">
         <h3>{{ t.gaps }}</h3>
         <ul data-testid="triagem-gaps">
           <li
-            v-for="(g, i) in evidence.gaps"
+            v-for="(g, i) in result.gaps"
             :key="i"
           >
-            {{ sentence(g.text) }}
+            {{ sentence(g) }}
           </li>
         </ul>
       </section>

@@ -98,3 +98,11 @@ test('what was observed comes before the hypotheses, in every collection', () =>
   assert.deepEqual(component.computed.observed.call({ result: { observed: ['Log of `app`: empty'] } }), [view.parts('Log of `app`: empty')]);
   assert.deepEqual(component.computed.observed.call({ result: null }), []);
 });
+
+// gaps of evidence.json has only the ones of the target: those of the pods of a Deployment are
+// in podGaps. The collector joins both, as in summary.md.
+test('what could not be read comes from the collector, with the gaps of the pods', () => {
+  assert.match(file, /<section v-if="result\.gaps\.length">\s*<h3>{{ t\.gaps }}/);
+  assert.match(file, /v-for="\(g, i\) in result\.gaps"/);
+  assert.doesNotMatch(file, /evidence\??\.(gaps|podGaps)/);
+});

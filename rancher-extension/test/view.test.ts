@@ -23,7 +23,6 @@ test('every example package', () => {
     const e: Evidence = JSON.parse(fs.readFileSync(file, 'utf8'));
 
     assert.ok(title(e).includes(e.target.split('/').pop()!) || e.resolution?.resolved, file);
-    assert.ok(Array.isArray(e.gaps), file);
     for (const f of e.findings) {
       const v = findingView(f);
 

@@ -640,22 +640,34 @@ var lineNumber = regexp.MustCompile(`^L\d+: `)
 
 // gaps also has those of the pods of a Deployment: whoever reads only its summary must know
 // that a log is missing.
-func (m *md) gaps(p *evidence.Package) {
-	m.f("## %s\n\n", m.msg.T("Collection gaps"))
-	pods := p.PodGaps()
-	if len(p.Gaps)+len(pods) == 0 {
-		m.f("%s\n", m.msg.T("None."))
-		return
-	}
+// Gaps lists what could not be collected: of the target and, in a Deployment, of its pods,
+// with their names. It is what summary.md and the page of the Rancher extension show, so that
+// none of them leaves a gap out.
+func Gaps(p *evidence.Package) []string {
+	msg := i18n.New(i18n.Lang(p.Language))
+	var out []string
 	for _, g := range p.Gaps {
-		m.f("- %s\n", visible(g.Text))
+		out = append(out, g.Text)
 	}
-	for _, g := range pods {
+	for _, g := range p.PodGaps() {
 		format := "pod %s: %s"
 		if len(g.Pods) > 1 {
 			format = "pods %s: %s"
 		}
-		m.f("- %s\n", visible(m.msg.Tf(format, strings.Join(g.Pods, ", "), g.Text)))
+		out = append(out, msg.Tf(format, strings.Join(g.Pods, ", "), g.Text))
+	}
+	return out
+}
+
+func (m *md) gaps(p *evidence.Package) {
+	m.f("## %s\n\n", m.msg.T("Collection gaps"))
+	gaps := Gaps(p)
+	if len(gaps) == 0 {
+		m.f("%s\n", m.msg.T("None."))
+		return
+	}
+	for _, g := range gaps {
+		m.f("- %s\n", visible(g))
 	}
 }
 
