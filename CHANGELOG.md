@@ -2,6 +2,12 @@
 
 Changes to the evidence package format (`evidence.json`, file names) and other user-visible changes. The package format is a contract: it only breaks with a new `schemaVersion`.
 
+## Unreleased
+
+### Fixed
+
+- The page of the Rancher extension did not show what could not be read of the pods of a Deployment: for a member of one project, it did not say that the node and the metrics were missing. It was only in `summary.md` and in `podGaps[]` of `evidence.json`. The page now has the same list as `summary.md`. The package format does not change.
+
 ## v0.18.0 (2026-12-26)
 
 ### Added

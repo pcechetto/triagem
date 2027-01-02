@@ -112,5 +112,6 @@ In this order, nothing is left.
 | The catalog does not become Active | The `local` cluster cannot pull the image. See the events of the pod in `cattle-ui-plugin-system` |
 | triagem is not in **Available** | **Refresh** the repository, as above |
 | It is installed, but not in the menu of the clusters | Reload the page of the browser |
+| "The collector could not be downloaded", and **Detail** has `Content Security Policy` | The `ui-csp-policy` setting of Rancher, which exists since 2.16, was changed to restrict `script-src`. The collector is WebAssembly: add `'wasm-unsafe-eval'` to `script-src`. The default policy does not block it |
 
 Checked in a lab with Rancher v2.16.0, in Docker and installed with Helm, and v2.10.3, in Docker, with local users. Not checked: users of an external directory (AD, LDAP, SSO). The extension does not take part in the login, so it should make no difference.

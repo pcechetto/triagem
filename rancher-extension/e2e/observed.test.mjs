@@ -35,7 +35,7 @@ test('a pod without any problem', async(t) => {
   const { lines, headings, text } = await collect(t, 'target=healthy&namespace=triagem-lab&kind=pod');
 
   assert.deepEqual(lines.slice(0, 5), ['Fase: Running, no nó k3s', 'Containers prontos: 1/1', 'Restarts: 0', 'Último término: nenhum registrado', 'Condições do pod em False: nenhuma']);
-  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 0 com error/);
+  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 0 reconhecida\(s\) como linha de erro/);
   assert.match(headings[0], /^O que foi observado/);
   assert.ok(!headings.some((h) => h.includes('O que pode estar errado')));
   assert.match(text, /Nenhuma regra se aplicou aos dados coletados\./);
@@ -44,7 +44,7 @@ test('a pod without any problem', async(t) => {
 test('an error in the last line of the log', async(t) => {
   const { lines } = await collect(t, 'target=error-at-the-end&namespace=triagem-lab&kind=pod');
 
-  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 1 com error/);
+  has(lines, /^Log de app: 2 linha\(s\) coletada\(s\), 1 reconhecida\(s\) como linha de erro/);
 });
 
 test('a pod that recovered: the facts first, and the hypothesis below', async(t) => {
@@ -81,5 +81,15 @@ test('a member of one project: what could not be read is not shown as none', asy
   has(lines, 'Containers prontos: 1/1');
   has(lines, 'Eventos Warning: nenhum entre os lidos; não foi possível ler parte dos eventos');
   assert.match(await page.getByTestId('triagem-gaps').innerText(), /Nó k3s não lido/);
+});
+
+test('a member of one project: the gaps of the pods of a Deployment, as in the summary', async(t) => {
+  const { page } = await collect(t, 'target=oomkill&namespace=triagem-lab&kind=deploy', 'project');
+  const shown = await page.getByTestId('triagem-gaps').locator('li').allInnerTexts();
+  const summary = await page.getByTestId('triagem-summary').locator('pre').textContent();
+  const inSummary = summary.split('## Lacunas da coleta\n\n')[1].split('\n\n')[0].trim().split('\n');
+
+  has(shown, /^Pod oomkill-\S+: nó k3s não lido/);
+  assert.equal(shown.length, inSummary.length, `${ shown.join('\n') }\n\nin the summary:\n${ inSummary.join('\n') }`);
 });
 });
