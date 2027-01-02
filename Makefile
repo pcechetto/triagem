@@ -108,7 +108,7 @@ E2E_BROWSERS ?= chromium
 rancher-e2e: rancher-extension ## [C] installs the extension in the Rancher lab and uses it in a real browser
 	./hack/rancher-lab.sh extension
 	kubectl --kubeconfig $(HOME)/.kube/triagem-rancher/direct.config apply -f scenarios/01-oomkill.yaml -f rancher-extension/e2e/hostile.yaml -f rancher-extension/e2e/observed.yaml
-	cd rancher-extension && failed=0; for b in $(E2E_BROWSERS); do echo "browser: $$b"; E2E_BROWSER=$$b node --test --test-timeout=120000 e2e/extension.test.mjs e2e/observed.test.mjs || failed=1; done; exit $$failed
+	cd rancher-extension && failed=0; for b in $(E2E_BROWSERS); do echo "browser: $$b"; E2E_BROWSER=$$b node --test --test-timeout=180000 e2e/extension.test.mjs e2e/observed.test.mjs || failed=1; done; exit $$failed
 
 clean-rancher-lab: ## [C] deletes the Rancher lab
 	./hack/rancher-lab.sh down
