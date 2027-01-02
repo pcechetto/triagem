@@ -96,7 +96,7 @@ jobs:
           grep -F "cannot tell whether localhost:5999/triagem:$VERSION is already published" out.log
 
   # The page of the Rancher extension and its collector. The browser test needs a whole
-  # Rancher, so it is not here: make rancher-lab and make rancher-e2e.
+  # Rancher, so it is apart, in rancher-e2e.yml.
   extension:
     runs-on: ubuntu-latest
     steps:

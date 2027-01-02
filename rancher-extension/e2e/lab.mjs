@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before } from 'node:test';
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
 
 export const BASE = 'https://127.0.0.1:8443';
 export const DIR = path.join(os.homedir(), '.kube/triagem-rancher');
 const SHOTS = process.env.SHOTS; // folder for screenshots, if any
+const BROWSER = process.env.E2E_BROWSER || 'chromium'; // or firefox
 const FAILURES = path.join(import.meta.dirname, '../../bin/rancher-e2e');
 
 export const shot = (page, name, options = { fullPage: true }) => SHOTS && page.screenshot({ path: `${ SHOTS }/${ name }.png`, ...options });
@@ -15,7 +16,10 @@ export const shot = (page, name, options = { fullPage: true }) => SHOTS && page.
 let browser;
 
 before(async() => {
-  browser = await chromium.launch();
+  // Only Chromium has the permission to read the clipboard. In Firefox it is a preference.
+  browser = BROWSER === 'firefox' ?
+    await firefox.launch({ firefoxUserPrefs: { 'dom.events.testing.asyncClipboard': true } }) :
+    await chromium.launch();
 });
 after(() => browser?.close());
 
@@ -50,7 +54,7 @@ function recordFailure(t, page, user) {
 
 // open logs in and returns the page and what it asked for since the last reset.
 export async function open(t, user, locale = 'pt-BR') {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, locale, timezoneId: 'America/Sao_Paulo', viewport: { width: 1400, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, locale, timezoneId: 'America/Sao_Paulo', viewport: { width: 1400, height: 1000 }, permissions: BROWSER === 'firefox' ? [] : ['clipboard-read', 'clipboard-write'] });
 
   const page = await context.newPage();
 
@@ -58,7 +62,9 @@ export async function open(t, user, locale = 'pt-BR') {
   t.after(() => context.close());
   const requests = [];
 
-  page.setDefaultTimeout(20000);
+  // The runner of CI has Rancher, K3s and all these pages in 4 CPUs: there Firefox alone took
+  // 9 seconds to start the collector.
+  page.setDefaultTimeout(process.env.CI ? 60000 : 20000);
   // On the first login of a user, the news of the Rancher version open over the page at any moment.
   const news = page.locator('#modals').getByRole('button', { name: 'Close', exact: true });
 
