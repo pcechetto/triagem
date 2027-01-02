@@ -75,7 +75,7 @@ module "vpc" {
 
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
-  version = "21.30.2"
+  version = "21.31.0"
 
   name               = local.name
   kubernetes_version = var.kubernetes_version
@@ -151,7 +151,7 @@ module "eks" {
 module "karpenter" {
   count   = var.karpenter ? 1 : 0
   source  = "terraform-aws-modules/eks/aws//modules/karpenter"
-  version = "21.30.2"
+  version = "21.31.0"
 
   cluster_name                  = module.eks.cluster_name
   node_iam_role_name            = "${local.name}-karpenter-node" # hack/eks/karpenter.yaml has this name
