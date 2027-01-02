@@ -92,6 +92,8 @@ jobs:
         run: |
           free -m; df -h /; docker ps -a
           docker logs --tail 60 triagem-rancher-server || true
+          echo "--- the K3s inside Rancher"; lsmod | grep -E 'ip_?table|nf_tables' || true
+          docker cp triagem-rancher-server:/var/lib/rancher/k3s.log - | tar -xO | grep -E 'level=(fatal|error)|^[EF][0-9]{4}' | tail -n 30 || true
           kubectl --kubeconfig ~/.kube/triagem-rancher/direct.config get nodes,pods -A -o wide
       - name: what the pages showed
         if: failure()

@@ -58,10 +58,16 @@ login() { # <user>: its password is in $DIR/<user>.password
   echo "login of $1 refused" >&2; return 1
 }
 
-# wait_for <what> <seconds> <command>: until it succeeds.
+# wait_for <what> <seconds> <command>: until it succeeds, or until Rancher stops.
 wait_for() {
   local what="$1" i; local -i max="$2"; shift 2
-  for ((i = 0; i < max; i += 3)); do "$@" >/dev/null 2>&1 && return 0; sleep 3; done
+  for ((i = 0; i < max; i += 3)); do
+    "$@" >/dev/null 2>&1 && return 0
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$SERVER")" == false ]]; then
+      echo "the container of Rancher stopped while waiting for $what: see docker logs $SERVER" >&2; exit 1
+    fi
+    sleep 3
+  done
   echo "timeout waiting for $what" >&2; exit 1
 }
 
