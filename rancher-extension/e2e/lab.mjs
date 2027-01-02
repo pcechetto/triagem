@@ -77,3 +77,22 @@ export async function open(t, user, locale = 'pt-BR') {
   await page.waitForURL((u) => !String(u).includes('/auth/login'));
   return { page, requests, context };
 }
+
+// settled waits for the result, and collects again while the killed container has no last
+// termination. Kubernetes sometimes reports it so, and the page then tells the same problem in
+// other words. It can last until the next restart, more than a minute later.
+export async function settled(page) {
+  const end = Date.now() + 100000;
+
+  for (;;) {
+    await page.getByTestId('triagem-result').waitFor();
+    if (!/último término: nenhum registrado/i.test(await page.getByTestId('triagem-observed').innerText())) {
+      return;
+    }
+    if (Date.now() > end) {
+      throw new Error('the killed container still has no last termination');
+    }
+    await page.waitForTimeout(3000);
+    await page.getByTestId('triagem-collect').click();
+  }
+}

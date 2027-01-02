@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { BASE, DIR, open, shot } from './lab.mjs';
+import { BASE, DIR, open, settled, shot } from './lab.mjs';
 
 const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/clusters\/([^"\s]+)/)[1];
 const get = (app, path) => execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'get', 'pods', '-l', `app=${ app }`,
@@ -45,7 +45,7 @@ test('from the menu of a pod to the package', async(t) => {
   await shot(page, 'menu');
   requests.length = 0;
   await page.getByText('Coletar evidências', { exact: true }).click();
-  await page.getByTestId('triagem-result').waitFor();
+  await settled(page);
   await shot(page, 'result');
 
   assert.ok(page.url().includes(`/explorer/triagem?target=${ pod }&namespace=triagem-lab&kind=pod`), page.url());

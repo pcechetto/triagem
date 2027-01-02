@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { before, describe, test } from 'node:test';
-import { BASE, DIR, open, shot } from './lab.mjs';
+import { BASE, DIR, open, settled, shot } from './lab.mjs';
 
 const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/clusters\/([^"\s]+)/)[1];
 
@@ -15,11 +15,13 @@ before(() => {
     '--for=jsonpath={.status.containerStatuses[0].state.waiting.reason}=CreateContainerConfigError']);
 });
 
-async function collect(t, query, user = 'reader', locale = 'pt-BR') {
+const result = (page) => page.getByTestId('triagem-result').waitFor();
+
+async function collect(t, query, user = 'reader', locale = 'pt-BR', wait = result) {
   const { page } = await open(t, user, locale);
 
   await page.goto(`${ BASE }/dashboard/c/${ cluster }/explorer/triagem?${ query }`);
-  await page.getByTestId('triagem-result').waitFor();
+  await wait(page);
   await shot(page, `observed-${ query.replace(/\W+/g, '-') }-${ user }-${ locale }`);
 
   return {
@@ -61,7 +63,7 @@ test('a pod that recovered: the facts first, and the hypothesis below', async(t)
 });
 
 test('a Deployment and a node', async(t) => {
-  const [deploy, node] = await Promise.all([collect(t, 'target=oomkill&namespace=triagem-lab&kind=deploy'), collect(t, 'target=k3s&kind=node')]);
+  const [deploy, node] = await Promise.all([collect(t, 'target=oomkill&namespace=triagem-lab&kind=deploy', 'reader', 'pt-BR', settled), collect(t, 'target=k3s&kind=node')]);
 
   has(deploy.lines, /^Réplicas: desejadas 1, prontas \d/);
   has(deploy.lines, /^Pod oomkill-\S+: .*último término: app OOMKilled/);
