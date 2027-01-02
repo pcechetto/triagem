@@ -10,6 +10,13 @@ import (
 	"github.com/pcechetto/triagem/internal/i18n"
 )
 
+// The page reads it as a list, so it is never null.
+func TestNoHypotheses(t *testing.T) {
+	if got := Hypotheses(evidence.NewPackage("pod", "lab/x", time.Now())); got == nil || len(got) != 0 {
+		t.Errorf("got %#v", got)
+	}
+}
+
 // The same hypothesis of many pods comes once in the texts, with their names. What differs in
 // the code, in the container or in the text stays apart, and evidence.json keeps them all.
 func TestSameHypothesisOfManyPods(t *testing.T) {
@@ -66,6 +73,12 @@ func TestSameHypothesisOfManyPods(t *testing.T) {
 		// Of c, only the one of its other container; of d, none.
 		if strings.Count(summary, "kubectl logs c") != 1 || strings.Contains(summary, "kubectl logs d") {
 			t.Errorf("%s: next steps:\n%s", lang, summary)
+		}
+		// The page of the Rancher extension gets the same ones, in the same order.
+		page := Hypotheses(p)
+		if len(page) != len(want) || !slices.Equal(page[2].Pods, []string{"a", "c", "d"}) || page[2].Note != notice ||
+			page[0].Pods != nil || page[4].Pods != nil || page[4].Note != "" {
+			t.Errorf("%s: for the page: %+v", lang, page)
 		}
 		if len(p.Findings) != 8 || p.Findings[2].Text != msg.Tf("pod %s: %s", "a", "no DB_URL") {
 			t.Errorf("%s: the package changed: %+v", lang, p.Findings)

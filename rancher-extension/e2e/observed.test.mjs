@@ -11,6 +11,8 @@ const cluster = fs.readFileSync(`${ DIR }/reader.config`, 'utf8').match(/k8s\/cl
 before(() => {
   execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'wait', '--for=condition=Ready', '--timeout=120s',
     'pod/healthy', 'pod/error-at-the-end', 'pod/recovered']);
+  execFileSync('kubectl', ['--kubeconfig', `${ DIR }/direct.config`, '-n', 'triagem-lab', 'wait', '--timeout=120s', 'pod', '-l', 'app=repeated',
+    '--for=jsonpath={.status.containerStatuses[0].state.waiting.reason}=CreateContainerConfigError']);
 });
 
 async function collect(t, query, user = 'reader', locale = 'pt-BR') {
@@ -73,6 +75,18 @@ test('in English', async(t) => {
   assert.match(headings[0], /^What was observed/);
   has(lines, 'Last termination: none recorded');
   assert.match(text, /No rule matched the collected data\./);
+});
+
+// As many as in the summary, which keeps apart the pods with another text.
+test('the same problem in all the pods of a Deployment comes once', async(t) => {
+  const { page } = await collect(t, 'target=repeated&namespace=triagem-lab&kind=deploy');
+  const titles = await page.getByTestId('triagem-finding').locator('h4').allInnerTexts();
+  const summary = await page.getByTestId('triagem-summary').locator('pre').textContent();
+  const inSummary = summary.split('\n## Hipóteses\n')[1].split('\n## ')[0].match(/^### .*$/gm);
+
+  assert.equal(titles.length, inSummary.length, `${ titles.join('\n') }\n\nin the summary:\n${ inSummary.join('\n') }`);
+  has(titles, /^3 pods · app/);
+  assert.match(await page.getByTestId('triagem-note').first().innerText(), /são os do pod repeated-\S+; os outros pods têm os seus em pods\/<pod>\/summary\.md/);
 });
 
 test('a member of one project: what could not be read is not shown as none', async(t) => {

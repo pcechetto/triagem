@@ -99,6 +99,17 @@ test('what was observed comes before the hypotheses, in every collection', () =>
   assert.deepEqual(component.computed.observed.call({ result: null }), []);
 });
 
+test('the hypotheses are the ones of summary.md, and not one for each pod', () => {
+  const { component } = open({});
+  const evidence = { findings: [1, 2, 3].map((n) => ({ code: 'X', object: `Pod/${ n }`, text: 'a', nextSteps: [], evidence: [] })) };
+  const hypotheses = [{ ...evidence.findings[0], pods: ['1', '2', '3'], note: 'b' }];
+
+  const cards = component.computed.findings.call({ evidence, result: { evidence: JSON.stringify(evidence), hypotheses: JSON.stringify(hypotheses) } });
+
+  assert.deepEqual(cards.map((c: any) => c.title), ['3 pods']);
+  assert.deepEqual(component.computed.findings.call({ evidence: null, result: null }), []);
+});
+
 // gaps of evidence.json has only the ones of the target: those of the pods of a Deployment are
 // in podGaps. The collector joins both, as in summary.md.
 test('what could not be read comes from the collector, with the gaps of the pods', () => {

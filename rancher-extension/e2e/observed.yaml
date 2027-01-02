@@ -1,5 +1,6 @@
-# Pods that run now, for observed.test.mjs: one without any problem, one with an error in
-# the last line of its log, and one that was killed for memory once and then recovered.
+# For observed.test.mjs: a pod without any problem, one with an error in the last line of its
+# log, one that was killed for memory once and then recovered, and a Deployment whose pods all
+# wait for the same ConfigMap, which does not exist.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -42,3 +43,24 @@ spec:
   volumes:
     - name: state
       emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repeated
+  namespace: triagem-lab
+  labels: {app: repeated}
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: repeated}
+  template:
+    metadata:
+      labels: {app: repeated}
+    spec:
+      containers:
+        - name: app
+          image: python:3.12-alpine
+          command: ["sleep", "86400"]
+          envFrom:
+            - configMapRef: {name: does-not-exist}

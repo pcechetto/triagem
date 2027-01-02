@@ -69,6 +69,9 @@ func TestCollectFromThePage(t *testing.T) {
 	if o := v.Get("observed"); o.Length() == 0 || o.Index(0).String() != "Fase: Pending, sem nó" {
 		t.Errorf("observed: %s", js.Global().Get("JSON").Call("stringify", o).String())
 	}
+	if h := v.Get("hypotheses").String(); !strings.HasPrefix(h, "[") || !json.Valid([]byte(h)) {
+		t.Errorf("hypotheses: %s", h)
+	}
 	b := make([]byte, v.Get("zip").Length())
 	js.CopyBytesToGo(b, v.Get("zip"))
 	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
