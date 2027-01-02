@@ -57,8 +57,11 @@ test('from the menu of a pod to the package', async(t) => {
   assert.match(text, /lastTermination\.reason: OOMKilled/);
   assert.ok(!text.includes('kubectl'), 'a command is visible outside the part for the terminal');
 
-  // Only reads, and only in this Rancher.
-  assert.deepEqual(requests.filter((r) => !r.url.startsWith(BASE) && !r.url.startsWith('blob:') && !r.url.startsWith('data:')), []);
+  // Only reads, and only in this Rancher. The pages of Rancher look for their own news, after
+  // the login, at any moment.
+  const own = [BASE, 'blob:', 'data:', 'https://updates.rancher.io/'];
+
+  assert.deepEqual(requests.filter((r) => !own.some((start) => r.url.startsWith(start))), []);
   const reads = requests.filter((r) => r.url.includes(`/k8s/clusters/${ cluster }/api`));
 
   assert.ok(reads.length >= 10, `${ reads.length } requests to the cluster`);
